@@ -23,6 +23,7 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 8 coches de calle, 3 ci
 
 - **Trofeo:** tres carreras de 3 vueltas (Autódromo, Puerto de la Sierra y Circuito de la Costa). Puntos: 10, 8, 6, 5, 4, 3, 2, 1. Sales el último.
 - **Carrera suelta:** en el circuito que elijas.
+- **Dificultad:** fácil, normal o difícil, en Trofeo y en Carrera suelta. Solo cambia lo rápido que conducen los rivales: ni ellos tienen más potencia ni tú más ayudas.
 - **Garaje:** ficha, color y piezas de cada coche.
 - **Piezas:** filtro, escape, centralita, turbo, peso, cambio, diferencial, suspensión, neumáticos y frenos, gratis. Cada una cambia la física de verdad, y la pantalla enseña al momento los PR (Puntos de Rendimiento), la potencia, el peso, el 0-100 y la punta. Solo salen las piezas compatibles con ese coche.
 - **Rivales:** si tu coche va de serie, los demás también. Si le pones piezas, ellos montan las suyas hasta igualar tus PR.

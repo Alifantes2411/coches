@@ -4,16 +4,18 @@ import { Vehicle } from './vehicle.js';
 import { SIMULATION, TrackGround, VehicleStage, WallStage, World, materials } from '../engine/index.ts';
 export const LAPS = 3;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-export const SKILL = [0.88, 0.86, 0.84, 0.82, 0.80, 0.78, 0.76]; // ritmo de los 7 rivales, del mejor al peor
+// ritmo de los 7 rivales, del mejor al peor: qué parte del agarre usan. En difícil el primero ya roza el límite, así que aprietan sobre todo los de detrás
+export const SKILL = { easy: [.70, .68, .66, .64, .62, .60, .58], normal: [.88, .86, .84, .82, .80, .78, .76], hard: [.94, .93, .92, .91, .90, .89, .88] };
+export const LEVELS = [['easy', 'Fácil'], ['normal', 'Normal'], ['hard', 'Difícil']];
 export class Race {
-  constructor(track, entries, laps = LAPS) { // entries: [{model, player}]
+  constructor(track, entries, laps = LAPS, level = 'normal') { // entries: [{model, player}]; level: dificultad
     this.T = track; this.laps = laps; this.t = 0; this.state = 'grid'; this.count = -1; this.lights = 0; this.finished = 0;
     const ground = new TrackGround(track, materials); this.world = new World(ground, SIMULATION.substeps, [new VehicleStage(), new WallStage(track)]);
     this.world.onContact = c => { const A = this.cars[c.vehicle].v, B = c.other >= 0 ? this.cars[c.other].v : null, h = Math.min(1, c.impactSpeed / (B ? 7 : 9)); A.hit = Math.max(A.hit, h); A.hitSide = c.side; if (B) B.hit = Math.max(B.hit, h); };
     this.cars = entries.map((e, i) => {
       const v = new Vehicle(e.model, track, ground, e.build), id = this.world.add(v.sim), tf = this.world.transforms[id]; v.in = this.world.inputs[id]; v.tf = tf; v.onPlace = () => tf.snap(); v.place(track.len - 9 - i * 8, i % 2 ? 2.6 : -2.6); v.prog = -9 - i * 8; v.hold = true; if (e.damage) v.sim.damage.load(e.damage);
       const c = { v, player: !!e.player, idx: i, laps: 0, lapStart: 0, lapT: 0, last: 0, best: 0, total: 0, done: false, pos: i + 1, ai: null, lastS: v.pr.s, times: [] };
-      if (!e.player) { const k = SKILL[e.rank ?? 0]; c.ai = { off: v.pr.lat, prof: speedProfile(track, v.p.grip * 0.98 * k, v.p.stop * 0.80 * k, 75), k, t: i * 1.7, stuck: 0, rev: 0 }; }
+      if (!e.player) { const k = SKILL[level][e.rank ?? 0]; c.ai = { off: v.pr.lat, prof: speedProfile(track, v.p.grip * 0.98 * k, v.p.stop * 0.80 * k, 75), k, t: i * 1.7, stuck: 0, rev: 0 }; }
       return c;
     });
   }
