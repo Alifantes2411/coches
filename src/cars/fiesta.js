@@ -60,7 +60,7 @@ export const FIESTA = {
   },
   lamps: { front: [{ p: [1.86, .680, .475], r: .058, back: .01 }], bucket: .07 },
   mirror: [.555, .905, .79], mirrorPaint: true, mirrorShape: [1, .92, .95, .045, .012], plate: 'FIESTA 00', plateF: [2.03, .470], plateR: [-1.80, .448], plateRtilt: 0, exhaust: [-1.66, .285, .30],
-  badges: [['fiesta', 'front', 0, .648, .112, .112, .0295], ['fiesta', 'rear', 0, .741, .086, .086, .0155], ['#Fiesta', 'rear', -.34, .718, .13, .036, .003, 'italic 800 96px Arial']],
+  badges: [['fiesta', 'front', 0, .648, .112, .112, .0295], ['fiesta', 'rear', 0, .741, .086, .086, .0155], ['#Fiesta', 'rear', -.34, .718, .22, .055, .003, 'italic 800 96px Arial']],
   cowl: .945, rwiper: [.03, -.42, .935, 1.055], antenna: [.20, 1.345, 1.12], third: 1.262, thirdOut: -.035, eye: [-.15, 1.125, -.345], dash: { x: .54, y: .872 }, bonnetCam: [.86, 1.130],
 };
 FIESTA.width = widthOf(FIESTA);

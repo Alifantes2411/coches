@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { HALF } from './trackdata.js';
+import { KERB_PROFILE } from '../engine/index.ts';
 import { THEMES } from './themes.js';
 import { makeTextures, rng, canvasTex } from './textures.js';
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -52,7 +53,7 @@ export function buildWorld(T, renderer) {
   // líneas blancas
   for (const s of [-1, 1]) { const e = [HALF - .32, HALF - .17]; ribbon((s < 0 ? [-e[1], -e[0]] : e).map(l => () => [l, .006]), M.line, { rc: true }); }
   // pianos
-  for (const s of [-1, 1]) { const pr = [[HALF - .02, 0], [HALF + .10, .035], [HALF + .75, .065], [HALF + 1.15, .05], [HALF + 1.28, -.05]]; ribbon((s < 0 ? pr.slice().reverse() : pr).map(q => () => [s * q[0], q[1]]), M.kerb, { on: j => T.kerb[j] & (s < 0 ? 1 : 2), uv: (d, l) => [d / 3, Math.abs(l) / 1.3], shadow: false }); }
+  for (const s of [-1, 1]) { const pr = KERB_PROFILE.map(q => [HALF + q[0], q[1]]); ribbon((s < 0 ? pr.slice().reverse() : pr).map(q => () => [s * q[0], q[1]]), M.kerb, { on: j => T.kerb[j] & (s < 0 ? 1 : 2), uv: (d, l) => [d / 3, Math.abs(l) / 1.3], shadow: false }); }
   // hierba del pasillo y grava
   for (const s of [-1, 1]) {
     const B = s < 0 ? T.bL : T.bR, w = [(i) => [HALF - .05, -.012], (i) => [HALF + 1.5, -.02], (i) => [HALF + 4, -.02], i => [(HALF + 4 + B[i]) / 2, -.02], i => [B[i] - 1, -.02], i => [B[i] + 1.4, 0], i => [B[i] + 3.2, -.25]].map(f => i => { const q = f(i); return [s * q[0], q[1]]; });

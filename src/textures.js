@@ -42,6 +42,7 @@ export function makeTextures() {
   T.fence = canvasTex(64, 64, (g) => { g.clearRect(0, 0, 64, 64); g.strokeStyle = 'rgba(175,180,186,.95)'; g.lineWidth = 2.4; for (let i = -1; i <= 2; i++) { g.beginPath(); g.moveTo(i * 32, 0); g.lineTo(i * 32 + 64, 64); g.moveTo(i * 32 + 64, 0); g.lineTo(i * 32, 64); g.stroke(); } }, { repeat: true });
   { const b = fbm(256, 4, 5, 90); T.concrete = dataTex(256, 256, (x, y) => { const v = 168 + (b[y * 256 + x] - .5) * 60 + (r() - .5) * 14; return [v, v * .985, v * .955]; }); }
   T.smoke = canvasTex(128, 128, g => { const q = rng(9); for (let i = 0; i < 46; i++) { const a = q() * 6.28, R = q() * 30, x = 64 + Math.cos(a) * R, y = 64 + Math.sin(a) * R, s = 14 + q() * 18, gr = g.createRadialGradient(x, y, 0, x, y, s); gr.addColorStop(0, 'rgba(255,255,255,.13)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); } });
-  T.blob = canvasTex(128, 256, (g, w, h) => { g.filter = 'blur(9px)'; g.fillStyle = 'rgba(0,0,0,.95)'; g.beginPath(); g.roundRect(26, 26, w - 52, h - 52, 22); g.fill(); });
+  // sombra de contacto (2,35 x 4,75 m): bajos del coche y, más marcada, la huella de cada neumático
+  T.blob = canvasTex(256, 512, (g, w, h) => { const X = w / 2.35, Y = h / 4.75; g.filter = 'blur(15px)'; g.fillStyle = 'rgba(0,0,0,.90)'; g.beginPath(); g.roundRect(w / 2 - .74 * X, h / 2 - 1.80 * Y, 1.48 * X, 3.60 * Y, 34); g.fill(); for (const [b, rx, ry, a] of [[7, .165, .25, .80], [3, .120, .13, .97]]) { g.filter = `blur(${b}px)`; g.fillStyle = `rgba(0,0,0,${a})`; for (const sx of [-1, 1]) for (const sy of [-1, 1]) { g.beginPath(); g.ellipse(w / 2 + sx * .705 * X, h / 2 + sy * 1.226 * Y, rx * X, ry * Y, 0, 0, 7); g.fill(); } } });
   return T;
 }

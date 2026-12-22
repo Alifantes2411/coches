@@ -36,6 +36,14 @@ const STYLE = {
     pal: { up: '#34373c', low: '#3e4147', seat: '#4a4d52', seat2: '#1c1d20', acc: '#8e2a24', door: '#2f3237', roof: '#9b9c99', rug: '#1b1c1f', wheel: '#17181a' } },
   fiesta: { hood: 'box', pod: 2, vents: 'rect', ends: 'rect', ring: 'slat', panel: 'black', split: .20, hub: 'wide', spokes: [[-.02, .026], [PI + .02, .026], [-PI / 2 + .22, .030], [-PI / 2 - .22, .030]], doors: [[.845, -.405]], belt: -.42, sill: .085, visor: .160, mir: .32, cowl: .945,
     pal: { up: '#464c5e', low: '#535a6d', seat: '#5b6377', seat2: '#30343f', acc: '#77809a', door: '#4a5063', roof: '#a7a9ad', rug: '#20232b', wheel: '#1c1d20' } },
+  clio: { hood: 'box', pod: 1, vents: 'rect', ends: 'rect', ring: 'slat', panel: 'black', split: .215, hub: 'wide', spokes: [[.05, .026], [PI - .05, .026], [-PI / 2 + .34, .024], [-PI / 2 - .34, .024]], doors: [[.845, -.40]], belt: -.42, sill: .075, visor: .175, mir: .34, cowl: .945,
+    pal: { up: '#33363c', low: '#8d8b84', seat: '#76808d', seat2: '#4b525c', acc: '#9aa3ab', door: '#85837d', roof: '#b3b2ac', rug: '#202226', wheel: '#33353a' } },
+  corsa: { hood: 'box', pod: 1, vents: 'rect', ends: 'rect', ring: 'slat', panel: 'hard', split: .30, hub: 'tri', spokes: [[.10, .024], [PI - .10, .024], [-PI / 2, .034]], doors: [[.850, -.44]], belt: -.44, sill: .085, visor: .190, mir: .35, cowl: 1.000,
+    pal: { up: '#2b2d31', low: '#34363b', seat: '#3a3e46', seat2: '#1b1c1f', acc: '#8a9098', door: '#2d2f34', roof: '#a7a8a5', rug: '#191a1d', wheel: '#1b1c1f' } },
+  polo: { hood: 'arc', pod: 0, vents: 'rect', ends: 'rect', ring: 'slat', panel: 'hard', split: .31, hub: 'round', spokes: [[.16, .026], [PI - .16, .026], [-.66, .020], [-PI + .66, .020]], doors: [[.850, -.42]], belt: -.42, sill: .085, visor: .190, mir: .36, cowl: 1.020,
+    pal: { up: '#383a3e', low: '#3d3f43', seat: '#4e5257', seat2: '#2a2c30', acc: '#7e848b', door: '#3a3c40', roof: '#b0b0aa', rug: '#1b1c1f', wheel: '#202124' } },
+  punto: { hood: 'box', face: '#6d7074', pod: 1, vents: 'rect', ends: 'rect', ring: 'slat', panel: 'black', split: .30, hub: 'round', spokes: [[.05, .034], [PI - .05, .034], [-PI / 2, .046]], doors: [[.850, -.46]], belt: -.46, sill: .080, visor: .200, mir: .37, cowl: 1.040,
+    pal: { up: '#3b3d41', low: '#2c2e31', seat: '#34373d', seat2: '#1d1e21', acc: '#8a9098', door: '#303236', roof: '#a9aaa7', rug: '#191a1d', wheel: '#4c4e52' } },
   ibiza: { hood: 'box', face: '#74787c', pod: 0, vents: 'round', ends: 'round', ring: 'slat', panel: 'hard', split: .33, hub: 'tri', spokes: [[.12, .022], [PI - .12, .022], [-PI / 2, .032]], doors: [[.845, -.405]], belt: -.42, sill: .085, visor: .180, mir: .35, cowl: 1.015,
     pal: { up: '#303236', low: '#34363b', seat: '#6d7a86', seat2: '#1f2124', acc: '#9aa3ab', door: '#2c2e32', roof: '#a5a7a5', rug: '#1a1b1e', wheel: '#232528' } },
 };
@@ -165,6 +173,10 @@ export function buildInterior(spec, B, badgeTex) {
 const DIAL = {
   p206: { f0: '#262a30', f1: '#0c0e11', ring: ['#e9ecef', '#70767d', '#c3c8cd'], rw: 9, lcd: '#ffa636', lb: '#1b1004' },
   fiesta: { rpm: 1, f0: '#1b1d22', f1: '#101216', ring: ['#3a3e46', '#23262c', '#30343b'], rw: 5, lcd: '#1a2413', lb: '#8fa277' },
+  clio: { rpm: 1, f0: '#1d2026', f1: '#0c0d10', ring: ['#6c727a', '#2c3036', '#575d64'], rw: 5, lcd: '#ff9a3c', lb: '#1a1006' },
+  corsa: { f0: '#25282d', f1: '#0d0f12', ring: ['#c9ced3', '#5a6067', '#a6acb2'], rw: 6, lcd: '#ffb04a', lb: '#1c1206' },
+  polo: { rpm: 1, mini: 1, f0: '#17191d', f1: '#0d0e10', ring: ['#5a5f66', '#2a2d31', '#4a4e54'], rw: 4, lcd: '#0d1626', lb: '#6d93e8' },
+  punto: { rpm: 1, mini: 1, f0: '#1c1e22', f1: '#0e0f12', ring: ['#4c5056', '#24272b', '#43474d'], rw: 4, lcd: '#ff8a2a', lb: '#180d05' },
   ibiza: { rpm: 1, lin: 1, mini: 1, f0: '#8b8f94', f1: '#2e3135', ring: ['#4c5056', '#2a2d31', '#5b6066'], rw: 7, lcd: '#15180f', lb: '#a9ad8c' },
 };
 export function drawCluster(cl, kmh, rpm, gear, info = { max: 7000, red: 6400 }) {

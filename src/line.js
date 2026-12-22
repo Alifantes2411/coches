@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { speedProfile } from './trackdata.js';
 export const LINE_MODES = [['off', 'No'], ['brake', 'Solo frenadas'], ['full', 'Completa']];
-const GAP = 2.4, COUNT = 76, W = .52, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const GREEN = [.10, .95, .32], AMBER = [1, .70, .04], RED = [1, .07, .03];
+const GAP = 2.4, COUNT = 76, W = .74, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const GREEN = [.10, .95, .32], AMBER = [1, .70, .04], RED = [1, .02, .02];
 export class GuideLine {
   constructor(scene) {
     const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(4, 6); g.lineTo(32, 30); g.lineTo(60, 6); g.lineTo(60, 34); g.lineTo(32, 58); g.lineTo(4, 34); g.closePath(); g.fill(); // punta de flecha hacia delante
@@ -14,7 +14,7 @@ export class GuideLine {
   setTrack(T) { this.T = T; this.prof = speedProfile(T, .90, .74, 62); }
   hide() { this.m.visible = false; }
   // nivel 0..1 en un punto a `d` metros: 0 a fondo, ~0,5 levantar, 1 frenar
-  level(i, d, v) { const arrive = Math.sqrt(v * v + 1.2 * d); return clamp((arrive / this.prof[i] - .97) / .13, 0, 1); }
+  level(i, d, v) { const arrive = Math.sqrt(v * v + 1.2 * d); return clamp((arrive / this.prof[i] - .97) / .10, 0, 1); }
   update(v, mode) {
     this.m.visible = mode !== 'off'; if (!this.m.visible) return; const T = this.T, P = this.P.array, C = this.C.array, s0 = Math.ceil((v.pr.s + 5) / GAP) * GAP, sp = Math.max(0, v.vx);
     for (let k = 0; k < COUNT; k++) {

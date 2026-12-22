@@ -7,11 +7,15 @@ import { C3 } from './c3.js';
 import { P206 } from './p206.js';
 import { FIESTA } from './fiesta.js';
 import { IBIZA } from './ibiza.js';
+import { CLIO } from './clio.js';
+import { CORSA } from './corsa.js';
+import { POLO } from './polo.js';
+import { PUNTO } from './punto.js';
 import { buildInterior, drawCluster } from './interior.js';
 export { drawCluster };
 
 const MeshShade = {}; // material invisible, solo sombra
-export const MODELS = { c3: C3, p206: P206, fiesta: FIESTA, ibiza: IBIZA };
+export const MODELS = { c3: C3, p206: P206, fiesta: FIESTA, ibiza: IBIZA, clio: CLIO, corsa: CORSA, polo: POLO, punto: PUNTO };
 const PI = Math.PI;
 
 // ---------- materiales ----------
@@ -122,7 +126,7 @@ function buildWheel(spec) {
   const cover = []; for (let i = 0; i <= 48; i++) { const d = r * i / 48; let n = 0; for (let k = 0; k < 90; k++) { const a = k / 90 * 2 * PI, x = d * Math.cos(a), y = d * Math.sin(a); if (face(x, y, dish(d) - .010) < 0) n++; } cover.push(n / 90); }
   const tone = q.cap || q.paint ? 196 : 176, tx = cv(256, 256, (c, W) => { const im = c.createImageData(W, W), D = im.data; for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const x = (i + .5) / W * 2 - 1, y = (j + .5) / W * 2 - 1, d = Math.hypot(x, y), o = (j * W + i) * 4, f = Math.min(47.99, d * 48), k = f | 0, a = Math.atan2(y, x); const m = cover[k] + (cover[k + 1] - cover[k]) * (f - k), streak = m > .02 && m < .98 ? .10 * Math.sin(a * 3 + 1) + .05 * Math.sin(a * 5) : 0, v = 14 + (tone - 14) * Math.min(1, Math.max(0, m * .92 + streak * m)); D[o] = D[o + 1] = D[o + 2] = v; D[o + 3] = 255; } c.putImageData(im, 0, 0); });
   tx.colorSpace = THREE.SRGBColorSpace; const seg = new THREE.LatheGeometry(Array.from({ length: 15 }, (_, i) => { const d = Math.max(.0005, (r - .004) * i / 14); return new THREE.Vector2(d, dish(d) + .002); }), 40); seg.rotateX(PI / 2); { const P = seg.attributes.position, U = seg.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, .5 + P.getX(i) / r / 2, .5 + P.getY(i) / r / 2); }
-  const bl = new THREE.Mesh(seg, new THREE.MeshStandardMaterial({ map: tx, metalness: .35, roughness: .42, transparent: true, opacity: 0, side: THREE.DoubleSide })); bl.name = 'giro'; bl.visible = false; bl.receiveShadow = true; grp.add(bl); grp.userData.pitch = 2 * PI / q.n;
+  const bl = new THREE.Mesh(seg, new THREE.MeshStandardMaterial({ map: tx, metalness: .35, roughness: .42, transparent: true, opacity: 0, side: THREE.DoubleSide })); bl.name = 'giro'; bl.visible = false; bl.receiveShadow = true; grp.add(bl); grp.userData.pitch = 2 * PI / q.n; grp.userData.near = wf; grp.userData.far = fgeo(face, [-r - .006, -r - .006, z0 - .052, r + .006, r + .006, z0 + .022], .014, .006); // de lejos, la misma llanta con menos triángulos
   return grp;
 }
 
@@ -138,6 +142,10 @@ const badges = {}; function badgeTex(id) {
     else if (id === 'fiesta') { const E = (a, b, f) => { c.fillStyle = f; c.beginPath(); c.ellipse(64, 64, a, b, 0, 0, 7); c.fill(); }; E(62, 26, '#e8eaec'); E(58, 22.5, '#0d2f7a'); c.strokeStyle = '#dfe3ea'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(64, 64, 54, 19, 0, 0, 7); c.stroke(); c.fillStyle = '#f4f6f8'; c.font = 'italic 700 34px "Brush Script MT","Segoe Script","Snell Roundhand",cursive'; c.textAlign = 'center'; c.fillText('Ford', 64, 75); }
     else if (id === 'ibiza') { // S de dos bandas
       const B = p => { c.beginPath(); p.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.closePath(); c.fill(); }; B([[20, 14], [108, 14], [108, 34], [48, 34], [48, 38], [108, 64], [108, 81], [20, 43]]); B([[108, 114], [20, 114], [20, 94], [80, 94], [80, 90], [20, 64], [20, 47], [108, 85]]); }
+    else if (id === 'clio') { c.lineWidth = 17; c.beginPath(); c.moveTo(50, 12); c.lineTo(78, 12); c.lineTo(106, 64); c.lineTo(78, 116); c.lineTo(50, 116); c.lineTo(22, 64); c.closePath(); c.moveTo(64, 34); c.stroke(); c.lineWidth = 9; c.beginPath(); c.moveTo(64, 30); c.lineTo(83, 64); c.lineTo(64, 98); c.lineTo(45, 64); c.closePath(); c.stroke(); }
+    else if (id === 'corsa') { c.lineWidth = 10; c.beginPath(); c.arc(64, 64, 44, 0, 7); c.stroke(); c.beginPath(); c.moveTo(0, 72); c.lineTo(76, 72); c.lineTo(66, 60); c.lineTo(128, 56); c.lineTo(52, 56); c.lineTo(62, 68); c.closePath(); c.fill(); c.fillRect(6, 66, 66, 7); c.fillRect(56, 55, 66, 7); }
+    else if (id === 'polo') { c.lineWidth = 8; c.beginPath(); c.arc(64, 64, 56, 0, 7); c.stroke(); c.lineWidth = 9; c.beginPath(); c.moveTo(43, 17); c.lineTo(64, 60); c.lineTo(85, 17); c.stroke(); c.beginPath(); c.moveTo(20, 34); c.lineTo(45, 100); c.lineTo(64, 66); c.lineTo(83, 100); c.lineTo(108, 34); c.stroke(); }
+    else if (id === 'punto') { c.fillStyle = '#e8ebee'; c.beginPath(); c.arc(64, 64, 62, 0, 7); c.fill(); c.fillStyle = '#17408f'; c.beginPath(); c.arc(64, 64, 50, 0, 7); c.fill(); c.fillStyle = '#f4f6f8'; c.font = '700 36px "Arial Narrow", Arial'; c.textAlign = 'center'; c.fillText('FIAT', 64, 77); c.fillRect(30, 40, 68, 3); c.fillRect(30, 86, 68, 3); }
     else { // silueta rampante simplificada
       c.lineCap = c.lineJoin = 'round'; const P = (w, p) => { c.lineWidth = w; c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 4) c.quadraticCurveTo(p[i], p[i + 1], p[i + 2], p[i + 3]); c.stroke(); };
       P(27, [50, 88, 50, 66, 66, 44]); P(24, [66, 40, 72, 32, 80, 30]); P(13, [80, 30, 90, 28, 97, 34]); P(6, [58, 20, 52, 28, 48, 42]);
@@ -278,13 +286,14 @@ export function createCar(id, color) {
   return {
     id, spec, root, chassis, body, mirPos, wheels, steer, interior: inter, cluster: T.inter.cluster, paint,
     setColor(c) { paint.color.set(c); pMat.color.set(c); },
-    // giro de una rueda: ángulo (rad) y velocidad (rad/s). Deprisa, los radios se funden en el disco
+    // giro de una rueda: ángulo acumulado (rad) y velocidad (rad/s). La pantalla solo enseña un giro si los radios avanzan menos de medio hueco por imagen:
+    // más deprisa parecerían parados o hacia atrás, así que el giro visible se satura ahí y encima se funde un velo de movimiento que deja ver los radios.
     spin(i, angle, speed) {
-      const w = wheels[i], lim = T.wheel.userData.pitch * 60 / 2, k = Math.max(0, Math.min(1, (Math.abs(speed) / lim - .45) / .55)); w.blur.visible = k > 0; w.blur.material.opacity = k; w.face.visible = k < 1;
-      w.spin.rotation.z = -angle; w.blur.rotation.z = k > 0 ? w.side * angle * .86 : 0; // las estrías giran más despacio que la rueda para que se vean moverse
+      const w = wheels[i], cap = T.wheel.userData.pitch * .30, d = angle - (w.last ?? angle); w.last = angle; w.va = (w.va || 0) + (Math.abs(d) < 40 ? cap * Math.tanh(d / cap) : 0);
+      const lim = T.wheel.userData.pitch * 30, k = .60 * Math.max(0, Math.min(1, (Math.abs(speed) - lim * .5) / 70)); w.blur.visible = k > .01; w.blur.material.opacity = k; w.spin.rotation.z = -w.va; w.blur.rotation.z = 0;
     },
     // a distancia, malla ligera
-    setFar(v) { if (this.far === v) return; this.far = v; body.geometry = v ? B.low.body : B.body; glassM.geometry = v ? B.low.glass : B.glass; },
+    setFar(v) { if (this.far === v) return; this.far = v; body.geometry = v ? B.low.body : B.body; glassM.geometry = v ? B.low.glass : B.glass; for (const w of wheels) w.face.geometry = T.wheel.userData[v ? 'far' : 'near']; },
     // con texturas: los espejos enseñan lo que hay detrás; sin ellas, reflejan el entorno
     setMirrors(t) { if (this.mt === t) return; this.mt = t; for (const k in mir) mir[k].material = t ? t[k].mat : k === 'C' ? T.inter.mirror : shared().mirror; },
     setBrake(v) { paint.userData.u.uBrake.value = v; thirdM.emissiveIntensity = v * 4; },

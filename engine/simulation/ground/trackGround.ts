@@ -6,11 +6,21 @@ import { type Corridor, SURFACE, newProjection } from '../track/corridor.ts';
 const wave = (s: number, l: number): number =>
   Math.sin(s * 0.83 + l * 1.7) * 0.45 + Math.sin(s * 2.31 + l * 3.1 + 1.3) * 0.33 + Math.sin(s * 5.17 - l * 2.3 + 4.1) * 0.22;
 
-/** Relieve en metros: ondulación del asfalto, dientes del piano y baches de hierba y grava. */
-export function relief(surface: number, s: number, lat: number): number {
+/** Perfil del piano: [m desde el borde del asfalto, altura m]. El render dibuja esta misma sección. */
+export const KERB_PROFILE: ReadonlyArray<readonly [number, number]> = [[-0.02, 0], [0.1, 0.035], [0.75, 0.065], [1.15, 0.05], [1.28, -0.02]];
+const kerbHeight = (d: number): number => {
+  for (let i = 1; i < KERB_PROFILE.length; i++) {
+    const a = KERB_PROFILE[i - 1]!, b = KERB_PROFILE[i]!;
+    if (d <= b[0]) return a[1] + (b[1] - a[1]) * Math.max(0, d - a[0]) / (b[0] - a[0]);
+  }
+  return KERB_PROFILE[KERB_PROFILE.length - 1]![1];
+};
+
+/** Relieve en metros: ondulación del asfalto, dientes del piano y baches de hierba y grava. `beyond` = m fuera del borde del asfalto. */
+export function relief(surface: number, s: number, lat: number, beyond: number): number {
   if (surface === SURFACE.asphalt) return wave(s, lat) * 0.0022;
-  if (surface === SURFACE.kerb) return 0.012 + Math.sin(s * 8.4) * 0.007;
-  return wave(s * 0.8, lat * 0.6) * (surface === SURFACE.grass ? 0.012 : 0.016);
+  if (surface === SURFACE.kerb) return kerbHeight(beyond) + Math.sin(s * 8.4) * 0.004;
+  return (surface === SURFACE.grass ? -0.02 : 0.02) * Math.min(1, Math.max(0, beyond)) + wave(s * 0.8, lat * 0.6) * (surface === SURFACE.grass ? 0.012 : 0.016);
 }
 
 export class TrackGround implements GroundQuery {
@@ -18,7 +28,7 @@ export class TrackGround implements GroundQuery {
   constructor(readonly track: Corridor, readonly materials: ReadonlyArray<SurfaceMaterial>) {}
   sample(x: number, z: number, hint: number, out: GroundSample): void {
     const p = this.track.project(x, z, hint, this.p), sf = this.track.surface(p), g = p.grade, l = 1 / Math.sqrt(1 + g * g);
-    out.surface = sf; out.hint = p.i; out.height = p.y + relief(sf, p.s, p.lat);
+    out.surface = sf; out.hint = p.i; out.height = p.y + relief(sf, p.s, p.lat, Math.abs(p.lat) - this.track.half);
     set(out.normal, -g * p.tx * l, l, -g * p.tz * l);
   }
 }

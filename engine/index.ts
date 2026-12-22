@@ -13,7 +13,7 @@ export { VehicleStage } from './simulation/collision/vehicleStage.ts';
 export { WallStage } from './simulation/collision/wallStage.ts';
 export { FixedLoop } from './simulation/fixedLoop.ts';
 export { FlatGround } from './simulation/ground/flatGround.ts';
-export { TrackGround, relief } from './simulation/ground/trackGround.ts';
+export { KERB_PROFILE, TrackGround, relief } from './simulation/ground/trackGround.ts';
 export { blur } from './simulation/track/centreline.ts';
 export { Corridor, SURFACE } from './simulation/track/corridor.ts';
 export { speedProfile } from './simulation/track/racingLine.ts';
