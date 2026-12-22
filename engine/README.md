@@ -5,7 +5,7 @@ Simulación de coches en TypeScript, sin dependencias y sin nada gráfico. El ju
 ```bash
 npm run fisica            # RWD de ejemplo (300 CV, 52/48): aceleración, frenada y curva en consola
 npm run fisica -- corsa   # lo mismo con cualquier coche de data/cars
-npm test                  # tipos + 38 pruebas
+npm test                  # tipos + 47 pruebas
 ```
 
 ## Convenios
@@ -30,7 +30,8 @@ engine/
 │   ├── brakes/brakes.ts
 │   ├── steering/ackermann.ts
 │   ├── aero/aero.ts
-│   └── assists/                autoShift · steeringAssist · tractionBrake
+│   ├── assists/                autoShift · steeringAssist · tractionBrake
+│   └── damage/                 damage
 ├── data/                       esquemas y JSON
 │   ├── schema.ts · validate.ts · loader.ts · catalog.ts
 │   ├── cars/                   8 coches del juego + rwd300 (ejemplo)
@@ -77,7 +78,8 @@ Además de la matriz, la columna «No importa» marca las fronteras dentro de ca
 | `brakes/brakes.ts` | Reparto de frenada y freno de mano | Neumáticos | pedal 0..1 → N·m por rueda |
 | `steering/ackermann.ts` | Ángulo de cada rueda delantera | Ayudas | rad → rad izquierda y derecha |
 | `aero/aero.ts` | Resistencia y carga aerodinámica | Chasis | m/s → N |
-| `assists/*` | Cambio automático, ABS, tracción, estabilidad y dirección con mando | Pista | Se apagan una a una con `AssistParams` |
+| `assists/*` | Cambio automático, ABS, tracción, estabilidad y dirección con mando | Pista | Se apagan una a una con `AssistParams`; `vehicleAssists(id)` da las que ese coche llevaba de serie |
+| `damage/damage.ts` | Aplastamiento por zona y su efecto en potencia, aire, alineación, amortiguación y agarre | Colisiones, render | ΔV en m/s → aplastamiento en m por zona y parte (motor, suspensión, chapa, cristales) |
 
 ### data
 
@@ -168,7 +170,7 @@ render.draw(i, out);
 interface CollisionStage { solve(vehicles, dt, report): void }
 ```
 
-1. **Chasis.** Corrige `body.position` y aplica `body.applyImpulse(J en N·s, brazo en m)`. Después, `vehicle.notifyImpulse()`.
+1. **Chasis.** Corrige `body.position` y llama a `vehicle.takeHit(J en N·s, brazo en m, escala angular)`: aplica el impulso y apunta el daño.
 2. **Muros.** Ahora son los límites del `Corridor`. Para mallas, escribe otra etapa y pásala en su lugar.
 3. **Jolt o Rapier.** Una etapa que copie los chasis como cuerpos cinemáticos, lea los contactos y devuelva impulsos. El resto del motor no cambia.
 4. **Daños, sonido o vibración.** Escucha `World.onContact`: da los coches, el lado y la velocidad del golpe en m/s.
@@ -178,3 +180,5 @@ interface CollisionStage { solve(vehicles, dt, report): void }
 De ficha: potencia, par y sus regímenes, peso, medidas, desarrollos, neumáticos, 0-100 y velocidad máxima.
 
 Estimado, porque no se encontró publicado: forma de la curva de par entre los puntos oficiales, zona roja y corte, muelles y amortiguadores, inercias, altura del centro de gravedad y el Cx del Fiesta. Las pruebas exigen que cada coche quede cerca de su 0-100 y su velocidad punta reales.
+
+Daños: el aplastamiento sigue el modelo lineal de Campbell (ΔV = b0 + b1·C) y los golpes repetidos en una zona suman energía, no centímetros. Las rigideces y cuánto pierde el coche con cada daño son estimados.

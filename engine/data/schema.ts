@@ -1,4 +1,4 @@
-/** Forma de los JSON de datos, en unidades cómodas para editar (rpm, grados, mm no). El cargador los pasa a SI. */
+/** Forma de los JSON de datos, en unidades cómodas para editar (rpm, grados). El cargador los pasa a SI. */
 export interface TyreData {
   id: string; name: string;
   muX: number; muY: number; loadSensitivity: number; nominalLoad: number;
@@ -32,6 +32,7 @@ export interface CarData {
   gearbox: { ratios?: number[]; final?: number; kmhPer1000?: number[]; reverse: number; efficiency: number; shiftTime: number };
   drive: 'FWD' | 'RWD' | 'AWD'; frontSplit?: number;
   frontDiff?: DiffData; rearDiff?: DiffData; centreDiff?: DiffData;
+  aids: { abs: boolean; tractionControl: boolean; stabilityControl: boolean }; // equipamiento de serie de la versión
   brakes: { decelG: number; frontBias: number; handbrake: number }; // decelG: frenada que pide el pedal a fondo
   steering: { lockDeg: number; ackermann: number };
   aero: { cd: number; frontalArea: number; clFront: number; clRear: number; dragHeight: number };
@@ -46,5 +47,5 @@ export interface TrackData {
 }
 export interface SimulationData {
   tickRate: number; substeps: number; maxTicksPerFrame: number;
-  assists: { abs: boolean; tractionControl: boolean; autoClutch: boolean; autoBlip: boolean; stability: number; steeringAssist: number };
+  assists: { autoClutch: boolean; autoBlip: boolean; steeringAssist: number }; // comodidad para jugar con mando; las ayudas del coche van en su JSON
 }

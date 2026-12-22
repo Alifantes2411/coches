@@ -86,6 +86,7 @@
     "shiftTime": 0.12
   },
   "drive": "RWD",
+  "aids": { "abs": false, "tractionControl": false, "stabilityControl": false },
   "brakes": {
     "decelG": 1.4,
     "frontBias": 0.6,

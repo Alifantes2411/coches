@@ -4,9 +4,10 @@
   "version": "GSi 1.8 16v",
   "year": 2001,
   "sources": [
-    "https://www.km77.com/coches/opel/corsa/2001/3-puertas/gsi/corsa-3p-gsi-18-16v2/datos"
+    "https://www.km77.com/coches/opel/corsa/2001/3-puertas/gsi/corsa-3p-gsi-18-16v2/datos",
+    "https://www.km77.com/coches/opel/corsa/2001/3-puertas/gsi/corsa-3p-gsi-18-16v2/datos/equipamiento"
   ],
-  "notes": "El corte de inyección y la curva de par entre los puntos homologados son estimados; el resto sale de la ficha.",
+  "notes": "El corte de inyección y la curva de par entre los puntos homologados son estimados; el resto sale de la ficha. Ayudas: solo las de serie; ABS opcional (601 €).",
   "real": {
     "zeroToHundred": 9.0,
     "topSpeed": 202
@@ -88,6 +89,7 @@
     "shiftTime": 0.2
   },
   "drive": "FWD",
+  "aids": { "abs": false, "tractionControl": false, "stabilityControl": false },
   "brakes": {
     "decelG": 1.25,
     "frontBias": 0.67,

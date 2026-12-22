@@ -1,5 +1,5 @@
 /** Índice de datos: el único módulo que importa los JSON. El núcleo recibe parámetros ya convertidos. */
-import type { VehicleParams } from '../physics/types.ts';
+import type { AssistParams, VehicleParams } from '../physics/types.ts';
 import c3 from './cars/c3.json' with { type: 'json' };
 import clio from './cars/clio.json' with { type: 'json' };
 import corsa from './cars/corsa.json' with { type: 'json' };
@@ -31,4 +31,10 @@ export function vehicleParams(id: string): VehicleParams {
   const c = CARS[id];
   if (!c) throw new Error(`Coche desconocido: ${id}`);
   return toVehicle(c, TYRES);
+}
+
+/** Ayudas que llevaba de serie esa versión, más las de comodidad comunes a todos. */
+export function vehicleAssists(id: string): AssistParams {
+  const { abs, tractionControl, stabilityControl } = CARS[id].aids;
+  return { ...SIMULATION.assists, abs, tractionControl, stability: stabilityControl ? 1 : 0 };
 }

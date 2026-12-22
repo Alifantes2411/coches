@@ -4,7 +4,8 @@
   "version": "HGT 1.8 16v",
   "year": 2000,
   "sources": [
-    "https://www.km77.com/coches/fiat/punto/1999/3-puertas/hgt/punto-18-16v-hgt/datos"
+    "https://www.km77.com/coches/fiat/punto/1999/3-puertas/hgt/punto-18-16v-hgt/datos",
+    "https://www.km77.com/coches/fiat/punto/1999/3-puertas/hgt/punto-18-16v-hgt/datos/equipamiento"
   ],
   "notes": "El corte de inyección y la curva de par entre los puntos homologados son estimados; el resto sale de la ficha.",
   "real": {
@@ -88,6 +89,7 @@
     "shiftTime": 0.2
   },
   "drive": "FWD",
+  "aids": { "abs": true, "tractionControl": true, "stabilityControl": false },
   "brakes": {
     "decelG": 1.25,
     "frontBias": 0.67,

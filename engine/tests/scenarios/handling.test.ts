@@ -1,4 +1,4 @@
-import { CARS } from '../../data/catalog.ts';
+import { CARS, vehicleAssists } from '../../data/catalog.ts';
 import { average, timeBetween } from '../../telemetry/metrics.ts';
 import { near, ok, test } from '../harness.ts';
 import { rig } from '../rig.ts';
@@ -6,7 +6,7 @@ import { rig } from '../rig.ts';
 const KMH = 1 / 3.6;
 for (const [id, c] of Object.entries(CARS)) if (c.real) {
   test(`${c.name}: 0-100 y velocidad punta cerca de la ficha`, () => {
-    const a = rig(id, { seconds: 30 }); a.run(25, { throttle: 1 }, () => a.vehicle.speed > 28);
+    const a = rig(id, { seconds: 30, assists: vehicleAssists(id) }); a.run(25, { throttle: 1 }, () => a.vehicle.speed > 28);
     near(timeBetween(a.log, 0.1, 100 * KMH), c.real!.zeroToHundred, 1.0, '0-100 (s)');
     const b = rig(id, { speed: c.real!.topSpeed * KMH - 3, seconds: 70 }); b.vehicle.gearbox.force(5); b.run(60, { throttle: 1 });
     near(b.vehicle.speed * 3.6, c.real!.topSpeed, 6, 'punta (km/h)');

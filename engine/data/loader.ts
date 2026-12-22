@@ -34,7 +34,7 @@ export function toVehicle(c: CarData, tyres: Record<string, TyreData>): VehicleP
   // km/h a 1000 rpm → relación total: ω_motor / ω_rueda
   const total = g.kmhPer1000?.map(v => (1000 * RPM_TO_RAD * driven.wheelRadius * 3.6) / v);
   return {
-    id: c.id, mass: c.mass, wheelbase: L, cgToFront: toFront, cgHeight: c.cgHeight,
+    id: c.id, mass: c.mass, wheelbase: L, cgToFront: toFront, cgHeight: c.cgHeight, halfLength: d.length / 2, halfWidth: d.width / 2,
     // caja homogénea corregida con los factores habituales medidos en turismos
     inertia: { x: box(d.width, d.height, 1.05), y: box(d.length, d.width, 0.98), z: box(d.length, d.height, 1.0) },
     front: toAxle(c.front, sprung * c.frontWeight / 2, tyres), rear: toAxle(c.rear, sprung * (1 - c.frontWeight) / 2, tyres),

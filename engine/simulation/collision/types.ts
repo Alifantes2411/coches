@@ -1,7 +1,7 @@
 /**
  * Punto de enganche de las colisiones. El mundo llama a cada `CollisionStage` después de integrar los coches.
  * Una etapa puede ser esta implementación propia (muros del pasillo, círculos entre coches) o un adaptador de
- * Jolt/Rapier que lea la posición de los chasis y devuelva impulsos con `RigidBody.applyImpulse`.
+ * Jolt/Rapier que lea la posición de los chasis y devuelva impulsos con `Vehicle.takeHit`, que además apunta el daño.
  */
 import type { Vehicle } from '../../physics/vehicle.ts';
 

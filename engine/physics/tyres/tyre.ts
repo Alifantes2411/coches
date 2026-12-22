@@ -18,6 +18,7 @@ export class Tyre {
   slipRatio = 0; slipAngle = 0; // valores efectivos (tras la relajación)
   slip = 0; // deslizamiento combinado normalizado: 1 = máximo agarre
   mu = 0; slipPower = 0; // W disipados en la huella
+  patch = 1; // × agarre por mal apoyo de la huella (dirección o suspensión dobladas)
   surfaceTemp: number; coreTemp: number; wear = 0; // °C, °C, 0..1
   private deflX = 0; private deflY = 0; // m, deformación de la carcasa
   private readonly bx: number; private readonly by: number;
@@ -53,7 +54,7 @@ export class Tyre {
       return;
     }
     const over = clamp(load / p.nominalLoad - 1, -0.9, 2.5);
-    const grip = this.condition() * surf.grip * (1 - p.loadSensitivity * over);
+    const grip = this.condition() * this.patch * surf.grip * (1 - p.loadSensitivity * over);
     const peak = (1 + p.peakLoadShift * over) * surf.slipScale;
     const kp = p.peakSlipRatio * peak, ap = Math.tan(p.peakSlipAngle) * peak;
 

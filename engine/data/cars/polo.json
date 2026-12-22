@@ -4,9 +4,10 @@
   "version": "GT 1.4 16v 100",
   "year": 2002,
   "sources": [
-    "https://www.km77.com/coches/volkswagen/polo/2002/3-puertas/gt/polo-3p-14-100-cv-gt/datos"
+    "https://www.km77.com/coches/volkswagen/polo/2002/3-puertas/gt/polo-3p-14-100-cv-gt/datos",
+    "https://www.km77.com/coches/volkswagen/polo/2002/3-puertas/gt/polo-3p-14-100-cv-gt/datos/equipamiento"
   ],
-  "notes": "El corte de inyección y la curva de par entre los puntos homologados son estimados; el resto sale de la ficha.",
+  "notes": "El corte de inyección y la curva de par entre los puntos homologados son estimados; el resto sale de la ficha. Ayudas: solo las de serie; ESP opcional (595 €).",
   "real": {
     "zeroToHundred": 10.9,
     "topSpeed": 188
@@ -88,6 +89,7 @@
     "shiftTime": 0.2
   },
   "drive": "FWD",
+  "aids": { "abs": true, "tractionControl": false, "stabilityControl": false },
   "brakes": {
     "decelG": 1.25,
     "frontBias": 0.67,

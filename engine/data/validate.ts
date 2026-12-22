@@ -17,6 +17,7 @@ export function validateCar(c: CarData): void {
     'curva de fricción creciente en rpm': e.friction.length > 1 && rising(e.friction),
     'ralentí < zona roja <= corte': e.idleRpm < e.redlineRpm && e.redlineRpm <= e.limiterRpm,
     'relaciones de cambio': !!(g.kmhPer1000?.length || (g.ratios?.length && g.final)),
+    'ayudas de serie indicadas': !!c.aids && [c.aids.abs, c.aids.tractionControl, c.aids.stabilityControl].every(a => typeof a === 'boolean'),
     'masa no suspendida menor que la total': 2 * (c.front.unsprungMass + c.rear.unsprungMass) < c.mass * 0.4,
   });
 }

@@ -4,9 +4,10 @@
   "version": "Sport 1.6 Zetec 16v",
   "year": 2000,
   "sources": [
-    "https://www.km77.com/coches/ford/fiesta/1999/3-puertas/sport/fiesta-sport-16-zetec-16v-3p/datos"
+    "https://www.km77.com/coches/ford/fiesta/1999/3-puertas/sport/fiesta-sport-16-zetec-16v-3p/datos",
+    "https://www.km77.com/coches/ford/fiesta/1999/3-puertas/sport/fiesta-sport-16-zetec-16v-3p/datos/equipamiento"
   ],
-  "notes": "El corte de inyección y la curva de par entre los puntos homologados son estimados; el resto sale de la ficha. Cx y superficie frontal no publicados: ajustados para dar la punta oficial.",
+  "notes": "El corte de inyección y la curva de par entre los puntos homologados son estimados; el resto sale de la ficha. Cx y superficie frontal no publicados: ajustados para dar la punta oficial. Ayudas: solo las de serie; ABS opcional (600 €).",
   "real": {
     "zeroToHundred": 10.2,
     "topSpeed": 182
@@ -88,6 +89,7 @@
     "shiftTime": 0.2
   },
   "drive": "FWD",
+  "aids": { "abs": false, "tractionControl": false, "stabilityControl": false },
   "brakes": {
     "decelG": 1.25,
     "frontBias": 0.67,

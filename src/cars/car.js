@@ -1,6 +1,7 @@
 // Monta un coche completo: carrocería, cristales, faros, ruedas, interior y luces.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { ZONES } from '../../engine/index.ts';
 import { buildBody, meshField, smooth, curve } from './body.js';
 import { archPath } from './common.js';
 import { C3 } from './c3.js';
@@ -12,6 +13,7 @@ import { CORSA } from './corsa.js';
 import { POLO } from './polo.js';
 import { PUNTO } from './punto.js';
 import { buildInterior, drawCluster } from './interior.js';
+import { damageUniforms, damageable } from './damage.js';
 export { drawCluster };
 
 const MeshShade = {}; // material invisible, solo sombra
@@ -255,20 +257,22 @@ function template(id) {
   return cache[id] = { spec, B, statics: [...by].map(([m, l]) => [mergeGeometries(l), m]), rest, bulbs: mergeGeometries(bulbs), third: st.userData.third, paintedGeo, inter, wheel, mirrors, bucketGeo };
 }
 
+const BQ = new THREE.Quaternion(), BX = new THREE.Vector3(1, 0, 0), BY = new THREE.Vector3(0, 1, 0);
 export function createCar(id, color) {
   const T = template(id), { spec, B } = T, root = new THREE.Group(), chassis = new THREE.Group(); root.add(chassis);
   const paint = paintMaterial(B.maps, color), glass = glassMaterial(B.maps, 0.5, 1), lampGlass = glassMaterial(B.maps, 0.06, 0.9);
   paint.userData.u.uRoof.value.fromArray(T.inter.roof); paint.userData.u.uBelt.value = spec.beltY + 0.10;
-  const body = new THREE.Mesh(B.body, paint); body.customDepthMaterial = T.depth ||= cutDepth(B.maps); body.receiveShadow = true; chassis.add(body);
+  B.body.boundingBox || B.body.computeBoundingBox(); const U = damageUniforms(B.body.boundingBox, spec.axle, spec.wheelR, spec.halfWidth), own = new Map(), hurt = m => { if (!own.has(m)) own.set(m, damageable(m.clone(), U)); return own.get(m); }; damageable(paint, U, 'paint'); damageable(glass, U, 'glass'); damageable(lampGlass, U, 'lens');
+  const body = new THREE.Mesh(B.body, paint); body.customDepthMaterial = damageable(cutDepth(B.maps), U); body.receiveShadow = true; chassis.add(body);
   // la sombra la proyecta la malla sencilla: mismo contorno con doce veces menos triángulos
   const shade = new THREE.Mesh(B.low.body, MeshShade.m ||= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })); shade.customDepthMaterial = body.customDepthMaterial; shade.castShadow = true; chassis.add(shade);
-  T.bucketM ||= bucketMaterial(B.maps, spec.lampWall); chassis.add(new THREE.Mesh(T.bucketGeo, T.bucketM));
-  const pMat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.03, side: THREE.DoubleSide });
+  chassis.add(new THREE.Mesh(T.bucketGeo, damageable(bucketMaterial(B.maps, spec.lampWall), U)));
+  const pMat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.03, side: THREE.DoubleSide }); damageable(pMat, U);
   const pp = new THREE.Mesh(T.paintedGeo, pMat); pp.castShadow = true; chassis.add(pp);
-  for (const [g, m] of T.statics) { const o = new THREE.Mesh(g, m); o.castShadow = false; o.receiveShadow = true; chassis.add(o); }
-  for (const r of T.rest) chassis.add(r.clone());
-  const bulbM = new THREE.MeshStandardMaterial({ color: '#dfe8f0', roughness: 0.1, emissive: '#cfe0f0', emissiveIntensity: 0.4 }); chassis.add(new THREE.Mesh(T.bulbs, bulbM));
-  const thirdM = new THREE.MeshStandardMaterial({ color: '#5a0406', emissive: '#ff1a10', emissiveIntensity: 0 }); chassis.add(new THREE.Mesh(T.third, thirdM));
+  for (const [g, m] of T.statics) { const o = new THREE.Mesh(g, hurt(m)); o.castShadow = false; o.receiveShadow = true; chassis.add(o); }
+  for (const r of T.rest) { const o = r.clone(); o.material = hurt(r.material); chassis.add(o); }
+  const bulbM = new THREE.MeshStandardMaterial({ color: '#dfe8f0', roughness: 0.1, emissive: '#cfe0f0', emissiveIntensity: 0.4 }); damageable(bulbM, U); chassis.add(new THREE.Mesh(T.bulbs, bulbM));
+  const thirdM = new THREE.MeshStandardMaterial({ color: '#5a0406', emissive: '#ff1a10', emissiveIntensity: 0 }); damageable(thirdM, U); chassis.add(new THREE.Mesh(T.third, thirdM));
   const lampM = new THREE.Mesh(B.lamp, lampGlass); lampM.renderOrder = 3; chassis.add(lampM);
   const glassM = new THREE.Mesh(B.glass, glass); glassM.renderOrder = 4; chassis.add(glassM);
   // interior propio (el volante y el cuadro son individuales)
@@ -292,13 +296,20 @@ export function createCar(id, color) {
       const w = wheels[i], cap = T.wheel.userData.pitch * .30, d = angle - (w.last ?? angle); w.last = angle; w.va = (w.va || 0) + (Math.abs(d) < 40 ? cap * Math.tanh(d / cap) : 0);
       const lim = T.wheel.userData.pitch * 30, k = .60 * Math.max(0, Math.min(1, (Math.abs(speed) - lim * .5) / 70)); w.blur.visible = k > .01; w.blur.material.opacity = k; w.spin.rotation.z = -w.va; w.blur.rotation.z = 0;
     },
+    // d: daños del motor de física, o null para un coche nuevo
+    setDamage(d) {
+      this.dv = d ? d.version : -1; this.bent = d && (d.toe.some(q => q) ? d : null); U.uOn.value = d && (d.level > 0 || d.scrape.some(q => q > .02) || d.partLevel('glass') > 0) ? 1 : 0;
+      for (let i = 0; i < ZONES; i++) { U.uCr.value[i] = d ? d.ratio(i) : 0; U.uSc.value[i] = d ? d.scrape[i] : 0; U.uGl.value[i] = d ? d.ratio(i, 'glass') : 0; }
+    },
+    /** Rueda torcida: caída y convergencia. `steered`: la dirección ya lleva la convergencia delantera. */
+    bend(i, steered) { const b = this.bent; if (!b) return; const q = wheels[i].pivot.quaternion; if (!steered || i > 1) q.multiply(BQ.setFromAxisAngle(BY, -b.toe[i])); q.multiply(BQ.setFromAxisAngle(BX, (i % 2 ? -1 : 1) * b.camber[i])); },
     // a distancia, malla ligera
     setFar(v) { if (this.far === v) return; this.far = v; body.geometry = v ? B.low.body : B.body; glassM.geometry = v ? B.low.glass : B.glass; for (const w of wheels) w.face.geometry = T.wheel.userData[v ? 'far' : 'near']; },
     // con texturas: los espejos enseñan lo que hay detrás; sin ellas, reflejan el entorno
     setMirrors(t) { if (this.mt === t) return; this.mt = t; for (const k in mir) mir[k].material = t ? t[k].mat : k === 'C' ? T.inter.mirror : shared().mirror; },
     setBrake(v) { paint.userData.u.uBrake.value = v; thirdM.emissiveIntensity = v * 4; },
     setCockpit(v) { for (const o of inShadow) o.castShadow = v; glass.userData.u.uTint.value = v ? 0.04 : 0.5; glass.userData.u.uSpec.value = v ? 0.10 : 1; paint.userData.u.uInside.value = v ? 1.0 : 0.35; },
-    dispose() { paint.dispose(); glass.dispose(); lampGlass.dispose(); pMat.dispose(); bulbM.dispose(); thirdM.dispose(); },
+    dispose() { paint.dispose(); glass.dispose(); lampGlass.dispose(); pMat.dispose(); bulbM.dispose(); thirdM.dispose(); own.forEach(m => m.dispose()); },
   };
 }
 let CAL; function calGeo() { const s = new THREE.Shape(); s.absarc(0, 0, 0.142, 0.6, 1.7); s.absarc(0, 0, 0.085, 1.7, 0.6, true); const g = new THREE.ExtrudeGeometry(s, { depth: 0.055, bevelEnabled: false, curveSegments: 10 }); g.translate(0, 0, -0.018); return g; }

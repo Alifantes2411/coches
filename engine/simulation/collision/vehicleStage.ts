@@ -31,9 +31,8 @@ export class VehicleStage implements CollisionStage {
       if (vn >= 0) continue;
       const na = rax * nz - raz * nx, nb = rbx * nz - rbz * nx;
       const j = -1.15 * vn / (1 / a.mass + 1 / b.mass + SPIN * (na * na / a.inertia.y + nb * nb / b.inertia.y));
-      a.applyImpulse(set(this.j, -nx * j, 0, -nz * j), set(this.ra, rax, 0, raz), SPIN);
-      b.applyImpulse(set(this.j, nx * j, 0, nz * j), set(this.rb, rbx, 0, rbz), SPIN);
-      A.notifyImpulse(); B.notifyImpulse();
+      A.takeHit(set(this.j, -nx * j, 0, -nz * j), set(this.ra, rax, 0, raz), SPIN);
+      B.takeHit(set(this.j, nx * j, 0, nz * j), set(this.rb, rbx, 0, rbz), SPIN);
       const c = this.contact; c.vehicle = i; c.other = k; c.impactSpeed = -vn; c.side = nx * a.right.x + nz * a.right.z;
       report(c);
     }

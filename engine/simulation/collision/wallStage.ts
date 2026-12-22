@@ -30,8 +30,7 @@ export class WallStage implements CollisionStage {
         if (vn >= 0) continue;
         const im = 1 / b.mass, iy = 1 / b.inertia.y, rn = rx * Nz - rz * Nx, tx = -Nz, tz = Nx, rt = rx * tz - rz * tx;
         const jn = -(1 + RESTITUTION) * vn / (im + rn * rn * iy), jt = clamp(-(px * tx + pz * tz) / (im + rt * rt * iy), -FRICTION * jn, FRICTION * jn);
-        b.applyImpulse(set(this.j, Nx * jn + tx * jt, 0, Nz * jn + tz * jt), set(this.arm, rx, 0, rz));
-        v.notifyImpulse();
+        v.takeHit(set(this.j, Nx * jn + tx * jt, 0, Nz * jn + tz * jt), set(this.arm, rx, 0, rz));
         this.contact.vehicle = n; this.contact.impactSpeed = -vn; this.contact.side = c;
         report(this.contact);
       }

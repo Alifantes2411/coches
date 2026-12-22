@@ -4,9 +4,10 @@
   "version": "1.6i 16v 110",
   "year": 2007,
   "sources": [
-    "https://www.km77.com/coches/citroen/c3/2006/5-puertas/exclusive/c3-16i-16v-exclusive/datos"
+    "https://www.km77.com/coches/citroen/c3/2006/5-puertas/exclusive/c3-16i-16v-exclusive/datos",
+    "https://www.km77.com/coches/citroen/c3/2006/5-puertas/exclusive/c3-16i-16v-exclusive/datos/equipamiento"
   ],
-  "notes": "El corte de inyección y la curva de par entre los puntos homologados son estimados; el resto sale de la ficha.",
+  "notes": "El corte de inyección y la curva de par entre los puntos homologados son estimados; el resto sale de la ficha. Ayudas: solo las de serie; ESP opcional (300 €).",
   "real": {
     "zeroToHundred": 10.0,
     "topSpeed": 192
@@ -88,6 +89,7 @@
     "shiftTime": 0.2
   },
   "drive": "FWD",
+  "aids": { "abs": true, "tractionControl": false, "stabilityControl": false },
   "brakes": {
     "decelG": 1.25,
     "frontBias": 0.67,

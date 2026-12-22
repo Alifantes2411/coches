@@ -11,7 +11,7 @@ export class Race {
     const ground = new TrackGround(track, materials); this.world = new World(ground, SIMULATION.substeps, [new VehicleStage(), new WallStage(track)]);
     this.world.onContact = c => { const A = this.cars[c.vehicle].v, B = c.other >= 0 ? this.cars[c.other].v : null, h = Math.min(1, c.impactSpeed / (B ? 7 : 9)); A.hit = Math.max(A.hit, h); A.hitSide = c.side; if (B) B.hit = Math.max(B.hit, h); };
     this.cars = entries.map((e, i) => {
-      const v = new Vehicle(e.model, track, ground), id = this.world.add(v.sim), tf = this.world.transforms[id]; v.in = this.world.inputs[id]; v.tf = tf; v.onPlace = () => tf.snap(); v.place(track.len - 9 - i * 8, i % 2 ? 2.6 : -2.6); v.prog = -9 - i * 8; v.hold = true;
+      const v = new Vehicle(e.model, track, ground), id = this.world.add(v.sim), tf = this.world.transforms[id]; v.in = this.world.inputs[id]; v.tf = tf; v.onPlace = () => tf.snap(); v.place(track.len - 9 - i * 8, i % 2 ? 2.6 : -2.6); v.prog = -9 - i * 8; v.hold = true; if (e.damage) v.sim.damage.load(e.damage);
       const c = { v, player: !!e.player, idx: i, laps: 0, lapStart: 0, lapT: 0, last: 0, best: 0, total: 0, done: false, pos: i + 1, ai: null, lastS: v.pr.s, times: [] };
       if (!e.player) { const k = SKILL[e.rank ?? 0]; c.ai = { off: v.pr.lat, prof: speedProfile(track, v.p.grip * 0.98 * k, 0.80 * k, 62), k, t: i * 1.7, stuck: 0, rev: 0 }; }
       return c;
@@ -53,9 +53,9 @@ export class Race {
     }
     ai.off += clamp(want - ai.off, -dt * (avoiding ? 3.4 : 2.2), dt * (avoiding ? 3.4 : 2.2)); if (!avoiding && Math.abs(line - ai.off) < 0.5) ai.off = line;
     const q = T.at(S + look, ai.off), dx = q.x - v.x, dz = q.z - v.z, ct = Math.cos(v.th), st = Math.sin(v.th), lx = ct * dx + st * dz, ly = -st * dx + ct * dz, d2 = lx * lx + ly * ly;
-    let delta = Math.atan(2 * p.L * ly / d2) * 1.05 + clamp(.0036 * sp * sp * 2 * ly / d2, -.05, .05) /* compensa el subviraje */ + clamp((ai.off - v.pr.lat) * .006, -.012, .012); const beta = Math.atan2(v.vy, sp); if (Math.abs(beta) > 0.06) delta += beta * 0.6; const lm = v.steerLimit(); delta = clamp(delta, -lm, lm);
+    let delta = Math.atan(2 * p.L * ly / d2) * 1.05 + clamp(.0036 * sp * sp * 2 * ly / d2, -.05, .05) /* compensa el subviraje */ + clamp((ai.off - v.pr.lat) * .006, -.012, .012); const beta = Math.atan2(v.vy, sp); if (Math.abs(beta) > 0.06) delta += beta * 0.6; const lm = v.steerLimit(); delta = clamp(delta, -lm, lm); const dm = v.sim.damage; delta -= (dm.toe[0] + dm.toe[1]) / 2; // sujeta el volante si el golpe hace que tire
     // velocidad
-    const vi = Math.floor((S + sp * 0.12) / T.ds) % T.N; let tv = Math.min(ai.prof[vi], cap); if (Math.abs(v.pr.lat) > HALF) tv = Math.min(tv, 22); const lo = Math.abs(ai.off - line); if (lo > 1 && Math.abs(T.racing.k[idx]) > 0.006) tv *= 1 - Math.min(0.08, lo * 0.014);
+    const vi = Math.floor((S + sp * 0.12) / T.ds) % T.N; let tv = Math.min(ai.prof[vi], cap); if (Math.abs(v.pr.lat) > HALF) tv = Math.min(tv, 22); tv *= .55 + .45 * Math.min(...dm.grip) - .06 * (1 - Math.min(...dm.damper)); // con la suspensión tocada, menos ritmo const lo = Math.abs(ai.off - line); if (lo > 1 && Math.abs(T.racing.k[idx]) > 0.006) tv *= 1 - Math.min(0.08, lo * 0.014);
     const e = tv - v.vx; let throttle = clamp(0.35 + e * 0.6, 0, 1), brake = e < -0.5 ? clamp(-e * 0.22, 0, 1) : 0; if (brake) throttle = 0;
     // desatasco
     // rescate: si lleva mucho sin avanzar, vuelve a la trazada en el primer hueco libre

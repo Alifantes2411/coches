@@ -4,9 +4,10 @@
   "version": "1.6 16v",
   "year": 2001,
   "sources": [
-    "https://www.km77.com/coches/renault/clio/2001/3-puertas/extreme/clio-3p-16-16v-extreme/datos"
+    "https://www.km77.com/coches/renault/clio/2001/3-puertas/extreme/clio-3p-16-16v-extreme/datos",
+    "https://www.km77.com/coches/renault/clio/2001/3-puertas/extreme/clio-3p-16-16v-extreme/datos/equipamiento"
   ],
-  "notes": "El corte de inyección y la curva de par entre los puntos homologados son estimados; el resto sale de la ficha.",
+  "notes": "El corte de inyección y la curva de par entre los puntos homologados son estimados; el resto sale de la ficha. Ayudas: solo las de serie; ESP opcional (650 €).",
   "real": {
     "zeroToHundred": 9.6,
     "topSpeed": 193
@@ -88,6 +89,7 @@
     "shiftTime": 0.2
   },
   "drive": "FWD",
+  "aids": { "abs": true, "tractionControl": false, "stabilityControl": false },
   "brakes": {
     "decelG": 1.25,
     "frontBias": 0.67,

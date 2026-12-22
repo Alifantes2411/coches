@@ -11,6 +11,7 @@ export class CornerState {
   damper = 0; springForce = 0; barForce = 0; // N, desglose para telemetría
   linkForce = 0; // N, transferencia geométrica directa (centro de balanceo y anti)
   tyreDeflection = 0; load = 0; // m, N
+  damperScale = 1; // 1 = amortiguador sano
 }
 
 /** Calcula las fuerzas del par de esquinas. `staticLoad` es la carga suspendida en reposo de cada una. */
@@ -22,7 +23,7 @@ export function solveAxle(a: AxleParams, left: CornerState, right: CornerState, 
 
 function corner(a: AxleParams, c: CornerState, staticLoad: number, bar: number): void {
   c.springForce = Math.max(0, staticLoad + a.springRate * c.travel);
-  c.damper = c.velocity * (c.velocity > 0 ? a.bump : a.rebound);
+  c.damper = c.velocity * (c.velocity > 0 ? a.bump : a.rebound) * c.damperScale;
   c.barForce = bar;
   const into = c.travel - a.bumpTravel * 0.7; // el tope de goma empieza a trabajar al 70 % del recorrido
   const stop = into > 0 ? a.bumpStopRate * into * (1 + into / (a.bumpTravel * 0.3)) : 0;

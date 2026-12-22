@@ -9,11 +9,12 @@ import { type SteerState, assistSteering, stabilityMoment } from './assists/stee
 import { absFactor, tractionFactor } from './assists/tractionBrake.ts';
 import { brakeTorques } from './brakes/brakes.ts';
 import { RigidBody } from './chassis/rigidBody.ts';
+import { Damage } from './damage/damage.ts';
 import { Driveline } from './drivetrain/driveline.ts';
 import { Engine } from './drivetrain/engine.ts';
 import { Gearbox } from './drivetrain/gearbox.ts';
 import { quatFromAxes } from './math/quat.ts';
-import { GRAVITY, approach, clamp, smoothstep } from './math/scalar.ts';
+import { AIR_DENSITY, GRAVITY, approach, clamp, smoothstep } from './math/scalar.ts';
 import { type Vec3, addScaled, copy, cross, dot, normalize, set, vec3 } from './math/vec3.ts';
 import { wheelAngles } from './steering/ackermann.ts';
 import { CornerState, integrateCorner, solveAxle, solveLinks } from './suspension/axle.ts';
@@ -26,10 +27,11 @@ export class Vehicle {
   readonly body: RigidBody;
   readonly tyres: Tyre[]; readonly corners: CornerState[]; readonly contacts: GroundSample[];
   readonly engine: Engine; readonly gearbox: Gearbox; readonly driveline: Driveline;
+  readonly damage = new Damage();
   readonly wheelSpin = new Float64Array(4); // rad/s
   readonly wheelAngle = new Float64Array(4); // rad acumulados, para el render
   readonly steer: SteerState = { angle: 0 };
-  readonly steerAngles = new Float64Array(2); // rad, izquierda y derecha
+  readonly steerAngles = new Float64Array(2); // rad, izquierda y derecha, con lo que tuerza un golpe
   readonly aero: AeroForces = { drag: 0, downFront: 0, downRear: 0 };
   readonly absLevel = new Float64Array([1, 1, 1, 1]);
   /** Multiplicadores externos: rebufo (aire) y potencia. */
@@ -95,10 +97,25 @@ export class Vehicle {
 
   /** Un tick del simulador, dividido en `substeps` pasos de integración. */
   tick(dt: number, input: DriverInput, ground: GroundQuery, substeps: number): void {
+    this.applyDamage();
     this.applyInput(dt, input);
     const h = dt / substeps;
     for (let i = 0; i < substeps; i++) this.substep(h, input.clutch, ground);
     if (!(Math.abs(this.body.position.x) < 1e7)) throw new Error(`Física inestable en ${this.params.id}`);
+  }
+
+  private applyDamage(): void {
+    const d = this.damage;
+    d.flush();
+    for (let i = 0; i < 4; i++) { this.corners[i].damperScale = d.damper[i]; this.tyres[i].patch = d.grip[i]; }
+  }
+
+  /** Impulso de un choque (N·s) en el punto `r` relativo al CdG: mueve el coche y apunta el daño. */
+  takeHit(j: Vec3, r: Vec3, angularScale = 1): void {
+    const { body, params: p } = this, { fwd, right } = body, middle = p.cgToFront - p.wheelbase / 2;
+    body.applyImpulse(j, r, angularScale);
+    this.damage.collect(clamp((dot(r, fwd) - middle) / p.halfLength, -1, 1), clamp(dot(r, right) / p.halfWidth, -1, 1), dot(j, fwd) / p.mass, dot(j, right) / p.mass);
+    this.updateLocalVelocity();
   }
 
   // ---------------------------------------------------------------- 1. entrada y ayudas
@@ -108,6 +125,7 @@ export class Vehicle {
     else if (a.steeringAssist > 0) assistSteering(p, this.steer, input.steer, this.vx, this.vy, this.yawRight, dt);
     else this.steer.angle = approach(this.steer.angle, clamp(input.steer, -1, 1) * p.steering.lock, 3 * dt);
     wheelAngles(this.steer.angle, p.wheelbase, p.front.track, p.steering.ackermann, this.steerAngles);
+    this.steerAngles[0] += this.damage.toe[0]; this.steerAngles[1] += this.damage.toe[1];
 
     this.throttle = clamp(input.throttle, 0, 1); this.brake = clamp(input.brake, 0, 1); this.handbrake = clamp(input.handbrake, 0, 1);
     const driven = p.drive === 'RWD' ? 2 : 0, last = p.drive === 'FWD' ? 2 : 4;
@@ -162,13 +180,13 @@ export class Vehicle {
     const { body, dir, side, t0: r, t1: v } = this;
     for (let i = 0; i < 4; i++) {
       const g = this.contacts[i], c = this.corners[i], a = this.axle(i), n = g.normal, surf = ground.materials[g.surface], F = this.force[i];
-      const angle = i < 2 ? this.steerAngles[i] : 0, radius = a.wheelRadius - Math.max(0, c.tyreDeflection);
+      const angle = i < 2 ? this.steerAngles[i] : this.damage.toe[i], radius = a.wheelRadius - Math.max(0, c.tyreDeflection);
       set(dir, 0, 0, 0); addScaled(dir, body.fwd, Math.cos(angle)); addScaled(dir, body.right, Math.sin(angle));
       addScaled(dir, n, -dot(dir, n)); normalize(dir); cross(side, dir, n);
       copy(r, this.hub[i]); addScaled(r, n, -radius);
       body.velocityAt(r, v);
       const vLong = dot(v, dir), vLat = dot(v, side), sign = i % 2 ? 1 : -1;
-      const lean = dot(body.up, side) + sign * (a.camber + a.camberGain * c.travel), tyre = this.tyres[i];
+      const lean = dot(body.up, side) + sign * (a.camber - this.damage.camber[i] + a.camberGain * c.travel), tyre = this.tyres[i];
       const rolling = a.wheelRadius - Math.max(0, c.tyreDeflection) / 3; // radio efectivo de rodadura
       tyre.update(dt, vLong, vLat, this.wheelSpin[i], rolling, c.load, lean, surf);
       const speed = Math.sqrt(vLong * vLong + vLat * vLat);
@@ -196,7 +214,7 @@ export class Vehicle {
       throttle = this.assists.autoBlip && engine.speed < Math.min(wanted, p.engine.redline) * 0.98 ? 0.85 : 0;
     }
     engine.update(throttle, true);
-    engine.torque = engine.torque > 0 ? engine.torque * this.powerScale : engine.torque;
+    engine.torque = engine.torque > 0 ? engine.torque * this.powerScale * this.damage.power : engine.torque;
     let engage = box.engagement * (1 - clutchPedal);
     if (this.assists.autoClutch) {
       const idle = p.engine.idle, input = Math.abs(driveline.inputSpeed(this.wheelSpin, box.ratio));
@@ -206,7 +224,8 @@ export class Vehicle {
     for (let i = 0; i < 4; i++) this.brakeApplied[i] = this.brakeDemand[i] * (i > 1 && this.handbrake > 0.1 ? 1 : this.absLevel[i]);
     driveline.step(dt, engine, box, this.wheelSpin, this.roadTorque, this.effInertia, this.brakeApplied, p.clutchCapacity * engage);
     for (let i = 0; i < 4; i++) this.wheelAngle[i] += this.wheelSpin[i] * dt;
-    aeroForces(p.aero, this.speed, this.draft, this.aero);
+    aeroForces(p.aero, this.speed, this.draft * this.damage.drag, this.aero);
+    this.aero.downFront -= 0.5 * AIR_DENSITY * this.speed * this.speed * this.damage.lift;
   }
 
   /** 6. Suma de fuerzas, ecuaciones de Newton-Euler y masas no suspendidas. */
@@ -262,6 +281,4 @@ export class Vehicle {
     this.vx = dot(v, fwd); this.vy = dot(v, right); this.yawRight = -dot(angular, up);
   }
 
-  /** Vuelve a calcular las velocidades locales tras un impulso externo (colisiones). */
-  notifyImpulse(): void { this.updateLocalVelocity(); }
 }

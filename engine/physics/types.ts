@@ -81,6 +81,7 @@ export interface VehicleParams {
   mass: number; // kg en orden de marcha con conductor
   inertia: Vec3; // kg·m² (balanceo X, guiñada Y, cabeceo Z)
   wheelbase: number; cgToFront: number; cgHeight: number; // m
+  halfLength: number; halfWidth: number; // m, carrocería
   front: AxleParams; rear: AxleParams;
   engine: { idle: number; redline: number; limiter: number; inertia: number; torque: Curve; friction: Curve }; // rad/s, N·m
   clutchCapacity: number; // N·m

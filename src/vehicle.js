@@ -1,16 +1,16 @@
 // Puente entre el juego y el motor de física (engine/): traduce mandos a DriverInput y el estado SI a lo que usan IA, HUD, sonido y render.
-import { CARS, SIMULATION, SURFACE, TrackGround, Vehicle as Sim, materials, steerLimit, vehicleParams } from '../engine/index.ts';
+import { CARS, SIMULATION, SURFACE, TrackGround, Vehicle as Sim, materials, steerLimit, vehicleAssists, vehicleParams } from '../engine/index.ts';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, RPM = 30 / Math.PI, G = 9.81;
 const params = {}, paramsOf = id => params[id] ||= vehicleParams(id);
 export const SPECS = Object.fromEntries(Object.entries(CARS).map(([id, c]) => {
   const hp = Math.round(Math.max(...c.engine.torque.map(([r, t]) => r * t)) / 7023.5); // CV = rpm·Nm / 7023,5
-  return [id, { id, hp, nm: Math.max(...c.engine.torque.map(p => p[1])), kg: c.mass, version: c.version, year: c.year, idle: c.engine.idleRpm, red: c.engine.redlineRpm, cut: c.engine.limiterRpm, max: Math.ceil(c.engine.limiterRpm / 1000 + .3) * 1000, real: c.real }];
+  return [id, { id, hp, nm: Math.max(...c.engine.torque.map(p => p[1])), kg: c.mass, version: c.version, year: c.year, idle: c.engine.idleRpm, red: c.engine.redlineRpm, cut: c.engine.limiterRpm, drive: c.drive, aids: c.aids, max: Math.ceil(c.engine.limiterRpm / 1000 + .3) * 1000, real: c.real }];
 }));
 export const neutral = () => ({ throttle: 0, brake: 0, steer: 0, steerAngle: null, handbrake: 0, clutch: 0, gear: null });
 
 export class Vehicle {
   constructor(id, track, ground) {
-    this.id = id; this.T = track; this.ground = ground || new TrackGround(track, materials); this.sim = new Sim(paramsOf(id), { ...SIMULATION.assists }); this.in = neutral(); this.info = SPECS[id];
+    this.id = id; this.T = track; this.ground = ground || new TrackGround(track, materials); this.sim = new Sim(paramsOf(id), vehicleAssists(id)); this.in = neutral(); this.info = SPECS[id];
     const q = this.sim.params; this.p = { a: q.cgToFront, L: q.wheelbase, tw: q.front.track, twR: q.rear.track, R: q.front.wheelRadius, m: q.mass, h: q.cgHeight, grip: 1 };
     this.pr = null; this.prog = 0; this.hold = false; this.mul = 1; this.hit = 0; this.hitSide = 0; this.ax = this.ay = 0; this.thr = this.brk = 0; this.shifted = 0; this.abs = 0; this.off = false; this.rev = false; this.surf = [0, 0, 0, 0]; this.onPlace = null;
   }
