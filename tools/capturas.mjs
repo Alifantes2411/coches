@@ -8,6 +8,7 @@ await E(() => { window.skip = n => { const C = __game.comp(), r = C.render; C.re
 const start = async (track, model) => { await E(([t, m]) => { __game.cfg().track = t; __game.cfg().model = m; __game.cfg().line = 'full'; __game.ui().open('race'); click('Empezar carrera'); }, [track, model]); await p.waitForFunction(() => __game.S.mode === 'race', null, { timeout: 60000, polling: 250 }); };
 if (kind === 'menus') {
   await page('home'); await shot('menu'); await page('trophy'); await shot('trofeo'); await page('options'); await shot('opciones');
+  await E(() => { const u = __game.ui(); u.open('garage'); u.open('parts'); u.o.setBuild('c3', { parts: { turbo: 'Turbo_Kit_LowBoost', exhaust: 'Exhaust_Titanium', suspension: 'Susp_Coilover_Track', tyres: 'Tire_SemiSlick_Track', brakes: 'Brakes_BigBrake_4Piston' } }); u.draw(); __game.S.orbit = .9; __game.frame(1, 0); __game.frame(1, 0); }); await shot('piezas'); await E(() => __game.ui().o.setBuild('c3'));
   await E(() => { __game.S.podium = null; __game.ui().open('trophy'); click('Empezar trofeo'); const T = __game.S.trophy; __game.sim(8); [[1, 0, 2, 3, 4, 5, 6, 7], [0, 1, 4, 2, 3, 5, 7, 6]].forEach(o => { T.score(o); T.next(); }); __game.S.race.cars.forEach((c, i) => { c.done = true; c.total = 350 + i; }); });
   await E(() => { document.querySelector('#r-next').click(); __game.frame(2); }); await shot('podio');
 } else if (kind === 'pista') { // carrera con línea de ayuda: busca una frenada fuerte

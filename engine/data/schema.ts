@@ -1,24 +1,20 @@
 /** Forma de los JSON de datos, en unidades cómodas para editar (rpm, grados). El cargador los pasa a SI. */
-export interface TyreData {
-  id: string; name: string;
-  muX: number; muY: number; loadSensitivity: number; nominalLoad: number;
-  peakSlipRatio: number; peakSlipAngleDeg: number; peakLoadShift: number;
-  shapeX: number; curvatureX: number; shapeY: number; curvatureY: number;
-  relaxationX: number; relaxationY: number; verticalStiffness: number; verticalDamping: number;
-  rollingResistance: number; pneumaticTrail: number; camberThrust: number;
-  thermal: { optimal: number; range: number; coldGrip: number; heatCapacity: number; coreCapacity: number; cooling: number; conduction: number; start: number };
-  wear: { rate: number; gripLoss: number };
+/** Lo que comparten todos los neumáticos; el compuesto (catálogo de piezas) pone el resto. */
+export interface TyreModelData {
+  loadSensitivity: number; peakLoadShift: number; shapeX: number; curvatureX: number; curvatureY: number;
+  relaxationX: number; relaxationY: number; verticalStiffnessPerN: number; verticalDamping: number;
+  pneumaticTrail: number; camberThrust: number; wearRate: number; // fracción por J con wearRate 1
+  thermal: { heatCapacity: number; coreCapacity: number; cooling: number; conduction: number; start: number };
 }
 export interface AxleData {
-  rideFrequency: number; // Hz de la masa suspendida; fija el muelle
-  bumpRatio: number; reboundRatio: number; // fracción del amortiguamiento crítico
+  rideFrequency: number; // Hz de la masa suspendida con la suspensión de confort; el kit lo endurece
   antiRollBar: number; // N/m
   bumpTravel: number; droopTravel: number; // m
   rollCentre: number; anti: number; camberDeg: number; camberGainDegPerM: number;
   track: number; wheelRadius: number; wheelInertia: number; unsprungMass: number;
-  tyre: string; tyreSize: string;
+  tyreSize: string;
 }
-export interface DiffData { type: 'open' | 'lsd' | 'locked'; preload: number; powerLock: number; coastLock: number }
+/** Chasis base. No lleva ni curva de par, ni agarre, ni frenada: eso lo ponen las piezas de `stock` o las que se monten. */
 export interface CarData {
   id: string; name: string; version: string; year: number;
   sources: string[]; notes?: string;
@@ -26,14 +22,14 @@ export interface CarData {
   mass: number; frontWeight: number; cgHeight: number; wheelbase: number;
   dimensions: { length: number; width: number; height: number };
   front: AxleData; rear: AxleData;
-  engine: { idleRpm: number; redlineRpm: number; limiterRpm: number; inertia: number; torque: [number, number][]; friction: [number, number][] };
-  clutchCapacity: number;
+  stock: Record<'engine' | 'gearbox' | 'differential' | 'suspension' | 'tyres' | 'brakes', string>; // piezas de fábrica (components.json)
+  /** Los regímenes son opcionales: sin ellos manda el arquetipo. */
+  engine: { baseHorsepower: number; baseTorqueNm: number; displacementL: number; peakTorqueRpm?: number; peakPowerRpm?: number; idleRpm?: number; limiterRpm?: number };
   /** O bien `ratios` y `final`, o bien `kmhPer1000`: los desarrollos de la ficha técnica (km/h a 1000 rpm). */
-  gearbox: { ratios?: number[]; final?: number; kmhPer1000?: number[]; reverse: number; efficiency: number; shiftTime: number };
+  gearbox: { ratios?: number[]; final?: number; kmhPer1000?: number[]; reverse: number };
   drive: 'FWD' | 'RWD' | 'AWD'; frontSplit?: number;
-  frontDiff?: DiffData; rearDiff?: DiffData; centreDiff?: DiffData;
   aids: { abs: boolean; tractionControl: boolean; stabilityControl: boolean }; // equipamiento de serie de la versión
-  brakes: { decelG: number; frontBias: number; handbrake: number }; // decelG: frenada que pide el pedal a fondo
+  brakes: { frontBias: number; handbrake: number };
   steering: { lockDeg: number; ackermann: number };
   aero: { cd: number; frontalArea: number; clFront: number; clRear: number; dragHeight: number };
 }

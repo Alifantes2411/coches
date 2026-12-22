@@ -7,7 +7,7 @@ import { type AeroForces, aeroForces } from './aero/aero.ts';
 import { AutoShift } from './assists/autoShift.ts';
 import { type SteerState, assistSteering, stabilityMoment } from './assists/steeringAssist.ts';
 import { absFactor, tractionFactor } from './assists/tractionBrake.ts';
-import { brakeTorques } from './brakes/brakes.ts';
+import { Brakes } from './brakes/brakes.ts';
 import { RigidBody } from './chassis/rigidBody.ts';
 import { Damage } from './damage/damage.ts';
 import { Driveline } from './drivetrain/driveline.ts';
@@ -26,7 +26,7 @@ const MAX_TILT = Math.cos(35 * Math.PI / 180); // guarda antivuelco: ver notas d
 export class Vehicle {
   readonly body: RigidBody;
   readonly tyres: Tyre[]; readonly corners: CornerState[]; readonly contacts: GroundSample[];
-  readonly engine: Engine; readonly gearbox: Gearbox; readonly driveline: Driveline;
+  readonly engine: Engine; readonly gearbox: Gearbox; readonly driveline: Driveline; readonly brakes: Brakes;
   readonly damage = new Damage();
   readonly wheelSpin = new Float64Array(4); // rad/s
   readonly wheelAngle = new Float64Array(4); // rad acumulados, para el render
@@ -59,7 +59,7 @@ export class Vehicle {
     this.tyres = [0, 1, 2, 3].map(i => new Tyre(this.axle(i).tyre));
     this.corners = [0, 1, 2, 3].map(() => new CornerState());
     this.contacts = [0, 1, 2, 3].map(() => ({ height: 0, normal: vec3(0, 1, 0), surface: 0, hint: -1 }));
-    this.engine = new Engine(p.engine); this.gearbox = new Gearbox(p.gearbox); this.driveline = new Driveline(p);
+    this.engine = new Engine(p.engine); this.gearbox = new Gearbox(p.gearbox); this.driveline = new Driveline(p); this.brakes = new Brakes(p.brakes);
     this.hub = [0, 1, 2, 3].map(() => vec3()); this.force = [0, 1, 2, 3].map(() => vec3());
     this.armX = [p.cgToFront, p.cgToFront, -b, -b];
     this.armY = [0, 1, 2, 3].map(i => {
@@ -90,7 +90,7 @@ export class Vehicle {
     let gear = 1;
     const at = (g: number): number => Math.abs(this.driveline.inputSpeed(this.wheelSpin, this.gearbox.ratioOf(g)));
     while (gear < this.gearbox.count && at(gear) > this.params.engine.redline * 0.8) gear++;
-    this.gearbox.force(gear); this.engine.speed = Math.max(this.params.engine.idle, at(gear)); this.engine.cutting = false;
+    this.gearbox.force(gear); this.engine.speed = Math.max(this.params.engine.idle, at(gear)); this.engine.cutting = false; this.engine.fill = 0; this.brakes.reset();
     this.autoShift.reset(); this.steer.angle = 0; this.tcLevel = 1;
     this.updateLocalVelocity();
   }
@@ -213,16 +213,17 @@ export class Vehicle {
       const wanted = Math.abs(driveline.inputSpeed(this.wheelSpin, box.ratioOf(box.nextGear)));
       throttle = this.assists.autoBlip && engine.speed < Math.min(wanted, p.engine.redline) * 0.98 ? 0.85 : 0;
     }
-    engine.update(throttle, true);
+    engine.update(throttle, true, dt);
     engine.torque = engine.torque > 0 ? engine.torque * this.powerScale * this.damage.power : engine.torque;
     let engage = box.engagement * (1 - clutchPedal);
-    if (this.assists.autoClutch) {
+    if (this.assists.autoClutch && !p.gearbox.direct) {
       const idle = p.engine.idle, input = Math.abs(driveline.inputSpeed(this.wheelSpin, box.ratio));
       engage *= Math.max(smoothstep(idle * 1.06, idle + 290, engine.speed), smoothstep(idle * 0.9, idle * 1.6, input));
     }
-    brakeTorques(p.brakes, this.brake, this.handbrake, this.brakeDemand);
+    this.brakes.demand(this.brake, this.handbrake, this.brakeDemand);
     for (let i = 0; i < 4; i++) this.brakeApplied[i] = this.brakeDemand[i] * (i > 1 && this.handbrake > 0.1 ? 1 : this.absLevel[i]);
     driveline.step(dt, engine, box, this.wheelSpin, this.roadTorque, this.effInertia, this.brakeApplied, p.clutchCapacity * engage);
+    this.brakes.heat(dt, this.brakeApplied, this.wheelSpin, this.speed);
     for (let i = 0; i < 4; i++) this.wheelAngle[i] += this.wheelSpin[i] * dt;
     aeroForces(p.aero, this.speed, this.draft * this.damage.drag, this.aero);
     this.aero.downFront -= 0.5 * AIR_DENSITY * this.speed * this.speed * this.damage.lift;

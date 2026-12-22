@@ -11,7 +11,8 @@ export class GuideLine {
     this.P = new THREE.BufferAttribute(new Float32Array(COUNT * 12), 3); this.C = new THREE.BufferAttribute(new Float32Array(COUNT * 16), 4); this.P.usage = this.C.usage = THREE.DynamicDrawUsage; G.setAttribute('position', this.P); G.setAttribute('color', this.C); G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); G.setIndex(I);
     this.m = new THREE.Mesh(G, new THREE.MeshBasicMaterial({ map: tx, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, fog: false })); this.m.frustumCulled = false; this.m.renderOrder = 3; this.m.visible = false; scene.add(this.m);
   }
-  setTrack(T) { this.T = T; this.prof = speedProfile(T, .90, .74, 62); }
+  setTrack(T) { this.T = T; this.setCar(this.car); }
+  setCar(p) { this.car = p; this.prof = speedProfile(this.T, .90 * (p?.grip ?? 1), .74 * (p?.stop ?? 1), 75); } // la frenada depende de tus gomas y frenos
   hide() { this.m.visible = false; }
   // nivel 0..1 en un punto a `d` metros: 0 a fondo, ~0,5 levantar, 1 frenar
   level(i, d, v) { const arrive = Math.sqrt(v * v + 1.2 * d); return clamp((arrive / this.prof[i] - .97) / .10, 0, 1); }

@@ -5,12 +5,12 @@ Simulación de coches en TypeScript, sin dependencias y sin nada gráfico. El ju
 ```bash
 npm run fisica            # RWD de ejemplo (300 CV, 52/48): aceleración, frenada y curva en consola
 npm run fisica -- corsa   # lo mismo con cualquier coche de data/cars
-npm test                  # tipos + 47 pruebas
+npm test                  # tipos + 60 pruebas
 ```
 
 ## Convenios
 
-- Todo en SI: m, kg, s, N, N·m, rad, rad/s. Temperatura en °C. Los JSON de coches usan rpm, grados o km/h a 1000 rpm donde es lo habitual en una ficha y `data/loader.ts` los convierte: es el único sitio con conversiones.
+- Todo en SI: m, kg, s, N, N·m, rad, rad/s. Temperatura en °C. Los JSON de coches usan rpm, grados o km/h a 1000 rpm donde es lo habitual en una ficha y `data/assembly.ts` los convierte (los firmes, `data/loader.ts`).
 - Ejes del coche: X delante, Y arriba, Z derecha. Esquinas: 0 delantera izquierda, 1 delantera derecha, 2 trasera izquierda, 3 trasera derecha.
 - Compresión de suspensión positiva = la rueda sube. Giro y guiñada positivos = derecha.
 
@@ -34,10 +34,12 @@ engine/
 │   └── damage/                 damage
 ├── data/                       esquemas y JSON
 │   ├── schema.ts · validate.ts · loader.ts · catalog.ts
-│   ├── cars/                   8 coches del juego + rwd300 (ejemplo)
+│   ├── components.ts · assembly.ts · rating.ts
+│   ├── components/             components.json (piezas) · assembly.json (fórmulas y reglas)
+│   ├── cars/                   chasis base: 8 coches del juego + rwd300 (ejemplo)
 │   ├── tyres/ · surfaces/ · tracks/ · config/
 ├── simulation/                 tiempo, mundo, suelo y choques
-│   ├── fixedLoop.ts · world.ts · transform.ts
+│   ├── fixedLoop.ts · world.ts · transform.ts · bench.ts
 │   ├── track/                  centreline · corridor · racingLine
 │   ├── ground/                 flatGround · trackGround
 │   └── collision/              types · wallStage · vehicleStage
@@ -72,10 +74,10 @@ Además de la matriz, la columna «No importa» marca las fronteras dentro de ca
 | `tyres/magicFormula.ts` | Curva de Pacejka normalizada | Todo lo demás | deslizamiento normalizado → 0..1 |
 | `tyres/tyre.ts` | Fuerzas, temperatura y desgaste de una rueda | Chasis | velocidades m/s, giro rad/s, carga N, firme → `fx`, `fy` N, `mz` N·m, °C, desgaste 0..1 |
 | `suspension/axle.ts` | Muelle, amortiguador, tope, barra y geometría de un eje | Neumáticos | recorrido m, velocidad m/s → fuerza N |
-| `drivetrain/engine.ts` | Par según régimen, ralentí y corte | Caja | gas 0..1, rad/s → N·m |
+| `drivetrain/engine.ts` | Par según régimen, llenado con retardo (admisión o turbo), apoyo eléctrico, retención, ralentí, corte y consumo | Caja | gas 0..1, rad/s → N·m |
 | `drivetrain/gearbox.ts` | Marchas y tiempo de cambio | Motor | marcha pedida → relación, acoplamiento 0..1 |
 | `drivetrain/driveline.ts` | Embrague, diferenciales y giro de las ruedas | Chasis | par N·m, frenos N·m → giro rad/s |
-| `brakes/brakes.ts` | Reparto de frenada y freno de mano | Neumáticos | pedal 0..1 → N·m por rueda |
+| `brakes/brakes.ts` | Reparto de frenada, freno de mano, temperatura y pérdida de fuerza en caliente | Neumáticos | pedal 0..1 → N·m por rueda, °C por eje |
 | `steering/ackermann.ts` | Ángulo de cada rueda delantera | Ayudas | rad → rad izquierda y derecha |
 | `aero/aero.ts` | Resistencia y carga aerodinámica | Chasis | m/s → N |
 | `assists/*` | Cambio automático, ABS, tracción, estabilidad y dirección con mando | Pista | Se apagan una a una con `AssistParams`; `vehicleAssists(id)` da las que ese coche llevaba de serie |
@@ -87,8 +89,11 @@ Además de la matriz, la columna «No importa» marca las fronteras dentro de ca
 |---|---|---|---|
 | `schema.ts` | Forma de los JSON | Lógica | tipos |
 | `validate.ts` | Rechaza datos imposibles con el nombre del campo | Simulación | JSON → JSON válido o error |
-| `loader.ts` | Convierte a SI | Simulación | `CarData` → `VehicleParams` |
-| `catalog.ts` | Carga coches, gomas, firmes y pistas | Simulación | → `CARS`, `SURFACES`, pistas, `SIMULATION` |
+| `components.ts` | Catálogo de piezas, huecos y compatibilidad | Simulación | coche + montaje → piezas, opciones, incompatibilidades |
+| `assembly.ts` | Combina chasis y piezas y convierte a SI | Simulación | `CarData` + `Build` → `VehicleParams` |
+| `rating.ts` | Puntos de Rendimiento e igualado de rivales | Simulación | `VehicleParams` → PR; PR objetivo → `Build` |
+| `loader.ts` | Convierte la tabla de firmes | Simulación | JSON → `SurfaceMaterial` |
+| `catalog.ts` | Carga coches, firmes y pistas | Simulación | → `CARS`, `SURFACES`, pistas, `SIMULATION` |
 
 ### simulation
 
@@ -96,6 +101,7 @@ Además de la matriz, la columna «No importa» marca las fronteras dentro de ca
 |---|---|---|---|
 | `fixedLoop.ts` | Acumulador de paso fijo | Coches | s de fotograma → n.º de ticks y `alpha` 0..1 |
 | `world.ts` | Coches + suelo + choques, determinista | Render | `tick(dt s)` |
+| `bench.ts` | Mide 0-100 y velocidad punta de un montaje | Render | `VehicleParams` → s, km/h |
 | `transform.ts` | Dos últimos estados visibles e interpolación | Render | `alpha` → `VisualState` (m, cuaternión, rad) |
 | `track/corridor.ts` | Circuito como pasillo: posición, firme y límites | Coches | x, z m → `Projection` |
 | `track/racingLine.ts` | Trazada; la usan la IA y la línea de ayuda | Coches | pasillo → desplazamiento m |
@@ -162,6 +168,25 @@ render.draw(i, out);
 - **Guarda antivuelco.** A más de 35° de inclinación se frena el balanceo. Es una decisión de juego: los coches no vuelcan.
 - **Aviso.** Si la posición deja de ser un número razonable, `Vehicle.tick` lanza un error con el coche.
 
+## Piezas
+
+Ningún coche lleva escritos su curva de par, su agarre ni su frenada. Un JSON de `cars/` es solo el chasis (masas, medidas, desarrollos, potencia, par y regímenes homologados) y la lista `stock` de piezas de fábrica. Lo demás sale de sumar piezas:
+
+```ts
+const p = vehicleParams('c3', { parts: { turbo: 'Turbo_Kit_LowBoost', tyres: 'Tire_Sport_Street' } });
+ratingOf(p);                                  // PR
+optionsFor(CARS.c3, build, 'differential');   // ids que se pueden montar
+```
+
+- **`components.json`** (`components_db`): 9 arquetipos de motor, mejoras de potencia, cambios, diferenciales, suspensiones, compuestos y frenos.
+- **`assembly.json`** (`assembly_formulas`): `FinalCarPhysics`, `DynamicPR_Calculator`, constantes y reglas de compatibilidad. Las fórmulas son expresiones JavaScript que se evalúan en orden. `components.test.ts` las ejecuta y las compara con `assembly.ts` y `rating.ts`: si se cambia un lado y no el otro, `npm test` falla.
+- **Curva de par.** La forma del arquetipo se estira para pasar por el par y la potencia máximos del coche a sus regímenes reales. Las mejoras mueven esos puntos; un kit de turbo cambia la forma entera.
+- **Coche nuevo.** Copia un JSON de `cars/`, elige sus piezas de serie y añádelo a `catalog.ts`. Sin regímenes propios usa los del arquetipo.
+
+### Puntos de Rendimiento
+
+`PR = 300 · exp(Σ peso · ln(factor / referencia) − patinaje)`; el C3 de serie vale 300. Los pesos salen de ajustar la fórmula a los tiempos de 140 montajes en los tres circuitos (420 simulaciones, `tools/pr.mjs`), con chasis de propulsión, 4x4, diésel, híbridos y eléctricos incluidos. El error medio es del 0,45 % del tiempo de vuelta y el máximo del 1,5 %. A frenada y tracción se les pone un peso mínimo a mano, porque la IA las aprovecha menos que una persona.
+
 ## Dónde enganchar choques
 
 `World` recibe una lista de `CollisionStage` y las llama tras integrar los coches:
@@ -177,8 +202,10 @@ interface CollisionStage { solve(vehicles, dt, report): void }
 
 ## Qué es dato y qué es estimación
 
-De ficha: potencia, par y sus regímenes, peso, medidas, desarrollos, neumáticos, 0-100 y velocidad máxima.
+De ficha: potencia, par y sus regímenes, cilindrada, tipo de freno trasero, peso, medidas, desarrollos, neumáticos, 0-100 y velocidad máxima.
 
 Estimado, porque no se encontró publicado: forma de la curva de par entre los puntos oficiales, zona roja y corte, muelles y amortiguadores, inercias, altura del centro de gravedad y el Cx del Fiesta. Las pruebas exigen que cada coche quede cerca de su 0-100 y su velocidad punta reales.
+
+Piezas: los porcentajes, regímenes de corte y agarres principales son los del encargo. Son estimados el peso de cada pieza, los desarrollos de los cambios de 6 marchas y doble embrague, el bloqueo de los diferenciales, las temperaturas y el calentamiento de los frenos, los tiempos de respuesta y el agarre longitudinal.
 
 Daños: el aplastamiento sigue el modelo lineal de Campbell (ΔV = b0 + b1·C) y los golpes repetidos en una zona suman energía, no centímetros. Las rigideces y cuánto pierde el coche con cada daño son estimados.

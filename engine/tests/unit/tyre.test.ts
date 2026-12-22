@@ -1,10 +1,11 @@
-import { TYRES, materials } from '../../data/catalog.ts';
-import { toTyre } from '../../data/loader.ts';
+import { toTyre } from '../../data/assembly.ts';
+import { materials } from '../../data/catalog.ts';
+import { COMPONENTS, type TyrePart } from '../../data/components.ts';
 import { magic, solveStiffness } from '../../physics/tyres/magicFormula.ts';
 import { Tyre } from '../../physics/tyres/tyre.ts';
 import { near, ok, test } from '../harness.ts';
 
-const p = toTyre(TYRES.street), dry = materials[0];
+const p = toTyre(COMPONENTS.Tire_Comfort_Standard as TyrePart, 3000), dry = materials[0];
 /** Estado estacionario a 30 m/s con un deslizamiento dado. */
 function steady(slipRatio: number, slipAngle: number, load = p.nominalLoad, surface = dry): Tyre {
   const t = new Tyre(p), v = 30;

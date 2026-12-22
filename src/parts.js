@@ -1,0 +1,34 @@
+// Piezas del garaje: qué hay montado en cada coche, qué cambia y con qué salen los rivales. Sin dependencias gráficas.
+import { CARS, COMPONENTS, adjustments, buildRating, matchBuild, optionsFor, partIds, partSet, topSpeed, vehicleParams, zeroToHundred } from '../engine/index.ts';
+import { specOf } from './vehicle.js';
+export const ROWS = [['airFilter', 'Filtro de aire'], ['exhaust', 'Escape'], ['ecu', 'Centralita'], ['turbo', 'Turbo'], ['weight', 'Peso'], ['gearbox', 'Cambio'], ['differential', 'Diferencial'], ['suspension', 'Suspensión'], ['tyres', 'Neumáticos'], ['brakes', 'Frenos']];
+export const SETTINGS = { rideHeightMm: ['Altura de la suspensión', v => `${v < 0 ? '−' : ''}${Math.abs(v)} mm`], frontBias: ['Frenada delante', v => `${Math.round(v * 100)} %`], preloadNm: ['Precarga del diferencial', v => `${v} Nm`] };
+const same = b => !b || !Object.keys(b.parts || {}).length && !Object.keys(b.settings || {}).length;
+
+/** Deja solo piezas que existen y son compatibles: lo guardado en el navegador puede venir de otra versión. */
+export function cleanBuild(id, raw) {
+  const c = CARS[id], parts = {}, stock = partIds(c);
+  for (const [slot] of ROWS) { const p = raw?.parts?.[slot]; if (typeof p === 'string' && p !== stock[slot] && optionsFor(c, { parts }, slot).includes(p)) parts[slot] = p; }
+  const settings = {}, A = adjustments(partSet(partIds(c, { parts })), raw?.settings && typeof raw.settings === 'object' ? { settings: Object.fromEntries(Object.entries(raw.settings).filter(e => Number.isFinite(e[1]))) } : {});
+  for (const k in A) if (A[k].value !== A[k].default) settings[k] = A[k].value;
+  const b = { parts, settings }; return same(b) ? undefined : b;
+}
+export const choices = (id, build, slot) => { const c = CARS[id], now = partIds(c, build)[slot], stock = partIds(c)[slot]; return { now, stock, list: optionsFor(c, build, slot), name: COMPONENTS[now].name }; };
+export const withPart = (id, build, slot, part) => cleanBuild(id, { parts: { ...build?.parts, [slot]: part }, settings: build?.settings });
+export const knobs = (id, build) => adjustments(partSet(partIds(CARS[id], build)), build);
+export function turnKnob(id, build, key, d) { const a = knobs(id, build)[key], v = Math.round(Math.min(a.max, Math.max(a.min, a.value + d * a.step)) * 1000) / 1000; return cleanBuild(id, { parts: build?.parts, settings: { ...build?.settings, [key]: v } }); }
+export const changes = b => Object.keys(b?.parts || {}).length;
+
+const memo = new Map(), measured = {};
+const measure = (id, build) => { const p = vehicleParams(id, build); return [zeroToHundred(p), topSpeed(p)]; };
+/** Ficha con las piezas puestas. De serie se enseñan los datos reales; modificado, el real por lo que cambia en el banco de pruebas. */
+export function sheetOf(id, build) {
+  const key = id + JSON.stringify(build || 0); if (memo.has(key)) return memo.get(key);
+  const s = specOf(id, build), r = CARS[id].real; let sprint = r.zeroToHundred, top = r.topSpeed;
+  if (!same(build)) { const a = measured[id] ||= measure(id), b = measure(id, build); sprint *= b[0] / a[0]; top *= b[1] / a[1]; }
+  const out = { ...s, pr: buildRating(CARS[id], build), sprint, top: Math.round(top), stock: same(build) }; memo.set(key, out); return out;
+}
+/** Con tu coche de serie, los rivales van de serie; si lo tocas, montan piezas hasta igualar tus PR. */
+export function rivalBuild(id, order, mine, myBuild) { return same(myBuild) ? undefined : cleanBuild(id, matchBuild(CARS[id], buildRating(CARS[mine], myBuild), order, myBuild)); }
+/** Lo que baja la carrocería (m) para dibujarla en su sitio. */
+export const dropOf = (id, build) => vehicleParams(id, build).rideDrop;

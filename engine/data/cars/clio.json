@@ -7,7 +7,7 @@
     "https://www.km77.com/coches/renault/clio/2001/3-puertas/extreme/clio-3p-16-16v-extreme/datos",
     "https://www.km77.com/coches/renault/clio/2001/3-puertas/extreme/clio-3p-16-16v-extreme/datos/equipamiento"
   ],
-  "notes": "El corte de inyección y la curva de par entre los puntos homologados son estimados; el resto sale de la ficha. Ayudas: solo las de serie; ESP opcional (650 €).",
+  "notes": "El corte de inyección es estimado; la curva de par sale del arquetipo de motor ajustado a los puntos homologados; el resto sale de la ficha. Ayudas: solo las de serie; ESP opcional (650 €).",
   "real": {
     "zeroToHundred": 9.6,
     "topSpeed": 193
@@ -23,8 +23,6 @@
   },
   "front": {
     "rideFrequency": 1.55,
-    "bumpRatio": 0.24,
-    "reboundRatio": 0.42,
     "antiRollBar": 17000,
     "bumpTravel": 0.085,
     "droopTravel": 0.095,
@@ -36,13 +34,10 @@
     "wheelRadius": 0.282,
     "wheelInertia": 0.85,
     "unsprungMass": 36,
-    "tyre": "street",
     "tyreSize": "185/55 R15"
   },
   "rear": {
     "rideFrequency": 1.65,
-    "bumpRatio": 0.24,
-    "reboundRatio": 0.42,
     "antiRollBar": 9000,
     "bumpTravel": 0.085,
     "droopTravel": 0.095,
@@ -54,44 +49,31 @@
     "wheelRadius": 0.282,
     "wheelInertia": 0.85,
     "unsprungMass": 32,
-    "tyre": "street",
     "tyreSize": "185/55 R15"
   },
-  "engine": {
-    "idleRpm": 800,
-    "redlineRpm": 6400,
-    "limiterRpm": 6600,
-    "inertia": 0.115,
-    "torque": [
-      [0, 62],
-      [1000, 100],
-      [2000, 130],
-      [3000, 144],
-      [3750, 148],
-      [5000, 142],
-      [5750, 131],
-      [6300, 115],
-      [6700, 96]
-    ],
-    "friction": [
-      [0, 8],
-      [1000, 11.0],
-      [3000, 17.0],
-      [5000, 25.0],
-      [7000, 35.0]
-    ]
+  "stock": {
+    "engine": "NA_Economy_8v_16v",
+    "gearbox": "Gearbox_5MT_Stock",
+    "differential": "Diff_Open_Stock",
+    "suspension": "Susp_Comfort_Soft",
+    "tyres": "Tire_Comfort_Standard",
+    "brakes": "Brakes_DrumRear_Stock"
   },
-  "clutchCapacity": 230,
+  "engine": {
+    "baseHorsepower": 107,
+    "baseTorqueNm": 148,
+    "displacementL": 1.598,
+    "peakTorqueRpm": 3750,
+    "peakPowerRpm": 5750,
+    "limiterRpm": 6600
+  },
   "gearbox": {
     "kmhPer1000": [7.8, 14.1, 19.9, 25.5, 32.0],
-    "reverse": 13.9,
-    "efficiency": 0.92,
-    "shiftTime": 0.2
+    "reverse": 13.9
   },
   "drive": "FWD",
   "aids": { "abs": true, "tractionControl": false, "stabilityControl": false },
   "brakes": {
-    "decelG": 1.25,
     "frontBias": 0.67,
     "handbrake": 3000
   },
