@@ -11,17 +11,22 @@ export const SPECS = {
 const IDLE = 850, RED = 6500;
 const SURF = [{ mu: 1, rr: 1, b: 0 }, { mu: 0.94, rr: 1.4, b: 0.5 }, { mu: 0.56, rr: 9, b: 0.8 }, { mu: 0.50, rr: 34, b: 1 }];
 const curve = p => Math.sin(1.55 * Math.atan(1.35 * p)); // pico ~ p=1, luego cae suave
+const PEAK = 0.135, RELAX = 0.15; // deriva de máximo agarre delante; metros que rueda el neumático hasta apoyarse
+// relieve del firme (m): ondulación suave del asfalto, dientes del piano y baches de hierba y grava
+const wave = (s, l) => Math.sin(s * 0.83 + l * 1.7) * 0.45 + Math.sin(s * 2.31 + l * 3.1 + 1.3) * 0.33 + Math.sin(s * 5.17 - l * 2.3 + 4.1) * 0.22;
+const bump = (sf, s, l) => sf === 0 ? wave(s, l) * 0.0035 : sf === 1 ? Math.sin(s * 8.4) * 0.010 + 0.006 : wave(s * 1.35, l) * (sf === 2 ? 0.020 : 0.026);
 
 export class Vehicle {
   constructor(id, track) {
     this.id = id; this.p = SPECS[id]; this.T = track; this.x = this.z = this.th = 0; this.vx = this.vy = this.r = 0; // vy: lateral, derecha +
     this.w = [0, 0, 0, 0]; this.ax = this.ay = 0; this.gear = 1; this.rpm = IDLE; this.shiftT = 0; this.delta = 0; this.sr = [0, 0, 0, 0]; this.sa = [0, 0, 0, 0]; this.slip = [0, 0, 0, 0]; this.surf = [0, 0, 0, 0]; this.rot = [0, 0, 0, 0];
     this.pitch = this.roll = this.pv = this.rv = 0; this.thr = this.brk = 0; this.hit = 0; this.hitSide = 0; this.drag = 1; this.pr = null; this.prog = 0; this.off = false; this.hold = false; this.mul = 1; this.shifted = 0; this.power = 1;
+    this.st = [0, 0, 0, 0]; this.heave = this.hv = 0; this.bz = [0, 0, 0, 0]; this.abs = 0; // deriva con retardo, suspensión, ABS actuando
   }
-  place(s, lat) { const q = this.T.at(s, lat); this.x = q.x; this.z = q.z; this.th = Math.atan2(q.tz, q.tx); this.vx = this.vy = this.r = 0; this.w.fill(0); this.gear = 1; this.rpm = IDLE; this.pr = this.T.project(this.x, this.z); this.ax = this.ay = this.pitch = this.roll = this.pv = this.rv = 0; }
+  place(s, lat) { const q = this.T.at(s, lat); this.x = q.x; this.z = q.z; this.th = Math.atan2(q.tz, q.tx); this.vx = this.vy = this.r = 0; this.w.fill(0); this.gear = 1; this.rpm = IDLE; this.pr = this.T.project(this.x, this.z); this.ax = this.ay = this.pitch = this.roll = this.pv = this.rv = this.heave = this.hv = this.delta = 0; this.st.fill(0); this.bz.fill(0); }
   get speed() { return Math.hypot(this.vx, this.vy); }
   get kmh() { return Math.abs(this.vx) * 3.6; }
-  steerLimit() { const v = Math.max(3, Math.abs(this.vx)); return Math.min(0.58, Math.atan(this.p.L * 1.25 * G / (v * v)) + 0.075); }
+  steerLimit() { const v = Math.max(3, Math.abs(this.vx)); return Math.min(0.58, Math.atan(this.p.L * 1.05 * G / (v * v)) + 0.072); }
   // c: {throttle, brake, steer(-1..1) | delta, hand, raw}
   step(dt, c) {
     const p = this.p, b = p.L - p.a; let thr = this.hold ? 0 : clamp(c.throttle || 0, 0, 1), brk = this.hold ? 1 : clamp(c.brake || 0, 0, 1);
@@ -34,7 +39,11 @@ export class Vehicle {
     // dirección: límite según velocidad + contravolante suave
     let target; const beta = Math.abs(this.vx) > 3 ? Math.atan2(this.vy, Math.abs(this.vx)) : 0;
     if (c.delta !== undefined) target = c.delta; else { target = clamp(c.steer || 0, -1, 1) * this.steerLimit(); const e = Math.abs(beta) - 0.05; if (e > 0 && this.vx > 5) target += Math.sign(beta) * Math.min(e, 0.35) * 0.65; }
-    target = clamp(target, -0.6, 0.6); const rate = (c.delta !== undefined ? 5 : 3.6) * dt; this.delta += clamp(target - this.delta, -rate, rate);
+    target = clamp(target, -0.6, 0.6); if (c.delta !== undefined) { const rate = 5 * dt; this.delta += clamp(target - this.delta, -rate, rate); }
+    else { // manos: más peso cuanto más rápido, pero ágiles para contravolantear; nunca más ángulo del que el neumático aprovecha
+      const u = Math.abs(this.vx); if (this.vx > 6) { const tf = Math.atan2(this.vy + p.a * this.r, this.vx), m = PEAK * 1.04; target = clamp(target, tf - m, tf + m); }
+      const back = Math.abs(target) < Math.abs(this.delta) || target * this.delta < 0, catching = Math.abs(beta) > 0.10; const k = catching ? 37 : back ? 37 : 34, rate = (catching ? 3.4 : 1.8 + 2.6 / (1 + (u / 12) ** 2)) * dt; this.delta += clamp((target - this.delta) * (1 - Math.exp(-dt * k)), -rate, rate);
+    }
 
     const pr = this.pr = this.T.project(this.x, this.z, this.pr ? this.pr.i : -1), ct = Math.cos(this.th), st = Math.sin(this.th);
     // cargas
@@ -43,7 +52,7 @@ export class Vehicle {
     const Fz = [FzF / 2 + tF, FzF / 2 - tF, FzR / 2 + tR, FzR / 2 - tR];
     // superficies por rueda
     const nx = -pr.tz, nz = pr.tx, wx = [p.a, p.a, -b, -b], wy = [-p.tw / 2, p.tw / 2, -p.tw / 2, p.tw / 2]; this.off = true;
-    for (let i = 0; i < 4; i++) { const ox = ct * wx[i] - st * wy[i], oz = st * wx[i] + ct * wy[i], q = { ...pr, lat: pr.lat + ox * nx + oz * nz }; this.surf[i] = this.T.surface(q); if (this.surf[i] < 2) this.off = false; }
+    for (let i = 0; i < 4; i++) { const ox = ct * wx[i] - st * wy[i], oz = st * wx[i] + ct * wy[i], q = { ...pr, lat: pr.lat + ox * nx + oz * nz }; this.surf[i] = this.T.surface(q); this.bz[i] = this.speed > 0.5 ? bump(this.surf[i], pr.s + wx[i], q.lat) : 0; if (this.surf[i] < 2) this.off = false; }
     // motor y cambio
     const ratio = (this.gear < 0 ? -3.3 : p.gears[this.gear - 1]) * p.final, wf = (this.w[0] + this.w[1]) / 2; let er = Math.abs(wf * ratio) * 30 / Math.PI; const slipC = er < 1700 && !(this.gear > 1);
     let rpmT = slipC ? Math.max(er, IDLE + thr * 1900) : er; if (this.hold) rpmT = IDLE + (c.throttle || 0) * 4200;
@@ -57,35 +66,40 @@ export class Vehicle {
     }
     let Te = 0; if (this.shiftT <= 0 && !this.hold) { const cut = this.rpm > RED ? 0 : 1; Te = torque(this.rpm) * thr * cut * this.power - (1 - thr) * (slipC ? 0 : 12 + this.rpm * 0.0055); }
     // control de tracción suave
-    const smax = Math.max(this.sr[0], this.sr[1]) * Math.sign(ratio); if (smax > 0.13 && thr > 0) Te *= clamp(1 - (smax - 0.13) * 5, 0.18, 1);
+    const smax = Math.max(this.sr[0], this.sr[1]) * Math.sign(ratio); const sl = Math.min(1, ((this.st[0] + this.st[1]) / 2 / PEAK) ** 2), tc = 0.13 * Math.max(0.5, Math.sqrt(1 - 0.75 * sl)); if (smax > tc && thr > 0) Te *= clamp(1 - (smax - tc) * 6, 0.18, 1);
     const Tax = Te * ratio * 0.90 / 2, Iw = 0.9, If = Iw + (this.shiftT <= 0 && !slipC ? 0.10 * ratio * ratio / 2 * 0.5 : 0);
     // frenos con ABS suave
     const BT = brk * p.m * G * 1.22 * p.R, ts = [BT * 0.36, BT * 0.36, BT * 0.14, BT * 0.14]; if (c.hand) { ts[2] += 1500; ts[3] += 1500; }
-    let Fx = 0, Fy = 0, Mz = 0; const cd = Math.cos(this.delta), sd = Math.sin(this.delta);
+    let Fx = 0, Fy = 0, Mz = 0, abs = 0; const cd = Math.cos(this.delta), sd = Math.sin(this.delta);
     for (let i = 0; i < 4; i++) {
       const fr = i < 2, S = SURF[this.surf[i]], vxw = this.vx - this.r * wy[i], vyw = this.vy + this.r * wx[i];
       const vl = fr ? vxw * cd + vyw * sd : vxw, vs = fr ? -vxw * sd + vyw * cd : vyw, vd = Math.max(Math.abs(vl), 3.2);
       const mu = p.grip * this.mul * S.mu * (1.04 - 0.04 * Fz[i] / 2600), N = Fz[i];
-      const sr = (this.w[i] * p.R - vl) / vd, tan = vs / vd; const sx = sr / 0.105, sy = tan / (fr ? 0.135 : 0.122), rho = Math.hypot(sx, sy) || 1e-6, F = mu * N * curve(rho);
+      const sr = (this.w[i] * p.R - vl) / vd; this.st[i] += (vs / vd - this.st[i]) * Math.min(1, dt * vd / RELAX); const tan = this.st[i]; const sx = sr / 0.105, sy = tan / (fr ? 0.135 : 0.122), rho = Math.hypot(sx, sy) || 1e-6, F = mu * N * curve(rho);
       const fl = F * sx / rho, fs = -F * sy / rho; this.sr[i] = sr; this.sa[i] = tan; this.slip[i] = rho;
       // giro de rueda (semi-implícito)
-      let br = ts[i]; if (sr < -0.11 && Math.abs(vl) > 2.5 && !(c.hand && !fr)) br *= clamp(1 + (sr + 0.11) * 7, 0.15, 1);
+      let br = ts[i]; const lim = 0.105 * Math.max(0.42, Math.sqrt(Math.max(0, 1 - 0.85 * Math.min(1, sy * sy)))); // en apoyo el ABS cede freno para que siga girando
+      if (sr < -lim && Math.abs(vl) > 2.5 && !(c.hand && !fr)) { br *= clamp(1 + (sr + lim) * 9, 0.10, 1); if (brk > 0.3) abs = 1; }
       const I = fr ? If : Iw, kS = mu * N * 2.09 / 0.105 * p.R * p.R / vd; let T = (fr ? Tax : 0) - fl * p.R; let w = this.w[i] + dt * T / (I + dt * kS); const bd = dt * br / (I + dt * kS); w = Math.abs(w) <= bd ? 0 : w - Math.sign(w) * bd; this.w[i] = w; this.rot[i] += w * dt;
       const roll = 0.012 * N * S.rr * Math.tanh(vl * 0.8); const lx = fl - roll;
       const X = fr ? lx * cd - fs * sd : lx, Y = fr ? lx * sd + fs * cd : fs; Fx += X; Fy += Y; Mz += wx[i] * Y - wy[i] * X;
     }
+    this.abs += (abs - this.abs) * Math.min(1, dt * 20);
     Fx -= 0.5 * 1.2 * p.cda * this.drag * this.vx * Math.abs(this.vx);
     // gravedad en pendiente
     const gt = -G * pr.grade * p.m, gx = gt * pr.tx, gz = gt * pr.tz; Fx += gx * ct + gz * st; Fy += -gx * st + gz * ct;
     // toque arcade: amortigua trompos
     Mz -= this.r * (420 + 26 * Math.abs(this.vx)) * (c.hand ? 0.35 : 1); if (Math.abs(beta) > 0.5 && this.vx > 4) Mz += Math.sign(beta) * 2600 * (Math.abs(beta) - 0.5);
+    // asienta el coche: frena solo el giro que sobra respecto a la trayectoria; en derrape deja hacer
+    if (this.vx > 6 && !c.hand) Mz -= p.Iz * 6 * clamp((this.vx - 6) / 14, 0, 1) * clamp(1 - (Math.abs(beta) - 0.12) / 0.12, 0, 1) * (this.r - Fy / p.m / this.vx);
     const ax = Fx / p.m, ay = Fy / p.m; this.vx += (ax + this.r * this.vy) * dt; this.vy += (ay - this.r * this.vx) * dt; this.r += Mz / p.Iz * dt;
     if (this.speed < 0.25 && thr < 0.05) { const q = Math.exp(-dt * 12); this.vx *= q; this.vy *= q; this.r *= q; }
     const kf = Math.min(1, dt * 14); this.ax += (ax - this.ax) * kf; this.ay += (ay - this.ay) * kf;
     this.x += (ct * this.vx - st * this.vy) * dt; this.z += (st * this.vx + ct * this.vy) * dt; this.th += this.r * dt;
     // balanceo y cabeceo de la carrocería
     const spr = (x, v, t, w, d) => [x + v * dt, v + (w * w * (t - x) - 2 * d * w * v) * dt];
-    [this.pitch, this.pv] = spr(this.pitch, this.pv, this.ax * 0.0042, 11, 0.42); [this.roll, this.rv] = spr(this.roll, this.rv, this.ay * 0.0082, 10, 0.45);
+    const z = this.bz; [this.pitch, this.pv] = spr(this.pitch, this.pv, this.ax * 0.0050 + (z[0] + z[1] - z[2] - z[3]) / 2 / p.L, 10.5, 0.36); [this.roll, this.rv] = spr(this.roll, this.rv, this.ay * 0.0090 + (z[1] + z[3] - z[0] - z[2]) / 2 / p.tw, 9.5, 0.40);
+    [this.heave, this.hv] = spr(this.heave, this.hv, (z[0] + z[1] + z[2] + z[3]) / 4, 13, 0.32);
     this.hit *= Math.exp(-dt * 7); this.walls(dt);
   }
   world() { const c = Math.cos(this.th), s = Math.sin(this.th); return [c * this.vx - s * this.vy, s * this.vx + c * this.vy]; }
