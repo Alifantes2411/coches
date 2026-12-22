@@ -1,0 +1,107 @@
+{
+  "id": "polo",
+  "name": "Volkswagen Polo",
+  "version": "GT 1.4 16v 100",
+  "year": 2002,
+  "sources": [
+    "https://www.km77.com/coches/volkswagen/polo/2002/3-puertas/gt/polo-3p-14-100-cv-gt/datos"
+  ],
+  "notes": "El corte de inyección y la curva de par entre los puntos homologados son estimados; el resto sale de la ficha.",
+  "real": {
+    "zeroToHundred": 10.9,
+    "topSpeed": 188
+  },
+  "mass": 1150,
+  "frontWeight": 0.61,
+  "cgHeight": 0.54,
+  "wheelbase": 2.46,
+  "dimensions": {
+    "length": 3.897,
+    "width": 1.65,
+    "height": 1.465
+  },
+  "front": {
+    "rideFrequency": 1.55,
+    "bumpRatio": 0.24,
+    "reboundRatio": 0.42,
+    "antiRollBar": 17000,
+    "bumpTravel": 0.085,
+    "droopTravel": 0.095,
+    "rollCentre": 0.05,
+    "anti": 0.05,
+    "camberDeg": -0.6,
+    "camberGainDegPerM": -14,
+    "track": 1.435,
+    "wheelRadius": 0.291,
+    "wheelInertia": 0.85,
+    "unsprungMass": 36,
+    "tyre": "street",
+    "tyreSize": "205/45 R16"
+  },
+  "rear": {
+    "rideFrequency": 1.65,
+    "bumpRatio": 0.24,
+    "reboundRatio": 0.42,
+    "antiRollBar": 9000,
+    "bumpTravel": 0.085,
+    "droopTravel": 0.095,
+    "rollCentre": 0.14,
+    "anti": 0.1,
+    "camberDeg": -1.2,
+    "camberGainDegPerM": -14,
+    "track": 1.425,
+    "wheelRadius": 0.291,
+    "wheelInertia": 0.85,
+    "unsprungMass": 32,
+    "tyre": "street",
+    "tyreSize": "205/45 R16"
+  },
+  "engine": {
+    "idleRpm": 780,
+    "redlineRpm": 6600,
+    "limiterRpm": 6800,
+    "inertia": 0.115,
+    "torque": [
+      [0, 50],
+      [1000, 82],
+      [2000, 106],
+      [3000, 119],
+      [4400, 126],
+      [5200, 123],
+      [6000, 118],
+      [6500, 108],
+      [6900, 92]
+    ],
+    "friction": [
+      [0, 8],
+      [1000, 9.6],
+      [3000, 14.8],
+      [5000, 21.7],
+      [7000, 30.4]
+    ]
+  },
+  "clutchCapacity": 230,
+  "gearbox": {
+    "kmhPer1000": [8.1, 13.3, 19.5, 25.8, 31.3],
+    "reverse": 13.81,
+    "efficiency": 0.92,
+    "shiftTime": 0.2
+  },
+  "drive": "FWD",
+  "brakes": {
+    "decelG": 1.25,
+    "frontBias": 0.67,
+    "handbrake": 3000
+  },
+  "steering": {
+    "lockDeg": 34,
+    "ackermann": 0.6
+  },
+  "aero": {
+    "cd": 0.32,
+    "frontalArea": 2.04,
+    "clFront": -0.04,
+    "clRear": -0.08,
+    "dragHeight": 0.55
+  }
+}

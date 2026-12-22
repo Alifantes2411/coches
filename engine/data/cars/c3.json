@@ -1,0 +1,107 @@
+{
+  "id": "c3",
+  "name": "Citroën C3",
+  "version": "1.6i 16v 110",
+  "year": 2007,
+  "sources": [
+    "https://www.km77.com/coches/citroen/c3/2006/5-puertas/exclusive/c3-16i-16v-exclusive/datos"
+  ],
+  "notes": "El corte de inyección y la curva de par entre los puntos homologados son estimados; el resto sale de la ficha.",
+  "real": {
+    "zeroToHundred": 10.0,
+    "topSpeed": 192
+  },
+  "mass": 1159,
+  "frontWeight": 0.63,
+  "cgHeight": 0.56,
+  "wheelbase": 2.46,
+  "dimensions": {
+    "length": 3.85,
+    "width": 1.667,
+    "height": 1.519
+  },
+  "front": {
+    "rideFrequency": 1.55,
+    "bumpRatio": 0.24,
+    "reboundRatio": 0.42,
+    "antiRollBar": 17000,
+    "bumpTravel": 0.085,
+    "droopTravel": 0.095,
+    "rollCentre": 0.05,
+    "anti": 0.05,
+    "camberDeg": -0.6,
+    "camberGainDegPerM": -14,
+    "track": 1.435,
+    "wheelRadius": 0.3,
+    "wheelInertia": 0.85,
+    "unsprungMass": 36,
+    "tyre": "street",
+    "tyreSize": "195/50 R16"
+  },
+  "rear": {
+    "rideFrequency": 1.65,
+    "bumpRatio": 0.24,
+    "reboundRatio": 0.42,
+    "antiRollBar": 9000,
+    "bumpTravel": 0.085,
+    "droopTravel": 0.095,
+    "rollCentre": 0.14,
+    "anti": 0.1,
+    "camberDeg": -1.2,
+    "camberGainDegPerM": -14,
+    "track": 1.435,
+    "wheelRadius": 0.3,
+    "wheelInertia": 0.85,
+    "unsprungMass": 32,
+    "tyre": "street",
+    "tyreSize": "195/50 R16"
+  },
+  "engine": {
+    "idleRpm": 800,
+    "redlineRpm": 6400,
+    "limiterRpm": 6600,
+    "inertia": 0.115,
+    "torque": [
+      [0, 60],
+      [1000, 98],
+      [2000, 127],
+      [3000, 140],
+      [4000, 147],
+      [5000, 143],
+      [5750, 133],
+      [6300, 117],
+      [6700, 98]
+    ],
+    "friction": [
+      [0, 8],
+      [1000, 10.9],
+      [3000, 16.9],
+      [5000, 24.8],
+      [7000, 34.7]
+    ]
+  },
+  "clutchCapacity": 230,
+  "gearbox": {
+    "kmhPer1000": [8.6, 15.0, 21.5, 27.8, 34.3],
+    "reverse": 13.41,
+    "efficiency": 0.92,
+    "shiftTime": 0.2
+  },
+  "drive": "FWD",
+  "brakes": {
+    "decelG": 1.25,
+    "frontBias": 0.67,
+    "handbrake": 3000
+  },
+  "steering": {
+    "lockDeg": 34,
+    "ackermann": 0.6
+  },
+  "aero": {
+    "cd": 0.32,
+    "frontalArea": 2.15,
+    "clFront": -0.04,
+    "clRear": -0.08,
+    "dragHeight": 0.55
+  }
+}

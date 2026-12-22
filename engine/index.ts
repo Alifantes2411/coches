@@ -1,0 +1,25 @@
+/** Fachada pública del motor. */
+export * from './adapters/audio.ts';
+export * from './adapters/input.ts';
+export * from './adapters/render.ts';
+export { CARS, SIMULATION, TRACKS, TYRES, materials, vehicleParams } from './data/catalog.ts';
+export { toMaterials, toVehicle } from './data/loader.ts';
+export type * from './data/schema.ts';
+export { steerLimit } from './physics/assists/steeringAssist.ts';
+export type * from './physics/types.ts';
+export { Vehicle } from './physics/vehicle.ts';
+export type { CollisionStage, Contact } from './simulation/collision/types.ts';
+export { VehicleStage } from './simulation/collision/vehicleStage.ts';
+export { WallStage } from './simulation/collision/wallStage.ts';
+export { FixedLoop } from './simulation/fixedLoop.ts';
+export { FlatGround } from './simulation/ground/flatGround.ts';
+export { TrackGround, relief } from './simulation/ground/trackGround.ts';
+export { blur } from './simulation/track/centreline.ts';
+export { Corridor, SURFACE } from './simulation/track/corridor.ts';
+export { speedProfile } from './simulation/track/racingLine.ts';
+export { TransformBuffer, newVisualState } from './simulation/transform.ts';
+export { World, neutralInput } from './simulation/world.ts';
+export { CHANNELS } from './telemetry/channels.ts';
+export { parseCsv, toCsv } from './telemetry/export.ts';
+export * from './telemetry/metrics.ts';
+export { Recorder } from './telemetry/recorder.ts';

@@ -1,0 +1,6 @@
+{
+  "tickRate": 240,
+  "substeps": 2,
+  "maxTicksPerFrame": 24,
+  "assists": { "abs": true, "tractionControl": true, "autoClutch": true, "autoBlip": true, "stability": 1, "steeringAssist": 1 }
+}

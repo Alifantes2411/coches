@@ -1,45 +1,81 @@
-// Menús y marcador.
+// Menús, marcador y cuentavueltas.
+import { LINE_MODES } from './line.js';
 export const PALETTE = [['Rojo', '#b0060d'], ['Negro', '#08090b'], ['Blanco', '#eceded'], ['Plata', '#9ea4aa'], ['Gris', '#3d4248'], ['Azul', '#1a4fa8'], ['Azul claro', '#4f9fd0'], ['Verde', '#0f5a34'], ['Amarillo', '#e0b008'], ['Naranja', '#d9560c']];
-const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], F = '"Bahnschrift","DIN Alternate","Roboto Condensed","Arial Narrow",Arial,sans-serif', num = (v, d = 0) => v.toFixed(d).replace('.', ',');
 export const fmt = t => { if (!t && t !== 0) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + s.toFixed(3).padStart(6, '0'); };
+const CUP = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 8h28v14c0 10-6 17-14 17S18 32 18 22z"/><path d="M18 12H8c0 11 4 17 12 18M46 12h10c0 11-4 17-12 18" fill="none" stroke="currentColor" stroke-width="4"/><path d="M29 38h6v9h-6zM21 47h22v8H21z"/></svg>';
+
 export class UI {
   constructor(o) {
-    this.o = o; this.row = 0; this.sel = 0; this.screen = ''; const m = $('#rows'); m.innerHTML = '';
-    const mk = (cls, html) => { const d = document.createElement('div'); d.className = 'row ' + cls; d.innerHTML = html; m.appendChild(d); return d; };
-    this.rows = []; const r0 = mk('model', '<span class="lab">Tu coche</span><div class="pick">' + Object.values(o.MODELS).map(s => `<button data-m="${s.id}">${s.name}</button>`).join('') + '</div>'); this.rows.push({ el: r0, kind: 'model', slot: 0 }); r0.querySelectorAll('button').forEach(b => b.onclick = () => { this.go(0); o.setModel(b.dataset.m); this.menu(); });
-    for (let i = 0; i < 4; i++) { const el = mk('col', `<span class="lab"></span><div class="sw">${PALETTE.map(([n, c]) => `<button style="--c:${c}" data-c="${c}" title="${n}" aria-label="${n}"></button>`).join('')}<label class="any" title="Otro color"><input type="color" aria-label="Otro color"></label></div>`); this.rows.push({ el, kind: 'color', slot: i }); el.querySelectorAll('button').forEach(b => b.onclick = () => { this.go(i + 1); o.setColor(i, b.dataset.c); this.menu(); }); const inp = el.querySelector('input'); inp.onfocus = () => this.go(i + 1); inp.oninput = () => { this.go(i + 1); o.setColor(i, inp.value); this.menu(); }; }
-    const go = mk('go', '<button class="big">Empezar carrera</button>'); this.rows.push({ el: go, kind: 'go', slot: 0 }); go.querySelector('button').onclick = () => o.start();
-    this.rows.forEach((r, i) => r.el.addEventListener('pointerenter', () => { if (r.kind !== 'go') this.go(i); }));
+    this.o = o; this.screen = ''; this.page = 'home'; this.row = 0; this.sel = 0; this.lc = {}; this.g = $('#speedo').getContext('2d');
     $$('[data-act]').forEach(b => { b.onclick = () => o[b.dataset.act](); b.onpointerenter = () => { this.sel = this.btns().indexOf(b); this.mark(); }; });
-    this.g = $('#speedo').getContext('2d'); this.menu();
   }
-  go(i) { this.row = i; this.o.focus(this.rows[i].slot); this.menu(); this.rows[i].el.scrollIntoView({ block: 'nearest' }); }
-  btns() { return $$('#' + this.screen + ' [data-act]'); }
+  // ---------- páginas del menú: cada fila sabe pintarse, moverse a los lados y aceptar ----------
+  pages() {
+    const o = this.o, cfg = o.cfg, carRow = (label, get, set) => ({ label, kind: 'pick', text: () => o.MODELS[get()].name, move: d => { const K = o.IDS; set(K[(K.indexOf(get()) + d + K.length) % K.length]); } });
+    const go = (text, act) => ({ kind: 'go', text, act }), link = (text, sub, page) => ({ kind: 'link', text, sub, act: () => this.open(page) }), mine = carRow('Tu coche', () => cfg.model, m => o.setModel(m));
+    return {
+      home: { title: 'Coches', rows: [link('Trofeo', '3 carreras en 3 circuitos', 'trophy'), link('Carrera suelta', 'Elige circuito', 'race'), link('Garaje', '8 coches: ficha y color', 'garage'), link('Opciones', 'Línea de ayuda y controles', 'options')] },
+      trophy: { title: 'Trofeo', back: 'home', rows: [mine, { kind: 'html', html: () => `<ol class="rounds">${o.ROUNDS.map(t => `<li>${this.map(t)}<span><b>${o.track(t).name}</b><small>${num(o.length(t) / 1000, 1)} km, ${o.LAPS} vueltas</small></span></li>`).join('')}</ol><p class="note">Puntos por carrera: ${o.POINTS.join(', ')}. Sales en la última posición.</p>` }, go('Empezar trofeo', () => o.startTrophy())] },
+      race: { title: 'Carrera suelta', back: 'home', rows: [mine, { label: 'Circuito', kind: 'pick', text: () => o.track(cfg.track).name, extra: () => `<div class="tinfo">${this.map(cfg.track)}<small>${o.track(cfg.track).description}. ${num(o.length(cfg.track) / 1000, 1)} km, ${o.LAPS} vueltas.</small></div>`, move: d => { const K = o.ROUNDS; o.setTrack(K[(K.indexOf(cfg.track) + d + K.length) % K.length]); } }, go('Empezar carrera', () => o.startRace())] },
+      garage: { title: 'Garaje', back: 'home', rows: [{ ...carRow('Modelo', () => this.view, m => { this.view = m; o.focus(m); }), extra: () => this.sheet(this.view) }, { label: 'Color', kind: 'color', get: () => cfg.colors[this.view], set: c => o.setColor(this.view, c) }, { kind: 'go', text: () => this.view === cfg.model ? 'Este es tu coche' : 'Elegir como mi coche', act: () => { o.setModel(this.view); this.draw(); } }] },
+      options: { title: 'Opciones', back: 'home', rows: [{ label: 'Línea de ayuda en la pista', kind: 'pick', text: () => LINE_MODES.find(m => m[0] === cfg.line)[1], extra: () => '<div class="key"><i style="--c:#1fe04f"></i>Acelera <i style="--c:#ffb40a"></i>Levanta <i style="--c:#ff2412"></i>Frena</div>', move: d => { const K = LINE_MODES.map(m => m[0]); o.setLine(K[(K.indexOf(cfg.line) + d + K.length) % K.length]); } }, { kind: 'html', html: () => $('#keys').innerHTML }] },
+    };
+  }
+  map(id) { const p = this.o.outline(id); return `<svg class="map" viewBox="${p.box}" aria-hidden="true"><path d="${p.d}"/></svg>`; }
+  sheet(id) { const s = this.o.SPECS[id]; return `<table class="sheet"><tr><td>Motor</td><td>${s.version}</td></tr><tr><td>Potencia</td><td>${s.hp} CV</td></tr><tr><td>Par máximo</td><td>${s.nm} Nm</td></tr><tr><td>Peso</td><td>${s.kg} kg</td></tr><tr><td>Zona roja y corte</td><td>${s.red} y ${s.cut} rpm</td></tr><tr><td>0-100 km/h</td><td>${num(s.real.zeroToHundred, 1)} s</td></tr><tr><td>Velocidad máxima</td><td>${s.real.topSpeed} km/h</td></tr></table>`; }
+  open(page) { this.page = page; if (page === 'garage') this.view = this.o.cfg.model; this.o.focus(this.o.cfg.model); const R = this.pages()[page].rows; this.row = page === 'home' ? this.homeRow || 0 : page === 'garage' || page === 'options' ? 0 : R.length - 1; this.draw(); $('#menu').scrollTop = 0; }
+  draw() { // repinta la página entera: son pocas filas
+    const pg = this.def = this.pages()[this.page], box = $('#rows'); $('#menu h1').textContent = pg.title; box.innerHTML = '';
+    pg.rows.forEach((r, i) => {
+      const e = document.createElement('div'); e.className = 'row ' + r.kind + (i === this.row ? ' on' : ''); const txt = typeof r.text === 'function' ? r.text() : r.text;
+      if (r.kind === 'link') e.innerHTML = `<button><b>${txt}</b><small>${r.sub}</small></button>`; else if (r.kind === 'go') e.innerHTML = `<button class="big">${txt}</button>`; else if (r.kind === 'html') e.innerHTML = r.html();
+      else if (r.kind === 'pick') e.innerHTML = `<span class="lab">${r.label}</span><div class="step"><button aria-label="Anterior">◀</button><b aria-live="polite">${txt}</b><button aria-label="Siguiente">▶</button></div>${r.extra ? r.extra() : ''}`;
+      else if (r.kind === 'color') { const c = r.get(), hit = PALETTE.some(p => p[1] === c); e.innerHTML = `<span class="lab">${r.label}</span><div class="sw">${PALETTE.map(([n, q]) => `<button style="--c:${q}" class="${q === c ? 'sel' : ''}" data-c="${q}" title="${n}" aria-label="${n}"></button>`).join('')}<label class="any ${hit ? '' : 'sel'}" title="Otro color" style="--c:${hit ? 'transparent' : c}"><input type="color" aria-label="Otro color" value="${c}"></label></div>`; }
+      box.appendChild(e); const B = [...e.querySelectorAll('button')], pick = () => { if (this.row !== i) { this.row = i; this.draw(); } };
+      if (r.act) { B[0].onclick = () => { this.row = i; if (this.page === 'home') this.homeRow = i; r.act(); }; e.onpointerenter = () => { this.row = i; [...box.children].forEach((q, k) => q.classList.toggle('on', k === i)); }; }
+      if (r.move) { B[0].onclick = () => { this.row = i; r.move(-1); this.draw(); }; B[1].onclick = () => { this.row = i; r.move(1); this.draw(); }; e.onpointerdown = ev => { if (ev.target === e) pick(); }; }
+      if (r.kind === 'color') { B.forEach(b => b.onclick = () => { this.row = i; r.set(b.dataset.c); this.draw(); }); const inp = e.querySelector('input'); inp.oninput = () => r.set(inp.value); inp.onchange = () => this.draw(); }
+    });
+    if (pg.back) { const b = document.createElement('button'); b.className = 'back'; b.textContent = 'Volver'; b.onclick = () => this.open(pg.back); box.appendChild(b); }
+    this.name();
+  }
+  name() { const o = this.o, id = this.page === 'garage' ? this.view : o.cfg.model, s = o.SPECS[id]; $('#carname').textContent = o.MODELS[id].name; $('#carsub').textContent = `${s.year}, ${s.version}, ${s.hp} CV`; }
+  btns() { return $$('#' + this.screen + ' [data-act]').filter(b => !b.classList.contains('off')); }
   mark() { this.btns().forEach((b, i) => b.classList.toggle('on', i === this.sel)); }
-  show(s) { this.screen = s; for (const k of ['menu', 'hud', 'pause', 'results']) $('#' + k).classList.toggle('off', !(k === s || (k === 'hud' && s === 'pause'))); $('#menux').classList.toggle('off', s !== 'menu'); this.sel = 0; if (s === 'menu') this.go(0); else if (s !== 'hud') this.mark(); this.lastR = ''; this.lc = {}; }
-  menu() {
-    const o = this.o; this.rows.forEach((r, i) => { r.el.classList.toggle('on', i === this.row); if (r.kind === 'model') r.el.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.m === o.cfg.model)); if (r.kind === 'color') { const n = o.MODELS[o.modelOf(r.slot)].name, c = o.colorOf(r.slot); r.el.querySelector('.lab').innerHTML = r.slot ? `Rival ${r.slot} <em>${n}</em>` : 'Tu color'; let hit = false; r.el.querySelectorAll('button').forEach(b => { const s = b.dataset.c === c; hit ||= s; b.classList.toggle('sel', s); }); const a = r.el.querySelector('.any'); a.classList.toggle('sel', !hit); a.style.setProperty('--c', hit ? 'transparent' : c); const inp = a.querySelector('input'); if (document.activeElement !== inp) inp.value = c; } });
-    const f = this.rows[this.row].slot; $('#carname').textContent = o.MODELS[o.modelOf(f)].name; $('#carsub').textContent = f ? 'Rival ' + f + ' · IA' : o.MODELS[o.modelOf(f)].year + ' · 1.6 · 110 CV';
-  }
+  show(s) { this.screen = s; for (const k of ['menu', 'hud', 'pause', 'results', 'standings']) $('#' + k).classList.toggle('off', !(k === s || (k === 'hud' && s === 'pause'))); $('#menux').classList.toggle('off', s !== 'menu'); this.sel = 0; if (s === 'menu') this.open('home'); else if (s !== 'hud') this.mark(); this.lastR = ''; this.lc = {}; }
   pad(on) { if (on !== this.pd) { this.pd = on; $('#padst').textContent = on ? 'Mando conectado' : 'Conecta el mando y pulsa un botón'; } }
   nav(ev) {
-    if (this.screen === 'menu') { if (ev.down) this.go((this.row + 1) % this.rows.length); if (ev.up) this.go((this.row + this.rows.length - 1) % this.rows.length); const r = this.rows[this.row], d = (ev.right ? 1 : 0) - (ev.left ? 1 : 0); if (d && r.kind === 'model') { const K = Object.keys(this.o.MODELS); this.o.setModel(K[(K.indexOf(this.o.cfg.model) + d + K.length) % K.length]); this.menu(); } if (d && r.kind === 'color') { const i = PALETTE.findIndex(p => p[1] === this.o.colorOf(r.slot)); this.o.setColor(r.slot, PALETTE[(i + d + PALETTE.length) % PALETTE.length][1]); this.menu(); } if (ev.ok) { if (r.kind === 'go') this.o.start(); else this.go(this.rows.length - 1); } }
-    else if (this.screen === 'pause' || this.screen === 'results') { const b = this.btns(); if (ev.down || ev.right) { this.sel = (this.sel + 1) % b.length; this.mark(); } if (ev.up || ev.left) { this.sel = (this.sel + b.length - 1) % b.length; this.mark(); } if (ev.ok) b[this.sel]?.click(); }
+    if (this.screen === 'menu') {
+      const R = this.def.rows, can = i => R[i].kind !== 'html', mv = d => { let i = this.row; do i = (i + d + R.length) % R.length; while (!can(i)); this.row = i; if (this.page === 'home') this.homeRow = i; this.draw(); $('#rows .on')?.scrollIntoView({ block: 'nearest' }); };
+      if (ev.down) mv(1); if (ev.up) mv(-1); const r = R[this.row], d = (ev.right ? 1 : 0) - (ev.left ? 1 : 0); if (d && r.move) { r.move(d); this.draw(); } if (d && r.kind === 'color') { const i = PALETTE.findIndex(p => p[1] === r.get()); r.set(PALETTE[(i + d + PALETTE.length) % PALETTE.length][1]); this.draw(); }
+      if (ev.ok) { if (r.act) r.act(); else mv(1); } else if ((ev.back || ev.pause) && this.def.back) this.open(this.def.back);
+    } else if (['pause', 'results', 'standings'].includes(this.screen)) { const b = this.btns(); if (!b.length) return; if (ev.down || ev.right) { this.sel = (this.sel + 1) % b.length; this.mark(); } if (ev.up || ev.left) { this.sel = (this.sel + b.length - 1) % b.length; this.mark(); } if (ev.ok) b[this.sel]?.click(); }
   }
   set(id, v) { if (this.lc[id] !== v) { this.lc[id] = v; $(id).textContent = v; } }
   toast(t, time) { const e = $('#toast'); e.innerHTML = t + (time ? `<b>${fmt(time)}</b>` : ''); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
   hud(R, me, green, dt) {
-    this.set('#pos', String(me.pos)); this.set('#lap', `${Math.min(R.laps, me.laps + 1)}/${R.laps}`); this.set('#tt', fmt(me.done ? me.total : R.t)); this.set('#tc', fmt(me.lapT)); this.set('#tl', me.last ? fmt(me.last) : '–'); this.set('#tb', me.best ? fmt(me.best) : '–');
-    const L = $('#lights'), on = R.state === 'count' || green; L.classList.toggle('off', !on); L.classList.toggle('green', green); [...L.children].forEach((c, i) => c.classList.toggle('lit', green || i < R.lights)); if (R.state === 'count') this.sv = 0; this.speedo(me.v, dt);
+    this.set('#pos', String(me.pos)); this.set('#npos', '/' + R.cars.length); this.set('#lap', `${Math.min(R.laps, me.laps + 1)}/${R.laps}`); this.set('#tt', fmt(me.done ? me.total : R.t)); this.set('#tc', fmt(me.lapT)); this.set('#tl', me.last ? fmt(me.last) : '–'); this.set('#tb', me.best ? fmt(me.best) : '–');
+    const L = $('#lights'), on = R.state === 'count' || green; L.classList.toggle('off', !on); L.classList.toggle('green', green); [...L.children].forEach((c, i) => c.classList.toggle('lit', green || i < R.lights)); this.tacho(me.v, dt);
   }
-  speedo(v, dt) { // velocímetro analógico + cuentavueltas + marcha
-    const c = this.g, W = 520, cx = 260, cy = 262, r = 224, a0 = Math.PI * .75, a1 = Math.PI * 2.25, A = (k, m) => a0 + (a1 - a0) * Math.min(1, k / m); c.clearRect(0, 0, W, W); this.sv = (this.sv ?? 0) + (v.kmh - (this.sv ?? 0)) * Math.min(1, dt * 14);
-    let g = c.createRadialGradient(cx, cy, 40, cx, cy, 246); g.addColorStop(0, 'rgba(8,11,15,.86)'); g.addColorStop(.9, 'rgba(8,11,15,.62)'); g.addColorStop(1, 'rgba(8,11,15,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, 246, 0, 7); c.fill(); c.textAlign = 'center'; c.textBaseline = 'middle';
-    const rp = Math.min(1, v.rpm / 7000), red = 6300 / 7000; c.lineWidth = 13; c.strokeStyle = 'rgba(255,255,255,.13)'; c.beginPath(); c.arc(cx, cy, r + 6, a0, a1); c.stroke(); c.strokeStyle = 'rgba(232,52,38,.55)'; c.beginPath(); c.arc(cx, cy, r + 6, a0 + (a1 - a0) * red, a1); c.stroke(); c.strokeStyle = rp > red ? '#ff4030' : '#f2f5f7'; c.beginPath(); c.arc(cx, cy, r + 6, a0, a0 + (a1 - a0) * rp); c.stroke();
-    for (let k = 0; k <= 220; k += 10) { const a = A(k, 220), b = k % 20 === 0; c.strokeStyle = b ? '#fff' : 'rgba(255,255,255,.5)'; c.lineWidth = b ? 4 : 2; c.beginPath(); c.moveTo(cx + Math.cos(a) * (r - 12), cy + Math.sin(a) * (r - 12)); c.lineTo(cx + Math.cos(a) * (r - (b ? 32 : 24)), cy + Math.sin(a) * (r - (b ? 32 : 24))); c.stroke(); if (b) { c.fillStyle = 'rgba(255,255,255,.88)'; c.font = '600 21px ' + F; c.fillText(k, cx + Math.cos(a) * (r - 54), cy + Math.sin(a) * (r - 54)); } }
-    const a = A(this.sv, 220); c.strokeStyle = '#ff4a2e'; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(cx + Math.cos(a) * 92, cy + Math.sin(a) * 92); c.lineTo(cx + Math.cos(a) * (r - 18), cy + Math.sin(a) * (r - 18)); c.stroke(); c.lineCap = 'butt';
-    c.fillStyle = '#fff'; c.font = '700 104px ' + F; c.fillText(Math.round(v.kmh), cx, cy - 6); c.font = '600 24px ' + F; c.fillStyle = 'rgba(255,255,255,.7)'; c.fillText('km/h', cx, cy + 58); c.font = '700 70px ' + F; c.fillStyle = rp > red ? '#ff4a2e' : '#ffc73a'; c.fillText(v.hold ? 'N' : v.gear < 0 ? 'R' : v.gear, cx, cy + 142);
+  tacho(v, dt) { // cuentavueltas con la escala, la zona roja y el corte de cada coche; velocidad y marcha en el centro
+    const c = this.g, I = v.info, W = 520, cx = 260, cy = 262, r = 226, a0 = Math.PI * .75, a1 = Math.PI * 2.25, A = k => a0 + (a1 - a0) * Math.min(1, k / I.max); c.clearRect(0, 0, W, W); this.rv = (this.rv ?? v.rpm) + (v.rpm - (this.rv ?? v.rpm)) * Math.min(1, dt * 28); const hot = v.rpm > I.red - 60;
+    const g = c.createRadialGradient(cx, cy, 40, cx, cy, 250); g.addColorStop(0, 'rgba(8,11,15,.88)'); g.addColorStop(.9, 'rgba(8,11,15,.66)'); g.addColorStop(1, 'rgba(8,11,15,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, 250, 0, 7); c.fill(); c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.lineWidth = 9; c.strokeStyle = 'rgba(255,255,255,.20)'; c.beginPath(); c.arc(cx, cy, r, a0, A(I.red)); c.stroke(); c.lineWidth = 17; c.strokeStyle = '#e8261a'; c.beginPath(); c.arc(cx, cy, r - 4, A(I.red), a1); c.stroke();
+    for (let k = 0; k <= I.max; k += 250) { const a = A(k), b = k % 1000 === 0, h = k % 500 === 0, n = b ? 34 : h ? 24 : 14, red = k >= I.red; c.strokeStyle = red ? '#ff5a48' : b ? '#fff' : 'rgba(255,255,255,.6)'; c.lineWidth = b ? 6 : 3; c.beginPath(); c.moveTo(cx + Math.cos(a) * (r - 6), cy + Math.sin(a) * (r - 6)); c.lineTo(cx + Math.cos(a) * (r - 6 - n), cy + Math.sin(a) * (r - 6 - n)); c.stroke(); if (b) { c.fillStyle = red ? '#ff6a58' : '#fff'; c.font = '700 40px ' + F; c.fillText(k / 1000, cx + Math.cos(a) * (r - 64), cy + Math.sin(a) * (r - 64)); } }
+    const a = A(this.rv); c.strokeStyle = '#ff4a2e'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.moveTo(cx + Math.cos(a) * 98, cy + Math.sin(a) * 98); c.lineTo(cx + Math.cos(a) * (r - 14), cy + Math.sin(a) * (r - 14)); c.stroke(); c.lineCap = 'butt';
+    c.fillStyle = hot ? '#ff4a2e' : '#ffc73a'; c.font = '700 112px ' + F; c.fillText(v.hold ? 'N' : v.gear < 0 ? 'R' : v.gear || 'N', cx, cy - 12); c.fillStyle = 'rgba(255,255,255,.72)'; c.font = '600 24px ' + F; c.fillText(`${Math.round(v.rpm / 10) * 10} rpm`, cx, cy + 56);
+    c.fillStyle = '#fff'; c.font = '700 74px ' + F; c.fillText(Math.round(v.kmh), cx, cy + 122); c.font = '600 24px ' + F; c.fillStyle = 'rgba(255,255,255,.72)'; c.fillText('km/h', cx, cy + 174);
   }
-  results(R) { const s = R.order.map(c => c.slot + (c.done ? 'd' : '')).join(); if (s === this.lastR) return; this.lastR = s; const me = R.cars.find(c => c.player); $('#rtitle').textContent = me.place === 1 ? 'Victoria' : me.place + '.º puesto'; const w = R.order[0].total; $('#rtab').innerHTML = '<tr class="h"><td></td><td></td><td></td><td>Tiempo</td><td>Mejor vuelta</td></tr>' + R.order.map((c, i) => `<tr class="${c.player ? 'me' : ''}"><td>${i + 1}</td><td><i style="--c:${this.o.colorOf(c.slot)}"></i>${c.name}</td><td>${this.o.MODELS[c.v.id].name}</td><td>${c.done ? (i ? '+' + (c.total - w).toFixed(3) : fmt(c.total)) : 'en pista'}</td><td>${c.best ? fmt(c.best) : '–'}</td></tr>`).join(''); }
+  who(slot) { return `<i style="--c:${this.o.colorOf(slot)}"></i>${slot ? 'Rival ' + slot : 'Tú'}`; }
+  results(R, trophy) {
+    const s = R.order.map(c => c.slot + (c.done ? 'd' : '')).join(); if (s === this.lastR) return; this.lastR = s; const me = R.cars.find(c => c.player); $('#rtitle').textContent = me.place === 1 ? 'Victoria' : me.place + '.º puesto'; const w = R.order[0].total;
+    $('#rtab').innerHTML = `<tr class="h"><td></td><td></td><td></td><td>Tiempo</td><td>Mejor vuelta</td>${trophy ? '<td>Puntos</td>' : ''}</tr>` + R.order.map((c, i) => `<tr class="${c.player ? 'me' : ''}"><td>${i + 1}</td><td>${this.who(c.slot)}</td><td>${this.o.MODELS[c.v.id].name}</td><td>${c.done ? (i ? '+' + (c.total - w).toFixed(3) : fmt(c.total)) : 'en pista'}</td><td>${c.best ? fmt(c.best) : '–'}</td>${trophy ? `<td>${this.o.POINTS[i]}</td>` : ''}</tr>`).join('');
+    $('#r-again').classList.toggle('off', !!trophy); $('#r-next').classList.toggle('off', !trophy); $('#r-menu').classList.toggle('off', !!trophy); this.sel = Math.min(this.sel, this.btns().length - 1); this.mark();
+  }
+  standings(T, final) {
+    const S = T.standings(), pos = S.findIndex(e => !e.slot) + 1, o = this.o; $('#stitle').innerHTML = final ? `<span class="cup p${pos}">${pos < 4 ? CUP : ''}</span>${pos === 1 ? '¡Ganas el trofeo!' : pos + '.º en el trofeo'}` : `Clasificación tras ${T.round + 1} de ${o.ROUNDS.length}`;
+    $('#stab').innerHTML = `<tr class="h"><td></td><td></td><td></td>${o.ROUNDS.map(t => `<td>${o.track(t).name.split(' ').at(-1)}</td>`).join('')}<td>Total</td></tr>` + S.map((e, i) => `<tr class="${e.slot ? '' : 'me'}"><td>${i + 1}</td><td>${this.who(e.slot)}</td><td>${o.MODELS[o.modelOf(e.slot)].name}</td>${o.ROUNDS.map((_, k) => `<td>${e.places[k] ? e.places[k] + '.º' : '–'}</td>`).join('')}<td><b>${e.points}</b></td></tr>`).join('');
+    $('#s-next').classList.toggle('off', final); if (!final) $('#s-next').textContent = 'Siguiente: ' + o.track(o.ROUNDS[T.round + 1]).name;
+  }
 }
-const F = '"Bahnschrift","DIN Alternate","Roboto Condensed","Arial Narrow",Arial,sans-serif';

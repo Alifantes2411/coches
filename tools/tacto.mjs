@@ -1,8 +1,7 @@
-// Mide el tacto de conducción en una explanada: node tools/tacto.mjs [coches]
-import { makeTrack } from '../src/trackdata.js'; import { Vehicle } from '../src/vehicle.js';
+// Mide el tacto de conducción en una explanada: node tools/run.mjs tacto [coches]
+import { makeTrack } from '../src/trackdata.js'; import { Vehicle } from '../src/vehicle.js'; import { FlatGround, materials } from '../engine/index.ts';
 const T = makeTrack(), dt = 1 / 240, D = 57.3, ids = (process.argv[2] || 'c3,p206,fiesta,ibiza').split(',');
-const flat = { ...T, project: () => ({ i: 0, s: 0, lat: 0, tx: 1, tz: 0, y: 0, grade: 0, bL: 99, bR: 99 }), surface: () => 0 };
-const mk = (id, kmh) => { const v = new Vehicle(id, T); v.place(0, 0); v.T = flat; v.vx = kmh / 3.6; v.w.fill(v.vx / v.p.R); v.gear = kmh < 55 ? 2 : kmh < 85 ? 3 : 4; return v; };
+const flat = new FlatGround(materials), mk = (id, kmh) => { const v = new Vehicle(id, T, flat); v.sim.place(0, 0, 0, flat, kmh / 3.6); return v; };
 const hold = (v, k) => ({ throttle: Math.max(0, Math.min(1, .25 + (k / 3.6 - v.vx) * .8)), brake: 0 });
 for (const id of ids) {
   console.log('== ' + id);

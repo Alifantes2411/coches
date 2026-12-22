@@ -15,7 +15,7 @@ const cars = {}; globalThis.STATS = 1;
 window.show = (id, color, pos, tgt, fov = 30, o = {}) => {
   const t0 = performance.now(); for (const k in cars) cars[k].root.visible = false; const c = cars[id] ||= createCar(id, color); sc.add(c.root); c.root.visible = true; c.setColor(color); c.setCockpit(!!o.cockpit); c.setBrake(o.brake || 0);
   c.wheels.forEach(w => { if (w.front) w.pivot.rotation.y = o.steer || 0; }); if (c.steer) c.steer.rotation.z = (o.steer || 0) * 8;
-  if (o.cluster) o.cluster(c); cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(...pos); cam.lookAt(...tgt); r.render(sc, cam); return Math.round(performance.now() - t0) + 'ms tris ' + r.info.render.triangles + ' calls ' + r.info.render.calls;
+  for (let i = 0; i < 4; i++) c.spin(i, .3, o.spin || 0); if (o.cluster) o.cluster(c); cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(...pos); cam.lookAt(...tgt); r.render(sc, cam); return Math.round(performance.now() - t0) + 'ms tris ' + r.info.render.triangles + ' calls ' + r.info.render.calls;
 };
 import { drawCluster } from '../src/cars/car.js'; window.cluster = (id) => drawCluster(cars[id].cluster, 87, 4200, '3');
 // cámara idéntica a la de una foto de referencia

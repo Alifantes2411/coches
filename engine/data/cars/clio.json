@@ -1,0 +1,107 @@
+{
+  "id": "clio",
+  "name": "Renault Clio",
+  "version": "1.6 16v",
+  "year": 2001,
+  "sources": [
+    "https://www.km77.com/coches/renault/clio/2001/3-puertas/extreme/clio-3p-16-16v-extreme/datos"
+  ],
+  "notes": "El corte de inyección y la curva de par entre los puntos homologados son estimados; el resto sale de la ficha.",
+  "real": {
+    "zeroToHundred": 9.6,
+    "topSpeed": 193
+  },
+  "mass": 1095,
+  "frontWeight": 0.62,
+  "cgHeight": 0.52,
+  "wheelbase": 2.472,
+  "dimensions": {
+    "length": 3.812,
+    "width": 1.639,
+    "height": 1.417
+  },
+  "front": {
+    "rideFrequency": 1.55,
+    "bumpRatio": 0.24,
+    "reboundRatio": 0.42,
+    "antiRollBar": 17000,
+    "bumpTravel": 0.085,
+    "droopTravel": 0.095,
+    "rollCentre": 0.05,
+    "anti": 0.05,
+    "camberDeg": -0.6,
+    "camberGainDegPerM": -14,
+    "track": 1.392,
+    "wheelRadius": 0.282,
+    "wheelInertia": 0.85,
+    "unsprungMass": 36,
+    "tyre": "street",
+    "tyreSize": "185/55 R15"
+  },
+  "rear": {
+    "rideFrequency": 1.65,
+    "bumpRatio": 0.24,
+    "reboundRatio": 0.42,
+    "antiRollBar": 9000,
+    "bumpTravel": 0.085,
+    "droopTravel": 0.095,
+    "rollCentre": 0.14,
+    "anti": 0.1,
+    "camberDeg": -1.2,
+    "camberGainDegPerM": -14,
+    "track": 1.372,
+    "wheelRadius": 0.282,
+    "wheelInertia": 0.85,
+    "unsprungMass": 32,
+    "tyre": "street",
+    "tyreSize": "185/55 R15"
+  },
+  "engine": {
+    "idleRpm": 800,
+    "redlineRpm": 6400,
+    "limiterRpm": 6600,
+    "inertia": 0.115,
+    "torque": [
+      [0, 62],
+      [1000, 100],
+      [2000, 130],
+      [3000, 144],
+      [3750, 148],
+      [5000, 142],
+      [5750, 131],
+      [6300, 115],
+      [6700, 96]
+    ],
+    "friction": [
+      [0, 8],
+      [1000, 11.0],
+      [3000, 17.0],
+      [5000, 25.0],
+      [7000, 35.0]
+    ]
+  },
+  "clutchCapacity": 230,
+  "gearbox": {
+    "kmhPer1000": [7.8, 14.1, 19.9, 25.5, 32.0],
+    "reverse": 13.9,
+    "efficiency": 0.92,
+    "shiftTime": 0.2
+  },
+  "drive": "FWD",
+  "brakes": {
+    "decelG": 1.25,
+    "frontBias": 0.67,
+    "handbrake": 3000
+  },
+  "steering": {
+    "lockDeg": 34,
+    "ackermann": 0.6
+  },
+  "aero": {
+    "cd": 0.35,
+    "frontalArea": 1.89,
+    "clFront": -0.04,
+    "clRear": -0.08,
+    "dragHeight": 0.55
+  }
+}

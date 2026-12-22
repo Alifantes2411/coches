@@ -1,15 +1,19 @@
 // Carrera: parrilla, semáforo, vueltas, posiciones e IA.
 import { HALF, speedProfile } from './trackdata.js';
-import { Vehicle, collide } from './vehicle.js';
+import { Vehicle } from './vehicle.js';
+import { SIMULATION, TrackGround, VehicleStage, WallStage, World, materials } from '../engine/index.ts';
 export const LAPS = 3;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), G = 9.81;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export const SKILL = [0.88, 0.86, 0.84, 0.82, 0.80, 0.78, 0.76]; // ritmo de los 7 rivales, del mejor al peor
 export class Race {
   constructor(track, entries, laps = LAPS) { // entries: [{model, player}]
     this.T = track; this.laps = laps; this.t = 0; this.state = 'grid'; this.count = -1; this.lights = 0; this.finished = 0;
+    const ground = new TrackGround(track, materials); this.world = new World(ground, SIMULATION.substeps, [new VehicleStage(), new WallStage(track)]);
+    this.world.onContact = c => { const A = this.cars[c.vehicle].v, B = c.other >= 0 ? this.cars[c.other].v : null, h = Math.min(1, c.impactSpeed / (B ? 7 : 9)); A.hit = Math.max(A.hit, h); A.hitSide = c.side; if (B) B.hit = Math.max(B.hit, h); };
     this.cars = entries.map((e, i) => {
-      const v = new Vehicle(e.model, track); v.place(track.len - 9 - i * 8, i % 2 ? 2.6 : -2.6); v.prog = -9 - i * 8; v.hold = true;
+      const v = new Vehicle(e.model, track, ground), id = this.world.add(v.sim), tf = this.world.transforms[id]; v.in = this.world.inputs[id]; v.tf = tf; v.onPlace = () => tf.snap(); v.place(track.len - 9 - i * 8, i % 2 ? 2.6 : -2.6); v.prog = -9 - i * 8; v.hold = true;
       const c = { v, player: !!e.player, idx: i, laps: 0, lapStart: 0, lapT: 0, last: 0, best: 0, total: 0, done: false, pos: i + 1, ai: null, lastS: v.pr.s, times: [] };
-      if (!e.player) { const k = [0.86, 0.82, 0.78][e.rank ?? 0]; v.power = [0.94, 0.91, 0.88][e.rank ?? 0]; c.ai = { off: v.pr.lat, prof: speedProfile(track, v.p.grip * 0.98 * k, 0.86 * k, 62), k, t: i * 1.7, stuck: 0, rev: 0 }; }
+      if (!e.player) { const k = SKILL[e.rank ?? 0]; c.ai = { off: v.pr.lat, prof: speedProfile(track, v.p.grip * 0.98 * k, 0.80 * k, 62), k, t: i * 1.7, stuck: 0, rev: 0 }; }
       return c;
     });
   }
@@ -20,19 +24,21 @@ export class Race {
     for (const c of this.cars) {
       // rebufo
       c.v.drag = 1; for (const o of this.cars) if (o !== c) { const g = o.v.prog - c.v.prog; if (g > 3 && g < 28 && Math.abs(o.v.pr.lat - c.v.pr.lat) < 1.8) c.v.drag = Math.min(c.v.drag, 0.68 + 0.32 * g / 28); }
-      const ctl = !c.player || c.done ? this.drive(c, dt) : input; c.v.step(dt, ctl);
-      const s = c.v.pr.s, L = this.T.len; let d = s - c.lastS; if (d > L / 2) d -= L; else if (d < -L / 2) d += L; c.lastS = s; c.v.prog += d;
+      c.v.control(!c.player || c.done ? this.drive(c, dt) : input);
+    }
+    this.world.tick(dt);
+    for (const c of this.cars) {
+      c.v.sync(dt); const s = c.v.pr.s, L = this.T.len; let d = s - c.lastS; if (d > L / 2) d -= L; else if (d < -L / 2) d += L; c.lastS = s; c.v.prog += d;
       if (run && !c.done) {
         c.lapT = this.t - c.lapStart; const n = Math.floor(c.v.prog / L);
         if (n > c.laps) { c.laps = n; c.last = c.lapT; c.times.push(c.lapT); if (!c.best || c.last < c.best) c.best = c.last; c.lapStart = this.t; c.lapT = 0; c.newLap = true; if (n >= this.laps) { c.done = true; c.total = this.t; c.place = ++this.finished; if (c.player) this.state = 'end'; } }
       }
     }
-    for (let i = 0; i < this.cars.length; i++) for (let j = i + 1; j < this.cars.length; j++) collide(this.cars[i].v, this.cars[j].v);
     const o = [...this.cars].sort((a, b) => a.done && b.done ? a.place - b.place : a.done ? -1 : b.done ? 1 : b.v.prog - a.v.prog); o.forEach((c, i) => c.pos = i + 1); this.order = o;
   }
   drive(c, dt) {
     const v = c.v, T = this.T, p = v.p; const ai = c.ai ||= { off: v.pr.lat, prof: speedProfile(T, 0.8, 0.6, 30), k: 0.8, t: 0, stuck: 0, rev: 0 }; ai.t += dt;
-    if (v.hold) return { throttle: 0.25 + 0.25 * Math.sin(ai.t * 5), brake: 1, delta: 0 };
+    if (v.hold) return { throttle: 0.35 + 0.25 * Math.sin(ai.t * 5), brake: 1, delta: 0 };
     const sp = Math.max(2, v.vx), L = T.len, S = v.pr.s, look = 5.5 + sp * 0.42;
     const idx = Math.floor((S + look) / T.ds) % T.N; let line = T.racing.off[idx], cap = 99;
     // tráfico
@@ -47,13 +53,13 @@ export class Race {
     }
     ai.off += clamp(want - ai.off, -dt * (avoiding ? 3.4 : 2.2), dt * (avoiding ? 3.4 : 2.2)); if (!avoiding && Math.abs(line - ai.off) < 0.5) ai.off = line;
     const q = T.at(S + look, ai.off), dx = q.x - v.x, dz = q.z - v.z, ct = Math.cos(v.th), st = Math.sin(v.th), lx = ct * dx + st * dz, ly = -st * dx + ct * dz, d2 = lx * lx + ly * ly;
-    let delta = Math.atan(2 * p.L * ly / d2) * 1.12; const beta = Math.atan2(v.vy, sp); if (Math.abs(beta) > 0.06) delta += beta * 0.6; const lm = v.steerLimit(); delta = clamp(delta, -lm, lm);
+    let delta = Math.atan(2 * p.L * ly / d2) * 1.05 + clamp(.0036 * sp * sp * 2 * ly / d2, -.05, .05) /* compensa el subviraje */ + clamp((ai.off - v.pr.lat) * .006, -.012, .012); const beta = Math.atan2(v.vy, sp); if (Math.abs(beta) > 0.06) delta += beta * 0.6; const lm = v.steerLimit(); delta = clamp(delta, -lm, lm);
     // velocidad
     const vi = Math.floor((S + sp * 0.12) / T.ds) % T.N; let tv = Math.min(ai.prof[vi], cap); if (Math.abs(v.pr.lat) > HALF) tv = Math.min(tv, 22); const lo = Math.abs(ai.off - line); if (lo > 1 && Math.abs(T.racing.k[idx]) > 0.006) tv *= 1 - Math.min(0.08, lo * 0.014);
     const e = tv - v.vx; let throttle = clamp(0.35 + e * 0.6, 0, 1), brake = e < -0.5 ? clamp(-e * 0.22, 0, 1) : 0; if (brake) throttle = 0;
     // desatasco
     // rescate: si lleva mucho sin avanzar, vuelve a la trazada en el primer hueco libre
-    if (v.prog > (ai.mp ?? -1e9) + 4) { ai.mp = v.prog; ai.mt = this.t; } if (this.t - (ai.mt ?? this.t) > 9 && this.t > 8) { const s = S + 14, o = T.racing.off[Math.floor(s / T.ds) % T.N]; if (!this.cars.some(q => { if (q === c) return false; const g = ((q.v.pr.s - s + L * 1.5) % L) - L / 2; return Math.abs(g) < 12; })) { v.place(s % L, o); v.prog += 14; c.lastS = v.pr.s; v.vx = 8; v.w.fill(8 / p.R); ai.mp = v.prog; ai.mt = this.t; ai.off = o; ai.rev = ai.stuck = 0; c.prev = null; } }
+    if (v.prog > (ai.mp ?? -1e9) + 4) { ai.mp = v.prog; ai.mt = this.t; } if (this.t - (ai.mt ?? this.t) > 9 && this.t > 8) { const s = S + 14, o = T.racing.off[Math.floor(s / T.ds) % T.N]; if (!this.cars.some(q => { if (q === c) return false; const g = ((q.v.pr.s - s + L * 1.5) % L) - L / 2; return Math.abs(g) < 12; })) { v.place(s % L, o, 8); v.prog += 14; c.lastS = v.pr.s; ai.mp = v.prog; ai.mt = this.t; ai.off = o; ai.rev = ai.stuck = 0; } }
     if (v.speed < 1.2 && this.t > 4) ai.stuck += dt; else ai.stuck = Math.max(0, ai.stuck - dt * 2); if (ai.stuck > 1.6) { ai.rev = 1.6; ai.stuck = 0; } if (ai.rev > 0) { ai.rev -= dt; return { throttle: 0, brake: 0.8, delta: -delta }; }
     if (v.gear < 0 && v.vx < -0.3) return { throttle: 1, brake: 0, delta };
     return { throttle, brake, delta };

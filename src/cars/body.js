@@ -74,7 +74,8 @@ export function makeField(spec) {
   const F = (spec.feat || []).map(o => { const p = o.raw ? o.pts : curve(o.pts, true, 6); let a = 9, b = 9, c = -9, d = -9; for (const q of p) { a = Math.min(a, q[0]); b = Math.min(b, q[1]); c = Math.max(c, q[0]); d = Math.max(d, q[1]); } const m = (o.soft || .012) + .03, g = o.cell || .008; return { ...o, a: a - m, b: b - m, c: c + m, e: d + m, sd: sdfGrid(p, a - m - 3 * g, b - m - 3 * g, Math.ceil((c - a + 2 * m) / g) + 7, Math.ceil((d - b + 2 * m) / g) + 7, g), s: o.soft || .012 }; });
   return (x, y, z) => {
     const az = Math.abs(z), t = az / Wb;
-    const s = sdf(x + spec.warp(x, y, t), y + spec.crown(x, y, t) * t * t * (0.6 + 0.4 * t));
+    const near = y < .70 ? smooth(.34, .02, archD(spec, x, y)) * smooth(.70, .52, y) : 0; // junto a la rueda la esquina del paragolpes no se mete
+    const s = sdf(x + spec.warp(x, y, t) * (1 - .55 * near), y + spec.crown(x, y, t) * t * t * (0.6 + 0.4 * t));
     let v = smax(s, (az - spec.width(x, y)) * 0.97, spec.round(x, y));
     if (v < .06 && v > -.06) for (const o of F) {
       let p, q; if (o.view === 'side') { if (az < .4) continue; p = x; q = y; } else if (o.view === 'front') { if (x < 1.25) continue; p = az; q = y; } else if (o.view === 'rear') { if (x > -.95) continue; p = az; q = y; } else { if (y < .6) continue; p = x; q = az; }

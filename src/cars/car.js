@@ -98,7 +98,7 @@ function tyreMat() {
 function buildWheel(spec) {
   const R = spec.wheelR, w = spec.tyreW, r = spec.rimR || 0.196, M = shared(), parts = [];
   const h = w / 2;
-  const prof = [[r - 0.004, -h * 0.80], [r + 0.012, -h * 0.92], [r + 0.045, -h * 1.03], [R - 0.035, -h * 1.0], [R - 0.012, -h * 0.90], [R - 0.003, -h * 0.72], [R, -h * 0.4], [R, 0], [R, h * 0.4], [R - 0.003, h * 0.72], [R - 0.012, h * 0.90], [R - 0.035, h * 1.0], [r + 0.045, h * 1.03], [r + 0.012, h * 0.92], [r - 0.004, h * 0.80]];
+  const prof = [[r - 0.004, -h * 0.80], [r + 0.012, -h * 0.92], [r + 0.045, -h * 1.03], [R - 0.030, -h * 1.01], [R - 0.010, -h * 0.94], [R - 0.003, -h * 0.80], [R, -h * 0.4], [R, 0], [R, h * 0.4], [R - 0.003, h * 0.80], [R - 0.010, h * 0.94], [R - 0.030, h * 1.01], [r + 0.045, h * 1.03], [r + 0.012, h * 0.92], [r - 0.004, h * 0.80]];
   const tyre = new THREE.LatheGeometry(prof.map(p => new THREE.Vector2(p[0], p[1])), 56); tyre.rotateX(PI / 2);
   parts.push([tyre, M.tyre]);
   const barrel = new THREE.LatheGeometry([[r - 0.030, -h * 0.75], [r + 0.003, -h * 0.84], [r - 0.012, -h * 0.7], [r - 0.022, -h * 0.2], [r - 0.020, h * 0.45], [r - 0.010, h * 0.72], [r + 0.004, h * 0.84], [r + 0.006, h * 0.90], [r - 0.004, h * 0.92], [r - 0.012, h * 0.80], [r - 0.024, h * 0.62], [r - 0.034, h * 0.45]].map(p => new THREE.Vector2(p[0], p[1])), 56); barrel.rotateX(PI / 2);
@@ -113,11 +113,16 @@ function buildWheel(spec) {
     g = sm(g, Math.hypot(d / .030, (z - z0 + .010) / .013) * .013 - .013, .009); // tapa central
     if (!q.cap) for (let i = 0; i < 4; i++) g = sM(g, .0085 - Math.hypot(x - Math.cos(i * PI / 2 + .4) * .045, y - Math.sin(i * PI / 2 + .4) * .045), .005); return g;
   };
-  const wf = fgeo(face, [-r - .006, -r - .006, z0 - .052, r + .006, r + .006, z0 + .022], .0055, .0022); const M2 = q.cap || q.paint ? M.capPaint : M.alloy; parts.push([barrel, M2], [wf, M2]);
+  const wf = fgeo(face, [-r - .006, -r - .006, z0 - .052, r + .006, r + .006, z0 + .022], .0055, .0022); const M2 = q.cap || q.paint ? M.capPaint : M.alloy; parts.push([barrel, q.cap ? M.dark : M2], [wf, M2]);
   const bolts = []; for (let i = 0; i < 4; i++) { const g = new THREE.CylinderGeometry(.0065, .0065, .012, 6); g.rotateX(PI / 2); g.translate(Math.cos(i * PI / 2 + .4) * .045, Math.sin(i * PI / 2 + .4) * .045, z0 - .034); bolts.push(g); } parts.push([mergeGeometries(bolts), M.alloyD]);
   const disc = new THREE.RingGeometry(0.065, 0.128, 40); disc.translate(0, 0, 0.012); parts.push([disc, M.disc]);
   const back = new THREE.CircleGeometry(r - 0.02, 32); back.translate(0, 0, -0.02); parts.push([back, M.dark]);
-  const grp = new THREE.Group(); for (const [g, mt] of parts) { const m = new THREE.Mesh(g, mt); m.castShadow = mt === M.tyre; m.receiveShadow = true; grp.add(m); }
+  const grp = new THREE.Group(); for (const [g, mt] of parts) { const m = new THREE.Mesh(g, mt); m.castShadow = mt === M.tyre; m.receiveShadow = true; if (g === wf) m.name = 'cara'; grp.add(m); }
+  // girando deprisa los radios se funden: disco con la media de metal a cada radio y un resto de estrías que sigue dando vueltas
+  const cover = []; for (let i = 0; i <= 48; i++) { const d = r * i / 48; let n = 0; for (let k = 0; k < 90; k++) { const a = k / 90 * 2 * PI, x = d * Math.cos(a), y = d * Math.sin(a); if (face(x, y, dish(d) - .010) < 0) n++; } cover.push(n / 90); }
+  const tone = q.cap || q.paint ? 196 : 176, tx = cv(256, 256, (c, W) => { const im = c.createImageData(W, W), D = im.data; for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const x = (i + .5) / W * 2 - 1, y = (j + .5) / W * 2 - 1, d = Math.hypot(x, y), o = (j * W + i) * 4, f = Math.min(47.99, d * 48), k = f | 0, a = Math.atan2(y, x); const m = cover[k] + (cover[k + 1] - cover[k]) * (f - k), streak = m > .02 && m < .98 ? .10 * Math.sin(a * 3 + 1) + .05 * Math.sin(a * 5) : 0, v = 14 + (tone - 14) * Math.min(1, Math.max(0, m * .92 + streak * m)); D[o] = D[o + 1] = D[o + 2] = v; D[o + 3] = 255; } c.putImageData(im, 0, 0); });
+  tx.colorSpace = THREE.SRGBColorSpace; const seg = new THREE.LatheGeometry(Array.from({ length: 15 }, (_, i) => { const d = Math.max(.0005, (r - .004) * i / 14); return new THREE.Vector2(d, dish(d) + .002); }), 40); seg.rotateX(PI / 2); { const P = seg.attributes.position, U = seg.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, .5 + P.getX(i) / r / 2, .5 + P.getY(i) / r / 2); }
+  const bl = new THREE.Mesh(seg, new THREE.MeshStandardMaterial({ map: tx, metalness: .35, roughness: .42, transparent: true, opacity: 0, side: THREE.DoubleSide })); bl.name = 'giro'; bl.visible = false; bl.receiveShadow = true; grp.add(bl); grp.userData.pitch = 2 * PI / q.n;
   return grp;
 }
 
@@ -267,12 +272,17 @@ export function createCar(id, color) {
   const wheels = [];
   for (const [sx, sz] of [[1, -1], [1, 1], [-1, -1], [-1, 1]]) {
     const pivot = new THREE.Group(), spin = new THREE.Group(), w = T.wheel.clone(); if (sz < 0) w.rotation.y = PI; spin.add(w); pivot.add(spin);
-    const cal = new THREE.Mesh(CAL ||= calGeo(), shared().calliper); if (sz < 0) cal.rotation.y = PI; cal.position.z = 0; pivot.add(cal);
-    pivot.position.set(sx * spec.axle, spec.wheelR, sz * spec.track); root.add(pivot); wheels.push({ pivot, spin, front: sx > 0, side: sz });
+    const bl = w.getObjectByName('giro'); bl.material = bl.material.clone(); const cal = new THREE.Mesh(CAL ||= calGeo(), shared().calliper); if (sz < 0) cal.rotation.y = PI; cal.position.z = 0; pivot.add(cal);
+    pivot.position.set(sx * spec.axle, spec.wheelR, sz * spec.track); root.add(pivot); wheels.push({ x: sx * spec.axle, z: sz * spec.track, pivot, spin, wheel: w, face: w.getObjectByName('cara'), blur: bl, front: sx > 0, side: sz });
   }
   return {
     id, spec, root, chassis, body, mirPos, wheels, steer, interior: inter, cluster: T.inter.cluster, paint,
     setColor(c) { paint.color.set(c); pMat.color.set(c); },
+    // giro de una rueda: ángulo (rad) y velocidad (rad/s). Deprisa, los radios se funden en el disco
+    spin(i, angle, speed) {
+      const w = wheels[i], lim = T.wheel.userData.pitch * 60 / 2, k = Math.max(0, Math.min(1, (Math.abs(speed) / lim - .45) / .55)); w.blur.visible = k > 0; w.blur.material.opacity = k; w.face.visible = k < 1;
+      w.spin.rotation.z = -angle; w.blur.rotation.z = k > 0 ? w.side * angle * .86 : 0; // las estrías giran más despacio que la rueda para que se vean moverse
+    },
     // a distancia, malla ligera
     setFar(v) { if (this.far === v) return; this.far = v; body.geometry = v ? B.low.body : B.body; glassM.geometry = v ? B.low.glass : B.glass; },
     // con texturas: los espejos enseñan lo que hay detrás; sin ellas, reflejan el entorno

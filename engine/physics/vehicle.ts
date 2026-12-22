@@ -1,0 +1,267 @@
+/**
+ * Vehículo completo. Encadena los módulos en el orden fijo del tick:
+ *   entrada → superficie → suspensión → neumáticos → transferencia → tren motriz y aero → integración
+ * No conoce pista, render ni colisiones: solo un `GroundQuery` y la entrada del conductor.
+ */
+import { type AeroForces, aeroForces } from './aero/aero.ts';
+import { AutoShift } from './assists/autoShift.ts';
+import { type SteerState, assistSteering, stabilityMoment } from './assists/steeringAssist.ts';
+import { absFactor, tractionFactor } from './assists/tractionBrake.ts';
+import { brakeTorques } from './brakes/brakes.ts';
+import { RigidBody } from './chassis/rigidBody.ts';
+import { Driveline } from './drivetrain/driveline.ts';
+import { Engine } from './drivetrain/engine.ts';
+import { Gearbox } from './drivetrain/gearbox.ts';
+import { quatFromAxes } from './math/quat.ts';
+import { GRAVITY, approach, clamp, smoothstep } from './math/scalar.ts';
+import { type Vec3, addScaled, copy, cross, dot, normalize, set, vec3 } from './math/vec3.ts';
+import { wheelAngles } from './steering/ackermann.ts';
+import { CornerState, integrateCorner, solveAxle, solveLinks } from './suspension/axle.ts';
+import { Tyre } from './tyres/tyre.ts';
+import type { AssistParams, AxleParams, DriverInput, GroundQuery, GroundSample, VehicleParams } from './types.ts';
+
+const MAX_TILT = Math.cos(35 * Math.PI / 180); // guarda antivuelco: ver notas de estabilidad
+
+export class Vehicle {
+  readonly body: RigidBody;
+  readonly tyres: Tyre[]; readonly corners: CornerState[]; readonly contacts: GroundSample[];
+  readonly engine: Engine; readonly gearbox: Gearbox; readonly driveline: Driveline;
+  readonly wheelSpin = new Float64Array(4); // rad/s
+  readonly wheelAngle = new Float64Array(4); // rad acumulados, para el render
+  readonly steer: SteerState = { angle: 0 };
+  readonly steerAngles = new Float64Array(2); // rad, izquierda y derecha
+  readonly aero: AeroForces = { drag: 0, downFront: 0, downRear: 0 };
+  readonly absLevel = new Float64Array([1, 1, 1, 1]);
+  /** Multiplicadores externos: rebufo (aire) y potencia. */
+  draft = 1; powerScale = 1;
+  throttle = 0; brake = 0; handbrake = 0; tcLevel = 1; // valores aplicados tras las ayudas
+  // velocidades en ejes del coche
+  vx = 0; vy = 0; yawRight = 0; // m/s, m/s (+ derecha), rad/s (+ derecha)
+
+  private readonly autoShift = new AutoShift();
+  private readonly axles: [AxleParams, AxleParams];
+  private readonly armX: number[]; private readonly armY: number[]; private readonly armZ: number[]; // m, cubo desde el CdG
+  private readonly sprungLoad: [number, number]; // N por esquina
+  private readonly brakeDemand = new Float64Array(4); private readonly brakeApplied = new Float64Array(4);
+  private readonly roadTorque = new Float64Array(4); private readonly effInertia = new Float64Array(4);
+  private readonly hub: Vec3[]; private readonly force: Vec3[]; // m desde el CdG, N
+  private readonly t0 = vec3(); private readonly t1 = vec3(); private readonly dir = vec3(); private readonly side = vec3();
+  private readonly plane = vec3(); private readonly moment = vec3();
+
+  constructor(readonly params: VehicleParams, readonly assists: AssistParams) {
+    const p = params, b = p.wheelbase - p.cgToFront, unsprung = 2 * (p.front.unsprungMass + p.rear.unsprungMass);
+    const sprung = p.mass - unsprung;
+    this.body = new RigidBody(p.mass, sprung, p.inertia);
+    this.axles = [p.front, p.rear];
+    this.sprungLoad = [sprung * GRAVITY * b / p.wheelbase / 2, sprung * GRAVITY * p.cgToFront / p.wheelbase / 2];
+    this.tyres = [0, 1, 2, 3].map(i => new Tyre(this.axle(i).tyre));
+    this.corners = [0, 1, 2, 3].map(() => new CornerState());
+    this.contacts = [0, 1, 2, 3].map(() => ({ height: 0, normal: vec3(0, 1, 0), surface: 0, hint: -1 }));
+    this.engine = new Engine(p.engine); this.gearbox = new Gearbox(p.gearbox); this.driveline = new Driveline(p);
+    this.hub = [0, 1, 2, 3].map(() => vec3()); this.force = [0, 1, 2, 3].map(() => vec3());
+    this.armX = [p.cgToFront, p.cgToFront, -b, -b];
+    this.armY = [0, 1, 2, 3].map(i => {
+      const a = this.axle(i), load = this.sprungLoad[i >> 1] + a.unsprungMass * GRAVITY;
+      return a.wheelRadius - load / a.tyre.verticalStiffness - p.cgHeight;
+    });
+    this.armZ = [-p.front.track / 2, p.front.track / 2, -p.rear.track / 2, p.rear.track / 2];
+  }
+
+  private axle(i: number): AxleParams { return i < 2 ? this.params.front : this.params.rear; }
+  get speed(): number { const v = this.body.velocity; return Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+
+  /** Coloca el coche en reposo sobre el suelo. `heading`: rad, 0 = +X, positivo hacia +Z. */
+  place(x: number, z: number, heading: number, ground: GroundQuery, speed = 0): void {
+    const g = this.contacts[0], { body } = this;
+    g.hint = -1; ground.sample(x, z, -1, g);
+    for (const c of this.contacts) { c.hint = g.hint; c.height = g.height; copy(c.normal, g.normal); }
+    const f = set(this.t0, Math.cos(heading), 0, Math.sin(heading)), n = g.normal;
+    addScaled(f, n, -dot(f, n)); normalize(f);
+    quatFromAxes(body.orientation, f, n, cross(this.t1, f, n)); body.refreshAxes();
+    set(body.position, x, g.height, z); addScaled(body.position, n, this.params.cgHeight);
+    set(body.velocity, 0, 0, 0); addScaled(body.velocity, f, speed); set(body.angular, 0, 0, 0);
+    for (let i = 0; i < 4; i++) {
+      Object.assign(this.corners[i], new CornerState()); this.tyres[i].reset();
+      this.wheelSpin[i] = speed / this.axle(i).wheelRadius; this.absLevel[i] = 1;
+    }
+    // en marcha: la relación más corta que no pasa de vueltas, con el motor ya acoplado
+    let gear = 1;
+    const at = (g: number): number => Math.abs(this.driveline.inputSpeed(this.wheelSpin, this.gearbox.ratioOf(g)));
+    while (gear < this.gearbox.count && at(gear) > this.params.engine.redline * 0.8) gear++;
+    this.gearbox.force(gear); this.engine.speed = Math.max(this.params.engine.idle, at(gear)); this.engine.cutting = false;
+    this.autoShift.reset(); this.steer.angle = 0; this.tcLevel = 1;
+    this.updateLocalVelocity();
+  }
+
+  /** Un tick del simulador, dividido en `substeps` pasos de integración. */
+  tick(dt: number, input: DriverInput, ground: GroundQuery, substeps: number): void {
+    this.applyInput(dt, input);
+    const h = dt / substeps;
+    for (let i = 0; i < substeps; i++) this.substep(h, input.clutch, ground);
+    if (!(Math.abs(this.body.position.x) < 1e7)) throw new Error(`Física inestable en ${this.params.id}`);
+  }
+
+  // ---------------------------------------------------------------- 1. entrada y ayudas
+  private applyInput(dt: number, input: DriverInput): void {
+    const { params: p, assists: a, gearbox: box } = this;
+    if (input.steerAngle !== null) this.steer.angle = approach(this.steer.angle, clamp(input.steerAngle, -p.steering.lock, p.steering.lock), 5 * dt);
+    else if (a.steeringAssist > 0) assistSteering(p, this.steer, input.steer, this.vx, this.vy, this.yawRight, dt);
+    else this.steer.angle = approach(this.steer.angle, clamp(input.steer, -1, 1) * p.steering.lock, 3 * dt);
+    wheelAngles(this.steer.angle, p.wheelbase, p.front.track, p.steering.ackermann, this.steerAngles);
+
+    this.throttle = clamp(input.throttle, 0, 1); this.brake = clamp(input.brake, 0, 1); this.handbrake = clamp(input.handbrake, 0, 1);
+    const driven = p.drive === 'RWD' ? 2 : 0, last = p.drive === 'FWD' ? 2 : 4;
+    let worst = 0;
+    for (let i = driven; i < last; i++) if (this.tyres[i].slipRatio > 0.02) worst = Math.max(worst, this.tyres[i].slip);
+    if (a.tractionControl && box.gear !== 0) {
+      this.tcLevel = tractionFactor(this.tcLevel, worst, this.speed, dt);
+      this.throttle *= this.tcLevel;
+    } else this.tcLevel = 1;
+    for (let i = 0; i < 4; i++) this.absLevel[i] = a.abs && this.brake > 0 ? absFactor(this.absLevel[i], this.tyres[i], this.speed, dt) : 1;
+
+    if (input.gear === null) {
+      if (box.gear < 1 && !box.shifting) box.request(1);
+      this.autoShift.update(dt, p.engine, box, input.throttle, this.brake, Math.abs(this.vx) / this.axle(driven).wheelRadius, worst > 1.6);
+    } else box.request(input.gear);
+    box.update(dt);
+  }
+
+  // ---------------------------------------------------------------- pasos 2 a 6
+  private substep(dt: number, clutchPedal: number, ground: GroundQuery): void {
+    this.sampleGround(dt, ground);
+    this.solveSuspension();
+    this.solveTyres(dt, ground);
+    this.solveTransfer();
+    this.solveDriveline(dt, clutchPedal);
+    this.integrate(dt);
+  }
+
+  /** 2. Superficie: altura, normal y firme bajo cada rueda; de ahí sale la carga vertical. */
+  private sampleGround(dt: number, ground: GroundQuery): void {
+    const { body } = this;
+    for (let i = 0; i < 4; i++) {
+      const c = this.corners[i], g = this.contacts[i], a = this.axle(i), h = this.hub[i];
+      set(h, 0, 0, 0);
+      addScaled(h, body.fwd, this.armX[i]); addScaled(h, body.up, this.armY[i] + c.travel); addScaled(h, body.right, this.armZ[i]);
+      ground.sample(body.position.x + h.x, body.position.z + h.z, g.hint, g);
+      const deflection = a.wheelRadius - (body.position.y + h.y - g.height) * g.normal.y;
+      const rate = clamp((deflection - c.tyreDeflection) / dt, -8, 8);
+      c.load = deflection > 0 ? Math.max(0, a.tyre.verticalStiffness * deflection + a.tyre.verticalDamping * rate) : 0;
+      c.tyreDeflection = Math.max(-0.2, deflection);
+    }
+  }
+
+  /** 3. Suspensión: muelle, amortiguador, tope y barra de cada eje. */
+  private solveSuspension(): void {
+    solveAxle(this.axles[0], this.corners[0], this.corners[1], this.sprungLoad[0]);
+    solveAxle(this.axles[1], this.corners[2], this.corners[3], this.sprungLoad[1]);
+  }
+
+  /** 4. Neumáticos: velocidades de la huella → fuerzas en el mundo. */
+  private solveTyres(dt: number, ground: GroundQuery): void {
+    const { body, dir, side, t0: r, t1: v } = this;
+    for (let i = 0; i < 4; i++) {
+      const g = this.contacts[i], c = this.corners[i], a = this.axle(i), n = g.normal, surf = ground.materials[g.surface], F = this.force[i];
+      const angle = i < 2 ? this.steerAngles[i] : 0, radius = a.wheelRadius - Math.max(0, c.tyreDeflection);
+      set(dir, 0, 0, 0); addScaled(dir, body.fwd, Math.cos(angle)); addScaled(dir, body.right, Math.sin(angle));
+      addScaled(dir, n, -dot(dir, n)); normalize(dir); cross(side, dir, n);
+      copy(r, this.hub[i]); addScaled(r, n, -radius);
+      body.velocityAt(r, v);
+      const vLong = dot(v, dir), vLat = dot(v, side), sign = i % 2 ? 1 : -1;
+      const lean = dot(body.up, side) + sign * (a.camber + a.camberGain * c.travel), tyre = this.tyres[i];
+      const rolling = a.wheelRadius - Math.max(0, c.tyreDeflection) / 3; // radio efectivo de rodadura
+      tyre.update(dt, vLong, vLat, this.wheelSpin[i], rolling, c.load, lean, surf);
+      const speed = Math.sqrt(vLong * vLong + vLat * vLat);
+      const resist = speed > 1e-3 ? c.load * (a.tyre.rollingResistance * surf.rolling * Math.tanh(speed / 0.6) + surf.drag * speed) / speed : 0;
+      set(F, 0, 0, 0);
+      addScaled(F, dir, tyre.fx - resist * vLong); addScaled(F, side, tyre.fy - resist * vLat); addScaled(F, n, c.load);
+      this.roadTorque[i] = tyre.fx * rolling;
+      this.effInertia[i] = a.wheelInertia + dt * rolling * tyre.stiffness;
+    }
+  }
+
+  /** 5a. Transferencia: la parte geométrica que pasa por los brazos (centro de balanceo y anti-hundimiento). */
+  private solveTransfer(): void {
+    const { fwd, right } = this.body, F = this.force, C = this.corners;
+    solveLinks(this.axles[0], C[0], C[1], dot(F[0], fwd), dot(F[1], fwd), dot(F[0], right) + dot(F[1], right), true);
+    solveLinks(this.axles[1], C[2], C[3], dot(F[2], fwd), dot(F[3], fwd), dot(F[2], right) + dot(F[3], right), false);
+  }
+
+  /** 5b. Tren motriz, frenos y aerodinámica. */
+  private solveDriveline(dt: number, clutchPedal: number): void {
+    const { params: p, engine, gearbox: box, driveline } = this;
+    let throttle = this.throttle;
+    if (box.shifting) { // durante el cambio: corta gas al subir y da un toque al reducir
+      const wanted = Math.abs(driveline.inputSpeed(this.wheelSpin, box.ratioOf(box.nextGear)));
+      throttle = this.assists.autoBlip && engine.speed < Math.min(wanted, p.engine.redline) * 0.98 ? 0.85 : 0;
+    }
+    engine.update(throttle, true);
+    engine.torque = engine.torque > 0 ? engine.torque * this.powerScale : engine.torque;
+    let engage = box.engagement * (1 - clutchPedal);
+    if (this.assists.autoClutch) {
+      const idle = p.engine.idle, input = Math.abs(driveline.inputSpeed(this.wheelSpin, box.ratio));
+      engage *= Math.max(smoothstep(idle * 1.06, idle + 290, engine.speed), smoothstep(idle * 0.9, idle * 1.6, input));
+    }
+    brakeTorques(p.brakes, this.brake, this.handbrake, this.brakeDemand);
+    for (let i = 0; i < 4; i++) this.brakeApplied[i] = this.brakeDemand[i] * (i > 1 && this.handbrake > 0.1 ? 1 : this.absLevel[i]);
+    driveline.step(dt, engine, box, this.wheelSpin, this.roadTorque, this.effInertia, this.brakeApplied, p.clutchCapacity * engage);
+    for (let i = 0; i < 4; i++) this.wheelAngle[i] += this.wheelSpin[i] * dt;
+    aeroForces(p.aero, this.speed, this.draft, this.aero);
+  }
+
+  /** 6. Suma de fuerzas, ecuaciones de Newton-Euler y masas no suspendidas. */
+  private integrate(dt: number): void {
+    const { body, params: p, plane, moment, t0: r, t1: t } = this, { up, fwd, right } = body, a = this.aero;
+    set(plane, 0, 0, 0); set(moment, 0, 0, 0);
+    let lift = -(a.downFront + a.downRear), pitch = -a.downFront * this.armX[0] - a.downRear * this.armX[2];
+    for (let i = 0; i < 4; i++) {
+      const c = this.corners[i], F = this.force[i], vertical = dot(F, up);
+      // contacto: lo que va en el plano del coche mueve el chasis; lo vertical pasa por la suspensión
+      copy(r, this.hub[i]); addScaled(r, this.contacts[i].normal, -(this.axle(i).wheelRadius - Math.max(0, c.tyreDeflection)));
+      addScaled(F, up, -vertical);
+      addScaled(plane, F, 1); addScaled(moment, cross(t, r, F), 1);
+      const s = c.force + c.linkForce;
+      lift += s; pitch += s * this.armX[i];
+      addScaled(moment, fwd, -s * this.armZ[i]);
+      F.x = vertical - s; // se reutiliza para la rueda más abajo
+    }
+    const v = body.velocity, speed = this.speed;
+    if (speed > 0.01) {
+      const k = -a.drag / speed;
+      addScaled(plane, v, k);
+      set(r, 0, 0, 0); addScaled(r, up, p.aero.dragHeight - p.cgHeight); set(t, v.x * k, v.y * k, v.z * k);
+      addScaled(moment, cross(this.dir, r, t), 1);
+    }
+    const lateral = dot(plane, right) / p.mass;
+    const yawAid = -stabilityMoment(p, this.vx, this.vy, this.yawRight, lateral, this.assists.stability, this.handbrake > 0.1);
+    body.computeAccel(plane, lift, dot(moment, fwd), dot(moment, up) + yawAid, dot(moment, right) + pitch, GRAVITY);
+    const al = body.linearAccel, w = body.angularAccel;
+    for (let i = 0; i < 4; i++) {
+      const h = this.hub[i], net = this.force[i].x, ax = this.axle(i);
+      const chassis = (al.x + w.y * h.z - w.z * h.y) * up.x + (al.y + w.z * h.x - w.x * h.z) * up.y + (al.z + w.x * h.y - w.y * h.x) * up.z;
+      integrateCorner(ax, this.corners[i], net / ax.unsprungMass - GRAVITY * up.y - chassis, dt);
+    }
+    body.integrate(dt);
+    this.guardTilt();
+    this.updateLocalVelocity();
+  }
+
+  private guardTilt(): void {
+    const { body } = this, n = this.contacts[0].normal, tilt = dot(body.up, n);
+    if (tilt >= MAX_TILT) return;
+    // frena el vuelco sin tocar la guiñada
+    const w = body.angular, spin = dot(w, n);
+    set(w, n.x * spin, n.y * spin, n.z * spin);
+    const u = this.t0; copy(u, body.up); addScaled(u, n, 0.02); normalize(u);
+    const f = this.t1; copy(f, body.fwd); addScaled(f, u, -dot(f, u)); normalize(f);
+    quatFromAxes(body.orientation, f, u, cross(this.dir, f, u)); body.refreshAxes();
+  }
+
+  private updateLocalVelocity(): void {
+    const { velocity: v, fwd, up, right, angular } = this.body;
+    this.vx = dot(v, fwd); this.vy = dot(v, right); this.yawRight = -dot(angular, up);
+  }
+
+  /** Vuelve a calcular las velocidades locales tras un impulso externo (colisiones). */
+  notifyImpulse(): void { this.updateLocalVelocity(); }
+}

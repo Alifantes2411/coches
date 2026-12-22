@@ -1,5 +1,5 @@
-import { makeTrack, speedProfile } from '../src/trackdata.js'; import fs from 'fs';
-console.time('t'); const T = makeTrack(); console.timeEnd('t'); const v = speedProfile(T, 0.95, 0.85);
-let kmax = 0, gm = 0, tm = 0; for (let i = 0; i < T.N; i++) { kmax = Math.max(kmax, Math.abs(T.k[i])); gm = Math.max(gm, Math.abs(T.grade[i])); tm += T.ds / Math.min(46, v[i]); }
-console.log('len', T.len.toFixed(0), 'N', T.N, 'Rmin', (1 / kmax).toFixed(1), 'grade', gm.toFixed(3), 'lap~', tm.toFixed(1), 'vmin', Math.min(...v) * 3.6);
-fs.writeFileSync(process.argv[2], JSON.stringify({ x: [...T.x], z: [...T.z], tx: [...T.tx], tz: [...T.tz], off: [...T.racing.off], bL: [...T.bL], bR: [...T.bR], g: [...T.gravel], kb: [...T.kerb], v: [...v], y: [...T.y] }));
+// Resumen de un circuito y sus coordenadas:  node tools/run.mjs trackcheck <circuito> [salida.json]
+import { makeTrack, speedProfile } from '../src/trackdata.js'; import fs from 'node:fs';
+const t0 = Date.now(), T = makeTrack(process.argv[2]), v = speedProfile(T, .8, .68, 62); let t = 0, kmax = 0, gmax = 0, bmin = 99, vmin = 99, vmax = 0; for (let i = 0; i < T.N; i++) { t += T.ds / v[i]; kmax = Math.max(kmax, Math.abs(T.k[i])); gmax = Math.max(gmax, Math.abs(T.grade[i])); bmin = Math.min(bmin, T.bL[i], T.bR[i]); vmin = Math.min(vmin, v[i]); vmax = Math.max(vmax, v[i]); }
+let z = 0; for (let x = -240; x <= 330; x += 30) z = Math.max(z, Math.abs(T.project(x, 0).lat)); console.log(`${T.data.name}: ${T.len.toFixed(0)} m, vuelta teórica ${t.toFixed(0)} s, radio mínimo ${(1 / kmax).toFixed(0)} m, pendiente máxima ${(gmax * 100).toFixed(1)} %, barrera más cercana ${bmin.toFixed(1)} m, velocidad ${(vmin * 3.6).toFixed(0)}-${(vmax * 3.6).toFixed(0)} km/h, desvío de la recta ${z.toFixed(2)} m, cálculo ${Date.now() - t0} ms`);
+if (process.argv[3]) fs.writeFileSync(process.argv[3], JSON.stringify({ x: [...T.x], z: [...T.z], tx: [...T.tx], tz: [...T.tz], bL: [...T.bL], bR: [...T.bR], off: [...T.racing.off], v: [...v] }));

@@ -23,6 +23,7 @@ export function widthOf(o) {
     const yy = y > b0 - .25 ? y - (bl(x) - b0) * smooth(b0 - .25, b0 - .03, y) : y;
     let w = o.WB * lerp(lo(x), hi(x), smooth(b0 - .04, b0 + .16, yy)) * se(yy);
     const d = archD(o, x, y); w += o.flare[0] * smooth(o.flare[2], o.flare[1], d);
+    const out = o.track + o.tyreW * .515 + .012; if (out > w) w += (out - w) * smooth(.36, .03, d); // la aleta siempre tapa el neumático
     if (o.extra) w += o.extra(x, y, yy); return w;
   };
 }
