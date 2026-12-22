@@ -13,7 +13,7 @@ export class UI {
     $$('[data-act]').forEach(b => { b.onclick = () => o[b.dataset.act](); b.onpointerenter = () => { this.sel = this.btns().indexOf(b); this.mark(); }; });
     this.g = $('#speedo').getContext('2d'); this.menu();
   }
-  go(i) { this.row = i; this.o.focus(this.rows[i].slot); this.menu(); }
+  go(i) { this.row = i; this.o.focus(this.rows[i].slot); this.menu(); this.rows[i].el.scrollIntoView({ block: 'nearest' }); }
   btns() { return $$('#' + this.screen + ' [data-act]'); }
   mark() { this.btns().forEach((b, i) => b.classList.toggle('on', i === this.sel)); }
   show(s) { this.screen = s; for (const k of ['menu', 'hud', 'pause', 'results']) $('#' + k).classList.toggle('off', !(k === s || (k === 'hud' && s === 'pause'))); $('#menux').classList.toggle('off', s !== 'menu'); this.sel = 0; if (s === 'menu') this.go(0); else if (s !== 'hud') this.mark(); this.lastR = ''; this.lc = {}; }
@@ -30,7 +30,7 @@ export class UI {
   toast(t, time) { const e = $('#toast'); e.innerHTML = t + (time ? `<b>${fmt(time)}</b>` : ''); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
   hud(R, me, green, dt) {
     this.set('#pos', String(me.pos)); this.set('#lap', `${Math.min(R.laps, me.laps + 1)}/${R.laps}`); this.set('#tt', fmt(me.done ? me.total : R.t)); this.set('#tc', fmt(me.lapT)); this.set('#tl', me.last ? fmt(me.last) : '–'); this.set('#tb', me.best ? fmt(me.best) : '–');
-    const L = $('#lights'), on = R.state === 'count' || green; L.classList.toggle('off', !on); L.classList.toggle('green', green); [...L.children].forEach((c, i) => c.classList.toggle('lit', green || i < R.lights)); this.speedo(me.v, dt);
+    const L = $('#lights'), on = R.state === 'count' || green; L.classList.toggle('off', !on); L.classList.toggle('green', green); [...L.children].forEach((c, i) => c.classList.toggle('lit', green || i < R.lights)); if (R.state === 'count') this.sv = 0; this.speedo(me.v, dt);
   }
   speedo(v, dt) { // velocímetro analógico + cuentavueltas + marcha
     const c = this.g, W = 520, cx = 260, cy = 262, r = 224, a0 = Math.PI * .75, a1 = Math.PI * 2.25, A = (k, m) => a0 + (a1 - a0) * Math.min(1, k / m); c.clearRect(0, 0, W, W); this.sv = (this.sv ?? 0) + (v.kmh - (this.sv ?? 0)) * Math.min(1, dt * 14);

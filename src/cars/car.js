@@ -260,6 +260,7 @@ export function createCar(id, color) {
   const glassM = new THREE.Mesh(B.glass, glass); glassM.renderOrder = 4; chassis.add(glassM);
   // interior propio (el volante y el cuadro son individuales)
   const inter = T.inter.group.clone(true); chassis.add(inter);
+  const inShadow = []; inter.traverse(o => { if (o.castShadow) { inShadow.push(o); o.castShadow = false; } }); // solo hace falta dentro
   let steer = null, idx = []; T.inter.group.traverse(o => idx.push(o)); let i = 0; inter.traverse(o => { if (idx[i] === T.inter.steer) steer = o; i++; });
   const mir = { C: inter.getObjectByName('mirrorC') }, mirPos = { C: [spec.eye[0] - .1, spec.eye[1] + .06, 0] };
   for (const q of T.mirrors) { const o = mir[q.side] = new THREE.Mesh(q.geo, shared().mirror); chassis.add(o); mirPos[q.side] = q.pos; }
@@ -277,7 +278,7 @@ export function createCar(id, color) {
     // con texturas: los espejos enseñan lo que hay detrás; sin ellas, reflejan el entorno
     setMirrors(t) { if (this.mt === t) return; this.mt = t; for (const k in mir) mir[k].material = t ? t[k].mat : k === 'C' ? T.inter.mirror : shared().mirror; },
     setBrake(v) { paint.userData.u.uBrake.value = v; thirdM.emissiveIntensity = v * 4; },
-    setCockpit(v) { glass.userData.u.uTint.value = v ? 0.04 : 0.5; glass.userData.u.uSpec.value = v ? 0.10 : 1; paint.userData.u.uInside.value = v ? 1.0 : 0.35; },
+    setCockpit(v) { for (const o of inShadow) o.castShadow = v; glass.userData.u.uTint.value = v ? 0.04 : 0.5; glass.userData.u.uSpec.value = v ? 0.10 : 1; paint.userData.u.uInside.value = v ? 1.0 : 0.35; },
     dispose() { paint.dispose(); glass.dispose(); lampGlass.dispose(); pMat.dispose(); bulbM.dispose(); thirdM.dispose(); },
   };
 }
