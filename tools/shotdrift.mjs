@@ -1,0 +1,5 @@
+import { open } from './play.mjs'; const out = process.argv[2]; const { b, p } = await open();
+await p.evaluate(() => { document.querySelector('.big').click(); __game.frame(1); const f = (R, me) => R.drive(me, 1 / 240); __game.sim(48, f); });
+// derrape con freno de mano: humo y marcas
+await p.evaluate(() => { __game.S.camMode = 0; __game.S.cy = null; const me = __game.S.me, v = me.v; v.vx = 18; v.w.fill(60); v.r = 0; const I = __game.input, op = I.poll.bind(I); I.poll = d => { op(d); I.out = window.C; }; const cr = __game.comp().render; const C0 = __game.comp(); C0.render = () => { }; window.C = { throttle: .3, brake: 0, steer: 1, hand: true }; __game.frame(26); window.C = { throttle: 1, brake: 0, steer: -.2, hand: false }; __game.frame(8); delete C0.render; __game.frame(1); { const P = __game.cars()[0].root.position, q = me.v, c = __game.cam(); __game.S.mode = 'x'; c.position.set(P.x + Math.cos(q.th + .5) * 9, P.y + 3, P.z + Math.sin(q.th + .5) * 9); c.lookAt(P.x - Math.cos(q.th) * 4, P.y, P.z - Math.sin(q.th) * 4); c.updateProjectionMatrix(); __game.frame(1); } }); await p.screenshot({ path: out + '/drift.png' });
+await b.close();

@@ -1,0 +1,33 @@
+// Mando de PS5 (Gamepad API) y teclado, con vibración.
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export class Input {
+  constructor() {
+    this.k = {}; this.kp = {}; this.steer = 0; this.kThr = 0; this.kBrk = 0; this.pad = null; this.prev = []; this.ev = {}; this.lastV = 0; this.usingPad = false; this.rx = 0; this.rep = 0;
+    addEventListener('keydown', e => { if (!e.repeat) this.kp[e.code] = 1; this.k[e.code] = 1; this.usingPad = false; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(e.code)) e.preventDefault(); });
+    addEventListener('keyup', e => { this.k[e.code] = 0; }); addEventListener('blur', () => { this.k = {}; });
+  }
+  poll(dt) {
+    let g = null; try { for (const p of navigator.getGamepads?.() || []) if (p && p.connected && (!g || (p.mapping === 'standard' && g.mapping !== 'standard'))) g = p; } catch { }
+    const K = this.k, P = this.kp, ev = this.ev = {}; this.pad = g; let st = 0, thr = 0, brk = 0, hand = false; this.rx = 0;
+    // teclado
+    const kd = (K.ArrowRight || K.KeyD ? 1 : 0) - (K.ArrowLeft || K.KeyA ? 1 : 0), rate = kd === 0 ? 5 : (Math.sign(this.steer) !== kd && this.steer !== 0 ? 7 : 2.6); this.steer += clamp(kd - this.steer, -rate * dt, rate * dt); st = this.steer;
+    this.kThr = clamp(this.kThr + (K.ArrowUp || K.KeyW ? 4.5 : -8) * dt, 0, 1); this.kBrk = clamp(this.kBrk + (K.ArrowDown || K.KeyS ? 4.5 : -9) * dt, 0, 1); thr = this.kThr; brk = this.kBrk; hand = !!K.Space;
+    for (const [e, ks] of Object.entries({ up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'], left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], ok: ['Enter', 'NumpadEnter', 'Space'], back: ['Backspace'], cam: ['KeyC'], pause: ['Escape', 'KeyP'] })) if (ks.some(c => P[c])) ev[e] = true; this.kp = {};
+    if (g) {
+      const std = g.mapping === 'standard', B = i => g.buttons[i] ? (g.buttons[i].value || (g.buttons[i].pressed ? 1 : 0)) : 0, A = i => g.axes[i] || 0; let m;
+      if (std) m = { l2: B(6), r2: B(7), x: B(0), o: B(1), sq: B(2), tri: B(3), opt: B(9), u: B(12), d: B(13), l: B(14), r: B(15), rx: A(2) };
+      else { // DualSense sin mapeo estándar (Firefox): cuadrado 0, cruz 1, círculo 2, triángulo 3
+        const ax = i => (g.axes.length > i ? (A(i) + 1) / 2 : 0), hat = g.axes.length > 9 ? A(9) : 9, h = hat > 1.1 ? -1 : Math.round((hat + 1) * 3.5); m = { l2: Math.max(B(6) && ax(3) === .5 ? 1 : 0, B(6) ? ax(3) : 0), r2: Math.max(B(7) && ax(4) === .5 ? 1 : 0, B(7) ? ax(4) : 0), x: B(1), o: B(2), sq: B(0), tri: B(3), opt: B(9), u: B(12) || (h === 7 || h === 0 || h === 1 ? 1 : 0), d: B(13) || (h >= 3 && h <= 5 ? 1 : 0), l: B(14) || (h >= 5 && h <= 7 ? 1 : 0), r: B(15) || (h >= 1 && h <= 3 ? 1 : 0), rx: A(2) }; }
+      const lx = A(0), ly = A(1), dz = v => Math.abs(v) < .07 ? 0 : (v - Math.sign(v) * .07) / .93; const s = dz(lx); if (Math.abs(s) > .02 || m.l) st = Math.sign(s) * Math.pow(Math.abs(s), 1.45); if (m.l > .5 && !s) st = -1; if (m.r > .5 && !s) st = 1;
+      thr = Math.max(thr, m.r2 < .03 ? 0 : m.r2); brk = Math.max(brk, m.l2 < .03 ? 0 : m.l2); hand = hand || m.sq > .5; this.rx = dz(m.rx);
+      const now = { up: m.u > .5 || ly < -.6, down: m.d > .5 || ly > .6, left: m.l > .5 || lx < -.6, right: m.r > .5 || lx > .6, ok: m.x > .5, back: m.o > .5, cam: m.tri > .5, pause: m.opt > .5 }; for (const k in now) if (now[k] && !this.prev[k]) ev[k] = true; this.prev = now;
+      if (thr > .1 && !this.kThr || Object.values(now).some(Boolean) || Math.abs(s) > .1) this.usingPad = true;
+    }
+    this.out = { throttle: thr, brake: brk, steer: clamp(st, -1, 1), hand };
+  }
+  // fuerte 0..1 (motor grave), débil 0..1 (motor agudo)
+  rumble(strong, weak, now) {
+    if (now - this.lastV < 70) return; if (strong < .02 && weak < .02) { if (!this.vib) return; this.vib = false; } else this.vib = true; this.lastV = now; const g = this.pad; if (!g) return; const a = g.vibrationActuator;
+    try { if (a?.playEffect) a.playEffect('dual-rumble', { startDelay: 0, duration: 140, strongMagnitude: clamp(strong, 0, 1), weakMagnitude: clamp(weak, 0, 1) })?.catch?.(() => { }); else (a || g.hapticActuators?.[0])?.pulse?.(clamp(Math.max(strong, weak), 0, 1), 140); } catch { }
+  }
+}

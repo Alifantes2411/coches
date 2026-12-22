@@ -1,0 +1,21 @@
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { createCar } from '../src/cars/car.js';
+const q = new URLSearchParams(location.hash.slice(1));
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); document.body.appendChild(r.domElement); document.body.style.margin = 0;
+r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true;
+const sc = new THREE.Scene(); sc.background = new THREE.Color('#9fb4c8'); const pm = new THREE.PMREMGenerator(r);
+// entorno exterior sencillo
+const es = new THREE.Scene(); const sg = new THREE.SphereGeometry(50, 64, 32); es.add(new THREE.Mesh(sg, new THREE.ShaderMaterial({ side: 1, vertexShader: 'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 v;void main(){vec3 d=normalize(v);vec3 s=mix(vec3(.75,.85,1.),vec3(.18,.36,.75),pow(max(d.y,0.),.5))*1.3;vec3 g=vec3(.16,.17,.15);float t=.04+.03*sin(atan(d.z,d.x)*13.)+.02*sin(atan(d.z,d.x)*37.);vec3 c=d.y<0.?g:(d.y<t?vec3(.08,.12,.05):s);c+=vec3(1.,.9,.7)*pow(max(dot(d,normalize(vec3(.5,.7,.6))),0.),600.)*60.;gl_FragColor=vec4(c,1.);}' })));
+sc.environment = pm.fromScene(es, 0, 0.1, 100).texture;
+const sun = new THREE.DirectionalLight('#fff3e0', 3.2); sun.position.set(5, 7, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 }); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.02; sc.add(sun);
+const fl = new THREE.Mesh(new THREE.CircleGeometry(40, 48), new THREE.MeshStandardMaterial({ color: '#55585c', roughness: .9 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; sc.add(fl);
+const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.03, 200);
+const cars = {};
+window.show = (id, color, pos, tgt, fov = 30, o = {}) => {
+  const t0 = performance.now(); for (const k in cars) cars[k].root.visible = false; const c = cars[id] ||= createCar(id, color); sc.add(c.root); c.root.visible = true; c.setColor(color); c.setCockpit(!!o.cockpit); c.setBrake(o.brake || 0);
+  c.wheels.forEach(w => { if (w.front) w.pivot.rotation.y = o.steer || 0; }); if (c.steer) c.steer.rotation.z = (o.steer || 0) * 8;
+  if (o.cluster) o.cluster(c); cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(...pos); cam.lookAt(...tgt); r.render(sc, cam); return Math.round(performance.now() - t0) + 'ms tris ' + r.info.render.triangles + ' calls ' + r.info.render.calls;
+};
+import { drawCluster } from '../src/cars/car.js'; window.cluster = (id) => drawCluster(cars[id].cluster, 87, 4200, '3');
+window.ready = true;
