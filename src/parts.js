@@ -28,8 +28,9 @@ export function sheetOf(id, build) {
   if (!same(build)) { const a = measured[id] ||= measure(id), b = measure(id, build); sprint *= b[0] / a[0]; top *= b[1] / a[1]; }
   const out = { ...s, pr: buildRating(CARS[id], build), sprint, top: Math.round(top), stock: same(build) }; memo.set(key, out); return out;
 }
-/** Con tu coche de serie, los rivales parecidos van de serie; si lo tocas o es mucho más fuerte, montan piezas hasta igualar tus PR. */
-export function rivalBuild(id, order, mine, myBuild) { return same(myBuild) && Math.abs(buildRating(CARS[id]) - buildRating(CARS[mine])) < 38 ? undefined : cleanBuild(id, matchBuild(CARS[id], buildRating(CARS[mine], myBuild), order, myBuild)); }
+/** ¿Salen los rivales de serie? Sí con un utilitario sin tocar (de 290 a 330 PR). Si lo mejoras, o llevas el Delta o el Mini, montan piezas hasta igualar tus PR. */
+export const stockRivals = (mine, myBuild) => same(myBuild) && buildRating(CARS[mine]) < 340;
+export function rivalBuild(id, order, mine, myBuild) { return stockRivals(mine, myBuild) ? undefined : cleanBuild(id, matchBuild(CARS[id], buildRating(CARS[mine], myBuild), order, myBuild)); }
 /** Los modelos que salen contra ti: primero los que no te superan ya de serie, y entre ellos los de PR más parecidos. */
 export function rivalsFor(ids, mine, myBuild, n) {
   const me = buildRating(CARS[mine], myBuild), rank = id => { const d = buildRating(CARS[id]) - me; return d > 12 ? 1000 + d : Math.abs(d); }, L = ids.filter(id => id !== mine);
