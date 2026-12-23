@@ -11,7 +11,7 @@ let bad = 0, n = 0; const ok = (name, c, x = '') => { n++; if (!c) bad++; consol
 const param = v => ({ value: v, setTargetAtTime(x) { this.value = x; }, setValueAtTime(x) { this.value = x; }, exponentialRampToValueAtTime() { }, linearRampToValueAtTime() { }, cancelScheduledValues() { } });
 const node = () => ({ gain: param(1), frequency: param(440), Q: param(1), pan: param(0), playbackRate: param(1), threshold: param(0), ratio: param(1), connect() { }, start() { }, stop() { } });
 class FakeAudio { constructor() { this.currentTime = 0; this.sampleRate = 8000; this.destination = node(); } createBuffer(c, len, sr) { const d = new Float32Array(len); return { duration: len / sr, getChannelData: () => d }; } }
-for (const k of ['Gain', 'BiquadFilter', 'Oscillator', 'BufferSource', 'DynamicsCompressor', 'WaveShaper', 'StereoPanner']) FakeAudio.prototype['create' + k] = node;
+for (const k of ['Gain', 'BiquadFilter', 'Oscillator', 'BufferSource', 'DynamicsCompressor', 'WaveShaper', 'StereoPanner', 'Convolver']) FakeAudio.prototype['create' + k] = node;
 const fakeCar = () => ({ root: new THREE.Group(), chassis: new THREE.Group(), spec: { eye: [0, 1.1, -.35], bonnetCam: [.6, 1.05] }, dirt: 0, brake: 0, rev: 0, flame: 0, heat: new Float32Array(4), setBrake(v) { this.brake = v; }, setReverse(v) { this.rev = v; }, setFlame(v) { this.flame = v; }, setDiscHeat(i, v) { this.heat[i] = v; }, setDirt(v) { this.dirt = v; }, shakeExhaust() { } });
 const KIT = { parts: { turbo: 'Turbo_Kit_HighBoost', exhaust: 'Exhaust_Titanium' }, settings: {} };
 /** Un coche de verdad (la física del juego) en la recta del autódromo, con todos los módulos enganchados. */
