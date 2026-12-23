@@ -84,7 +84,7 @@ async function init() {
 function resize() { const w = innerWidth, h = innerHeight; const out = Math.min(devicePixelRatio, QUALITY.ultra.ratio); if (w !== S.w || h !== S.h || out !== S.out) { S.w = w; S.h = h; S.out = out; renderer.setPixelRatio(out); renderer.setSize(w, h); } /* el lienzo solo cambia con la ventana: tocarlo lo deja en negro hasta el siguiente dibujo. La resolución interna va aparte y se amplía al final */ comp.setPixelRatio(Math.min(devicePixelRatio, comp.q.ratio) * S.pr); comp.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 // calidad de imagen: en automático empieza arriba y baja solo lo necesario
 const CAMS = [0, 3, 1, 2]; // orden al pulsar el botón: cercana, lejana, capó e interior
-const TIERS = ['ultra', 'alto', 'medio'], LOOK = { exposure: 1.12, key: .3, ev: .6, sat: 1.0, con: 1.08, lift: [0, 0, 0], gain: [1, 1, 1], rays: .2 };
+const TIERS = ['ultra', 'alto', 'medio'], LOOK = { exposure: 1.12, key: .3, ev: .6, sat: 1.0, con: 1.13, lift: [0, 0, 0], gain: [1, 1, 1], rays: .2 };
 function setGfx(v) { cfg.gfx = v; save(); S.pr = 1; S.slow = S.fast = 0; tier(v === 'auto' ? 'ultra' : v); }
 function tier(k) { comp.setQuality(k); world?.setQuality?.(QUALITY[k]); sharpness(QUALITY[k].aniso); rain?.setQuality(k); resize(); }
 function sharpness(n) { // nitidez del suelo a lo lejos: cambia el filtrado sin volver a subir las texturas

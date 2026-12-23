@@ -7,3 +7,6 @@ for n,o,s in [('Asphalt031','asfalto',1024),('Asphalt015','asfalto2',512),('Gras
 # tierra de los tramos de rally (Poly Haven): el color queda neutro para que cada circuito ponga el suyo
 P='assets/ph/rocky_trail_02'; r=lambda k,m:Image.open(f'{P}_{k}_1k.jpg').convert(m); c=r('diff','RGB'); N=np.asarray(r('nor_gl','RGB'),np.float32); D=np.asarray(r('disp','L'),np.float32); lo,hi=np.percentile(D,1),np.percentile(D,99)
 c.save('out/tierra.webp',quality=78,method=5); Image.fromarray(np.dstack([N[...,0],N[...,1],np.clip((D-lo)/(hi-lo)*255,0,255)]).astype(np.uint8)).save('out/tierra_n.webp',quality=80,method=5)
+
+# manchas de aceite y humedad del asfalto viejo: solo cuánto oscurece, con 128 = nada
+a=np.asarray(Image.open(glob.glob(A+'Asphalt026C/*_Color.jpg')[0]).convert('L').resize((512,512),Image.LANCZOS),np.float32); Image.fromarray(np.clip(128*a/a.mean(),0,255).astype(np.uint8)).convert('RGB').save('out/manchas.webp',quality=82,method=6)

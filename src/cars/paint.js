@@ -6,6 +6,8 @@ import { PART } from './damage.js';
 // relieve a partir de un mapa de alturas; `s` = metros entre negro y blanco
 export const RELIEF = `uniform sampler2D tH;
   vec3 relief(vec3 N, vec3 pos, vec2 uv, float s) { vec2 a = dFdx(uv), b = dFdy(uv); float h = texture2D(tH, uv).r, hx = texture2D(tH, uv + a).r - h, hy = texture2D(tH, uv + b).r - h; vec3 sx = dFdx(pos), sy = dFdy(pos), r1 = cross(sy, N), r2 = cross(N, sx); float d = dot(sx, r1); vec3 g = sign(d) * (hx * r1 + hy * r2) * s; return normalize(abs(d) * N - g + N * 1e-12); }`;
+// pigmento: los colores vivos absorben más de lo que dice la muestra, y de canto la luz atraviesa más capa y sale más hondo
+const PIGMENT = 'vec3 pigment(vec3 c, float nv) { float mx = max(c.r, max(c.g, c.b)), sat = mx > 0. ? 1. - min(c.r, min(c.g, c.b)) / mx : 0.; return c * (1. - .36 * sat * smoothstep(.05, .4, mx)) * mix(.58, 1., smoothstep(0., .85, nv)); }';
 const H31 = 'float h31(vec3 p){ p = fract(p * vec3(.1031,.1030,.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }';
 
 // ---------- reflejo en vivo: el coche enfocado sustituye el entorno fijo por el cubo que se refresca a cada fotograma ----------
@@ -43,12 +45,13 @@ export function paintMaterial(u, color, part = 0) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj, vON, vEye;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position; vON = normal;').replace('#include <project_vertex>', '#include <project_vertex>\nvEye = - mvPosition.xyz * mat3( modelViewMatrix );');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform sampler2D tDetail, tAux; uniform float uBrake, uRev, uPos, uFlake, uInside, uBelt, uDirt, uPart; uniform vec3 uRoof; varying vec3 vObj, vON, vEye; vec4 gDet, gAux; float gPaint, gLens = 0., gRefl = 0., gDirt = 0.; ${H31} ${RELIEF}
+        uniform sampler2D tDetail, tAux; uniform float uBrake, uRev, uPos, uFlake, uInside, uBelt, uDirt, uPart; uniform vec3 uRoof; varying vec3 vObj, vON, vEye; vec4 gDet, gAux; float gPaint, gLens = 0., gRefl = 0., gDirt = 0.; ${H31} ${PIGMENT} ${RELIEF}
         // fondo del piloto visto a través de la tulipa: rejilla de prismas a 3 cm de profundidad, con el paralaje de la refracción
         float prism(vec3 V, vec3 n) { vec3 r = refract(-V, n, .67); vec3 q = vObj + r * (.028 / max(.38, -dot(r, n))); vec2 u = vec2(q.z * 1.0 - sign(vObj.z) * q.x * .85, q.y) / .0082, f = fract(u) - .5; vec2 id = floor(u); float e = max(abs(f.x), abs(f.y)), w = max(fwidth(u.x), fwidth(u.y)), k = 1. - smoothstep(.25, .7, w);
-          float b = .24 + 1.0 * pow(clamp(.50 + f.y * .85 + f.x * .35 * sin(id.x * 2.1 + id.y) + r.y * .30, 0., 1.), 1.9); b *= mix(1., smoothstep(.50, .42, e) * .45 + .55, k); return mix(.46, b, k); }`)
+          float b = .13 + 1.25 * pow(clamp(.50 + f.y * .95 + f.x * .45 * sin(id.x * 2.1 + id.y) + r.y * .35, 0., 1.), 2.4); b *= mix(1., smoothstep(.50, .42, e) * .45 + .55, k); return mix(.46, b, k); }`)
       .replace('#include <map_fragment>', `gDet = texture2D(tDetail, vUv); gAux = texture2D(tAux, vUv); gPaint = gDet.a; if (!gl_FrontFacing) gPaint = 0.;
-        diffuseColor.rgb = mix(gDet.rgb, diffuseColor.rgb, gPaint); diffuseColor.a = 1. - gAux.r; //GOLPE-CORTE
+        diffuseColor.rgb = mix(gDet.rgb, pigment(diffuseColor.rgb, abs(dot(normalize(vEye), normalize(vON)))), gPaint);
+        diffuseColor.a = 1. - gAux.r; //GOLPE-CORTE
         if (gl_FrontFacing) { gLens = (1. - gPaint) * (1. - smoothstep(.085, .15, gAux.g)) * (1. - gAux.r) * step(vObj.x, 0.); if (gLens > .01) { gRefl = prism(normalize(vEye), normalize(vON)); diffuseColor.rgb *= mix(1., gRefl * 1.9, gLens); } }
         else diffuseColor.rgb = mix(vec3(.030, .032, .036), uRoof * (.93 + .14 * h31(floor(vObj * 1400.))), smoothstep(uBelt, uBelt + .05, vObj.y)) * mix(.5, 1., uInside);`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = gl_FrontFacing ? mix(gAux.g, mix(.46, .34, uFlake), gPaint) : .95;`)
@@ -63,12 +66,12 @@ export function paintMaterial(u, color, part = 0) {
           if (op > 0.) clearcoatNormal = normalize(clearcoatNormal + (viewMatrix * vec4(sin(vObj.yzx * 640. + 2.6 * sin(vObj.zxy * 230.)), 0.)).xyz * .0020 * op);
           if (gPaint * uFlake > .02 && gl_FrontFacing) { float lod = max(0., ceil(log2(px * 1.25 / .0004))), c = .0004 * exp2(lod); vec3 id = floor(vObj / c); normal = normalize(normal + (vec3(h31(id), h31(id + 7.1), h31(id + 13.7)) - .5) * .46 * exp2(-lod * .72) * uFlake * gPaint); } }`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
-        material.clearcoatF0 = vec3(.058); material.clearcoat *= gl_FrontFacing ? max(gPaint, 1. - smoothstep(.10, .16, gAux.g)) * (1. - gDirt * .92) : 0.; //GOLPE-BARNIZ`)
-      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += gDet.rgb * gAux.b * (uBrake * 7. + uPos * 1.3 + .03) * (.35 + gRefl * 1.7) * (gl_FrontFacing ? 1. : 0.) + vec3(1., .95, .86) * uRev * 4.5 * gLens * smoothstep(.30, .55, min(gDet.r, min(gDet.g, gDet.b))) * (.35 + gRefl * 1.7); /* la luz de marcha atrás es la tulipa blanca */ //GOLPE-LUZ`)
+        material.clearcoatF0 = vec3(.066); material.clearcoat *= gl_FrontFacing ? max(gPaint, 1. - smoothstep(.10, .16, gAux.g)) * (1. - gDirt * .92) : 0.; //GOLPE-BARNIZ`)
+      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += gDet.rgb * gAux.b * (uBrake * 5.2 + uPos * .40 + .02) * (.10 + 2.1 * gRefl * gRefl) * (gl_FrontFacing ? 1. : 0.) + vec3(1., .95, .86) * uRev * 4.5 * gLens * smoothstep(.30, .55, min(gDet.r, min(gDet.g, gDet.b))) * (.35 + gRefl * 1.7); /* la luz de marcha atrás es la tulipa blanca */ //GOLPE-LUZ`)
       .replace('#include <opaque_fragment>', `if (!gl_FrontFacing) outgoingLight = min(outgoingLight * .62, vec3(.75));
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'paint7'; return m;
+  m.customProgramCacheKey = () => 'paint8'; return m;
 }
 // sombra con los huecos de los cristales
 // Desde fuera, los cristales dejan pasar la mitad del sol (trama fina que la sombra suaviza); desde dentro, todo.
@@ -117,11 +120,13 @@ export function packMaterial(u, extra = '') {
   const m = new THREE.MeshPhysicalMaterial({ color: '#fff', roughness: .5, clearcoat: 1, clearcoatRoughness: .03, side: THREE.DoubleSide });
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aC; attribute vec4 aM; varying vec3 vC, vObj; varying vec4 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvC = aC * aC; vM = aM; vObj = position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uFlake, uDirt; varying vec3 vC, vObj; varying vec4 vM; ${H31}`)
-      .replace('#include <map_fragment>', 'float pk = step(.5, vM.z); diffuseColor.rgb = mix(clamp(vC, 0., 1.), diffuseColor.rgb, pk);')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uFlake, uDirt; varying vec3 vC, vObj; varying vec4 vM; ${H31} ${PIGMENT}`)
+      .replace('#include <map_fragment>', 'float pk = step(.5, vM.z); diffuseColor.rgb = mix(clamp(vC, 0., 1.), pigment(diffuseColor.rgb, abs(dot(normalize(vViewPosition), normalize(vNormal)))), pk); float rough = (1. - pk) * smoothstep(.38, .6, vM.x) * (1. - step(.5, vM.y)), gpx = max(length(dFdx(vObj)), length(dFdy(vObj))), gk = rough * clamp(1.6 - gpx * 900., 0., 1.);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(clamp(vM.x, 0., 1.), .42, pk);').replace('#include <metalnessmap_fragment>', `float metalnessFactor = mix(clamp(vM.y, 0., 1.), .78 * uFlake, pk); ${extra}
         { float d = clamp(uDirt * smoothstep(.95, .15, vObj.y) * (.6 + .5 * h31(floor(vObj * 700.))), 0., .75); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.215, .172, .125), d); roughnessFactor = mix(roughnessFactor, .92, d); metalnessFactor *= 1. - d; }`)
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= max(pk, (1. - smoothstep(.10, .16, vM.x)) * (1. - step(.5, vM.y)));'); };
-  m.customProgramCacheKey = () => 'pack' + extra.length; return m;
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nif (gk > .01) material.roughness = clamp(material.roughness * (.86 + .28 * h31(floor(vObj * 1100.))), .05, 1.); material.clearcoat *= max(pk, (1. - smoothstep(.10, .16, vM.x)) * (1. - step(.5, vM.y)));'); };
+  // plásticos, goma y telas: granulado fino que coge la luz de lado
+  { const b = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { b(s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (gk > .01) { vec3 q = vObj * 760. + 1.7 * sin(vObj.zxy * 1130.); normal = normalize(normal + (viewMatrix * vec4(sin(q.yzx) * cos(q.zxy * 1.31), 0.)).xyz * .11 * gk); }'); }; }
+  m.customProgramCacheKey = () => 'pack2' + extra.length; return m;
 }
 export { PART };

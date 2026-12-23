@@ -61,7 +61,7 @@ export function damageable(m, U, kind = '') {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDm = vSc = 0.; if (uOn > 0.) { transformed = dmgAt(position, vDm, vSc); }');
     if (kind) s.fragmentShader = FRAG[kind](s.fragmentShader); if (kind === 'depth') s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;');
   };
-  m.customProgramCacheKey = () => key + '|golpe2' + kind; return m;
+  m.customProgramCacheKey = () => key + '|golpe3' + kind; return m;
 }
 const HEAD = `uniform float uGl[${ZONES}], uOn; uniform vec3 uLoose; varying float vDm, vSc; ${NOISE}
   // teselas irregulares: x = distancia a la grieta, y = número de la tesela
@@ -77,18 +77,20 @@ const FRAG = {
     .replace('//GOLPE-PINTURA', `
         if (uOn > 0. && gl_FrontFacing) {
           float side = smoothstep(.55, .8, abs(vObj.z)) * step(abs(vObj.x), 1.55), plast = step(0., max(region(vObj, 1), region(vObj, 2))); float px = fwidth(vObj.x) + fwidth(vObj.y) + fwidth(vObj.z);
-          vec3 S = mix(vec3(70., 130., 2.4), vec3(2.4, 130., 70.), side), W = vObj + .012 * sin(vObj.zxy * 7.); float l = dnz(W * S) * .60 + dnz(W * S * 2.7 + 5.) * .40, ar = dnz(vObj * vec3(4.5, 7., 4.5) + 11.), lv = vSc * smoothstep(.34, .80, ar + vSc * .42);
-          float haze = lv * smoothstep(.30, .60, l), a1 = smoothstep(0., .05, l + lv * .30 - .80) * step(.03, lv), a2 = smoothstep(0., .05, l + lv * .26 - .885) * step(.03, lv), mk = smoothstep(.58, .74, dnz(vObj * vec3(2.6, 11., 2.6) + 40.)) * lv;
+          vec3 S = mix(vec3(70., 130., 2.4), vec3(2.4, 130., 70.), side), W = vObj + .012 * sin(vObj.zxy * 7.); { float t = vObj.x + vObj.z, q = dnz(vObj * vec3(1.9, 2.6, 1.9) + 70.) - .5; W.y += q * .16 * sin(t * 2.3) + (q > .06 ? .22 : q < -.10 ? -.13 : .03) * fract(t * .8); } // cada roce lleva su rumbo: nada de rayas paralelas
+           float l = dnz(W * S) * .60 + dnz(W * S * 2.7 + 5.) * .40, ar = dnz(vObj * vec3(4.5, 7., 4.5) + 11.), lv = vSc * smoothstep(.34, .80, ar + vSc * .42);
+          float haze = lv * smoothstep(.30, .60, l), a1 = smoothstep(0., .05, l + lv * .30 - .80) * step(.03, lv), a2 = smoothstep(0., .05, l + lv * .26 - .885) * step(.03, lv), fine = lv * smoothstep(.60, .70, dnz(W * S * vec3(1.3, 4.2, 4.2) + 90.)) * (1. - smoothstep(.0006, .0035, px)), mk = smoothstep(.58, .74, dnz(vObj * vec3(2.6, 11., 2.6) + 40.)) * lv;
           if (vDm > .05) { vec3 k = warp(vObj); float w1 = abs(dnz(k * 8.) - .5) / 13., w2 = abs(dnz(k * 19. + 9.) - .5) / 30.; // la pintura salta en las aristas de los pliegues
             float n = dnz(vObj * 34.) * .6 + dnz(vObj * 90.) * .4, cw = .0009 + .0026 * vDm, pa = dnz(vObj * 6.5 + 3.), pb = dnz(vObj * 8. + 60.); float ck = max((1. - smoothstep(cw * .3, cw, w1 + max(0., .62 - n) * .012)) * smoothstep(.56, .68, pa + vDm * .16), (1. - smoothstep(cw * .2, cw * .6, w2 + max(0., .62 - n) * .010)) * smoothstep(.66, .76, pb + vDm * .16)) * smoothstep(.10, .45, vDm);
-            float fl = smoothstep(0., .03, n + dnz(vObj * 11.) * .5 - (1.24 - .36 * vDm)) * step(.12, vDm); a1 = max(a1, max(ck, fl)); a2 = max(a2, max(ck * smoothstep(.45, .6, n), fl * smoothstep(.50, .62, dnz(vObj * 46. + 7.)))); gDent = (lnz(k * 34.) * .0050 + lnz(k * 71.) * .0022) * smoothstep(.05, .6, vDm); }
-          vec3 prim = mix(vec3(.17, .175, .18), vec3(.020, .021, .023), plast) * (.85 + .3 * dnz(vObj * 60.)), met = mix(vec3(.30, .295, .285), vec3(.030, .031, .033), plast);
-          float on = max(gPaint, .30); a1 *= on; a2 *= on; haze *= on * .55; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .75 + .075, haze); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.022, .021, .020), mk * .55 * on);
-          diffuseColor.rgb = mix(mix(diffuseColor.rgb, prim, a1), met, a2); metalnessFactor = mix(metalnessFactor * (1. - a1), .88 * (1. - plast), a2); roughnessFactor = mix(mix(max(roughnessFactor, haze * .8), .78, a1), mix(.56, .74, plast), a2);
+            float fl = smoothstep(0., .03, n + dnz(vObj * 11.) * .5 - (1.24 - .36 * vDm)) * step(.12, vDm); a1 = max(a1, max(ck, fl)); a2 = max(a2, max(ck * smoothstep(.45, .6, n), fl * smoothstep(.50, .62, dnz(vObj * 46. + 7.)))); gDent += (lnz(k * 34.) * .0050 + lnz(k * 71.) * .0022) * smoothstep(.05, .6, vDm); }
+          gDent -= (a1 * .55 + a2 * .45) * .0016; // el desconchón tiene canto: imprimación y chapa quedan más hondas que el barniz
+          vec3 prim = mix(vec3(.15, .155, .16), vec3(.020, .021, .023), plast) * (.85 + .3 * dnz(vObj * 60.)), met = mix(vec3(.52, .51, .49) * (.62 + .7 * dnz(W * S * 3.3 + 30.)), vec3(.030, .031, .033), plast);
+          float on = max(gPaint, .30); a1 *= on; a2 *= on; haze *= on * .55; diffuseColor.rgb += fine * on * (1. - plast * .6) * (.10 + .25 * diffuseColor.rgb); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .75 + .075, haze); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.022, .021, .020), mk * .55 * on);
+          diffuseColor.rgb = mix(mix(diffuseColor.rgb, prim, a1), met, a2); metalnessFactor = mix(metalnessFactor * (1. - a1), .96 * (1. - plast), a2); roughnessFactor = mix(mix(max(roughnessFactor, haze * .8), .78, a1), mix(.36 + .22 * dnz(vObj * 70.), .74, plast), a2);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.060, .048, .036), .55 * smoothstep(.1, 1., vDm) * smoothstep(.45, .85, dnz(vObj * 5. + 20.) * .7 + .3 * dnz(vObj * 23.))); gBare = clamp(max(max(a1, a2), max(haze * 1.6, mk * .8)), 0., 1.);
           if (gLens > .01 || (gPaint < .5 && gAux.b > .02)) { float g = vObj.z < 0. ? uGl[7] : uGl[5]; if (g > .16) { vec2 v = vor(vec2(vObj.z + vObj.x, vObj.y) * 21.); float gone = step(v.y, (g - .16) * 1.9), ln = 1. - smoothstep(.02, .06, v.x); gDead = step(vObj.x, 0.) * gone; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.55), ln * .35 * (1. - gDead) * step(vObj.x, 0.)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.16, .15, .145) * gRefl * 1.6, gDead); roughnessFactor = mix(roughnessFactor, .45, gDead); } }
         }`)
-    .replace('//GOLPE-NORMAL', '\nif (gDent > 0.) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float d = dot(sx, r1); normal = normalize(abs(d) * normal - sign(d) * (dFdx(gDent) * r1 + dFdy(gDent) * r2)); }')
+    .replace('//GOLPE-NORMAL', '\nif (abs(gDent) > 0. && gBare + vDm > .01) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float d = dot(sx, r1); normal = normalize(abs(d) * normal - sign(d) * (dFdx(gDent) * r1 + dFdy(gDent) * r2)); }')
     .replace('//GOLPE-BARNIZ', '\nmaterial.clearcoat *= (1. - gBare) * (1. - gDead);').replace('//GOLPE-LUZ', '\ntotalEmissiveRadiance *= 1. - gDead;'),
   // el parabrisas es laminado y se agrieta; las lunas laterales y la trasera son templadas: se cuartean y saltan, y quedan dientes en la goma
   glass: f => f.replace('#include <common>', '#include <common>\n' + HEAD)

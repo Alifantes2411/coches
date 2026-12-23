@@ -7,7 +7,7 @@
 | Cielos | Poly Haven: `kloofendal_48d_partly_cloudy_puresky`, `table_mountain_1_puresky`, `qwantani_late_afternoon_puresky` (8K), `mud_road_puresky`, `overcast_soil_puresky` (4K, lluvia y tormenta) |
 | Árboles y arbustos | Poly Haven: `jacaranda_tree`, `tree_small_02`, `island_tree_01`, `island_tree_02`, `fir_tree_01`, `fir_sapling_medium`, `searsia_lucida` |
 | Hierba alta | Poly Haven: `grass_medium_01`, `grass_medium_02` |
-| Suelos | ambientCG: `Asphalt015`, `Asphalt031`, `Grass004`, `Ground037`, `Gravel041`, `Rock030`, `Concrete034` (2K) |
+| Suelos | ambientCG: `Asphalt015`, `Asphalt031`, `Asphalt026C` (manchas), `Grass004`, `Ground037`, `Gravel041`, `Rock030`, `Concrete034` (2K) |
 | Tierra | Poly Haven: `rocky_trail_02` (1K, en `assets/ph/`) |
 | Público | Propio: 64 figuras dibujadas por `publico.js` |
 

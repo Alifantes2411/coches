@@ -65,6 +65,10 @@ Se cambian en Opciones o en Pausa, en «Sensaciones», y se notan al momento. Se
 
 **Sonido**
 
+- En estéreo y con eco: el motor, el escape y los golpes vuelven de muros, árboles y gradas; el piano, la tierra y las piedras se oyen por el lado que pisa.
+- La mezcla cambia con la vista: dentro mandan la caja y las piedras en los bajos; fuera, el escape.
+- Un motor tocado ratea y la chapa suelta tabletea, más con baches y velocidad.
+
 | Parámetro | En pantalla | Rango | Realista | Simcade | Arcade |
 |---|---|--:|--:|--:|--:|
 | `volEngine` | Motor | 0–150 % | 100 % | 100 % | 110 % |
