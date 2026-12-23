@@ -28,7 +28,27 @@ VIAddVersionKey "LegalCopyright" ""
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Spanish"
 
+; con el juego abierto, Windows no deja cambiar ni borrar el programa: se pide cerrarlo antes
+!macro CERRADO un
+Function ${un}cerrado
+  otra:
+  IfFileExists "$INSTDIR\Coches.exe" 0 libre
+  ClearErrors
+  FileOpen $0 "$INSTDIR\Coches.exe" a
+  IfErrors 0 cerrar
+  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Coches está abierto. Ciérralo y pulsa Reintentar." /SD IDCANCEL IDRETRY otra
+  SetErrorLevel 2
+  Quit
+  cerrar:
+  FileClose $0
+  libre:
+FunctionEnd
+!macroend
+!insertmacro CERRADO ""
+!insertmacro CERRADO "un."
+
 Section
+  Call cerrado
   !include "${LISTA}"
   SetOutPath "$INSTDIR"
   WriteUninstaller "$INSTDIR\Desinstalar.exe"
@@ -47,6 +67,7 @@ Section
 SectionEnd
 
 Section "Uninstall"
+  Call un.cerrado
   ; solo lo que puso el instalador, uno a uno: si elegiste una carpeta con más cosas, no se tocan
   !include "${LISTA_BORRAR}"
   Delete "$DESKTOP\Coches.lnk"

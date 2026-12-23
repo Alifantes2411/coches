@@ -5,7 +5,7 @@ if (!app.requestSingleInstanceLock()) app.quit(); else {
   let win; Menu.setApplicationMenu(null);
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.on('window-all-closed', () => app.quit());
-  ipcMain.on('salir', () => app.quit());
+  ipcMain.on('salir', () => { app.quit(); setTimeout(() => app.exit(0), 3000); }); // si el juego está atascado dibujando, se cierra igual
   app.whenReady().then(() => {
     win = new BrowserWindow({ width: 1280, height: 720, minWidth: 800, minHeight: 450, fullscreen: true, backgroundColor: '#000000', title: 'Coches', icon: path.join(__dirname, 'icono.png'), webPreferences: { preload: path.join(__dirname, 'puente.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, autoplayPolicy: 'no-user-gesture-required' } });
     win.webContents.on('before-input-event', (e, k) => { if (k.type === 'keyDown' && !k.isAutoRepeat && (k.key === 'F11' || (k.alt && k.key === 'Enter'))) { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); } });
