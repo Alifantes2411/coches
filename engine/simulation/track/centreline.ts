@@ -48,10 +48,23 @@ function resample(p: P2[], n: number): { points: P2[]; length: number } {
   return { points, length };
 }
 
+/** Curva suave que pasa por todos los puntos (Catmull-Rom), para los trazados calcados. */
+function through(p: P2[]): P2[] {
+  const n = p.length, out: P2[] = [];
+  for (let i = 0; i < n; i++) {
+    const [a, b, c, d] = [-1, 0, 1, 2].map(j => p[wrap(i + j, n)]);
+    for (let s = 0; s < 8; s++) {
+      const t = s / 8, q = (k: 0 | 1): number => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3);
+      out.push([q(0), q(1)]);
+    }
+  }
+  return out;
+}
+
 export function buildCentreline(t: TrackData): { points: P2[]; length: number } {
-  const raw = arcs(t.corners), n = Math.round(resample(raw, 1800).length / SAMPLE_STEP);
+  const raw = t.path ? through(t.path) : arcs(t.corners), n = Math.round(resample(raw, 1800).length / SAMPLE_STEP);
   let p = resample(raw, n).points;
-  for (let it = 0; it < 90; it++) p = p.map((q, i) => { const a = p[wrap(i - 1, n)], b = p[(i + 1) % n]; return [q[0] * 0.5 + (a[0] + b[0]) * 0.25, q[1] * 0.5 + (a[1] + b[1]) * 0.25]; });
+  for (let it = 0; it < (t.path ? 12 : 90); it++) p = p.map((q, i) => { const a = p[wrap(i - 1, n)], b = p[(i + 1) % n]; return [q[0] * 0.5 + (a[0] + b[0]) * 0.25, q[1] * 0.5 + (a[1] + b[1]) * 0.25]; });
   const r = resample(p, n);
   let first = 0, best = Infinity;
   r.points.forEach((q, i) => { const d = Math.hypot(q[0] - t.start[0], q[1] - t.start[1]); if (d < best) { best = d; first = i; } });

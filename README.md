@@ -1,6 +1,6 @@
 # Coches
 
-Juego de carreras 3D para PC con mando de PS5 o teclado: 10 coches de calle, 3 circuitos de asfalto, 3 tramos de rally con clima y dos torneos.
+Juego de carreras 3D para PC con mando de PS5 o teclado: 10 coches de calle, 5 circuitos de asfalto, 3 tramos de rally con clima, dos torneos y un modo carrera que empieza en Aragón.
 
 ![Frenada en el Circuito de la Costa](capturas/frenada-costa.jpg)
 
@@ -25,9 +25,15 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 10 coches de calle, 3 c
 
 ## Qué hay
 
+- **Modo carrera:** empiezas con 6.000 € y sin coche. En el mapa del mundo eliges continente y país; de momento solo está abierta España. Tu partida va aparte: lo que compres no cambia el garaje libre.
+  - **Comprar:** los coches de segunda mano por marca, con filtros de categoría, tracción y precio, y siempre con sus CV.
+  - **Categorías por potencia:** Utilitarios (hasta 115 CV), GTI (150), Deportivos (200), Gran turismo (260) y Competición. Si mejoras el coche, sube de categoría y los premios también.
+  - **Taller:** cada pieza tiene su precio y enseña los CV que da. Cada motor tiene un tope realista: por ejemplo, un Clio 1.6 no pasa de 160 CV.
+  - **Taller de tuning:** color, seis acabados, doce vinilos con dos tonos y dorsal, capó y techo de otro color, llantas, lunas, y splitters, faldones, difusores, alerones, capós y aletas que se fabrican midiendo la carrocería de cada coche. Se prueba gratis y se paga al montar.
+  - **Copa de Aragón:** dos carreras, con premio en cada una y en la general. El **Circuito de Alcañiz** calca el trazado real de MotorLand (5 km y 16 curvas, con sus desniveles medidos), entre olivos, con su muro de piedra y el castillo al fondo. **Mallos de Riglos** es una carretera inventada bajo las paredes rojas, con el pueblo, el Gállego, los buitres y el Pirineo nevado.
 - **Trofeo:** tres carreras de 3 vueltas (Autódromo, Puerto de la Sierra y Circuito de la Costa). Puntos: 10, 8, 6, 5, 4, 3, 2, 1. Sales el último.
 - **Rally:** tres tramos de 2 vueltas que mezclan tierra y asfalto, con saltos: Tierra Roja (viento fuerte), Bosque Norte (lluvia) y Puerto Viejo (empieza en seco y rompe a llover). Se corre con gomas de rally, que se eligen aparte y no cambian las de tu coche.
-- **Carrera suelta:** en cualquiera de los seis circuitos y con el clima que elijas.
+- **Carrera suelta:** en cualquiera de los ocho circuitos y con el clima que elijas.
 - **Clima:** despejado, viento fuerte, niebla, lluvia, tormenta y cambiante. La lluvia empapa el suelo poco a poco: agarra menos, enfría las gomas y forma charcos donde el coche flota si vas deprisa. La tierra se vuelve barro. El viento empuja de lado y cambia la punta. Los rivales también adaptan su ritmo.
 - **Rebufo:** detrás de otro coche hay menos resistencia y corres más, pero el morro pierde apoyo y los frenos respiran peor. El viento cruzado desplaza la estela. El marcador lo enseña en una barra.
 - **Mando de PS5:** el gatillo del freno está duro y se endurece con la velocidad; tiembla con el ABS y se afloja si bloqueas. El del gas da un golpe en cada cambio y tiembla si las ruedas patinan. La dureza y la vibración se ajustan en Sensaciones → Mando y carrocería.
@@ -46,6 +52,14 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 10 coches de calle, 3 c
 - **Calidad de imagen** (en Opciones): «Automática», «Ultra», «Alta» o «Media». La automática empieza en Ultra y baja sola si el equipo no mantiene la fluidez.
 
 ![Menú principal](capturas/menu.jpg)
+
+![Mapa del modo carrera](capturas/carrera-mapa.jpg)
+
+![Taller de tuning](capturas/carrera-tuning.jpg)
+
+![Carretera de los Mallos de Riglos](capturas/carrera-riglos.jpg)
+
+![Circuito de Alcañiz](capturas/carrera-alcaniz.jpg)
 
 ![Pantalla de carga de un tramo del rally](capturas/carga-carrera.jpg)
 
@@ -106,11 +120,11 @@ Los datos salen de fichas publicadas; cada JSON de `engine/data/cars` enlaza la 
 npm install
 npm run build     # genera dist/coches.html
 npm run hornear   # solo si cambias la forma de un coche: los esculpe y los guarda en src/assets/coches (unos 35 s); build avisa si hace falta
-npm test          # tipos, pruebas del motor, de las sensaciones y de las actualizaciones
+npm test          # tipos, pruebas del motor, de las sensaciones, del modo carrera y de las actualizaciones
 npm run instalador  # genera dist/instalador/Coches-Instalador.exe (necesita makensis, unos 5 min)
 npm run fisica    # simulación en consola con telemetría
 ```
 
 ## Créditos
 
-Cielos, árboles y hierba de [Poly Haven](https://polyhaven.com) y suelos de [ambientCG](https://ambientcg.com), con licencia CC0. Letras Barlow y Barlow Condensed, de Jeremy Tribby, con licencia OFL. Las fotos de los circuitos son del propio juego (`tools/fondos.mjs`). La lista de texturas está en [`tools/recursos/LEEME.md`](tools/recursos/LEEME.md).
+Cielos, árboles y hierba de [Poly Haven](https://polyhaven.com) y suelos de [ambientCG](https://ambientcg.com), con licencia CC0. Letras Barlow y Barlow Condensed, de Jeremy Tribby, con licencia OFL. Mapas del mundo de [Natural Earth](https://www.naturalearthdata.com) (dominio público). Trazado del Circuito de Alcañiz: © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), con licencia ODbL; alturas de EU-DEM (Copernicus). Las fotos de los circuitos son del propio juego (`tools/fondos.mjs`). La lista de texturas está en [`tools/recursos/LEEME.md`](tools/recursos/LEEME.md).

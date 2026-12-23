@@ -43,7 +43,7 @@ export class Corridor {
     for (let i = 0; i < N; i++) { const c = this.cell(x[i], z[i]); const l = this.cells.get(c); if (l) l.push(i); else this.cells.set(c, [i]); }
     this.racing = racingLine(this, this.half - 1.15);
     this.kerb = new Uint8Array(N); this.gravel = new Uint8Array(N);
-    if (!data.rally) this.zones();
+    if (!data.rally && !data.road) this.zones();
   }
 
   /** Escapatorias más anchas por fuera de las curvas, sin pisar otros tramos del circuito. */

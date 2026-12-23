@@ -10,6 +10,8 @@
 | Suelos | ambientCG: `Asphalt015`, `Asphalt031`, `Asphalt026C` (manchas), `Grass004`, `Ground037`, `Gravel041`, `Rock030`, `Concrete034` (2K) |
 | Tierra | Poly Haven: `rocky_trail_02` (1K, en `assets/ph/`) |
 | Público | Propio: 64 figuras dibujadas por `publico.js` |
+| Mapa del modo carrera | Natural Earth (dominio público): países a 1:50 m y provincias a 1:10 m, con `mapa.mjs` |
+| Trazado de Alcañiz | © colaboradores de OpenStreetMap (ODbL) y alturas EU-DEM de Copernicus, con `trazado.py` |
 
 Se ejecutan desde la raíz, con los originales en `assets/` y el resultado en `out/`:
 

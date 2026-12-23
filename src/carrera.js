@@ -34,7 +34,7 @@ export function cleanCareer(raw) {
   for (const id in SHOP) if (Array.isArray(raw.owned?.[id])) {
     C.owned[id] = [...new Set(raw.owned[id].filter(p => typeof p === 'string' && (COST[p] || SLOTS.some(s => LOOK[s].list.some(q => p === `${s}:${q.id}`)))))]; const b = legal(id, raw.builds?.[id]), l = cleanLook(raw.looks?.[id]); if (b) C.builds[id] = b; if (l) C.looks[id] = l; if (/^#[0-9a-f]{6}$/i.test(raw.colors?.[id])) C.colors[id] = raw.colors[id];
   }
-  C.model = C.owned[raw.model] ? raw.model : Object.keys(C.owned)[0] || null; for (const k in CUPS) if (Number.isInteger(raw.cups?.[k]) && raw.cups[k] > 0 && raw.cups[k] < 9) C.cups[k] = raw.cups[k]; return C;
+  C.model = C.owned[raw.model] ? raw.model : Object.keys(C.owned)[0] || null; for (const c in CUPS) for (const { id } of CLASSES) { const k = c + id, v = raw.cups?.[k]; if (Number.isInteger(v) && v > 0 && v < 9) C.cups[k] = v; } return C;
 }
 export const garage = C => Object.keys(C.owned);
 export function buyCar(C, id, color) { const p = carPrice(id); if (C.owned[id] || p > C.money) return false; C.money -= p; C.owned[id] = []; C.colors[id] = color; C.model = id; return true; }
@@ -48,7 +48,7 @@ const lookCost = key => { const [s, i] = key.split(':'); return LOOK[s] ? option
 export function bill(C, id, draft) {
   const own = C.owned[id], stock = partIds(CARS[id]), now = partIds(CARS[id], C.builds[id]), next = partIds(CARS[id], draft.build), L0 = C.looks[id] || stockLook(), L1 = draft.look || stockLook(), items = [];
   for (const [slot] of PARTS.ROWS) if (now[slot] !== next[slot]) items.push({ key: next[slot], name: COMPONENTS[next[slot]].name, price: next[slot] === stock[slot] || own.includes(next[slot]) ? 0 : COST[next[slot]] || 0 });
-  for (const s of SLOTS) if (L0[s] !== L1[s]) { const q = option(s, L1[s]), key = `${s}:${q.id}`; items.push({ key, name: `${LOOK[s].name}: ${q.name.toLowerCase()}`, price: own.includes(key) ? 0 : q.price }); }
+  for (const s of SLOTS) if (L0[s] !== L1[s]) { const q = option(s, L1[s]), key = `${s}:${q.id}`; items.push({ key, name: `${LOOK[s].name}: ${q.name[0].toLowerCase() + q.name.slice(1)}`, price: own.includes(key) ? 0 : q.price }); }
   if (draft.color && draft.color !== C.colors[id]) items.push({ key: '', name: 'Pintura', price: PAINT }); if (L0.num !== L1.num && L1.num) items.push({ key: '', name: `Dorsal ${L1.num}`, price: NUMBER });
   const free = JSON.stringify([C.builds[id]?.settings || {}, L0.c1, L0.c2, L0.num]) !== JSON.stringify([draft.build?.settings || {}, L1.c1, L1.c2, L1.num]); return { items, total: items.reduce((n, q) => n + q.price, 0), changed: items.length > 0 || free };
 }
@@ -61,9 +61,11 @@ export function pay(C, id, draft) {
 const on = (track, weather = 'despejado') => ({ track, weather });
 /** Premios en euros por puesto: `race`, cada carrera; `final`, la general. */
 export const CUPS = { aragon: { id: 'aragon', name: 'Copa de Aragón', place: 'Aragón, España', country: 'ES', region: 'Aragón', rounds: [on('alcaniz'), on('riglos')], race: [1500, 1000, 700, 500, 400, 300, 250, 200], final: [4000, 2200, 1200, 600, 400, 300, 200, 100] } };
-export const HARD = { easy: .8, normal: 1, hard: 1.3 }, prize = (table, place, level) => Math.round((table[place - 1] || 0) * HARD[level] / 10) * 10;
-export function raceDone(C, cup, place, level) { const e = prize(cup.race, place, level); C.money += e; C.races++; if (place === 1) C.wins++; return e; }
-export function cupDone(C, cup, place, level) { const e = prize(cup.final, place, level); C.money += e; C.cups[cup.id] = Math.min(C.cups[cup.id] || 9, place); return e; }
+export const HARD = { easy: .8, normal: 1, hard: 1.3 }, RICH = { E: 1, D: 1.3, C: 1.7, B: 2.2, A: 3 };
+/** Premio de un puesto: sube con la dificultad y con la categoría del coche. */
+export const prize = (table, place, level, cls = 'E') => Math.round((table[place - 1] || 0) * HARD[level] * RICH[cls] / 10) * 10;
+export function raceDone(C, cup, place, level, cls) { const e = prize(cup.race, place, level, cls); C.money += e; C.races++; if (place === 1) C.wins++; return e; }
+export function cupDone(C, cup, place, level, cls = 'E') { const e = prize(cup.final, place, level, cls), k = cup.id + cls; C.money += e; C.cups[k] = Math.min(C.cups[k] || 9, place); return e; }
 /** Coches de la tienda que pasan los filtros. */
 export const FILTERS = { brand: '', cls: '', drive: '', max: 0, order: 'precio' }, PRICES = [0, 2500, 3500, 5000, 10000];
 export function browse(ids, f) { const hp = id => powerOf(id); return ids.filter(id => (!f.brand || brandOf(id) === f.brand) && (!f.cls || classOf(hp(id)).id === f.cls) && (!f.drive || CARS[id].drive === f.drive) && (!f.max || carPrice(id) <= f.max)).sort((a, b) => f.order === 'cv' ? hp(b) - hp(a) || carPrice(a) - carPrice(b) : carPrice(a) - carPrice(b)); }

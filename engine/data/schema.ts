@@ -54,6 +54,10 @@ export interface TrackData {
   rally?: boolean; // sin pianos ni escapatorias de grava
   dirt?: [number, number][]; // tramos de tierra: de y hasta, en fracción de vuelta
   crests?: [number, number, number][]; // cambios de rasante: fracción de vuelta, altura (m) y largo (m)
+  path?: [number, number][]; // eje por puntos, para calcar un trazado real; si está, sustituye a los vértices
+  laps?: number; // vueltas de una carrera
+  pit?: 1 | -1; // lado de los boxes: 1 derecha, -1 izquierda
+  road?: boolean; // carretera abierta de asfalto: sin boxes, gradas ni pianos
   verge?: [number, number]; // m del eje a la barrera en recta, y lo que se ensancha por fuera de las curvas
 }
 export interface SimulationData {

@@ -1,7 +1,7 @@
 // Fotos de los circuitos para las pantallas de carga y los menús, sacadas del propio juego: node tools/fondos.mjs <carpeta> <circuito> [<circuito>…]
 import { open } from './play.mjs'; const [, , out, ...ids] = process.argv, { b, p } = await open(1600, 900, '#test', 1);
 // clima, coche, metros recorridos y cámara respecto al coche: delante, al lado, altura, campo de visión
-const SHOT = { autodromo: ['despejado', 'mini', 620, 9.5, -2.6, 1.0, 34], sierra: ['despejado', 'c3', 700, 9, -2.4, 1.1, 36], costa: ['despejado', 'clio', 800, 9.5, -2.4, 1.0, 34], roja: ['viento', 'delta', 700, 8.5, -2.7, .95, 36], bosque: ['lluvia', 'delta', 1150, 8.5, -2.5, 1.0, 36], puerto: ['cambiante', 'p206', 430, 8.5, -2.5, 1.0, 36], ...JSON.parse(process.env.SHOT || '{}') };
+const SHOT = { autodromo: ['despejado', 'mini', 620, 9.5, -2.6, 1.0, 34], sierra: ['despejado', 'c3', 700, 9, -2.4, 1.1, 36], costa: ['despejado', 'clio', 800, 9.5, -2.4, 1.0, 34], roja: ['viento', 'delta', 700, 8.5, -2.7, .95, 36], bosque: ['lluvia', 'delta', 1150, 8.5, -2.5, 1.0, 36], puerto: ['cambiante', 'p206', 430, 8.5, -2.5, 1.0, 36], alcaniz: ['despejado', 'ibiza', 1930, 9.5, -2.8, 1.0, 38], riglos: ['despejado', 'clio', 60, 9.0, 3.2, .8, 46], ...JSON.parse(process.env.SHOT || '{}') };
 for (const id of ids) {
   const [w, m, s, fx, fz, fy, fov] = SHOT[id]; await p.evaluate(async ([id, w, m]) => { const g = __game; g.cfg().model = m; g.cfg().line = 'off'; g.ui().o.setModel(m); g.S.drivers = null; await g.start(id, w); }, [id, w, m]);
   await p.evaluate(([s, fx, fz, fy, fov]) => {

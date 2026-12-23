@@ -15,11 +15,13 @@ function draw(R, e, min, dec, move = q => q) {
   const P = R.map(r => r.map(([a, b]) => move([X(a), Y(b)]))).map(p => [p, area(p)]).sort((a, b) => b[1] - a[1]).filter(([, s], i) => !i || s > min), f = v => +v.toFixed(dec);
   return P.map(([p]) => { const t = thin(p, e).map(q => q.map(f)); if (t.length < 4) return ''; let s = 'M' + t[0].join(' '), [x, y] = t[0]; for (const q of t.slice(1, -1)) { s += `l${f(q[0] - x)} ${f(q[1] - y)}`; x = f(x + f(q[0] - x)); y = f(y + f(q[1] - y)); } return s.replace(/ -/g, '-') + 'z'; }).join('');
 }
+/** Centro del trozo más grande: ahí va el nombre y desde ahí se salta a los vecinos con el mando. */
+const spot = R => { const r = R.map(q => q.map(([a, b]) => [X(a), Y(b)])).sort((a, b) => area(b) - area(a))[0], A = r.map(q => q[0]), B = r.map(q => q[1]); return [(Math.min(...A) + Math.max(...A)) / 2, (Math.min(...B) + Math.max(...B)) / 2, Math.max(...A) - Math.min(...A), Math.max(...B) - Math.min(...B)].map(v => +v.toFixed(1)); };
 const CONT = { Europe: 'eu', Africa: 'af', Asia: 'as', 'North America': 'na', 'South America': 'sa', Oceania: 'oc' }, paises = [];
 for (const f of world) {
   const p = f.properties, c = CONT[p.CONTINENT]; if (!c) continue; let R = rings(f), id = p.ISO_A2_EH || p.ISO_A2;
   if (id === 'FR') { const far = r => r[0][0] < -30 || r[0][1] < 25; paises.push({ id: '', n: '', c: 'sa', d: draw(R.filter(far), .5, 5, 1) }); R = R.filter(r => !far(r)); }
-  paises.push({ id, n: p.NAME_ES, c, d: draw(R, .45, 1.2, 1) });
+  paises.push({ id, n: p.NAME_ES, c, p: spot(R), d: draw(R, .45, 1.2, 1) });
 }
 // España con todo el detalle; Canarias, en su recuadro al suroeste de la península
 const REG = { 'Canary Is.': 'Canarias', 'Foral de Navarra': 'Navarra', Valenciana: 'Comunidad Valenciana', 'Islas Baleares': 'Baleares' }, inset = ([x, y]) => [x + 54, y - 88];

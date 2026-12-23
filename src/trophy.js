@@ -2,7 +2,7 @@
 import { BUDGET } from './workshop.js';
 export const POINTS = [10, 8, 6, 5, 4, 3, 2, 1], on = (track, weather = 'despejado') => ({ track, weather });
 /** Trofeo de asfalto y rally de tres tramos que mezclan tierra y asfalto. */
-export const ROUNDS = [on('autodromo'), on('sierra'), on('costa')], RALLY = [on('roja', 'viento'), on('bosque', 'lluvia'), on('puerto', 'cambiante')];
+export const ROUNDS = [on('autodromo'), on('sierra'), on('costa')], ARAGON = [on('alcaniz'), on('riglos')], RALLY = [on('roja', 'viento'), on('bosque', 'lluvia'), on('puerto', 'cambiante')];
 export class Trophy {
   constructor(slots, rounds = ROUNDS) { this.rounds = rounds; this.rally = rounds === RALLY; this.round = 0; this.table = slots.map(slot => ({ slot, points: 0, places: [], money: BUDGET, damage: null })); }
   get track() { return this.rounds[this.round].track; } get weather() { return this.rounds[this.round].weather; } get last() { return this.round === this.rounds.length - 1; }

@@ -36,6 +36,18 @@ export const THEMES = {
     hills: [58, 880], trees: 2600, wood: [.42, .46], pine: .36, grass: [1.02, .98, .74], dry: .6, bushes: 1100, forest: 8000, woodFar: .42, villages: 2,
     broad: [[1, 3, 1.6, 2.4], [5, 2, 1.7, 2.6]], conifer: [[3, 4, .6, 1.05], [4, 2, .7, 1.1], [6, 1, .7, 1.1]], bush: [[7, 3, .5, 1.1], [6, 1, .25, .5]], stands: [],
   },
+  // Aragón, del modo carrera. `place`: paisaje propio (aragon.js); `area`: terreno fino, x y z; `groves`: olivares; `wall`: muro de piedra, de y hasta en fracción de vuelta y lado
+  alcaniz: {
+    sign: 'ALCAÑIZ', place: 'alcaniz', area: [-680, 1460, -780, 560], sky: 'autodromo', sun: sol(-52, 47.88), sunE: [3.50, 3.36, 2.86], fog: .00026, look: { exposure: 1.0 },
+    hills: [15, 330], trees: 500, wood: [.56, .60], pine: .62, grass: [1.40, 1.04, .66], dry: .97, bushes: 1100, forest: 1500, woodFar: .60, villages: 3, bridge: .885, adBridge: 5, groves: 34, wall: [.365, .452, 1],
+    broad: [[5, 3, 1.0, 1.5], [2, 2, .9, 1.4]], conifer: [[2, 3, 1.1, 1.8], [6, 1, .6, 1.0]], bush: [[7, 5, .4, 1.0], [5, 1, .4, .7]],
+    stands: [{ s: .9995, side: 1, len: 96, rows: 16, color: 'red' }, { s: .980, side: 1, len: 96, rows: 16, color: 'red' }, { s: .0195, side: 1, len: 96, rows: 16, color: 'blue' }, { s: .052, side: 1, len: 60, rows: 11, color: 'red' }, { s: .872, side: 1, len: 60, rows: 11, color: 'blue' }, { s: .640, side: 1, len: 50, rows: 9, color: 'red' }],
+  },
+  riglos: {
+    sign: 'RIGLOS', place: 'riglos', sky: 'sierra', sun: sol(112, 14.5), sunE: [7.46, 6.40, 4.05], fog: .00026, look: { exposure: .92 }, barrier: 'acero', rocks: 420, tufts: .8,
+    hills: [22, 620], trees: 2500, wood: [.42, .47], pine: .42, grass: [1.10, 1.0, .72], dry: .7, bushes: 1500, forest: 7000, woodFar: .44, villages: 0,
+    broad: [[1, 3, 1.3, 2.1], [5, 3, 1.4, 2.2]], conifer: [[3, 3, .45, .8], [2, 3, 1.3, 2.1], [6, 1, .7, 1.1]], bush: [[7, 4, .5, 1.1], [5, 1, .4, .8]], stands: [],
+  },
 };
 for (const id in THEMES) THEMES[id].sky ||= id;
 /** Ambiente de un circuito con un clima: con el cielo cubierto apenas hay sol ni sombras, y la lluvia y la niebla cierran la vista. */

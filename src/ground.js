@@ -16,7 +16,7 @@ const WETS = `uniform float uWet, uFilm, uRain, uTm; float puddle(vec2 p){ retur
 const soak = ([dark, gloss, pool]) => `if (uWet > .001) { float up = smoothstep(.5, .95, normalize(vWN).y), dp = clamp(uWet * 1.5 - .5 * n2(vW.xz * .4), 0., 1.); col *= 1. - ${dark.toFixed(2)} * dp; rgh = mix(rgh, rgh * ${gloss.toFixed(2)}, dp * (.4 + .6 * up)); nh.xy *= 1. - .5 * dp * up; ${pool ? 'float fl = up * smoothstep(.45, 1., uWet) * smoothstep(.30, .62, n2(vW.xz * .23) * .5 + n2(vW.xz * 1.7) * .25 + (1. - nh.z) * .35); rgh = mix(rgh, .13, fl * .85); nh.xy *= 1. - .75 * fl; col *= 1. - .22 * fl;' : ''}
   ${pool ? 'float pd = up * puddle(vW.xz) * uFilm; pd = smoothstep(.10, .42, pd + (nh.z < .5 ? .5 - nh.z : 0.) * .25 * step(.02, pd)); if (pd > 0.) { col = mix(col, col * .55 + vec3(.006), pd); rgh = mix(rgh, .045, pd); vec2 rp = cd < 45. && uRain > .02 ? (ring(vW.xz * 2.7) + ring(vW.zx * 3.9 + 5.)) * .16 * min(1., uRain * 1.6) * (1. - cd / 45.) : vec2(0.); nh.xy = mix(nh.xy, rp, pd); }' : ''} }`;
 /** Material cuyo color, relieve y rugosidad salen de `code`, que rellena col (rgb), nh (xy), rgh y, si quiere, met. */
-function made(name, code, tex, { wet = [.25, .7, 0], data = false, ...o } = {}) { // wet: ver `soak`; data: el color de los vértices son datos para `code`, no tinte
+export function made(name, code, tex, { wet = [.25, .7, 0], data = false, ...o } = {}) { // wet: ver `soak`; data: el color de los vértices son datos para `code`, no tinte
   const m = new THREE.MeshStandardMaterial({ roughness: 1, ...o }); m.userData.u = { ...WATER }; for (const k in tex) m.userData.u[k] = { value: tex[k]?.isTexture || typeof tex[k] !== 'string' ? tex[k] : TEX[tex[k]] };
   m.onBeforeCompile = s => { Object.assign(s.uniforms, m.userData.u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW, vWN; varying vec2 vT;').replace('#include <begin_vertex>', `#include <begin_vertex>\n vT = uv; { vec4 w = vec4(position, 1.); vec3 n = normal;
@@ -33,7 +33,7 @@ function made(name, code, tex, { wet = [.25, .7, 0], data = false, ...o } = {}) 
       { float ny = normalize(vWN).y, f = .04 + .96 * pow(1. - clamp(normalize(cameraPosition - vW).y, 0., 1.), 5.), sh = 1. - gR; gl_FragColor.a = .4 * (1. - clamp(f * clamp(sh * sh * 1.05 + ${name === 'tierra' ? '0.' : '.07'}, 0., 1.), 0., 1.) * smoothstep(.93, .98, ny)); } // cuánto espeja: lo lee el paso de reflejos (post.js)`); };
   m.customProgramCacheKey = () => 'suelo-' + name; return m;
 }
-const WALL = 'vec3 A = abs(vWN); vec2 p = A.y > .6 ? vW.xz : A.x > A.z ? vW.zy : vW.xy;'; // proyección según hacia dónde mira la cara
+export const WALL = 'vec3 A = abs(vWN); vec2 p = A.y > .6 ? vW.xz : A.x > A.z ? vW.zy : vW.xy;'; // proyección según hacia dónde mira la cara
 
 export function groundMats(TH) {
   const vc = { vertexColors: true }, off = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, grass = (name, lawn) => made(name, `vec2 P = vW.xz; float far = smoothstep(18., 120., cd), a = n2(P * .021 + 40.), b = n2(P * .13), dry = smoothstep(.42, .78, a * .75 + b * .35 + SECO); vec3 c1, n1, c2, n2_;

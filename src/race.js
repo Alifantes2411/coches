@@ -3,7 +3,7 @@ import { gripMap, makeWeather, speedProfile } from './trackdata.js';
 import { Vehicle } from './vehicle.js';
 import { SIMULATION, TRACKS, TrackGround, VehicleStage, WallStage, World } from '../engine/index.ts';
 /** Vueltas de cada circuito: los tramos de rally son más largos. */
-export const lapsOf = id => TRACKS[id].rally ? 2 : 3;
+export const lapsOf = id => TRACKS[id].laps ?? (TRACKS[id].rally ? 2 : 3);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // ritmo de los 7 rivales, del mejor al peor: qué parte del agarre usan. En difícil el primero ya roza el límite, así que aprietan sobre todo los de detrás
 export const SKILL = { easy: [.70, .68, .66, .64, .62, .60, .58], normal: [.88, .86, .84, .82, .80, .78, .76], hard: [.94, .93, .92, .91, .90, .89, .88] };

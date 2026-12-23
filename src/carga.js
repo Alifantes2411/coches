@@ -9,6 +9,7 @@ const TIPS = [
   'Hay cuatro cámaras: cercana, lejana, capó e interior. Se cambian con triángulo o con la C.',
   'Si la cámara o la vibración te molestan, en Opciones, Sensaciones al volante, hay tres perfiles y cada ajuste por separado.',
   'Los rivales se igualan a tu coche: si le montas piezas, ellos también.',
+  'En el modo carrera, al subir de CV cambias de categoría y los premios son mayores.',
 ];
 const RALLY = ['En tierra, un toque de freno de mano ayuda a cruzar el coche en las horquillas.', 'Los neumáticos de rally agarran en tierra y barro, pero en asfalto seco deslizan y se recalientan.', 'En los charcos el coche pierde apoyo: crúzalos recto y sin frenar.'];
 const CUP = ['Los daños pasan de una carrera a otra. Entre carreras eliges en el taller qué reparar con lo que te queda.', 'Sales el último y puntúan los ocho: 10, 8, 6, 5, 4, 3, 2 y 1.'];
