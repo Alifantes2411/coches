@@ -16,7 +16,8 @@ import { buildInterior, drawCluster } from './interior.js';
 import { damageUniforms, damageable, regionOf, PART } from './damage.js';
 import { bucketMaterial, cutDepth, flakeOf, glassMaterial, lively, pack, coarse, packMaterial, paintMaterial, paintUniforms } from './paint.js';
 import { buildWheel, calliper, rimMaterial } from './wheel.js';
-import { buildDriver, buildGuts, buildUnder } from './guts.js';
+import { buildGuts, buildUnder } from './guts.js';
+import { Driver, driverTemplate } from './driver.js';
 export { drawCluster };
 
 const MeshShade = {}; // material invisible, solo sombra
@@ -152,8 +153,8 @@ function template(id) {
   const wheel = buildWheel(spec, cv);
   // subconjuntos de la carrocería para las piezas que se sueltan (comparten vértices con ella)
   const I = B.body.index.array, A = B.body.attributes.position.array, shells = {}; for (const k of [1, 2, 3]) { const L = []; for (let i = 0; i < I.length; i += 3) { let m = -9; for (let q = 0; q < 3; q++) { const v = I[i + q] * 3; m = Math.max(m, reg(A[v], A[v + 1], A[v + 2], k)); } if (m > -.03) L.push(I[i], I[i + 1], I[i + 2]); } const g = new THREE.BufferGeometry(); for (const n in B.body.attributes) g.setAttribute(n, B.body.attributes[n]); g.setIndex(L); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3); shells[k] = g; }
-  const hub = (() => { const o = inter.steer; inter.group.updateMatrixWorld(true); return o.getWorldPosition(new THREE.Vector3()).toArray(); })();
-  const kit = pack(pieces); return cache[id] = { spec, B, P, kit, kitLow: coarse(kit.geo, .032), guts: pack(hidden).geo, driver: pack(buildDriver(spec, hub)).geo, shells, rest, bulbs: mergeGeometries(bulbs), bowls: mergeGeometries(bowls), third, inter, wheel, mirrors, bucketGeo };
+  inter.group.updateMatrixWorld(true); const driver = driverTemplate(spec, inter.steer.matrixWorld.clone(), inter.lever);
+  const kit = pack(pieces); return cache[id] = { spec, B, P, kit, kitLow: coarse(kit.geo, .032), guts: pack(hidden).geo, driver, shells, rest, bulbs: mergeGeometries(bulbs), bowls: mergeGeometries(bowls), third, inter, wheel, mirrors, bucketGeo };
 }
 /** Por dónde se parte la carrocería: paragolpes (x, altura del corte) y capó (semiancho a tres distancias, borde delantero). */
 function panels(spec, B) { const [yf, yr, hy, h] = spec.panels; return { reg: [1.37, yf, 1.37, yr], hood: [...h, hy], hoodX: [spec.cowl + .10, 0] }; }
@@ -161,14 +162,14 @@ function panels(spec, B) { const [yf, yr, hy, h] = spec.panels; return { reg: [1
 const BQ = new THREE.Quaternion(), BX = new THREE.Vector3(1, 0, 0), BY = new THREE.Vector3(0, 1, 0);
 export function createCar(id, color) {
   const T = template(id), { spec, B } = T, root = new THREE.Group(), chassis = new THREE.Group(); root.add(chassis);
-  const u = paintUniforms(B.maps), mine = { value: 0 }, paint = paintMaterial(u, color), glass = glassMaterial(B.maps, .42, 1), lampGlass = glassMaterial(B.maps, .05, 1, 1); u.uRoof.value.fromArray(T.inter.roof); u.uBelt.value = spec.beltY + .10;
+  const u = paintUniforms(B.maps), mine = { value: 0 }, paint = paintMaterial(u, color), glass = glassMaterial(B.maps, .46, GLOSS), lampGlass = glassMaterial(B.maps, .03, 1.5, 1); u.uRoof.value.fromArray(T.inter.roof); u.uBelt.value = spec.beltY + .10;
   B.body.boundingBox || B.body.computeBoundingBox(); const U = damageUniforms(B.body.boundingBox, spec.axle, spec.wheelR, spec.halfWidth, T.P), mats = [], own = new Map(); const hurt = m => { if (!own.has(m)) own.set(m, damageable(m.clone(), U)); return own.get(m); }, keep = m => { mats.push(m); return m; };
   keep(lively(damageable(paint, U, 'paint'), mine, false)); keep(lively(damageable(glass, U, 'glass'), mine)); keep(lively(damageable(lampGlass, U, 'lens'), mine));
   const mesh = (g, m, to = chassis) => { const o = new THREE.Mesh(g, m); o.receiveShadow = true; to.add(o); return o; };
   const body = mesh(B.body, paint); body.customDepthMaterial = damageable(cutDepth(B.maps), U, 'depth');
   // la sombra la proyecta la malla sencilla: mismo contorno con doce veces menos triángulos
   const shade = mesh(B.low.body, MeshShade.m ||= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })); shade.customDepthMaterial = body.customDepthMaterial; shade.castShadow = true;
-  mesh(T.bucketGeo, keep(damageable(bucketMaterial(B.maps, spec.lampWall), U)));
+  mesh(T.bucketGeo, keep(damageable(bucketMaterial(B.maps, spec.lampWall, spec.lampWall ? 0 : 1), U)));
   // piezas en relieve: una sola malla mientras todo está en su sitio; por partes cuando algo se suelta
   const kitM = keep(lively(damageable(packMaterial(u), U), mine)); kitM.color.set(color); const kit = mesh(T.kit.geo, kitM), badges = T.rest.map(r => mesh(r.geo, hurt(r.mat))); let split = null, guts = null;
   const bulbM = keep(damageable(new THREE.MeshStandardMaterial({ color: '#dfe8f0', roughness: .1, emissive: '#fff0d8', emissiveIntensity: .3 }), U)), bowlM = keep(lively(damageable(new THREE.MeshStandardMaterial({ color: '#d6dbe0', roughness: .10, metalness: 1, side: THREE.DoubleSide, envMapIntensity: 1.2, emissive: '#ffe9c8', emissiveIntensity: 0 }), U), mine)), thirdM = keep(damageable(new THREE.MeshStandardMaterial({ color: '#5a0406', emissive: '#ff1a10', emissiveIntensity: 0 }), U));
@@ -232,9 +233,10 @@ export function createCar(id, color) {
     /** Luces de cruce y posición. */
     setLights(v) { u.uPos.value = v; const L = U.uGl.value, ok = 1 - Math.min(1, Math.max(0, (Math.min(L[0], L[2]) - .4) * 3)); bulbM.emissiveIntensity = .3 + v * 16 * ok; bowlM.emissiveIntensity = v * .55 * ok; },
     setDirt(v) { this.dirt = v; u.uDirt.value = v; },
-    setDriver(v) { if (v && !driver) driver = mesh(T.driver, keep(lively(packMaterial(NOPAINT), mine)), chassis); if (driver) driver.visible = v; },
-    setCockpit(v) { for (const o of inShadow) o.castShadow = v; glass.userData.u.uTint.value = v ? .04 : .42; glass.userData.u.uSpec.value = v ? .10 : 1; u.uInside.value = v ? 1 : .35; },
+    setDriver(v) { if (v && !driver) this.driver = driver = new Driver(T.driver, keep(lively(packMaterial(NOPAINT), mine)), chassis); if (driver) driver.visible = v; },
+    setCockpit(v) { if (driver) driver.inside = v; for (const o of inShadow) o.castShadow = v; glass.userData.u.uTint.value = v ? .04 : .46; glass.userData.u.uSpec.value = v ? .10 : GLOSS; u.uInside.value = v ? 1 : .35; },
     dispose() { mats.forEach(m => m.dispose()); own.forEach(m => m.dispose()); },
   }; car.setColor(color); return car;
 }
+const GLOSS = 1.95; // un cristal refleja por sus dos caras
 const NOPAINT = { uFlake: { value: 0 }, uDirt: { value: 0 } }, BP = new THREE.Vector3();

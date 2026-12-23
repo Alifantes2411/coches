@@ -1,4 +1,4 @@
-// Lo que hay debajo de la chapa: radiador, traviesas, motor y escape (se ven al soltarse piezas) y el piloto con casco.
+// Lo que hay debajo de la chapa: radiador, traviesas, motor y escape (se ven al soltarse piezas).
 import * as THREE from 'three';
 import { meshField, smooth } from './body.js';
 const PI = Math.PI;
@@ -32,18 +32,3 @@ export function buildGuts(spec, B) {
 }
 /** Siempre a la vista bajo el coche: silencioso y eje trasero. */
 export function buildUnder(spec, B) { const tail = B.hit('rear', .3, .50)[0], a = -spec.axle, W = spec.track - .10; const L = [[tube([[a + .30, .30, -W], [a + .28, .27, 0], [a + .30, .30, W]], .034, 12, 8), { color: '#232528', rough: .7, metal: .3 }]]; for (const s of [-1, 1]) L.push([tube([[a + .34, .30, s * (W - .04)], [a, .285, s * W]], .028, 6, 8), { color: '#232528', rough: .7, metal: .3 }]); const c = new THREE.CapsuleGeometry(.070, .30, 5, 14); c.rotateX(PI / 2); c.scale(1, .75, 1); c.translate(tail + .33, .255, spec.exhaust[2] * .35); L.push([c, { color: '#7a746c', rough: .45, metal: .75 }]); return L; }
-
-// ---------- piloto ----------
-const SUITS = { c3: ['#b9151b', '#e9ebed'], p206: ['#1b1d21', '#d8a10c'], fiesta: ['#15448f', '#f2f3f4'], ibiza: ['#2a2c30', '#f1c40a'], clio: ['#0d2f63', '#f0c514'], corsa: ['#c8ccd0', '#1a1b1d'], polo: ['#11593a', '#e8eaec'], punto: ['#d1560f', '#17181a'] };
-/** Piloto sentado al volante: mono, arnés, guantes y casco integral. `hub`: centro del volante. */
-export function buildDriver(spec, hub) {
-  const [ex, ey, ez] = spec.eye, [suit, trim] = SUITS[spec.id] || SUITS.c3, hx = ex - .085, hy = ey + .005, sy = ey - .25, sx = ex - .15, L = [], cl = { color: suit, rough: .82 }, dk = { color: '#0b0c0e', rough: .55 };
-  const torso = (x, y, z) => { const w = z - ez; let d = smin(Math.hypot((x - sx + (sy - y) * .22) / .115, (y - sy + .20) / .30, w / .19) * .12 - .12, seg(x, y, w, [sx + .01, sy + .01, -.165], [sx + .01, sy + .01, .165], .062), .07); return smin(d, seg(x, y, w, [sx + .02, sy, 0], [sx + .05, sy + .10, 0], .055), .04); };
-  L.push([geo(torso, [sx - .25, sy - .52, ez - .26, sx + .20, sy + .16, ez + .26], .024), cl]);
-  for (const s of [-1, 1]) { const S = [sx + .02, sy + .005, ez + s * .185], H = [hub[0] - .035, hub[1] + .055, hub[2] + s * .172], E = [(S[0] + H[0]) / 2 - .01, Math.min(S[1], H[1]) - .115, ez + s * .265]; L.push([geo((x, y, z) => smin(seg(x, y, z, S, E, .054, .043), seg(x, y, z, E, H, .043, .032), .02), [Math.min(S[0], E[0]) - .07, E[1] - .06, Math.min(S[2], E[2], H[2]) - .07, H[0] + .05, Math.max(S[1], H[1]) + .07, Math.max(S[2], E[2], H[2]) + .07], .021), cl], [geo((x, y, z) => bx(x - H[0], y - H[1], z - H[2], .036, .045, .030, .024), [H[0] - .05, H[1] - .06, H[2] - .05, H[0] + .05, H[1] + .06, H[2] + .05], .016), { color: trim, rough: .7 }]);
-    const h = []; for (let i = 0; i <= 10; i++) { const t = i / 10, y = sy + .045 - t * .40; let x = sx + .3; for (let k = 0; k < 60 && torso(x, y, ez + s * (.085 - .03 * t)) > .004; k++) x -= .006; h.push([x + .004, y, ez + s * (.085 - .03 * t)]); } L.push([tube(h, .020, 20, 6).toNonIndexed(), { color: '#a8171b', rough: .75 }]); }
-  // casco: calota, mentonera, visera ahumada y franja
-  const helm = (x, y, z, g = 0) => { const q = Math.hypot((x - .004) / .137, (y - .012) / .134, z / .118) * .127 - .127, c = bx(x - .062, y + .068, z, .078, .044, .078, .040); return Math.max(smin(q, c, .05), -.105 - y) - g; }, slot = (x, y, z) => Math.max(bx(x - .11, y - .014, z, .075, .040, .125, .020));
-  const T = g => g.translate(hx, hy + .02, ez), b = [-.16, -.13, -.15, .18, .17, .15];
-  L.push([T(geo((x, y, z) => Math.max(helm(x, y, z), -slot(x, y, z)), b, .0125, .002)), { color: trim, rough: .09 }], [T(geo((x, y, z) => Math.max(helm(x, y, z, -.0045), slot(x, y, z)), b, .0125, .002)), { color: '#07080a', rough: .05 }], [T(geo((x, y, z) => Math.max(helm(x, y, z, .0022), Math.abs(z) - .020 - .05 * smooth(.05, -.12, x), -y + .055), b, .0125, .002)), { color: suit, rough: .09 }]); void dk; return L;
-}

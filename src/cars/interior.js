@@ -167,7 +167,7 @@ export function buildInterior(spec, B, badgeTex) {
 
   for (const [mt, L] of by) { const o = new THREE.Mesh(mergeGeometries(L), mt); o.receiveShadow = true; o.castShadow = mt === m.soft || mt === m.cloth; g.add(o); }
   g.traverse(o => { if (o.isMesh && !o.material.isMeshBasicMaterial) o.receiveShadow = true; });
-  return { group: g, steer: sw, mirror: m.mirror, roof: P.roof, trim: P.up, cluster: { ctx: cc.getContext('2d'), tex: ct, w: 1024, h: 472, style: spec.id } };
+  return { group: g, steer: sw, lever: [dx - .272, fy + .168 + .185, 0], mirror: m.mirror, roof: P.roof, trim: P.up, cluster: { ctx: cc.getContext('2d'), tex: ct, w: 1024, h: 472, style: spec.id } };
 }
 
 // ---------- cuadro vivo ----------

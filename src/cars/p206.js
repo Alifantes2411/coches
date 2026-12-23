@@ -46,7 +46,7 @@ export const P206 = {
     D.fill('rear', [[Z0, .30, 1], [.45, .30], [.58, .275], [.55, .2], [Z0, .2, 1]], ST.black);
     D.crease('side', [[1.50, .775], [.8, .815], [0, .835], [-.8, .855], [-1.30, .872]], .05, .0022, { only: ['side'] }); D.crease('rear', [[Z0, .392], [.4, .395], [.68, .415]], .02, -.002);
     headLamp(D, 'front', lamp, [
-      { pts: lamp, st: { color: '#7d848a', metal: .8, rough: .32 } }, { pts: [[.70, .735], [.715, .64], [.655, .585], [.63, .66], [.65, .73]], st: { color: '#a9a49a', metal: .3, rough: .35 } },
+      { pts: lamp, st: { color: '#d3d8dc', metal: .88, rough: .2 } }, { pts: [[.70, .735], [.715, .64], [.655, .585], [.63, .66], [.65, .73]], st: { color: '#a9a49a', metal: .3, rough: .35 } },
       { pts: circle(.585, .632, .062), st: { color: '#e9edf0', metal: .9, rough: .1 }, o: { raw: true } }, { pts: circle(.452, .590, .036), st: { color: '#e9edf0', metal: .9, rough: .1 }, o: { raw: true } }]);
   },
   trim(T) {

@@ -5,6 +5,8 @@
 import { GRAVITY, clamp } from '../math/scalar.ts';
 import type { VehicleParams } from '../types.ts';
 
+const WEIGHT = { fast: 0.36, slow: 4.2, speed: 10 }; // rad/s a fondo, rad/s que se suman en parado, m/s a los que se quedan en la mitad
+
 export interface SteerState { angle: number }
 
 export function steerLimit(p: VehicleParams, speed: number): number {
@@ -19,13 +21,15 @@ export function assistSteering(p: VehicleParams, s: SteerState, stick: number, v
   const drift = Math.abs(beta) - 0.05;
   if (drift > 0 && vx > 5) target += Math.sign(beta) * Math.min(drift, 0.35) * 0.65;
   target = clamp(target, -p.steering.lock, p.steering.lock);
-  if (vx > 6) { // nunca más ángulo del que da agarre
-    const free = Math.atan2(vy + p.cgToFront * yawRight, vx), m = peak * 1.05;
+  if (vx > 6) { // nunca más ángulo del que da agarre, y afloja si el coche ya gira más deprisa de lo que las gomas van a sostener
+    const spin = target * yawRight > 0 ? clamp(Math.abs(yawRight) * vx / (p.front.tyre.muY * GRAVITY) - 0.85, 0, 1) : 0;
+    const free = Math.atan2(vy + p.cgToFront * yawRight, vx), m = peak * (0.92 - 0.75 * spin);
     target = clamp(target, free - m, free + m);
   }
   const back = Math.abs(target) < Math.abs(s.angle) || target * s.angle < 0, catching = Math.abs(beta) > 0.10;
-  const k = catching ? 37 : back ? 37 : 34, rate = (catching ? 3.4 : 1.8 + 2.6 / (1 + (vx / 12) ** 2)) * dt;
-  s.angle += clamp((target - s.angle) * (1 - Math.exp(-dt * k)), -rate, rate);
+  // el volante pesa más cuanto más deprisa se va: meterlo del todo cuesta unas décimas; soltarlo y contravolantear es más rápido
+  const weight = WEIGHT.fast + WEIGHT.slow / (1 + (vx / WEIGHT.speed) ** 2), rate = (catching ? 3.4 : weight * (back ? 1.9 : 1)) * dt;
+  s.angle += clamp((target - s.angle) * (1 - Math.exp(-dt * 26)), -rate, rate);
 }
 
 /** Momento (N·m, + derecha) que frena solo el giro que sobra respecto a la trayectoria. En derrape largo deja hacer. */

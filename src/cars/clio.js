@@ -38,7 +38,7 @@ export const CLIO = {
     D.gap('fan', [[.450, .536], [.452, .418]], { w: .0025 });
     tailLamp(D, 'fanR', tail, [{ pts: [[.735, .935], [.795, .932], [.824, .895], [.832, .815], [.69, .812], [.665, .800], [.690, .850]], st: LENS.red }, { pts: [[.560, .672], [.832, .668], [.834, .708], [.765, .700], [.66, .700], [.580, .702]], st: LENS.red }, { pts: circle(.712, .760, .086, 30, .056), st: LENS.white, o: { raw: true } }]);
     D.crease('side', [[1.5, .74], [.8, .800], [0, .815], [-.8, .815], [-1.4, .80]], .05, .0012, { only: ['side'] }); D.crease('rear', [[Z0, .468], [.45, .462], [.68, .455]], .016, -.0016);
-    headLamp(D, 'fan', lamp, [{ pts: lamp, st: { color: '#30353a', metal: .5, rough: .3 } }, { pts: [[.610, .744], [.72, .785], [.840, .794], [.848, .765], [.76, .742], [.66, .730]], st: { color: '#c9ced2', metal: .8, rough: .2 } }, { pts: [[.700, .750], [.79, .775], [.835, .780], [.835, .762], [.76, .748]], st: { color: '#d8791c', metal: .3, rough: .25 } }, { pts: circle(.655, .665, .066, 26, .052), st: { color: '#a9b0b6', metal: .9, rough: .2 }, o: { raw: true } }, { pts: circle(.765, .668, .070, 26, .056), st: { color: '#a9b0b6', metal: .9, rough: .2 }, o: { raw: true } }]);
+    headLamp(D, 'fan', lamp, [{ pts: lamp, st: { color: '#cfd4d8', metal: .88, rough: .2 } }, { pts: [[.610, .744], [.72, .785], [.840, .794], [.848, .765], [.76, .742], [.66, .730]], st: { color: '#c9ced2', metal: .8, rough: .2 } }, { pts: [[.700, .750], [.79, .775], [.835, .780], [.835, .762], [.76, .748]], st: { color: '#d8791c', metal: .3, rough: .25 } }, { pts: circle(.655, .665, .066, 26, .052), st: { color: '#a9b0b6', metal: .9, rough: .2 }, o: { raw: true } }, { pts: circle(.765, .668, .070, 26, .056), st: { color: '#a9b0b6', metal: .9, rough: .2 }, o: { raw: true } }]);
   },
   trim(T) {
     // calandra partida: rejilla de óvalos entre barras
@@ -54,7 +54,7 @@ export const CLIO = {
     T.slab('rear', [[-.052, .945], [.052, .945], [.056, .860], [-.056, .860]], .007, 'paint', { single: 1 });
     T.slab('rear', [[-.055, .632], [.055, .632], [.050, .612], [-.050, .612]], .004, 'lensW', { single: 1 });
   },
-  lamps: { front: [{ p: [1.80, .665, .535], r: .046, back: .015 }, { p: [1.72, .668, .635], r: .048, back: .025 }], bucket: .07 }, lampWall: '#3a3f45',
+  lamps: { front: [{ p: [1.80, .665, .535], r: .046, back: .015 }, { p: [1.72, .668, .635], r: .048, back: .025 }], bucket: .07 }, lampClear: 1,
   mirror: [.600, .915, .775], mirrorPaint: false, mirrorShape: [1, .95, 1.0, .050, .014], plate: '6471 VTR', panels: [.615, .650, .700, [.73, .66, .47]], plateF: [2.0, .468], plateR: [-1.75, .760], plateRtilt: .22, exhaust: [-1.70, .275, .34],
   badges: [['clio', 'rear', 0, .900, .082, .082, .0095], ['#Clio', 'rear', .310, .735, .22, .055, .003, 'italic 800 100px Arial']],
   cowl: .885, rwiper: [.02, -.40, 1.000, 1.050], antenna: [-1.12, 1.345, 1.05], third: 1.322, thirdOut: .018, eye: [-.20, 1.150, -.345], dash: { x: .48, y: .890 }, bonnetCam: [.82, 1.150],

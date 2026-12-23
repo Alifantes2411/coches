@@ -40,7 +40,7 @@ export const CORSA = {
     D.fill('fanR', [[.690, .634], [.80, .636], [.915, .624], [.890, .600], [.700, .600]], { color: '#8e1a10', rough: .08 });
     tailLamp(D, 'fanR', tail, [{ pts: [[.812, .950], [.834, 1.035], [.905, 1.050], [.985, 1.120], [1.040, 1.215], [1.060, 1.338], [1.195, 1.342], [1.160, 1.255], [1.098, 1.152], [1.030, 1.058], [.955, .974], [.88, .952]], st: LENS.red }, { pts: [[.842, 1.050], [.880, 1.160], [.940, 1.265], [1.002, 1.336], [1.048, 1.334], [1.026, 1.215], [.972, 1.130], [.900, 1.062]], st: { color: '#74787d', rough: .06, metal: .3, h: .0012 } }]);
     D.crease('side', [[1.4, .755], [.8, .815], [0, .840], [-.8, .850], [-1.35, .84]], .06, .0012, { only: ['side'] }); D.crease('fan', [[-.05, .556], [.40, .553], [.78, .562]], .016, .0016, { only: ['front', 'side'] });
-    headLamp(D, 'fan', lamp, [{ pts: lamp, st: { color: '#aab0b6', metal: .7, rough: .24 } }, { pts: [[.752, .738], [.812, .730], [.828, .700], [.818, .628], [.772, .640]], st: { color: '#cf7a22', metal: .3, rough: .25 } }, { pts: circle(.560, .648, .064, 26, .050), st: { color: '#e4e8ec', metal: .95, rough: .1 }, o: { raw: true } }, { pts: circle(.692, .668, .068, 26, .060), st: { color: '#e4e8ec', metal: .95, rough: .1 }, o: { raw: true } }]);
+    headLamp(D, 'fan', lamp, [{ pts: lamp, st: { color: '#d3d8dc', metal: .88, rough: .2 } }, { pts: [[.752, .738], [.812, .730], [.828, .700], [.818, .628], [.772, .640]], st: { color: '#cf7a22', metal: .3, rough: .25 } }, { pts: circle(.560, .648, .064, 26, .050), st: { color: '#e4e8ec', metal: .95, rough: .1 }, o: { raw: true } }, { pts: circle(.692, .668, .068, 26, .060), st: { color: '#e4e8ec', metal: .95, rough: .1 }, o: { raw: true } }]);
   },
   trim(T) {
     for (const y of [.306, .332, .358]) T.ribbon('front', [[-.595, y + .004], [0, y - .002], [.595, y + .004]], .0045, .020, 'black', { single: 1, n: 40 });
@@ -52,7 +52,7 @@ export const CORSA = {
     T.ribbon('side', [[-.352, .772], [-.275, .782], [-.198, .772]], .020, .013, 'black'); T.slab('side', circle(-.330, .755, .010, 16), .012, 'chrome', { raw: true });
     T.slab('rear', [[-.055, .662], [.055, .662], [.050, .646], [-.050, .646]], .004, 'lensW', { single: 1 });
   },
-  lamps: { front: [{ p: [1.80, .650, .515], r: .046, back: .015 }, { p: [1.735, .668, .610], r: .050, back: .025 }], bucket: .07 }, lampWall: '#8a9197',
+  lamps: { front: [{ p: [1.80, .650, .515], r: .046, back: .015 }, { p: [1.735, .668, .610], r: .050, back: .025 }], bucket: .07 }, lampClear: 1,
   mirror: [.665, .935, .795], mirrorPaint: true, mirrorShape: [1, .95, 1.0, .050, .014], plate: '3894 XPG', panels: [.615, .676, .672, [.73, .67, .50]], plateF: [2.0, .448], plateR: [-1.84, .513], plateRtilt: .02, exhaust: [-1.74, .300, .38],
   badges: [['corsa', 'rear', 0, .890, .110, .110, .004], ['#CORSA', 'rear', .48, .872, .20, .050, .003, '800 100px Arial'], ['#OPEL', 'rear', -.52, .872, .20, .050, .003, '800 100px Arial']],
   cowl: .970, rwiper: [.0, -.44, .975, 1.012], antenna: [-1.05, 1.385, 1.05], third: 1.332, thirdOut: -.010, eye: [-.19, 1.170, -.350], dash: { x: .54, y: .918 }, bonnetCam: [.88, 1.175],

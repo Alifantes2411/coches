@@ -49,7 +49,7 @@ export const POLO = {
     T.ribbon('side', [[-.392, .874], [-.30, .882], [-.198, .872]], .0150, .022, 'paint'); T.slab('side', circle(-.382, .874, .0085, 16), .025, 'chrome', { raw: true });
     T.slab('rear', [[-.082, .838], [.082, .838], [.082, .800], [-.082, .800]], .007, 'paint', { single: 1 }); T.slab('rear', circle(0, .820, .010, 16), .010, 'chrome', { raw: true, single: 1, plane: [0, .820] });
   },
-  lamps: { front: [{ p: [1.86, .656, .455], r: .044, back: .015 }, { p: [1.74, .690, .612], r: .066, back: .030 }], bucket: .07 }, lampWall: '#8a9197',
+  lamps: { front: [{ p: [1.86, .656, .455], r: .044, back: .015 }, { p: [1.74, .690, .612], r: .066, back: .030 }], bucket: .07 }, lampClear: 1,
   mirror: [.655, .985, .800], mirrorPaint: false, mirrorShape: [1, .95, 1.0, .050, .014], plate: '5047 ZWH', panels: [.595, .700, .718, [.73, .68, .50]], plateF: [2.0, .455], plateR: [-1.90, .570], plateRtilt: .02, exhaust: [-1.80, .310, .40],
   badges: [['polo', 'rear', 0, .955, .104, .104, .004], ['#POLO', 'rear', -.375, .925, .21, .0525, .003, '800 100px Arial']],
   cowl: .950, rwiper: [.03, -.42, 1.070, 1.100], antenna: [-1.12, 1.400, 1.05], third: 1.352, thirdOut: -.022, eye: [-.19, 1.190, -.350], dash: { x: .52, y: .945 }, bonnetCam: [.86, 1.195],

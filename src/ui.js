@@ -113,10 +113,10 @@ export class UI {
     $('#stab').innerHTML = `<tr class="h"><td></td><td>Piloto</td><td>País</td><td>Coche</td>${o.ROUNDS.map(t => `<td>${o.track(t).name.split(' ').at(-1)}</td>`).join('')}<td>Total</td></tr>` + S.map((e, i) => `<tr class="${e.slot ? '' : 'me'}"><td>${i + 1}</td><td>${this.who(e.slot)}</td><td>${this.nat(e.slot)}</td><td>${o.MODELS[o.modelOf(e.slot)].name}</td>${o.ROUNDS.map((_, k) => `<td>${e.places[k] ? e.places[k] + '.º' : '–'}</td>`).join('')}<td><b>${e.points}</b></td></tr>`).join('');
     $('#s-next').classList.toggle('off', final);
   }
-  workshop(T) {
+  workshop(T, tyres) { // tyres: se acaba de tocar el botón de neumáticos, así que el foco se queda ahí
     const e = T.entry(0), d = damageOf(e), o = this.o; $('#w-money').textContent = eur(e.money);
     $('#w-jobs').innerHTML = JOBS.map(j => { const c = price(j, d), l = d.partLevel(j.part), no = c > e.money; return `<li><span><b>${j.name}</b><small>${c ? `${l < .3 ? 'Daño leve' : l < .65 ? 'Daño medio' : 'Daño grave'}. ${j.effect(d)}` : 'En buen estado'}</small></span>${c ? `<button data-fix="${j.part}"${no ? ' disabled' : ''}>${no ? 'No te llega' : 'Reparar'}<br><b>${eur(c)}</b></button>` : ''}</li>`; }).join('') + `<li class="tyres"><span><b>Neumáticos: ${tyreName(o.cfg.model, o.cfg.builds[o.cfg.model]).toLowerCase()}</b>${tyreCard(o.cfg.model, o.cfg.builds[o.cfg.model])}</span><button data-fix="tyres">Cambiar<br><b>Gratis</b></button></li>`;
     $$('#w-jobs button').forEach(b => { b.onclick = () => o.fix(b.dataset.fix); b.onpointerenter = () => { if (!b.disabled) { this.sel = this.btns().indexOf(b); this.mark(); } }; });
-    $('#w-next').textContent = 'Siguiente: ' + o.track(o.ROUNDS[T.round + 1]).name; this.sel = Math.min(this.sel, this.btns().length - 1); this.mark();
+    $('#w-next').textContent = 'Siguiente: ' + o.track(o.ROUNDS[T.round + 1]).name; const B = this.btns(); this.sel = tyres || B.some(b => b.dataset.fix && b.dataset.fix !== 'tyres') ? Math.min(this.sel, B.length - 1) : B.length - 1; this.mark();
   }
 }

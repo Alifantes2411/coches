@@ -43,7 +43,7 @@ export const FIESTA = {
       { pts: fanR([[-1.70, .565, .772], [-1.712, .495, .765], [-1.735, .500, .702], [-1.71, .600, .705]]), st: { color: '#a8787a', rough: .06, h: .0016 } }]);
     D.fill('rear', [[Z0, .318, 1], [.45, .318], [.62, .30], [.6, .25], [Z0, .25, 1]], ST.black);
     D.crease('side', [[1.6, .80], [.8, .835], [0, .845], [-.8, .85], [-1.4, .87]], .04, .0015, { only: ['side'] });
-    headLamp(D, 'fan', lamp, [{ pts: lamp, st: { color: '#858c92', metal: .8, rough: .3 } }, { pts: amber, st: { color: '#d06a0c', metal: .2, rough: .25 } }]);
+    headLamp(D, 'fan', lamp, [{ pts: lamp, st: { color: '#d3d8dc', metal: .88, rough: .2 } }, { pts: amber, st: { color: '#d06a0c', metal: .2, rough: .25 } }]);
   },
   trim(T) {
     // panal de la calandra y óvalo

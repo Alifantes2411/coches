@@ -22,12 +22,13 @@ export function lively(m, mine, base = true) {
 /** Cuánto metal lleva la pintura: los rojos, amarillos, naranjas y blancos de utilitario son lisos; azules, verdes, grises y negros, metalizados. */
 export function flakeOf(color) { const h = {}; new THREE.Color(color).getHSL(h, THREE.SRGBColorSpace); if (h.s < .14) return h.l > .82 ? .05 : h.l < .12 ? .35 : .85; const d = Math.abs(((h.h * 360 + 180) % 360) - 180); return h.l > .85 ? .05 : d < 62 ? .06 : d > 150 || (h.h > .25 && h.h < .75) ? .72 : .4; }
 
-export function bucketMaterial(maps, wall = '#7c8288') {
+/** Fondo del faro. `clear`: 1, reflector claro de aluminio (el cristal liso lo enseña entero); 0, máscara oscura. */
+export function bucketMaterial(maps, wall = '#d3d8dc', clear = 1) {
   const m = new THREE.MeshStandardMaterial({ color: '#fff', roughness: .3, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 1.25 }); m.defines = { USE_UV: '' };
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, { tDetail: { value: maps.detail }, tAux: { value: maps.aux }, tH: { value: maps.height }, uWall: { value: new THREE.Color(wall) } });
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uWall; uniform sampler2D tDetail, tAux; vec4 gDet, gAux; float gIn;' + RELIEF)
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, { tDetail: { value: maps.detail }, tAux: { value: maps.aux }, tH: { value: maps.height }, uWall: { value: new THREE.Color(wall) }, uClear: { value: clear } });
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uWall; uniform float uClear; uniform sampler2D tDetail, tAux; vec4 gDet, gAux; float gIn;' + RELIEF)
       .replace('#include <map_fragment>', 'gDet = texture2D(tDetail, vUv); gAux = texture2D(tAux, vUv); gIn = smoothstep(.3, .7, gAux.r); diffuseColor.rgb = mix(uWall, gDet.rgb, gIn);')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.4, gAux.g, gIn);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mix(.6, gAux.a, gIn);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.4, .20, uClear), gAux.g, gIn);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mix(mix(.6, .88, uClear), gAux.a, gIn);')
       .replace('#include <normal_fragment_maps>', 'normal = relief(normal, -vViewPosition, vUv, .012);'); };
   m.customProgramCacheKey = () => 'bucket'; return m;
 }
@@ -62,12 +63,12 @@ export function paintMaterial(u, color, part = 0) {
           if (op > 0.) clearcoatNormal = normalize(clearcoatNormal + (viewMatrix * vec4(sin(vObj.yzx * 640. + 2.6 * sin(vObj.zxy * 230.)), 0.)).xyz * .0020 * op);
           if (gPaint * uFlake > .02 && gl_FrontFacing) { float lod = max(0., ceil(log2(px * 1.25 / .0004))), c = .0004 * exp2(lod); vec3 id = floor(vObj / c); normal = normalize(normal + (vec3(h31(id), h31(id + 7.1), h31(id + 13.7)) - .5) * .46 * exp2(-lod * .72) * uFlake * gPaint); } }`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
-        material.clearcoat *= gl_FrontFacing ? max(gPaint, 1. - smoothstep(.10, .16, gAux.g)) * (1. - gDirt * .92) : 0.; //GOLPE-BARNIZ`)
+        material.clearcoatF0 = vec3(.058); material.clearcoat *= gl_FrontFacing ? max(gPaint, 1. - smoothstep(.10, .16, gAux.g)) * (1. - gDirt * .92) : 0.; //GOLPE-BARNIZ`)
       .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += gDet.rgb * gAux.b * (uBrake * 7. + uPos * 1.3 + .03) * (.35 + gRefl * 1.7) * (gl_FrontFacing ? 1. : 0.); //GOLPE-LUZ`)
       .replace('#include <opaque_fragment>', `if (!gl_FrontFacing) outgoingLight = min(outgoingLight * .62, vec3(.75));
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'paint5'; return m;
+  m.customProgramCacheKey = () => 'paint6'; return m;
 }
 // sombra con los huecos de los cristales
 export function cutDepth(maps) { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); m.defines = { USE_UV: '' }; m.onBeforeCompile = s => { s.uniforms.tAux = { value: maps.aux }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tAux;').replace('#include <map_fragment>', '#include <map_fragment>\n if (texture2D(tAux, vUv).r > .5) discard;'); }; m.customProgramCacheKey = () => 'cutdepth'; return m; }
