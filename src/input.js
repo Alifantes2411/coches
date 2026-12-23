@@ -1,8 +1,8 @@
 // Mando de PS5 (Gamepad API) y teclado, con vibración.
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), NOP = () => { };
 export class Input {
   constructor() {
-    this.k = {}; this.kp = {}; this.steer = 0; this.kThr = 0; this.kBrk = 0; this.pad = null; this.prev = []; this.ev = {}; this.lastV = 0; this.usingPad = false; this.rx = 0; this.rep = 0;
+    this.k = {}; this.kp = {}; this.steer = 0; this.kThr = 0; this.kBrk = 0; this.pad = null; this.prev = []; this.ev = {}; this.lastV = 0; this.usingPad = false; this.rx = 0; this.rep = 0; this.fx = { startDelay: 0, duration: 140, strongMagnitude: 0, weakMagnitude: 0, leftTrigger: 0, rightTrigger: 0 };
     addEventListener('keydown', e => { if (!e.repeat) this.kp[e.code] = 1; this.k[e.code] = 1; this.usingPad = false; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(e.code)) e.preventDefault(); });
     addEventListener('keyup', e => { this.k[e.code] = 0; }); addEventListener('blur', () => { this.k = {}; });
   }
@@ -25,9 +25,10 @@ export class Input {
     }
     this.out = { throttle: thr, brake: brk, steer: clamp(st, -1, 1), hand };
   }
-  // fuerte 0..1 (motor grave), débil 0..1 (motor agudo)
-  rumble(strong, weak, now) {
+  // grave 0..1 (motor izquierdo, pesado), agudo 0..1 (motor derecho, ligero) y, si el mando los tiene, los gatillos de freno y gas
+  rumble(strong, weak, now, brake = 0, gas = 0) {
     if (now - this.lastV < 70) return; if (strong < .02 && weak < .02) { if (!this.vib) return; this.vib = false; } else this.vib = true; this.lastV = now; const g = this.pad; if (!g) return; const a = g.vibrationActuator;
-    try { if (a?.playEffect) a.playEffect('dual-rumble', { startDelay: 0, duration: 140, strongMagnitude: clamp(strong, 0, 1), weakMagnitude: clamp(weak, 0, 1) })?.catch?.(() => { }); else (a || g.hapticActuators?.[0])?.pulse?.(clamp(Math.max(strong, weak), 0, 1), 140); } catch { }
+    const E = this.fx; E.strongMagnitude = clamp(strong, 0, 1); E.weakMagnitude = clamp(weak, 0, 1); E.leftTrigger = clamp(brake, 0, 1); E.rightTrigger = clamp(gas, 0, 1);
+    try { if (a?.playEffect) a.playEffect(a.effects?.includes?.('trigger-rumble') ? 'trigger-rumble' : 'dual-rumble', E)?.catch?.(NOP); else (a || g.hapticActuators?.[0])?.pulse?.(clamp(Math.max(strong, weak), 0, 1), 140); } catch { }
   }
 }

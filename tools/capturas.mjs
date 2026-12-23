@@ -1,4 +1,4 @@
-// Capturas para el repositorio: node tools/capturas.mjs <carpeta> menus | pista | taller | golpe <circuito> <coche> | garaje <coche> [<coche>…]
+// Capturas para el repositorio: node tools/capturas.mjs <carpeta> menus | pista | taller | golpe <circuito> <coche> | sensaciones | garaje <coche> [<coche>…]
 import { open } from './play.mjs'; const [, , out, kind, ...ids] = process.argv, { b, p } = await open(1280, 720, '#test', 1.5);
 const shot = async n => { await p.waitForTimeout(500); await p.screenshot({ path: `${out}/${n}.jpg`, type: 'jpeg', quality: 86, timeout: 120000 }); }, // deja acabar las animaciones de la interfaz
   E = (f, a) => p.evaluate(f, a), page = q => E(q => { __game.ui().open(q); __game.S.orbit = .62; __game.frame(1, 0); __game.frame(1, 0); }, q);
@@ -22,6 +22,11 @@ if (kind === 'menus') {
 } else if (kind === 'golpe') { // choque frontal visto desde fuera, un instante después
   await start(ids[0], ids[1]); await E(() => { const g = __game, C = g.comp(), r = C.render, c = g.cam(); g.sim(9, (R, me) => R.drive(me, 1 / 240)); C.render = () => { }; g.frame(4); for (const h of [[1, -.6, 13, -1, 0], [-1, .3, 11, 1, 0], [.2, 1, 8, 0, -1]]) g.S.me.v.sim.damage.hit(...h); g.frame(16); document.querySelector('#hud').style.visibility = 'hidden';
     C.render = (dt, pre) => { const R = g.S.me.car.root, P = R.localToWorld(c.position.set(4.6, 1.25, 2.9)).clone().set(-.2, .62, 0); R.localToWorld(P); c.up.set(0, 1, 0); c.lookAt(P); c.fov = 40; c.updateProjectionMatrix(); c.updateMatrixWorld(true); C.cut(); r.call(C, dt, pre); r.call(C, dt); }; g.frame(1); C.render = r; }); await shot('golpe');
+} else if (kind === 'sensaciones') { // derrape con humo, fogonazo al soltar gas y ajustes desde la pausa, con turbo y escape
+  await E(() => { __game.cfg().builds.c3 = { parts: { turbo: 'Turbo_Kit_HighBoost', exhaust: 'Exhaust_Titanium' }, settings: {} }; }); await start('autodromo', 'c3');
+  await E(() => { const g = __game, I = g.input, po = I.poll; g.cfg().line = 'off'; g.sim(8, (R, me) => R.drive(me, 1 / 240)); window.go = (secs, c) => { I.poll = function (dt) { po.call(this, dt); this.out = c; }; skip(Math.max(0, secs * 60 - 4 | 0)); I.poll = po; }; const v = g.S.me.v; v.place(60, 0, 29); g.chase().reset(); go(.3, { throttle: .3, brake: 0, steer: 0 }); go(.9, { throttle: 0, brake: .1, steer: .9, hand: true }); }); await shot('derrape');
+  await E(() => { const g = __game, me = g.S.me; me.v.place(20, 0, 27); g.fx().clear(); g.chase().reset(); go(1.6, { throttle: 1, brake: 0, steer: 0 }); go(.12, { throttle: 0, brake: 0, steer: 0 }); me.life.fire = 1.1; g.frame(1); }); await shot('fogonazo');
+  await E(() => { const g = __game, r = g.comp().render, I = g.input, po = I.poll; I.poll = function (dt) { po.call(this, dt); this.ev = { pause: true }; }; g.frame(1); I.poll = po; click('Sensaciones'); click('Cámara'); g.frame(1); }); await shot('sensaciones');
 } else for (const id of ids) {
   await E(id => { __game.ui().open('garage'); const u = __game.ui(); u.view = id; u.o.focus(id); u.draw(); __game.S.orbit = .62; __game.frame(1, 0); __game.frame(1, 0); }, id); await shot('garaje-' + id);
 }

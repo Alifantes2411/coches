@@ -46,7 +46,7 @@ export class Vehicle {
     return out;
   }
   sync(dt) { // tras el tick: lo que usan el resto de módulos
-    const s = this.sim, k = Math.min(1, dt * 14), g = s.gearbox.gear; this.pr = this.T.project(this.x, this.z, this.pr ? this.pr.i : -1); this.ax += (s.body.accel.x - this.ax) * k; this.ay += (s.body.accel.z - this.ay) * k;
+    const s = this.sim, k = Math.min(1, dt * 14), g = s.gearbox.gear; this.pr = this.T.project(this.x, this.z, this.pr ? this.pr.i : -1, this.pr || undefined); this.ax += (s.body.accel.x - this.ax) * k; this.ay += (s.body.accel.z - this.ay) * k;
     this.off = true; for (let i = 0; i < 4; i++) { const f = this.surf[i] = s.contacts[i].surface; if (f < SURFACE.grass) this.off = false; }
     if (g !== this.lg) { if (this.lg > 0 && g > 0) this.shifted = .25; this.lg = g; } else this.shifted = Math.max(0, this.shifted - dt);
     const abs = this.brk > .3 && !this.hold && this.speed > 2.5 && Math.min(...s.absLevel) < .75 ? 1 : 0; this.abs += (abs - this.abs) * Math.min(1, dt * 20); this.hit *= Math.exp(-dt * 7);

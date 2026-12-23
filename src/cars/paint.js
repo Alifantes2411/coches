@@ -34,7 +34,7 @@ export function bucketMaterial(maps, wall = '#d3d8dc', clear = 1) {
 }
 
 /** Uniformes de pintura de un coche: los comparten la carrocería y las piezas que se le sueltan. */
-export const paintUniforms = maps => ({ tDetail: { value: maps.detail }, tAux: { value: maps.aux }, tH: { value: maps.height }, uBrake: { value: 0 }, uPos: { value: 0 }, uFlake: { value: 0 }, uInside: { value: .35 }, uRoof: { value: new THREE.Vector3(.4, .4, .4) }, uBelt: { value: 1 }, uDirt: { value: 0 } });
+export const paintUniforms = maps => ({ tDetail: { value: maps.detail }, tAux: { value: maps.aux }, tH: { value: maps.height }, uBrake: { value: 0 }, uRev: { value: 0 }, uPos: { value: 0 }, uFlake: { value: 0 }, uInside: { value: .35 }, uRoof: { value: new THREE.Vector3(.4, .4, .4) }, uBelt: { value: 1 }, uDirt: { value: 0 } });
 export function paintMaterial(u, color, part = 0) {
   const m = new THREE.MeshPhysicalMaterial({ color, metalness: 0, roughness: .42, clearcoat: 1, clearcoatRoughness: .02, specularIntensity: .35, side: THREE.DoubleSide, alphaTest: .5, alphaToCoverage: true });
   m.userData.u = u; m.defines = { ...m.defines, USE_UV: '' };
@@ -43,7 +43,7 @@ export function paintMaterial(u, color, part = 0) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj, vON, vEye;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position; vON = normal;').replace('#include <project_vertex>', '#include <project_vertex>\nvEye = - mvPosition.xyz * mat3( modelViewMatrix );');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform sampler2D tDetail, tAux; uniform float uBrake, uPos, uFlake, uInside, uBelt, uDirt, uPart; uniform vec3 uRoof; varying vec3 vObj, vON, vEye; vec4 gDet, gAux; float gPaint, gLens = 0., gRefl = 0., gDirt = 0.; ${H31} ${RELIEF}
+        uniform sampler2D tDetail, tAux; uniform float uBrake, uRev, uPos, uFlake, uInside, uBelt, uDirt, uPart; uniform vec3 uRoof; varying vec3 vObj, vON, vEye; vec4 gDet, gAux; float gPaint, gLens = 0., gRefl = 0., gDirt = 0.; ${H31} ${RELIEF}
         // fondo del piloto visto a través de la tulipa: rejilla de prismas a 3 cm de profundidad, con el paralaje de la refracción
         float prism(vec3 V, vec3 n) { vec3 r = refract(-V, n, .67); vec3 q = vObj + r * (.028 / max(.38, -dot(r, n))); vec2 u = vec2(q.z * 1.0 - sign(vObj.z) * q.x * .85, q.y) / .0082, f = fract(u) - .5; vec2 id = floor(u); float e = max(abs(f.x), abs(f.y)), w = max(fwidth(u.x), fwidth(u.y)), k = 1. - smoothstep(.25, .7, w);
           float b = .24 + 1.0 * pow(clamp(.50 + f.y * .85 + f.x * .35 * sin(id.x * 2.1 + id.y) + r.y * .30, 0., 1.), 1.9); b *= mix(1., smoothstep(.50, .42, e) * .45 + .55, k); return mix(.46, b, k); }`)
@@ -64,11 +64,11 @@ export function paintMaterial(u, color, part = 0) {
           if (gPaint * uFlake > .02 && gl_FrontFacing) { float lod = max(0., ceil(log2(px * 1.25 / .0004))), c = .0004 * exp2(lod); vec3 id = floor(vObj / c); normal = normalize(normal + (vec3(h31(id), h31(id + 7.1), h31(id + 13.7)) - .5) * .46 * exp2(-lod * .72) * uFlake * gPaint); } }`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         material.clearcoatF0 = vec3(.058); material.clearcoat *= gl_FrontFacing ? max(gPaint, 1. - smoothstep(.10, .16, gAux.g)) * (1. - gDirt * .92) : 0.; //GOLPE-BARNIZ`)
-      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += gDet.rgb * gAux.b * (uBrake * 7. + uPos * 1.3 + .03) * (.35 + gRefl * 1.7) * (gl_FrontFacing ? 1. : 0.); //GOLPE-LUZ`)
+      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += gDet.rgb * gAux.b * (uBrake * 7. + uPos * 1.3 + .03) * (.35 + gRefl * 1.7) * (gl_FrontFacing ? 1. : 0.) + vec3(1., .95, .86) * uRev * 4.5 * gLens * smoothstep(.30, .55, min(gDet.r, min(gDet.g, gDet.b))) * (.35 + gRefl * 1.7); /* la luz de marcha atrás es la tulipa blanca */ //GOLPE-LUZ`)
       .replace('#include <opaque_fragment>', `if (!gl_FrontFacing) outgoingLight = min(outgoingLight * .62, vec3(.75));
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'paint6'; return m;
+  m.customProgramCacheKey = () => 'paint7'; return m;
 }
 // sombra con los huecos de los cristales
 // Desde fuera, los cristales dejan pasar la mitad del sol (trama fina que la sombra suaviza); desde dentro, todo.

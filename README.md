@@ -27,6 +27,7 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 8 coches de calle, 3 ci
 - **Garaje:** ficha, color y piezas de cada coche.
 - **Neumáticos:** siete tipos, gratis. Se eligen antes de correr, en Piezas y en el taller entre carreras. Cada uno tiene su agarre en seco, en frío, en hierba y en grava, y su desgaste. En carrera, cuatro indicadores enseñan la temperatura de cada rueda: azul, fría; verde, en su punto; rojo, pasada.
 - **Pilotos:** cada coche lleva el suyo, que gira el volante con las ruedas, cambia de marcha y se inclina en las curvas. El nombre y la bandera de los rivales se sortean en cada trofeo o carrera. Los países son reales; las personas, inventadas.
+- **Sensaciones al volante** (en Opciones y en Pausa): la cámara se queda atrás al acelerar, se hunde al frenar y se inclina en las curvas; el motor, los neumáticos, el viento y la gravilla suenan según lo que hace el coche; los discos se ponen al rojo y el mando vibra distinto en un piano que en un bloqueo. Tres perfiles (Realista, Simcade y Arcade) y 29 ajustes sueltos.
 - **Mapa:** el trazado del circuito, con un punto del color de cada coche en su sitio exacto y su número de puesto al lado. Arriba, el orden de carrera con bandera, nombre y distancia de cada piloto.
 - **Piezas:** filtro, escape, centralita, turbo, peso, cambio, diferencial, suspensión, neumáticos y frenos, gratis. Cada una cambia la física de verdad, y la pantalla enseña al momento los PR (Puntos de Rendimiento), la potencia, el peso, el 0-100 y la punta. Solo salen las piezas compatibles con ese coche.
 - **Rivales:** si tu coche va de serie, los demás también. Si le pones piezas, ellos montan las suyas hasta igualar tus PR.
@@ -62,6 +63,10 @@ Los datos salen de fichas publicadas; cada JSON de `engine/data/cars` enlaza la 
 | Slick | La más rápida en caliente. Sale fría, se gasta deprisa y fuera del asfalto no agarra |
 | Rally | Para hierba y grava. En asfalto desliza y se recalienta |
 
+![Derrape con el freno de mano: humo, marcas de goma y la carrocería inclinada](capturas/derrape.jpg)
+
+![Ajustes de las sensaciones, sobre la carrera en pausa](capturas/sensaciones.jpg)
+
 ![Vista interior del Punto, con las manos del piloto en el volante](capturas/interior-punto.jpg)
 
 ![Pantalla de piezas de un C3](capturas/piezas.jpg)
@@ -71,13 +76,14 @@ Los datos salen de fichas publicadas; cada JSON de `engine/data/cars` enlaza la 
 ## Código
 
 - `engine/`: motor de física en TypeScript, separado del render. Diseño, contratos y notas en [`engine/README.md`](engine/README.md).
-- `src/`: juego (Three.js, sonido, mando, menús, rivales).
+- `src/`: juego (Three.js, mando, menús, rivales).
+- `src/feel/`: sensaciones al volante, en módulos sueltos que solo leen la física. Arquitectura, parámetros y rendimiento en [`src/feel/README.md`](src/feel/README.md).
 - `tools/`: pruebas en navegador, simulaciones, capturas y preparación de las texturas.
 
 ```bash
 npm install
 npm run build     # genera dist/coches.html
-npm test          # tipos y pruebas del motor
+npm test          # tipos, pruebas del motor y de las sensaciones
 npm run fisica    # simulación en consola con telemetría
 ```
 

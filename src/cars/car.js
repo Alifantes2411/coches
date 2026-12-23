@@ -144,7 +144,7 @@ function template(id) {
   // matrículas, escape, insignias, limpiaparabrisas, antena
   const pm = new THREE.MeshPhysicalMaterial({ map: plateTex(spec.plate), roughness: .38, clearcoat: .6, clearcoatRoughness: .12 });
   for (const [p, s] of [[spec.plateF, 1], [spec.plateR, -1]]) { const h = B.hit(s > 0 ? 'front' : 'rear', 0, p[1]), o = new THREE.Object3D(); o.position.set(h[0] + s * 0.013, p[1], 0); o.rotation.order = 'YXZ'; o.rotation.y = s * PI / 2; o.rotation.x = s < 0 ? -spec.plateRtilt : -0.05; map(new THREE.BoxGeometry(0.52, 0.112, 0.004, 46, 10, 1).translate(0, 0, .009), pm, o); const fr = fgeo((x, y, z) => box(x, y, z, 0, 0, -.006, .266, .062, .009, .004), [-.29, -.08, -.02, .29, .08, .02], .011); o.updateMatrix(); add(fr.applyMatrix4(o.matrix), 'black'); }
-  const ex = new THREE.CylinderGeometry(0.026, 0.026, 0.16, 20, 1, true); ex.rotateZ(PI / 2 - 0.06); ex.translate(...[spec.exhaust[0] + 0.01, spec.exhaust[1], spec.exhaust[2]]); add(ex, 'exhaust', 0);
+  const ex = new THREE.CylinderGeometry(0.026, 0.026, 0.16, 20, 1, true); ex.rotateZ(PI / 2 - 0.06); ex.translate(...[spec.exhaust[0] + 0.01, spec.exhaust[1], spec.exhaust[2]]); const inner = new THREE.CircleGeometry(.0255, 18); inner.rotateY(-PI / 2); inner.translate(spec.exhaust[0] + .045, spec.exhaust[1], spec.exhaust[2]); const tail = pack([[ex, FIN.exhaust], [inner, { color: '#030303', rough: 1 }]]).geo; // va suelto: tiembla con el motor
   const decal = (tx, w, h, view, a, b, off = 0.003) => { const q = B.hit(view, a, b), n = norm(q), o = new THREE.Mesh(); o.position.set(q[0] + n[0] * off, q[1] + n[1] * off, q[2] + n[2] * off); o.lookAt(o.position.x + n[0], o.position.y + n[1], o.position.z + n[2]); map(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tx, transparent: true, metalness: .5, roughness: .26, polygonOffset: true, polygonOffsetFactor: -2 }), o); };
   const word = (t, st2 = '900 italic 92px Arial') => cv(512, 128, (c, w, h) => { c.font = st2; c.textAlign = 'center'; c.shadowColor = 'rgba(0,0,0,.75)'; c.shadowBlur = 5; c.shadowOffsetY = 3; c.fillStyle = '#f2f4f6'; c.fillText(t, w / 2, 98); });
   for (const [t, view, a, b, w, h, off, st2] of spec.badges) decal(t[0] === '#' ? word(t.slice(1), st2) : badgeTex(t), w, h, view, a, b, off ?? .003);
@@ -162,7 +162,7 @@ function template(id) {
   // subconjuntos de la carrocería para las piezas que se sueltan (comparten vértices con ella)
   const I = B.body.index.array, A = B.body.attributes.position.array, shells = {}; for (const k of [1, 2, 3]) { const L = []; for (let i = 0; i < I.length; i += 3) { let m = -9; for (let q = 0; q < 3; q++) { const v = I[i + q] * 3; m = Math.max(m, reg(A[v], A[v + 1], A[v + 2], k)); } if (m > -.03) L.push(I[i], I[i + 1], I[i + 2]); } const g = new THREE.BufferGeometry(); for (const n in B.body.attributes) g.setAttribute(n, B.body.attributes[n]); g.setIndex(L); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3); shells[k] = g; }
   inter.group.updateMatrixWorld(true); const driver = driverTemplate(spec, inter.steer.matrixWorld.clone(), inter.lever);
-  const kit = pack(pieces); return cache[id] = { spec, B, P, kit, kitLow: coarse(kit.geo, .032), guts: pack(hidden).geo, driver, shells, rest, bulbs: mergeGeometries(bulbs), bowls: mergeGeometries(bowls), third, inter, wheel, mirrors, bucketGeo };
+  const kit = pack(pieces); return cache[id] = { spec, B, P, kit, kitLow: coarse(kit.geo, .032), guts: pack(hidden).geo, driver, shells, rest, bulbs: mergeGeometries(bulbs), bowls: mergeGeometries(bowls), third, inter, wheel, mirrors, bucketGeo, tail };
 }
 /** Por dónde se parte la carrocería: paragolpes (x, altura del corte) y capó (semiancho a tres distancias, borde delantero). */
 function panels(spec, B) { const [yf, yr, hy, h] = spec.panels; return { reg: [1.37, yf, 1.37, yr], hood: [...h, hy], hoodX: [spec.cowl + .10, 0] }; }
@@ -182,6 +182,8 @@ export function createCar(id, color) {
   const kitM = keep(lively(damageable(packMaterial(u), U), mine)); kitM.color.set(color); const kit = mesh(T.kit.geo, kitM), badges = T.rest.map(r => mesh(r.geo, hurt(r.mat))); let split = null, guts = null;
   const bulbM = keep(damageable(new THREE.MeshStandardMaterial({ color: '#dfe8f0', roughness: .1, emissive: '#fff0d8', emissiveIntensity: .3 }), U)), bowlM = keep(lively(damageable(new THREE.MeshStandardMaterial({ color: '#d6dbe0', roughness: .10, metalness: 1, side: THREE.DoubleSide, envMapIntensity: 1.2, emissive: '#ffe9c8', emissiveIntensity: 0 }), U), mine)), thirdM = keep(damageable(new THREE.MeshStandardMaterial({ color: '#5a0406', emissive: '#ff1a10', emissiveIntensity: 0 }), U));
   mesh(T.bulbs, bulbM); mesh(T.bowls, bowlM); mesh(T.third, thirdM); mesh(B.lamp, lampGlass).renderOrder = 3; const glassM = mesh(B.glass, glass); glassM.renderOrder = 4;
+  // escape: el tubo (en ejes del coche, gira sobre su boca) y el fogonazo, apagado casi siempre
+  const tail = mesh(T.tail, kitM), flameM = keep(flameMaterial()), flame = new THREE.Mesh(flameGeo(), flameM); flame.position.set(spec.exhaust[0] - .07, spec.exhaust[1], spec.exhaust[2]); flame.visible = false; flame.frustumCulled = false; flame.renderOrder = 7; flame.userData.near = true; chassis.add(flame); const tailAt = new THREE.Vector3(...spec.exhaust);
   // interior propio (el volante y el cuadro son individuales)
   const inter = T.inter.group.clone(true); chassis.add(inter); let driver = null;
   const inShadow = []; inter.traverse(o => { if (o.castShadow) { inShadow.push(o); o.castShadow = false; } }); // solo hace falta dentro
@@ -192,7 +194,7 @@ export function createCar(id, color) {
   for (const [sx, sz] of [[1, -1], [1, 1], [-1, -1], [-1, 1]]) {
     const pivot = new THREE.Group(), spin = new THREE.Group(), w = T.wheel.clone(); if (sz < 0) w.rotation.y = PI; spin.add(w); pivot.add(spin);
     const bl = w.getObjectByName('giro'); bl.material = bl.material.clone(); mats.push(bl.material); const cal = mesh(calliper(), rimMaterial(), pivot); if (sz < 0) cal.rotation.y = PI; if (sx > 0) cal.scale.x = -1;
-    pivot.position.set(sx * spec.axle, spec.wheelR, sz * spec.track); root.add(pivot); wheels.push({ x: sx * spec.axle, z: sz * spec.track, pivot, spin, wheel: w, face: w.getObjectByName('cara'), blur: bl, cal, front: sx > 0, side: sz });
+    pivot.position.set(sx * spec.axle, spec.wheelR, sz * spec.track); root.add(pivot); wheels.push({ x: sx * spec.axle, z: sz * spec.track, pivot, spin, wheel: w, face: w.getObjectByName('cara'), blur: bl, cal, front: sx > 0, side: sz, heat: glowRing(T.wheel.userData.disc, w, mats) });
   }
   // ---------- piezas sueltas: cada una es un grupo que se mueve entero (chapa, plásticos y matrícula) ----------
   const state = [0, 0, 0, 0, 0, 0]; // por pieza: 0 en su sitio, 0..1 colgando, 2 fuera
@@ -202,7 +204,7 @@ export function createCar(id, color) {
   }
   const show = on => { kit.visible = !on; if (guts) guts.visible = on; split?.forEach((g, k) => { g.visible = on && state[k] < 2 || g.parent !== chassis; for (const o of g.children) if (o.userData.near && !T.rest.some((r, i) => badges[i] === o)) o.visible = on; }); if (!on) split?.forEach(g => { g.visible = true; }); };
   const car = {
-    id, spec, root, chassis, body, mirPos, wheels, steer, interior: inter, cluster: T.inter.cluster, paint, state, mine, dirt: 0,
+    id, spec, root, chassis, body, mirPos, wheels, steer, interior: inter, cluster: T.inter.cluster, paint, state, mine, dirt: 0, pipe: 1,
     setColor(c) { paint.color.set(c); kitM.color.set(c); split?.forEach(g => g.userData.shell?.color.set(c)); u.uFlake.value = flakeOf(c); },
     // giro de una rueda: ángulo acumulado (rad) y velocidad (rad/s). La pantalla solo enseña un giro si los radios avanzan menos de medio hueco por imagen:
     // más deprisa parecerían parados o hacia atrás, así que el giro visible se satura ahí y encima se funde un velo de movimiento que deja ver los radios.
@@ -238,6 +240,14 @@ export function createCar(id, color) {
     // con texturas: los espejos enseñan lo que hay detrás; sin ellas, reflejan el entorno
     setMirrors(t) { if (this.mt === t) return; this.mt = t; for (const k in mir) mir[k].material = t ? t[k].mat : k === 'C' ? T.inter.mirror : mirrorMat(); },
     setBrake(v) { u.uBrake.value = v; thirdM.emissiveIntensity = v * 5; },
+    setReverse(v) { u.uRev.value = v; },
+    /** Disco al rojo: 0 frío .. 1 naranja vivo (admite algo más). */
+    setDiscHeat(i, k) { const o = wheels[i].heat; o.visible = k > .004 && !this.far; if (!o.visible) return; const b = k * k; o.material.color.setRGB(.35 * k + 2.3 * b, .07 * b + .42 * b * b, .02 * b * b + .06 * b * b * b); }, // rojo oscuro, cereza y naranja
+    /** Escape: desplazamiento de la boca (m) y giro (rad), y tamaño del fogonazo (0 apagado). */
+    shakeExhaust(dy, dz, turn) { const k = this.pipe, q = tail.quaternion.setFromAxisAngle(BX, turn); tail.scale.set(1, k, k); tail.position.copy(tailAt).sub(BP.copy(tailAt).multiply(tail.scale).applyQuaternion(q)); tail.position.y += dy; tail.position.z += dz; },
+    setFlame(k) { flame.visible = k > .02; if (!flame.visible) return; flameM.uniforms.k.value = Math.min(1.4, k); flameM.uniforms.seed.value = Math.random() * 9; const s = .55 + k * .65; flame.scale.set(s, .7 + k * .5, .7 + k * .5); },
+    /** Escape de serie (0) o deportivo (hasta 1): el tubo engorda. */
+    setPipe(level) { this.pipe = level ? 1.25 + .25 * level : 1; this.shakeExhaust(0, 0, 0); },
     /** Luces de cruce y posición. */
     setLights(v) { u.uPos.value = v; const L = U.uGl.value, ok = 1 - Math.min(1, Math.max(0, (Math.min(L[0], L[2]) - .4) * 3)); bulbM.emissiveIntensity = .3 + v * 16 * ok; bowlM.emissiveIntensity = v * .55 * ok; },
     setDirt(v) { this.dirt = v; u.uDirt.value = v; },
@@ -246,5 +256,20 @@ export function createCar(id, color) {
     dispose() { mats.forEach(m => m.dispose()); own.forEach(m => m.dispose()); },
   }; car.setColor(color); return car;
 }
+// ---------- lo que se enciende ----------
+/** Corona que brilla encima del disco: más viva en la pista que barre la pastilla. */
+function glowRing(outer, to, mats) {
+  const g = glowRing.g ||= new Map(); let geo = g.get(outer); if (!geo) { geo = new THREE.RingGeometry(.079, outer, 48, 4); const P = geo.attributes.position, c = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { const r = (Math.hypot(P.getX(i), P.getY(i)) - .079) / (outer - .079), a = Math.atan2(P.getY(i), P.getX(i)); c.fill((.35 + .65 * Math.sin(Math.min(1, r * 1.05) * PI * .86 + .22)) * (.90 + .10 * Math.sin(a * 5)), i * 3, i * 3 + 3); } geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.set(outer, geo); }
+  const m = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); mats.push(m); const o = new THREE.Mesh(geo, m); o.position.z = .0125; o.visible = false; o.userData.near = true; to.add(o); return o;
+}
+/** Fogonazo: tres láminas cruzadas a lo largo del chorro, con el núcleo azul junto al tubo y la punta naranja. */
+function flameGeo() {
+  if (flameGeo.g) return flameGeo.g; const P = [], U = []; for (let i = 0; i < 3; i++) { const a = i * PI / 3, c = Math.cos(a) * .085, s = Math.sin(a) * .085, q = [[0, -1], [-1, -1], [-1, 1], [0, -1], [-1, 1], [0, 1]]; for (const [x, w] of q) { P.push(x * .44, w * c, w * s); U.push(-x, w); } }
+  const g = flameGeo.g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); return g;
+}
+const flameMaterial = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 }, seed: { value: 0 } }, vertexShader: 'varying vec2 q; void main(){ q = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: `varying vec2 q; uniform float k, seed; float n(float x){ return sin(x * 3.1 + seed * 7.) * .5 + sin(x * 7.7 + seed * 13.) * .3 + sin(x * 15. - seed * 5.) * .2; }
+    void main(){ float x = q.x, w = (.30 + .75 * sqrt(x) * (1. - x * .72)) * (1. + .30 * n(x * 2.2)), r = abs(q.y + .16 * n(x * 1.7 + 3.) * x) / max(w, .02), e = pow(max(0., 1. - r), 1.6) * smoothstep(1., .35, x + .22 * n(q.y * 2.)) * smoothstep(0., .03, x);
+      vec3 c = mix(vec3(.25, .55, 2.2), vec3(2.6, 1.05, .22), smoothstep(.02, .30, x)); c = mix(c, vec3(1.6, .28, .03), smoothstep(.45, 1., x)); c += vec3(1.4, 1.2, .9) * pow(e, 3.); gl_FragColor = vec4(c * e * k * 7., 1.); }` });
 const GLOSS = 1.95; // un cristal refleja por sus dos caras
 const NOPAINT = { uFlake: { value: 0 }, uDirt: { value: 0 } }, BP = new THREE.Vector3();

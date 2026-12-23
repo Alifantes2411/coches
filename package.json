@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "tsc -p engine && node engine/tests/run.mjs tests",
+    "test": "tsc -p engine && node engine/tests/run.mjs tests && node --expose-gc --max-semi-space-size=64 tools/run.mjs feel",
     "build": "node build.mjs",
     "fisica": "node engine/tests/run.mjs demo"
   },
