@@ -5,7 +5,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { makeTrack, trackInfo } from './trackdata.js';
 import { buildWorld, SUN } from './world.js';
-import { createCar, drawCluster, MODELS } from './cars/car.js';
+import { createCar, drawCluster, MODELS, shellReady } from './cars/car.js';
 import { Race, LAPS, LEVELS } from './race.js';
 import * as PARTS from './parts.js';
 import { JOBS, autoRepair, damageOf, repair } from './workshop.js';
@@ -46,7 +46,7 @@ async function init() {
   scene = new THREE.Scene(); scene.fog = new THREE.FogExp2('#c3d3e4', 0.00034); cam = new THREE.PerspectiveCamera(60, 1, 0.12, 6500);
   sun = new THREE.DirectionalLight('#ffecd0', 3.9); sun.castShadow = true; sun.shadow.mapSize.set(TEST ? 2048 : 4096, TEST ? 2048 : 4096); const R = 62; Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 10, far: 420 }); sun.shadow.bias = -0.00025; sun.shadow.normalBias = 0.035; scene.add(sun, sun.target);
   await setWorld(cfg.track, 10, 34); fx = new FX(scene, world.tex); line = new GuideLine(scene); line.setTrack(track);
-  for (const [i, m] of IDS.entries()) { await bar(38 + i * 7, 'Montando los coches: ' + MODELS[m].name); carFor(m); } refreshCars();
+  await shellReady; for (const [i, m] of IDS.entries()) { await bar(38 + i * 7, 'Montando los coches: ' + MODELS[m].name); carFor(m); } refreshCars();
   comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })); comp.addPass(new RenderPass(scene, cam)); bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .16, .5, 1.05); comp.addPass(bloom); comp.addPass(new OutputPass()); mirrors = new Mirrors(renderer, scene);
   addEventListener('resize', resize); resize();
   ui = new UI({ cfg, MODELS, stock: id => PARTS.sheetOf(id), spec: id => PARTS.sheetOf(id, cfg.builds[id]), setBuild(m, b) { if (b) cfg.builds[m] = b; else delete cfg.builds[m]; save(); pool[m].drop = PARTS.dropOf(m, b); }, IDS, ROUNDS, POINTS, modelOf, colorOf, LAPS, track: trackInfo, length: id => makeTrack(id).len, outline, setModel(m) { cfg.model = S.focus = m; save(); refreshCars(); }, setColor(m, c) { cfg.colors[m] = c; save(); refreshCars(); }, setTrack(t) { cfg.track = t; save(); }, setLine, setLevel(v) { cfg.level = v; save(); }, cycleLine() { const K = LINE_MODES.map(m => m[0]); setLine(K[(K.indexOf(cfg.line) + 1) % K.length]); }, focus(m) { S.focus = m; }, startRace() { S.trophy = null; startRace(cfg.track); }, startTrophy() { S.trophy = new Trophy(SLOTS); startRace(S.trophy.track); }, resume: () => pause(false), restart: () => startRace(track.data.id), toStandings, toWorkshop, fix, nextRound() { S.trophy.next(); startRace(S.trophy.track); }, menu: toMenu, sound }); setLine(cfg.line);

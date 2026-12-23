@@ -36,8 +36,8 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 8 coches de calle, 3 ci
 | Citroën C3 (2007) | 1.6i 16v | 109 | 300 | 10,0 s | 192 km/h | ABS |
 | Peugeot 206 (2007) | XS 1.6 16v | 109 | 309 | 9,5 s | 196 km/h | ABS |
 | Ford Fiesta (2000) | Sport 1.6 16v | 103 | 294 | 10,2 s | 182 km/h | Ninguna |
-| Seat Ibiza (2002) | 1.4 16v 100 | 101 | 294 | 11,2 s | 191 km/h | ABS |
-| Renault Clio (2001) | 1.6 16v | 107 | 304 | 9,6 s | 193 km/h | ABS |
+| Seat Ibiza (2002) | 1.4 16v 100 | 101 | 293 | 11,2 s | 191 km/h | ABS |
+| Renault Clio (2001) | 1.6 16v | 107 | 303 | 9,6 s | 193 km/h | ABS |
 | Opel Corsa (2001) | GSi 1.8 16v | 125 | 327 | 9,0 s | 202 km/h | Ninguna |
 | Volkswagen Polo (2002) | GT 1.4 16v | 101 | 290 | 10,9 s | 188 km/h | ABS |
 | Fiat Punto (2000) | HGT 1.8 16v | 131 | 324 | 8,6 s | 205 km/h | ABS y control de tracción |
@@ -54,11 +54,13 @@ Los datos salen de fichas publicadas; cada JSON de `engine/data/cars` enlaza la 
 
 - `engine/`: motor de física en TypeScript, separado del render. Diseño, contratos y notas en [`engine/README.md`](engine/README.md).
 - `src/`: juego (Three.js, sonido, mando, menús, rivales).
+- `src/cars/`: los coches. Cada uno se describe en su archivo (`c3.js`, `p206.js`…) con medidas tomadas de fotos reales: silueta, paneles, ranuras, lunas, faros, pilotos y llantas. `tools/forja.mjs` lo convierte en piezas 3D y las guarda en `src/cars/shell/`.
 - `tools/`: pruebas en navegador, simulaciones y capturas.
 
 ```bash
 npm install
-npm run build     # genera dist/coches.html
-npm test          # tipos y pruebas del motor
-npm run fisica    # simulación en consola con telemetría
+npm run forja -- c3   # rehace el exterior de un coche tras cambiar su archivo
+npm run build         # genera dist/coches.html
+npm test              # tipos y pruebas del motor
+npm run fisica        # simulación en consola con telemetría
 ```

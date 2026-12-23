@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { createCar, MODELS } from '../src/cars/car.js';
+import { createCar, MODELS, shellReady } from '../src/cars/car.js';
 const q = new URLSearchParams(location.hash.slice(1));
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); document.body.appendChild(r.domElement); document.body.style.margin = 0;
 r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true;
@@ -21,4 +21,4 @@ import { drawCluster } from '../src/cars/car.js'; window.cluster = (id) => drawC
 // cámara idéntica a la de una foto de referencia
 window.resize = (w, h) => { r.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); };
 window.showPose = (id, color, P) => { window.show(id, color, [5, 1, 5], [0, 0, 0]); cam.up.set(0, 1, 0); cam.position.set(...P.pos); cam.fov = 2 * Math.atan(P.wh[1] / 2 / (P.f * P.wh[0])) * 180 / Math.PI; cam.lookAt(P.pos[0] + Math.cos(P.pitch) * Math.cos(P.yaw), P.pos[1] + Math.sin(P.pitch), P.pos[2] + Math.cos(P.pitch) * Math.sin(P.yaw)); cam.rotateZ(P.roll); cam.updateProjectionMatrix(); const t = performance.now(); r.render(sc, cam); return Math.round(performance.now() - t) + 'ms ' + r.info.render.triangles; };
-window.spec = id => MODELS[id]; window.ready = true;
+window.spec = id => MODELS[id]; shellReady.then(() => window.ready = true);

@@ -54,18 +54,19 @@ export function damageable(m, U, kind = '') {
 }
 const HEAD = `uniform float uGl[${ZONES}], uOn; varying float vDm, vSc; ${NOISE}`;
 const FRAG = {
-  // arañazos a lo largo del roce, imprimación y chapa donde se arruga; pilotos rotos
-  paint: f => f.replace('#include <common>', '#include <common>\n' + HEAD + 'float gBare = 0., gDead = 0.;')
-    .replace('float fl = h31(', `if (uOn > 0. && gl_FrontFacing) {
+  // arañazos a lo largo del roce, imprimación y chapa donde se arruga
+  paint: f => f.replace('#include <common>', '#include <common>\n' + HEAD + 'float gBare = 0.;')
+    .replace('float roughnessFactor = gl_FrontFacing ? roughness : .95;', `if (uOn > 0. && gl_FrontFacing) {
         float side = smoothstep(.55, .8, abs(vObj.z)) * step(abs(vObj.x), 1.55), line = mix(dnz(vObj * vec3(70., 110., 4.)), dnz(vObj * vec3(4., 110., 70.)), side), blot = dnz(vObj * 7.);
         float scr = smoothstep(.0, .10, line * .66 + blot * .34 - (.80 - .36 * vSc)) * step(.04, vSc), rg = 1. - abs(2. * dnz(vObj * vec3(15., 13., 11.) + 31.) - 1.), fold = smoothstep(.0, .12, rg * .75 + dnz(vObj * vec3(55., 70., 55.)) * .35 - (1.12 - .24 * vDm)) * step(.12, vDm);
         vec3 bare = vec3(.25, .25, .26) * (.55 + .8 * dnz(vObj * vec3(18., 30., 30.)));
-        gBare = max(scr * .85, fold) * max(gPaint, .35); diffuseColor.rgb = mix(diffuseColor.rgb, bare, gBare); diffuseColor.rgb *= 1. - .45 * vDm * blot;
-        if (gPaint < .5 && gAux.b > .02) { gDead = step(.30, vObj.z < 0. ? uGl[7] : uGl[5]) * step(vObj.x, 0.); diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * .35, vec3(.015), step(.5, dnz(vObj * 34.))), gDead); }
+        gBare = max(scr * .85, fold); diffuseColor.rgb = mix(diffuseColor.rgb, bare, gBare); diffuseColor.rgb *= 1. - .45 * vDm * blot;
       }
-      float fl = h31(`)
-    .replace('vec3 clearcoatNormal = normal;', 'roughnessFactor = mix(roughnessFactor, .72, gBare); vec3 clearcoatNormal = normal;')
-    .replace('material.clearcoat *=', 'material.clearcoat *= 1. - gBare; material.clearcoat *=').replace('gAux.b * (uBrake', 'gAux.b * (1. - gDead) * (uBrake'),
+      float roughnessFactor = gl_FrontFacing ? mix(roughness, .72, gBare) : .95;`)
+    .replace('if (!gl_FrontFacing) material.clearcoat = 0.;', 'material.clearcoat *= 1. - gBare; if (!gl_FrontFacing) material.clearcoat = 0.;'),
+  // pilotos rotos
+  tail: f => f.replace('#include <common>', '#include <common>\n' + HEAD)
+    .replace('float gDead = 0.;', 'float gDead = uOn > 0. ? step(.30, vObj.z < 0. ? uGl[7] : uGl[5]) : 0.; if (gDead > 0.) diffuseColor.rgb = mix(diffuseColor.rgb * .35, vec3(.015), step(.5, dnz(vObj * 34.)));'),
   // el parabrisas es laminado y se agrieta; las lunas laterales y la trasera son templadas y saltan enteras
   glass: f => f.replace('#include <common>', '#include <common>\nvarying vec3 vObj, vON; ' + HEAD)
     .replace('gl_FragColor = vec4(min(outgoingLight * uSpec, vec3(6.0)), uTint);', `gl_FragColor = vec4(min(outgoingLight * uSpec, vec3(6.0)), uTint);
