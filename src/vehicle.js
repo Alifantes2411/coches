@@ -1,17 +1,21 @@
 // Puente entre el juego y el motor de física (engine/): traduce mandos a DriverInput y el estado SI a lo que usan IA, HUD, sonido y render.
-import { CARS, SIMULATION, SURFACE, TrackGround, Vehicle as Sim, materials, steerLimit, vehicleAssists, vehicleParams } from '../engine/index.ts';
+import { CARS, SIMULATION, engineSpec, partIds, partSet, SURFACE, TrackGround, Vehicle as Sim, materials, steerLimit, vehicleAssists, vehicleParams } from '../engine/index.ts';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, RPM = 30 / Math.PI, G = 9.81;
-const params = {}, paramsOf = id => params[id] ||= vehicleParams(id);
-export const SPECS = Object.fromEntries(Object.entries(CARS).map(([id, c]) => {
-  const hp = Math.round(Math.max(...c.engine.torque.map(([r, t]) => r * t)) / 7023.5); // CV = rpm·Nm / 7023,5
-  return [id, { id, hp, nm: Math.max(...c.engine.torque.map(p => p[1])), kg: c.mass, version: c.version, year: c.year, idle: c.engine.idleRpm, red: c.engine.redlineRpm, cut: c.engine.limiterRpm, drive: c.drive, aids: c.aids, max: Math.ceil(c.engine.limiterRpm / 1000 + .3) * 1000, real: c.real }];
-}));
+/** Ficha de un coche con sus piezas: lo que enseñan el garaje y el cuentavueltas. */
+export function specOf(id, build) {
+  const c = CARS[id], set = partSet(partIds(c, build)), e = engineSpec(c, set), p = vehicleParams(id, build);
+  return { id, hp: Math.round(e.hp), nm: Math.round(e.nm), kg: Math.round(p.mass), version: c.version, year: c.year, idle: e.idleRpm, red: e.redlineRpm, cut: e.limiterRpm, drive: c.drive, aids: c.aids, max: Math.ceil(e.limiterRpm / 1000 + .3) * 1000, real: c.real };
+}
+export const SPECS = Object.fromEntries(Object.keys(CARS).map(id => [id, specOf(id)]));
+const REF = vehicleParams('c3').front.tyre, STOP = .7;
+const warm = ({ thermal: t }) => 1 - (1 - t.coldGrip) * ((66 - t.optimal) / t.range) ** 2; // agarre a la temperatura a la que se rueda en estos circuitos
+
 export const neutral = () => ({ throttle: 0, brake: 0, steer: 0, steerAngle: null, handbrake: 0, clutch: 0, gear: null });
 
 export class Vehicle {
-  constructor(id, track, ground) {
-    this.id = id; this.T = track; this.ground = ground || new TrackGround(track, materials); this.sim = new Sim(paramsOf(id), vehicleAssists(id)); this.in = neutral(); this.info = SPECS[id];
-    const q = this.sim.params; this.p = { a: q.cgToFront, L: q.wheelbase, tw: q.front.track, twR: q.rear.track, R: q.front.wheelRadius, m: q.mass, h: q.cgHeight, grip: 1 };
+  constructor(id, track, ground, build) {
+    this.id = id; this.T = track; this.ground = ground || new TrackGround(track, materials); this.sim = new Sim(vehicleParams(id, build), vehicleAssists(id)); this.in = neutral(); this.build = build; this.info = build ? specOf(id, build) : SPECS[id];
+    const q = this.sim.params; this.p = { a: q.cgToFront, L: q.wheelbase, tw: q.front.track, twR: q.rear.track, R: q.front.wheelRadius, m: q.mass, h: q.cgHeight, drop: q.rideDrop, grip: warm(q.front.tyre) * q.front.tyre.muY / REF.muY, stop: 1 + STOP * (Math.min(warm(q.front.tyre) * q.front.tyre.muX, q.brakes.torque / (q.mass * G * q.front.wheelRadius)) / REF.muX - 1) }; // agarre y frenada respecto a la goma de calle: con esto calculan su ritmo la IA y la línea de ayuda
     this.pr = null; this.prog = 0; this.hold = false; this.mul = 1; this.hit = 0; this.hitSide = 0; this.ax = this.ay = 0; this.thr = this.brk = 0; this.shifted = 0; this.abs = 0; this.off = false; this.rev = false; this.surf = [0, 0, 0, 0]; this.onPlace = null;
   }
   get x() { return this.sim.body.position.x; } get z() { return this.sim.body.position.z; }

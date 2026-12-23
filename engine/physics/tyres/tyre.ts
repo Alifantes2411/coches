@@ -15,6 +15,7 @@ export class Tyre {
   /** ∂Fx/∂ω, para la integración implícita de la rueda (N·s/rad). */
   stiffness = 0;
   // estado
+  wheelSlip = 0; peakSlip = 0; // lo que mide el sensor de la rueda (sin relajación) y el deslizamiento óptimo con esta carga y firme
   slipRatio = 0; slipAngle = 0; // valores efectivos (tras la relajación)
   slip = 0; // deslizamiento combinado normalizado: 1 = máximo agarre
   mu = 0; slipPower = 0; // W disipados en la huella
@@ -60,6 +61,7 @@ export class Tyre {
 
     // relajación: integración exacta de  u' = Vs − |Vx|·u/σ, válida también a velocidad cero
     const speed = Math.abs(vLong), slipV = spin * radius - vLong;
+    this.wheelSlip = slipV / Math.max(speed, 1); this.peakSlip = kp;
     const ax = speed / p.relaxationX, ay = speed / p.relaxationY;
     const ex = Math.exp(-ax * dt), ey = Math.exp(-ay * dt);
     const px = ax > 1e-4 ? (1 - ex) / ax : dt, py = ay > 1e-4 ? (1 - ey) / ay : dt;

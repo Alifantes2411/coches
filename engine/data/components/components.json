@@ -1,0 +1,564 @@
+{
+  "components_db": {
+    "_about": "Piezas reutilizables. Ningún valor depende de un coche concreto. x de las curvas = rpm / redlineRPM; y = par / par máximo. massPosition: 0 = eje delantero, 1 = trasero. redlineRPM es el régimen de corte.",
+    "engine_archetypes": {
+      "NA_Economy_8v_16v": {
+        "name": "Atmosférico de calle",
+        "tier": "Stock",
+        "slot": "engine",
+        "aspiration": "NA",
+        "redlineRPM": 6400,
+        "idleRPM": 800,
+        "torqueCurvePoints": [[0, 0.41], [0.155, 0.67], [0.31, 0.865], [0.625, 1], [0.89, 0.905], [1, 0.74]],
+        "throttleResponseTime": 0.08,
+        "laggedTorqueShare": 1,
+        "engineBrakingFactor": 0.225,
+        "fuelOrBatteryConsumptionRate": 0.34,
+        "consumptionUnit": "L/kWh",
+        "rotatingInertia": { "base": 0.045, "perLitre": 0.044 }
+      },
+      "NA_HighRev_VVL": {
+        "name": "Atmosférico de altas vueltas con alzado variable",
+        "tier": "Stock",
+        "slot": "engine",
+        "aspiration": "NA",
+        "redlineRPM": 8400,
+        "idleRPM": 850,
+        "torqueCurvePoints": [[0, 0.35], [0.3, 0.8], [0.66, 0.84], [0.74, 1], [0.93, 0.95], [1, 0.86]],
+        "throttleResponseTime": 0.05,
+        "laggedTorqueShare": 1,
+        "engineBrakingFactor": 0.25,
+        "fuelOrBatteryConsumptionRate": 0.36,
+        "consumptionUnit": "L/kWh",
+        "rotatingInertia": { "base": 0.035, "perLitre": 0.038 }
+      },
+      "NA_Large_V6_V8": {
+        "name": "Atmosférico de seis u ocho cilindros",
+        "tier": "Stock",
+        "slot": "engine",
+        "aspiration": "NA",
+        "redlineRPM": 6800,
+        "idleRPM": 700,
+        "torqueCurvePoints": [[0, 0.55], [0.22, 0.86], [0.45, 0.97], [0.62, 1], [0.86, 0.93], [1, 0.76]],
+        "throttleResponseTime": 0.11,
+        "laggedTorqueShare": 1,
+        "engineBrakingFactor": 0.21,
+        "fuelOrBatteryConsumptionRate": 0.37,
+        "consumptionUnit": "L/kWh",
+        "rotatingInertia": { "base": 0.045, "perLitre": 0.044 }
+      },
+      "Turbo_OldSchool_Lag": {
+        "name": "Turbo de los 90 y 2000",
+        "tier": "Stock",
+        "slot": "engine",
+        "aspiration": "turbo",
+        "redlineRPM": 7000,
+        "idleRPM": 850,
+        "torqueCurvePoints": [[0, 0.28], [0.28, 0.42], [0.47, 0.92], [0.55, 1], [0.78, 0.88], [1, 0.58]],
+        "throttleResponseTime": 1.1,
+        "laggedTorqueShare": 0.62,
+        "engineBrakingFactor": 0.15,
+        "fuelOrBatteryConsumptionRate": 0.39,
+        "consumptionUnit": "L/kWh",
+        "rotatingInertia": { "base": 0.045, "perLitre": 0.046 }
+      },
+      "Turbo_Modern_TwinScroll": {
+        "name": "Turbo moderno de doble entrada",
+        "tier": "Stock",
+        "slot": "engine",
+        "aspiration": "turbo",
+        "redlineRPM": 6600,
+        "idleRPM": 750,
+        "torqueCurvePoints": [[0, 0.4], [0.18, 0.72], [0.273, 1], [0.788, 1], [0.92, 0.86], [1, 0.72]],
+        "throttleResponseTime": 0.35,
+        "laggedTorqueShare": 0.5,
+        "engineBrakingFactor": 0.14,
+        "fuelOrBatteryConsumptionRate": 0.32,
+        "consumptionUnit": "L/kWh",
+        "rotatingInertia": { "base": 0.045, "perLitre": 0.046 }
+      },
+      "Diesel_Turbo": {
+        "name": "Turbodiésel",
+        "tier": "Stock",
+        "slot": "engine",
+        "aspiration": "turbo",
+        "redlineRPM": 4600,
+        "idleRPM": 800,
+        "torqueCurvePoints": [[0, 0.3], [0.26, 0.62], [0.39, 1], [0.61, 1], [0.87, 0.76], [1, 0.48]],
+        "throttleResponseTime": 0.55,
+        "laggedTorqueShare": 0.6,
+        "engineBrakingFactor": 0.14,
+        "fuelOrBatteryConsumptionRate": 0.25,
+        "consumptionUnit": "L/kWh",
+        "rotatingInertia": { "base": 0.09, "perLitre": 0.055 }
+      },
+      "Hybrid_HEV_PHEV": {
+        "name": "Híbrido",
+        "tier": "Stock",
+        "slot": "engine",
+        "aspiration": "hybrid",
+        "redlineRPM": 6200,
+        "idleRPM": 900,
+        "torqueCurvePoints": [[0, 0.4], [0.16, 0.66], [0.32, 0.88], [0.62, 1], [0.88, 0.93], [1, 0.8]],
+        "throttleResponseTime": 0.1,
+        "laggedTorqueShare": 1,
+        "engineBrakingFactor": 0.17,
+        "fuelOrBatteryConsumptionRate": 0.24,
+        "consumptionUnit": "L/kWh",
+        "rotatingInertia": { "base": 0.06, "perLitre": 0.044 },
+        "electricAssist": { "torqueShare": 0.45, "fullToRpm": 3500, "zeroAtRpm": 5200 },
+        "regenerationShare": 0.15
+      },
+      "Electric_EV_Single": {
+        "name": "Eléctrico de un motor",
+        "tier": "Stock",
+        "slot": "engine",
+        "aspiration": "electric",
+        "redlineRPM": 15000,
+        "idleRPM": 0,
+        "torqueCurvePoints": [[0, 1], [0.3, 1], [0.45, 0.667], [0.6, 0.5], [0.8, 0.37], [1, 0.28]],
+        "throttleResponseTime": 0.03,
+        "laggedTorqueShare": 1,
+        "engineBrakingFactor": 0,
+        "fuelOrBatteryConsumptionRate": 1.12,
+        "consumptionUnit": "kWh/kWh",
+        "rotatingInertia": { "base": 0.045, "perLitre": 0 },
+        "regenerationShare": 0.18
+      },
+      "Electric_EV_Dual": {
+        "name": "Eléctrico de dos motores",
+        "tier": "Stock",
+        "slot": "engine",
+        "aspiration": "electric",
+        "redlineRPM": 15000,
+        "idleRPM": 0,
+        "torqueCurvePoints": [[0, 1], [0.36, 1], [0.5, 0.72], [0.65, 0.55], [0.82, 0.43], [1, 0.33]],
+        "throttleResponseTime": 0.03,
+        "laggedTorqueShare": 1,
+        "engineBrakingFactor": 0,
+        "fuelOrBatteryConsumptionRate": 1.15,
+        "consumptionUnit": "kWh/kWh",
+        "rotatingInertia": { "base": 0.08, "perLitre": 0 },
+        "regenerationShare": 0.22
+      }
+    },
+    "power_upgrades": {
+      "AirFilter_Stock": { "name": "De serie", "tier": "Stock", "slot": "airFilter" },
+      "AirFilter_Sport": {
+        "name": "Filtro deportivo",
+        "tier": "Sport",
+        "slot": "airFilter",
+        "powerGain": { "NA": 0.04, "turbo": 0.04, "hybrid": 0.04 },
+        "torqueGain": { "NA": 0.025, "turbo": 0.025, "hybrid": 0.025 },
+        "responseFactor": 0.85
+      },
+      "Exhaust_Stock": { "name": "De serie", "tier": "Stock", "slot": "exhaust" },
+      "Exhaust_Sport": {
+        "name": "Escape deportivo",
+        "tier": "Sport",
+        "slot": "exhaust",
+        "powerGain": { "NA": 0.06, "turbo": 0.06, "hybrid": 0.06 },
+        "torqueGain": { "NA": 0.035, "turbo": 0.035, "hybrid": 0.035 },
+        "peakShiftRpm": 300,
+        "massKg": -4,
+        "massPosition": 0.7
+      },
+      "Exhaust_Titanium": {
+        "name": "Escape de titanio",
+        "tier": "Semi-Pro",
+        "slot": "exhaust",
+        "powerGain": { "NA": 0.1, "turbo": 0.1, "hybrid": 0.1 },
+        "torqueGain": { "NA": 0.06, "turbo": 0.06, "hybrid": 0.06 },
+        "peakShiftRpm": 300,
+        "massKg": -10,
+        "massPosition": 0.7
+      },
+      "ECU_Stock": { "name": "De serie", "tier": "Stock", "slot": "ecu" },
+      "ECU_Remap_Stage1": {
+        "name": "Reprogramación",
+        "tier": "Stage 1",
+        "slot": "ecu",
+        "powerGain": { "NA": 0.06, "turbo": 0.12, "hybrid": 0.06 },
+        "torqueGain": { "NA": 0.045, "turbo": 0.13, "hybrid": 0.045 },
+        "redlineShiftRpm": 400
+      },
+      "ECU_Standalone_Stage2": {
+        "name": "Centralita libre",
+        "tier": "Stage 2",
+        "slot": "ecu",
+        "powerGain": { "NA": 0.1, "turbo": 0.22, "hybrid": 0.1 },
+        "torqueGain": { "NA": 0.07, "turbo": 0.23, "hybrid": 0.07 },
+        "redlineShiftRpm": 400,
+        "responseFactor": 0.92
+      },
+      "Turbo_None": { "name": "Sin turbo añadido", "tier": "Stock", "slot": "turbo" },
+      "Turbo_Kit_LowBoost": {
+        "name": "Kit de turbo, presión baja",
+        "tier": "Stage 1",
+        "slot": "turbo",
+        "powerFactor": 1.35,
+        "torqueFactor": 1.35,
+        "torqueCurvePoints": [[0, 0.36], [0.25, 0.56], [0.45, 0.9], [0.58, 1], [0.86, 0.9], [1, 0.72]],
+        "throttleResponseTime": 0.55,
+        "laggedTorqueShare": 0.4,
+        "massKg": 26,
+        "massPosition": 0.05
+      },
+      "Turbo_Kit_HighBoost": {
+        "name": "Kit de turbo, presión alta",
+        "tier": "Stage 2",
+        "slot": "turbo",
+        "powerFactor": 1.65,
+        "torqueFactor": 1.65,
+        "torqueCurvePoints": [[0, 0.28], [0.28, 0.42], [0.5, 0.8], [0.64, 1], [0.88, 0.9], [1, 0.7]],
+        "throttleResponseTime": 0.95,
+        "laggedTorqueShare": 0.55,
+        "massKg": 36,
+        "massPosition": 0.05
+      },
+      "Weight_Stock": { "name": "De serie", "tier": "Stock", "slot": "weight" },
+      "Weight_Reduction_Stage1": {
+        "name": "Aligerado, fase 1",
+        "tier": "Stage 1",
+        "slot": "weight",
+        "massFactor": -0.05,
+        "massPosition": 0.55,
+        "cgShift": -0.004
+      },
+      "Weight_Reduction_Stage2": {
+        "name": "Aligerado, fase 2",
+        "tier": "Stage 2",
+        "slot": "weight",
+        "massFactor": -0.1,
+        "massPosition": 0.55,
+        "cgShift": -0.008
+      },
+      "Weight_Reduction_Stage3": {
+        "name": "Aligerado, fase 3",
+        "tier": "Semi-Pro",
+        "slot": "weight",
+        "massFactor": -0.15,
+        "massPosition": 0.52,
+        "cgShift": -0.012
+      }
+    },
+    "drivetrain_components": {
+      "gearboxes": {
+        "Gearbox_5MT_Stock": {
+          "name": "Manual de 5, de serie",
+          "tier": "Stock",
+          "slot": "gearbox",
+          "gears": 5,
+          "shiftTime": 0.2,
+          "efficiency": 0.92,
+          "massKg": 0,
+          "massPosition": 0.05,
+          "factoryRatios": true,
+          "firstGearFactor": 1,
+          "topGearFactor": 1,
+          "progression": 0.62
+        },
+        "Gearbox_6MT_Stock": {
+          "name": "Manual de 6",
+          "tier": "Stock",
+          "slot": "gearbox",
+          "gears": 6,
+          "shiftTime": 0.2,
+          "efficiency": 0.92,
+          "massKg": 4,
+          "massPosition": 0.05,
+          "factoryRatios": true,
+          "firstGearFactor": 1,
+          "topGearFactor": 0.94,
+          "progression": 0.62
+        },
+        "Gearbox_6MT_CloseRatio": {
+          "name": "Manual de 6, cerrada",
+          "tier": "Sport",
+          "slot": "gearbox",
+          "gears": 6,
+          "shiftTime": 0.12,
+          "efficiency": 0.93,
+          "massKg": 4,
+          "massPosition": 0.05,
+          "firstGearFactor": 0.86,
+          "topGearFactor": 1.12,
+          "progression": 0.72
+        },
+        "Gearbox_DCT_Sport": {
+          "name": "Doble embrague de 6",
+          "tier": "Semi-Pro",
+          "slot": "gearbox",
+          "gears": 6,
+          "shiftTime": 0.08,
+          "efficiency": 0.92,
+          "massKg": 22,
+          "massPosition": 0.05,
+          "firstGearFactor": 0.95,
+          "topGearFactor": 1.06,
+          "progression": 0.68
+        },
+        "Gearbox_EV_Direct": {
+          "name": "Directa, una marcha",
+          "tier": "Stock",
+          "slot": "gearbox",
+          "gears": 1,
+          "shiftTime": 0.05,
+          "efficiency": 0.97,
+          "massKg": 0,
+          "massPosition": 0.05,
+          "fixedTotalRatio": 9,
+          "direct": true
+        }
+      },
+      "differentials": {
+        "Diff_Open_Stock": {
+          "name": "Abierto, de serie",
+          "tier": "Stock",
+          "slot": "differential",
+          "driven": { "type": "open", "preload": 0, "powerLock": 0, "coastLock": 0 },
+          "centre": { "type": "lsd", "preload": 40, "powerLock": 0.1, "coastLock": 0.05 }
+        },
+        "Diff_Helical_Torsen": {
+          "name": "Helicoidal Torsen",
+          "tier": "Sport",
+          "slot": "differential",
+          "driven": { "type": "lsd", "preload": 15, "powerLock": 0.28, "coastLock": 0.1 },
+          "centre": { "type": "lsd", "preload": 40, "powerLock": 0.25, "coastLock": 0.1 },
+          "massKg": 2,
+          "massPosition": 0.1
+        },
+        "Diff_Clutch_1_5Way": {
+          "name": "De discos, 1,5 vías",
+          "tier": "Sport",
+          "slot": "differential",
+          "driven": { "type": "lsd", "preload": 60, "powerLock": 0.42, "coastLock": 0.2 },
+          "centre": { "type": "lsd", "preload": 60, "powerLock": 0.3, "coastLock": 0.15 },
+          "massKg": 3,
+          "massPosition": 0.9,
+          "adjustable": {
+            "preloadNm": { "min": 0, "max": 150, "step": 10, "default": 60 }
+          }
+        },
+        "Diff_Clutch_2Way": {
+          "name": "De discos, 2 vías",
+          "tier": "Semi-Pro",
+          "slot": "differential",
+          "driven": { "type": "lsd", "preload": 80, "powerLock": 0.48, "coastLock": 0.48 },
+          "centre": { "type": "lsd", "preload": 80, "powerLock": 0.35, "coastLock": 0.35 },
+          "massKg": 3,
+          "massPosition": 0.9,
+          "adjustable": {
+            "preloadNm": { "min": 0, "max": 150, "step": 10, "default": 80 }
+          }
+        },
+        "Diff_Active_AWD_Rally": {
+          "name": "Central activo de rally",
+          "tier": "Semi-Pro",
+          "slot": "differential",
+          "driven": { "type": "lsd", "preload": 50, "powerLock": 0.35, "coastLock": 0.2 },
+          "centre": { "type": "lsd", "preload": 120, "powerLock": 0.6, "coastLock": 0.1 },
+          "frontSplit": 0.4,
+          "massKg": 8,
+          "massPosition": 0.6
+        }
+      }
+    },
+    "suspension_kits": {
+      "Susp_Comfort_Soft": {
+        "name": "Confort",
+        "tier": "Stock",
+        "slot": "suspension",
+        "rideHeightMm": 0,
+        "stiffnessFactor": 1,
+        "bumpRatio": 0.24,
+        "reboundRatio": 0.42,
+        "antiRollFactor": 1,
+        "travelFactor": 1,
+        "camberShiftDeg": 0
+      },
+      "Susp_OEM_Sport": {
+        "name": "Deportiva de fábrica",
+        "tier": "Stock",
+        "slot": "suspension",
+        "rideHeightMm": -15,
+        "stiffnessFactor": 1.25,
+        "bumpRatio": 0.26,
+        "reboundRatio": 0.45,
+        "antiRollFactor": 1.12,
+        "travelFactor": 0.94,
+        "camberShiftDeg": 0
+      },
+      "Susp_Street_Lowering": {
+        "name": "Muelles cortos",
+        "tier": "Stage 1",
+        "slot": "suspension",
+        "rideHeightMm": -30,
+        "stiffnessFactor": 1.45,
+        "bumpRatio": 0.28,
+        "reboundRatio": 0.48,
+        "antiRollFactor": 1.2,
+        "travelFactor": 0.86,
+        "camberShiftDeg": -0.4
+      },
+      "Susp_Coilover_Track": {
+        "name": "Roscada de circuito",
+        "tier": "Semi-Pro",
+        "slot": "suspension",
+        "rideHeightMm": -45,
+        "stiffnessFactor": 1.8,
+        "bumpRatio": 0.32,
+        "reboundRatio": 0.55,
+        "antiRollFactor": 1.6,
+        "travelFactor": 0.74,
+        "camberShiftDeg": -1.2,
+        "adjustable": {
+          "rideHeightMm": { "min": -60, "max": -25, "step": 5, "default": -45 }
+        }
+      },
+      "Susp_Rally_Gravel": {
+        "name": "Rally, recorrido largo",
+        "tier": "Sport",
+        "slot": "suspension",
+        "rideHeightMm": 20,
+        "stiffnessFactor": 1.1,
+        "bumpRatio": 0.32,
+        "reboundRatio": 0.52,
+        "antiRollFactor": 0.85,
+        "travelFactor": 1.4,
+        "camberShiftDeg": 0
+      }
+    },
+    "tire_compounds": {
+      "Tire_Eco_Hard": {
+        "name": "Económico, duro",
+        "tier": "Stock",
+        "slot": "tyres",
+        "gripLat": 0.86,
+        "gripLong": 0.88,
+        "slipAnglePeakDeg": 9.2,
+        "slipRatioPeak": 0.12,
+        "shapeY": 1.36,
+        "optimalTempC": 68,
+        "tempRangeC": 85,
+        "coldGrip": 0.84,
+        "wearRate": 0.6,
+        "wearGripLoss": 0.15,
+        "rollingResistance": 0.0095
+      },
+      "Tire_Comfort_Standard": {
+        "name": "De calle, normal",
+        "tier": "Stock",
+        "slot": "tyres",
+        "gripLat": 0.93,
+        "gripLong": 0.958,
+        "slipAnglePeakDeg": 7.7,
+        "slipRatioPeak": 0.105,
+        "shapeY": 1.45,
+        "optimalTempC": 78,
+        "tempRangeC": 75,
+        "coldGrip": 0.8,
+        "wearRate": 1,
+        "wearGripLoss": 0.18,
+        "rollingResistance": 0.0115
+      },
+      "Tire_Sport_Street": {
+        "name": "Deportivo de verano",
+        "tier": "Sport",
+        "slot": "tyres",
+        "gripLat": 1.02,
+        "gripLong": 1.05,
+        "slipAnglePeakDeg": 7.0,
+        "slipRatioPeak": 0.1,
+        "shapeY": 1.45,
+        "optimalTempC": 82,
+        "tempRangeC": 72,
+        "coldGrip": 0.78,
+        "wearRate": 1.4,
+        "wearGripLoss": 0.2,
+        "rollingResistance": 0.012
+      },
+      "Tire_SemiSlick_Track": {
+        "name": "Semi-slick",
+        "tier": "Semi-Pro",
+        "slot": "tyres",
+        "gripLat": 1.14,
+        "gripLong": 1.17,
+        "slipAnglePeakDeg": 6.3,
+        "slipRatioPeak": 0.092,
+        "shapeY": 1.5,
+        "optimalTempC": 92,
+        "tempRangeC": 64,
+        "coldGrip": 0.74,
+        "wearRate": 3.5,
+        "wearGripLoss": 0.26,
+        "rollingResistance": 0.0132
+      }
+    },
+    "brake_kits": {
+      "Brakes_DrumRear_Stock": {
+        "name": "Disco y tambor trasero",
+        "tier": "Stock",
+        "slot": "brakes",
+        "forceFactor": 1,
+        "rearForceFactor": 0.86,
+        "fadeStartC": [260, 130],
+        "fadeFullC": [620, 330],
+        "fadeFactor": [1, 1.9],
+        "heatCapacityFront": 7200,
+        "heatCapacityRear": 5200,
+        "coolingFactor": [1, 0.45],
+        "massKg": 0,
+        "massPosition": 0.2
+      },
+      "Brakes_Disc_OEM": {
+        "name": "Discos de serie",
+        "tier": "Stock",
+        "slot": "brakes",
+        "forceFactor": 1,
+        "rearForceFactor": 1,
+        "fadeStartC": [260, 240],
+        "fadeFullC": [620, 600],
+        "fadeFactor": [1, 1],
+        "heatCapacityFront": 7200,
+        "heatCapacityRear": 4600,
+        "coolingFactor": [1, 0.9],
+        "massKg": 0,
+        "massPosition": 0.2
+      },
+      "Brakes_Sport_Slotted": {
+        "name": "Discos rayados y pastillas",
+        "tier": "Sport",
+        "slot": "brakes",
+        "forceFactor": 1.2,
+        "rearForceFactor": 1,
+        "fadeStartC": [320, 300],
+        "fadeFullC": [700, 680],
+        "fadeFactor": [0.6, 0.6],
+        "heatCapacityFront": 8200,
+        "heatCapacityRear": 5000,
+        "coolingFactor": [1.2, 1.05],
+        "massKg": 0,
+        "massPosition": 0.2
+      },
+      "Brakes_BigBrake_4Piston": {
+        "name": "Discos grandes, 4 pistones",
+        "tier": "Semi-Pro",
+        "slot": "brakes",
+        "forceFactor": 1.35,
+        "rearForceFactor": 1,
+        "fadeStartC": [380, 340],
+        "fadeFullC": [780, 740],
+        "fadeFactor": [0.35, 0.35],
+        "heatCapacityFront": 11500,
+        "heatCapacityRear": 6000,
+        "coolingFactor": [1.5, 1.15],
+        "massKg": 5,
+        "massPosition": 0.2,
+        "adjustable": {
+          "frontBias": { "min": 0.56, "max": 0.8, "step": 0.01, "default": 0.68 }
+        }
+      }
+    }
+  }
+}

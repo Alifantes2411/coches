@@ -81,14 +81,19 @@ export interface VehicleParams {
   mass: number; // kg en orden de marcha con conductor
   inertia: Vec3; // kg·m² (balanceo X, guiñada Y, cabeceo Z)
   wheelbase: number; cgToFront: number; cgHeight: number; // m
+  rideDrop: number; // m que baja la carrocería respecto a la de serie; la física ya lo lleva en cgHeight, el render lo necesita aparte
   halfLength: number; halfWidth: number; // m, carrocería
   front: AxleParams; rear: AxleParams;
-  engine: { idle: number; redline: number; limiter: number; inertia: number; torque: Curve; friction: Curve }; // rad/s, N·m
+  engine: { idle: number; redline: number; limiter: number; inertia: number; torque: Curve; friction: Curve; // rad/s, kg·m², N·m
+    electric: Curve | null; // N·m del total que pone un motor eléctrico, sin retardo
+    response: number; laggedShare: number; // s que tarda en llenar, y parte del par que depende de ese llenado
+    consumption: number; recovery: number }; // L (o kWh) por kWh mecánico; parte de la retención que vuelve a la batería
   clutchCapacity: number; // N·m
-  gearbox: { ratios: number[]; reverse: number; final: number; efficiency: number; shiftTime: number };
+  gearbox: { ratios: number[]; reverse: number; final: number; efficiency: number; shiftTime: number; direct: boolean }; // direct: sin embrague que resbale (eléctricos)
   drive: Drive; frontSplit: number; // reparto delantero del par (solo AWD)
   frontDiff: DiffParams; rearDiff: DiffParams; centreDiff: DiffParams;
-  brakes: { torque: number; frontBias: number; handbrake: number }; // N·m totales
+  brakes: { torque: number; frontBias: number; handbrake: number; // N·m totales
+    fade: { start: number[]; full: number[]; loss: number[]; heat: number[]; cooling: number[] } }; // por eje: °C, °C, pérdida máxima, J/K, × ventilación
   steering: { lock: number; ackermann: number }; // rad, 0..1
   aero: { cdA: number; clAFront: number; clARear: number; dragHeight: number }; // m²; Cl·A positivo = carga hacia abajo
 }

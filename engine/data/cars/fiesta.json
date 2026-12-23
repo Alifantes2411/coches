@@ -7,7 +7,7 @@
     "https://www.km77.com/coches/ford/fiesta/1999/3-puertas/sport/fiesta-sport-16-zetec-16v-3p/datos",
     "https://www.km77.com/coches/ford/fiesta/1999/3-puertas/sport/fiesta-sport-16-zetec-16v-3p/datos/equipamiento"
   ],
-  "notes": "El corte de inyección y la curva de par entre los puntos homologados son estimados; el resto sale de la ficha. Cx y superficie frontal no publicados: ajustados para dar la punta oficial. Ayudas: solo las de serie; ABS opcional (600 €).",
+  "notes": "El corte de inyección es estimado; la curva de par sale del arquetipo de motor ajustado a los puntos homologados; el resto sale de la ficha. Cx y superficie frontal no publicados: ajustados para dar la punta oficial. Ayudas: solo las de serie; ABS opcional (600 €).",
   "real": {
     "zeroToHundred": 10.2,
     "topSpeed": 182
@@ -23,8 +23,6 @@
   },
   "front": {
     "rideFrequency": 1.55,
-    "bumpRatio": 0.24,
-    "reboundRatio": 0.42,
     "antiRollBar": 17000,
     "bumpTravel": 0.085,
     "droopTravel": 0.095,
@@ -36,13 +34,10 @@
     "wheelRadius": 0.283,
     "wheelInertia": 0.85,
     "unsprungMass": 36,
-    "tyre": "street",
     "tyreSize": "195/50 R15"
   },
   "rear": {
     "rideFrequency": 1.65,
-    "bumpRatio": 0.24,
-    "reboundRatio": 0.42,
     "antiRollBar": 9000,
     "bumpTravel": 0.085,
     "droopTravel": 0.095,
@@ -54,44 +49,32 @@
     "wheelRadius": 0.283,
     "wheelInertia": 0.85,
     "unsprungMass": 32,
-    "tyre": "street",
     "tyreSize": "195/50 R15"
   },
-  "engine": {
-    "idleRpm": 830,
-    "redlineRpm": 6600,
-    "limiterRpm": 6800,
-    "inertia": 0.115,
-    "torque": [
-      [0, 58],
-      [1000, 95],
-      [2000, 124],
-      [3000, 139],
-      [4000, 145],
-      [5000, 137],
-      [6000, 120.5],
-      [6500, 107],
-      [6900, 92]
-    ],
-    "friction": [
-      [0, 8],
-      [1000, 11.0],
-      [3000, 17.0],
-      [5000, 24.9],
-      [7000, 34.9]
-    ]
+  "stock": {
+    "engine": "NA_Economy_8v_16v",
+    "gearbox": "Gearbox_5MT_Stock",
+    "differential": "Diff_Open_Stock",
+    "suspension": "Susp_OEM_Sport",
+    "tyres": "Tire_Comfort_Standard",
+    "brakes": "Brakes_DrumRear_Stock"
   },
-  "clutchCapacity": 230,
+  "engine": {
+    "baseHorsepower": 103,
+    "baseTorqueNm": 145,
+    "displacementL": 1.596,
+    "peakTorqueRpm": 4000,
+    "peakPowerRpm": 6000,
+    "limiterRpm": 6800,
+    "idleRpm": 830
+  },
   "gearbox": {
     "kmhPer1000": [6.9, 12.9, 19.4, 26.1, 32.6],
-    "reverse": 15.77,
-    "efficiency": 0.92,
-    "shiftTime": 0.2
+    "reverse": 15.77
   },
   "drive": "FWD",
   "aids": { "abs": false, "tractionControl": false, "stabilityControl": false },
   "brakes": {
-    "decelG": 1.25,
     "frontBias": 0.67,
     "handbrake": 3000
   },

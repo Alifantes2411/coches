@@ -7,7 +7,7 @@
     "https://www.km77.com/coches/volkswagen/polo/2002/3-puertas/gt/polo-3p-14-100-cv-gt/datos",
     "https://www.km77.com/coches/volkswagen/polo/2002/3-puertas/gt/polo-3p-14-100-cv-gt/datos/equipamiento"
   ],
-  "notes": "El corte de inyección y la curva de par entre los puntos homologados son estimados; el resto sale de la ficha. Ayudas: solo las de serie; ESP opcional (595 €).",
+  "notes": "El corte de inyección es estimado; la curva de par sale del arquetipo de motor ajustado a los puntos homologados; el resto sale de la ficha. Ayudas: solo las de serie; ESP opcional (595 €).",
   "real": {
     "zeroToHundred": 10.9,
     "topSpeed": 188
@@ -23,8 +23,6 @@
   },
   "front": {
     "rideFrequency": 1.55,
-    "bumpRatio": 0.24,
-    "reboundRatio": 0.42,
     "antiRollBar": 17000,
     "bumpTravel": 0.085,
     "droopTravel": 0.095,
@@ -36,13 +34,10 @@
     "wheelRadius": 0.291,
     "wheelInertia": 0.85,
     "unsprungMass": 36,
-    "tyre": "street",
     "tyreSize": "205/45 R16"
   },
   "rear": {
     "rideFrequency": 1.65,
-    "bumpRatio": 0.24,
-    "reboundRatio": 0.42,
     "antiRollBar": 9000,
     "bumpTravel": 0.085,
     "droopTravel": 0.095,
@@ -54,44 +49,32 @@
     "wheelRadius": 0.291,
     "wheelInertia": 0.85,
     "unsprungMass": 32,
-    "tyre": "street",
     "tyreSize": "205/45 R16"
   },
-  "engine": {
-    "idleRpm": 780,
-    "redlineRpm": 6600,
-    "limiterRpm": 6800,
-    "inertia": 0.115,
-    "torque": [
-      [0, 50],
-      [1000, 82],
-      [2000, 106],
-      [3000, 119],
-      [4400, 126],
-      [5200, 123],
-      [6000, 118],
-      [6500, 108],
-      [6900, 92]
-    ],
-    "friction": [
-      [0, 8],
-      [1000, 9.6],
-      [3000, 14.8],
-      [5000, 21.7],
-      [7000, 30.4]
-    ]
+  "stock": {
+    "engine": "NA_Economy_8v_16v",
+    "gearbox": "Gearbox_5MT_Stock",
+    "differential": "Diff_Open_Stock",
+    "suspension": "Susp_OEM_Sport",
+    "tyres": "Tire_Comfort_Standard",
+    "brakes": "Brakes_Disc_OEM"
   },
-  "clutchCapacity": 230,
+  "engine": {
+    "baseHorsepower": 101,
+    "baseTorqueNm": 126,
+    "displacementL": 1.39,
+    "peakTorqueRpm": 4400,
+    "peakPowerRpm": 6000,
+    "limiterRpm": 6800,
+    "idleRpm": 780
+  },
   "gearbox": {
     "kmhPer1000": [8.1, 13.3, 19.5, 25.8, 31.3],
-    "reverse": 13.81,
-    "efficiency": 0.92,
-    "shiftTime": 0.2
+    "reverse": 13.81
   },
   "drive": "FWD",
   "aids": { "abs": true, "tractionControl": false, "stabilityControl": false },
   "brakes": {
-    "decelG": 1.25,
     "frontBias": 0.67,
     "handbrake": 3000
   },

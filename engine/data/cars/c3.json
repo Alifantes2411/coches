@@ -7,7 +7,7 @@
     "https://www.km77.com/coches/citroen/c3/2006/5-puertas/exclusive/c3-16i-16v-exclusive/datos",
     "https://www.km77.com/coches/citroen/c3/2006/5-puertas/exclusive/c3-16i-16v-exclusive/datos/equipamiento"
   ],
-  "notes": "El corte de inyección y la curva de par entre los puntos homologados son estimados; el resto sale de la ficha. Ayudas: solo las de serie; ESP opcional (300 €).",
+  "notes": "El corte de inyección es estimado; la curva de par sale del arquetipo de motor ajustado a los puntos homologados; el resto sale de la ficha. Ayudas: solo las de serie; ESP opcional (300 €).",
   "real": {
     "zeroToHundred": 10.0,
     "topSpeed": 192
@@ -23,8 +23,6 @@
   },
   "front": {
     "rideFrequency": 1.55,
-    "bumpRatio": 0.24,
-    "reboundRatio": 0.42,
     "antiRollBar": 17000,
     "bumpTravel": 0.085,
     "droopTravel": 0.095,
@@ -36,13 +34,10 @@
     "wheelRadius": 0.3,
     "wheelInertia": 0.85,
     "unsprungMass": 36,
-    "tyre": "street",
     "tyreSize": "195/50 R16"
   },
   "rear": {
     "rideFrequency": 1.65,
-    "bumpRatio": 0.24,
-    "reboundRatio": 0.42,
     "antiRollBar": 9000,
     "bumpTravel": 0.085,
     "droopTravel": 0.095,
@@ -54,44 +49,31 @@
     "wheelRadius": 0.3,
     "wheelInertia": 0.85,
     "unsprungMass": 32,
-    "tyre": "street",
     "tyreSize": "195/50 R16"
   },
-  "engine": {
-    "idleRpm": 800,
-    "redlineRpm": 6400,
-    "limiterRpm": 6600,
-    "inertia": 0.115,
-    "torque": [
-      [0, 60],
-      [1000, 98],
-      [2000, 127],
-      [3000, 140],
-      [4000, 147],
-      [5000, 143],
-      [5750, 133],
-      [6300, 117],
-      [6700, 98]
-    ],
-    "friction": [
-      [0, 8],
-      [1000, 10.9],
-      [3000, 16.9],
-      [5000, 24.8],
-      [7000, 34.7]
-    ]
+  "stock": {
+    "engine": "NA_Economy_8v_16v",
+    "gearbox": "Gearbox_5MT_Stock",
+    "differential": "Diff_Open_Stock",
+    "suspension": "Susp_Comfort_Soft",
+    "tyres": "Tire_Comfort_Standard",
+    "brakes": "Brakes_Disc_OEM"
   },
-  "clutchCapacity": 230,
+  "engine": {
+    "baseHorsepower": 109,
+    "baseTorqueNm": 147,
+    "displacementL": 1.587,
+    "peakTorqueRpm": 4000,
+    "peakPowerRpm": 5750,
+    "limiterRpm": 6600
+  },
   "gearbox": {
     "kmhPer1000": [8.6, 15.0, 21.5, 27.8, 34.3],
-    "reverse": 13.41,
-    "efficiency": 0.92,
-    "shiftTime": 0.2
+    "reverse": 13.41
   },
   "drive": "FWD",
   "aids": { "abs": true, "tractionControl": false, "stabilityControl": false },
   "brakes": {
-    "decelG": 1.25,
     "frontBias": 0.67,
     "handbrake": 3000
   },

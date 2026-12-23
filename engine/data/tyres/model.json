@@ -1,36 +1,21 @@
 {
-  "id": "street",
-  "name": "Turismo de calle deportivo",
-  "muX": 1.133,
-  "muY": 1.1,
   "loadSensitivity": 0.09,
-  "nominalLoad": 3000,
-  "peakSlipRatio": 0.105,
-  "peakSlipAngleDeg": 7.7,
   "peakLoadShift": 0.1,
   "shapeX": 1.55,
   "curvatureX": 0.1,
-  "shapeY": 1.45,
   "curvatureY": -0.1,
   "relaxationX": 0.12,
   "relaxationY": 0.28,
-  "verticalStiffness": 205000,
   "verticalDamping": 350,
-  "rollingResistance": 0.0115,
   "pneumaticTrail": 0.032,
   "camberThrust": 0.9,
   "thermal": {
-    "optimal": 78,
-    "range": 75,
-    "coldGrip": 0.8,
     "heatCapacity": 2600,
     "coreCapacity": 24000,
     "cooling": 26,
     "conduction": 60,
     "start": 62
   },
-  "wear": {
-    "rate": 6e-10,
-    "gripLoss": 0.18
-  }
+  "verticalStiffnessPerN": 69,
+  "wearRate": 6e-10
 }

@@ -19,7 +19,7 @@ function table(title: string, r: ReturnType<typeof rig>, every: number): void {
     console.log(num(g('time'), 6, 2) + num(g('speed') * 3.6, 6) + ' ' + g('gear') + num(g('rpm'), 6, 0) + num(g('gLong'), 6, 2) + num(g('gLat'), 6, 2) + ' |' + four(r, 'slipRatio', i, 100, 1) + ' |' + four(r, 'slipAngle', i, 57.3, 1) + ' |' + four(r, 'load', i, 0.001, 2) + ' |' + four(r, 'travel', i, 1000, 0) + ' |' + num(g(`tyreTemp_${data.drive === 'FWD' ? 'DI' : 'TI'}`), 6, 0));
   }
 }
-console.log(`${data.name} · ${data.version} · ${data.mass} kg · ${data.drive} · reparto ${Math.round(data.frontWeight * 100)}/${Math.round(100 - data.frontWeight * 100)}`);
+console.log(`${data.name} · ${data.version} · ${data.engine.baseHorsepower} CV · ${data.mass} kg · ${data.drive} · reparto ${Math.round(data.frontWeight * 100)}/${Math.round(100 - data.frontWeight * 100)}`);
 
 const a = rig(car); a.run(40, { throttle: 1 }, () => a.vehicle.speed > 160 / 3.6);
 table('ACELERACIÓN 0-160 km/h', a, 1);
