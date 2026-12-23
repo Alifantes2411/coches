@@ -1,0 +1,35 @@
+# Crea el instalador y lo prueba en un Windows de verdad: instala, abre, corre, sale y desinstala
+name: Instalador de Windows
+on:
+  push:
+    paths: ['escritorio/**', 'tools/escritorio.mjs', 'tools/probar-instalador.mjs', '.github/workflows/instalador.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  crear:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq nsis
+      - run: node tools/escritorio.mjs
+      - uses: actions/upload-artifact@v4
+        with: { name: Coches-Instalador, path: dist/instalador/Coches-Instalador.exe, compression-level: 0, retention-days: 30, if-no-files-found: error }
+  probar:
+    needs: crear
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: Coches-Instalador, path: baja }
+      - run: node tools/probar-instalador.mjs baja/Coches-Instalador.exe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: capturas, path: prueba, retention-days: 7 }

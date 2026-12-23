@@ -1,0 +1,17 @@
+// Programa de escritorio: una ventana a pantalla completa con el juego, sin navegador ni internet
+const { app, BrowserWindow, Menu, ipcMain, powerSaveBlocker } = require('electron'), path = require('path');
+if (!app.requestSingleInstanceLock()) app.quit(); else {
+  app.commandLine.appendSwitch('force_high_performance_gpu'); // en portátiles con dos gráficas, la potente
+  let win; Menu.setApplicationMenu(null);
+  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+  app.on('window-all-closed', () => app.quit());
+  ipcMain.on('salir', () => app.quit());
+  app.whenReady().then(() => {
+    win = new BrowserWindow({ width: 1280, height: 720, minWidth: 800, minHeight: 450, fullscreen: true, backgroundColor: '#000000', title: 'Coches', icon: path.join(__dirname, 'icono.png'), webPreferences: { preload: path.join(__dirname, 'puente.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, autoplayPolicy: 'no-user-gesture-required' } });
+    win.webContents.on('before-input-event', (e, k) => { if (k.type === 'keyDown' && !k.isAutoRepeat && (k.key === 'F11' || (k.alt && k.key === 'Enter'))) { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); } });
+    win.webContents.on('will-navigate', e => e.preventDefault()); win.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); // solo el juego
+    win.webContents.session.setPermissionRequestHandler((w, p, ok) => ok(false));
+    powerSaveBlocker.start('prevent-display-sleep'); // con el mando no se toca el teclado y se apagaría la pantalla
+    win.loadFile(path.join(__dirname, 'coches.html'), { hash: process.argv.includes('--prueba') ? 'test' : '' });
+  });
+}

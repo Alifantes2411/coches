@@ -1,0 +1,59 @@
+; Instalador para Windows. Lo llama tools/escritorio.mjs, que le pasa ORIGEN, SALIDA, VERSION, KB y las listas de archivos
+Unicode true
+SetCompressor /SOLID lzma
+SetCompressorDictSize 64
+!include "MUI2.nsh"
+!define CLAVE "Software\Microsoft\Windows\CurrentVersion\Uninstall\Coches"
+Name "Coches"
+OutFile "${SALIDA}"
+RequestExecutionLevel user ; se instala solo para ti: no pide permisos de administrador
+InstallDir "$LOCALAPPDATA\Programs\Coches"
+InstallDirRegKey HKCU "Software\Coches" "Carpeta"
+BrandingText "Coches ${VERSION}"
+VIProductVersion "${VERSION}.0"
+VIAddVersionKey "ProductName" "Coches"
+VIAddVersionKey "FileDescription" "Instalador de Coches"
+VIAddVersionKey "FileVersion" "${VERSION}"
+VIAddVersionKey "LegalCopyright" ""
+!define MUI_ICON "${ICONO}"
+!define MUI_UNICON "${ICONO}"
+!define MUI_ABORTWARNING
+!insertmacro MUI_PAGE_WELCOME
+!insertmacro MUI_PAGE_DIRECTORY
+!insertmacro MUI_PAGE_INSTFILES
+!define MUI_FINISHPAGE_RUN "$INSTDIR\Coches.exe"
+!define MUI_FINISHPAGE_RUN_TEXT "Jugar ahora"
+!insertmacro MUI_PAGE_FINISH
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "Spanish"
+
+Section
+  !include "${LISTA}"
+  SetOutPath "$INSTDIR"
+  WriteUninstaller "$INSTDIR\Desinstalar.exe"
+  CreateShortCut "$DESKTOP\Coches.lnk" "$INSTDIR\Coches.exe"
+  CreateShortCut "$SMPROGRAMS\Coches.lnk" "$INSTDIR\Coches.exe"
+  WriteRegStr HKCU "Software\Coches" "Carpeta" "$INSTDIR"
+  WriteRegStr HKCU "${CLAVE}" "DisplayName" "Coches"
+  WriteRegStr HKCU "${CLAVE}" "DisplayVersion" "${VERSION}"
+  WriteRegStr HKCU "${CLAVE}" "DisplayIcon" "$INSTDIR\Coches.exe"
+  WriteRegStr HKCU "${CLAVE}" "InstallLocation" "$INSTDIR"
+  WriteRegStr HKCU "${CLAVE}" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
+  WriteRegStr HKCU "${CLAVE}" "QuietUninstallString" '"$INSTDIR\Desinstalar.exe" /S'
+  WriteRegDWORD HKCU "${CLAVE}" "EstimatedSize" ${KB}
+  WriteRegDWORD HKCU "${CLAVE}" "NoModify" 1
+  WriteRegDWORD HKCU "${CLAVE}" "NoRepair" 1
+SectionEnd
+
+Section "Uninstall"
+  ; solo lo que puso el instalador, uno a uno: si elegiste una carpeta con más cosas, no se tocan
+  !include "${LISTA_BORRAR}"
+  Delete "$DESKTOP\Coches.lnk"
+  Delete "$SMPROGRAMS\Coches.lnk"
+  DeleteRegKey HKCU "${CLAVE}"
+  DeleteRegKey HKCU "Software\Coches"
+  MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "¿Borrar también tus ajustes, colores y piezas?" /SD IDNO IDNO fin
+  RMDir /r "$APPDATA\Coches"
+  fin:
+SectionEnd

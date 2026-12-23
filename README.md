@@ -6,6 +6,10 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 8 coches de calle, 3 ci
 
 ## Jugar
 
+**Instalado en Windows (10 u 11, 64 bits):** descarga `Coches-Instalador.exe`, ábrelo y sigue los pasos. Ocupa unos 340 MB, no pide permisos de administrador y no necesita internet. Se abre a pantalla completa: F11 la quita y pone, y se sale desde «Salir del juego» en el menú.
+
+**En el navegador, sin instalar:**
+
 1. Descarga [`dist/coches.html`](dist/coches.html) (botón «Download raw file»).
 2. Ábrelo con Chrome o Edge. No hay que instalar nada ni hace falta internet. Ocupa unos 34 MB: los coches van ya hechos dentro, así que no hay que esculpirlos en cada arranque.
 3. Conecta el mando por USB o Bluetooth y pulsa cualquier botón.
@@ -78,6 +82,7 @@ Los datos salen de fichas publicadas; cada JSON de `engine/data/cars` enlaza la 
 - `engine/`: motor de física en TypeScript, separado del render. Diseño, contratos y notas en [`engine/README.md`](engine/README.md).
 - `src/`: juego (Three.js, mando, menús, rivales).
 - `src/feel/`: sensaciones al volante, en módulos sueltos que solo leen la física. Arquitectura, parámetros y rendimiento en [`src/feel/README.md`](src/feel/README.md).
+- `escritorio/`: el programa de Windows (Electron) y su instalador (NSIS). GitHub lo crea y lo prueba en un Windows real cuando cambia.
 - `tools/`: pruebas en navegador, simulaciones, capturas y preparación de las texturas.
 
 ```bash
@@ -85,6 +90,7 @@ npm install
 npm run build     # genera dist/coches.html
 npm run hornear   # solo si cambias la forma de un coche: los esculpe y los guarda en src/assets/coches (unos 25 s); build avisa si hace falta
 npm test          # tipos, pruebas del motor y de las sensaciones
+npm run instalador  # genera dist/instalador/Coches-Instalador.exe (necesita makensis, unos 5 min)
 npm run fisica    # simulación en consola con telemetría
 ```
 
