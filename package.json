@@ -6,6 +6,7 @@
   "scripts": {
     "test": "tsc -p engine && node engine/tests/run.mjs tests && node --expose-gc --max-semi-space-size=64 tools/run.mjs feel",
     "build": "node build.mjs",
+    "hornear": "node tools/hornear.mjs",
     "fisica": "node engine/tests/run.mjs demo"
   },
   "keywords": [],
@@ -19,6 +20,7 @@
   "private": "true",
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "meshoptimizer": "^1.3.0",
     "typescript": "^5.9.3"
   }
 }

@@ -15,7 +15,7 @@ física (240 Hz) ──► VehicleFeedbackHub ──► DynamicChaseCamera      
 | Archivo | Qué hace |
 |---|---|
 | `VehicleFeedbackHub.js` | El único que mira dentro de la física. Publica señales limpias (fuerzas G, régimen, deslizamiento y bloqueo de cada rueda, superficie, compresión, temperatura del disco…) y avisos sueltos |
-| `DynamicChaseCamera.js` | Muelles con amortiguación: se queda atrás al acelerar, se acerca y se hunde al frenar, se inclina con el apoyo. Campo de visión por velocidad y vibraciones por capas |
+| `DynamicChaseCamera.js` | Muelles con amortiguación: se queda atrás al acelerar, apenas se acerca al frenar, se inclina un poco con el apoyo y acompaña el giro. Campo de visión por velocidad y vibraciones por capas |
 | `ProceduralVehicleAudio.js` | Seis capas de régimen con carga y seis en retención, escape, turbo, descarga, caja, neumáticos por eje, gravilla, golpes y viento. Todo sintetizado, sin grabaciones |
 | `WheelSurfaceVFX.js` | Humo, polvo, piedras y marcas de cada rueda según lo que pisa y cuánto desliza; chispas cuando la suspensión hace tope |
 | `ScreenFeedback.js` | Desenfoque en los bordes con la velocidad y aberración cromática en golpes |
@@ -49,8 +49,9 @@ Se cambian en Opciones o en Pausa, en «Sensaciones», y se notan al momento. Se
 
 | Parámetro | En pantalla | Rango | Realista | Simcade | Arcade |
 |---|---|--:|--:|--:|--:|
-| `camInertia` | Inercia al acelerar y frenar | 0–250 % | 60 % | 100 % | 160 % |
-| `camRoll` | Inclinación en curva | 0–250 % | 50 % | 100 % | 160 % |
+| `camInertia` | Inercia al acelerar | 0–250 % | 60 % | 100 % | 160 % |
+| `camBrake` | Acercamiento al frenar | 0–400 % | 0 % | 100 % (10 cm) | 150 % |
+| `camRoll` | Inclinación y balanceo en curva | 0–250 % | 50 % | 100 % | 160 % |
 | `camLag` | Retraso al girar | 30–200 % | 80 % | 100 % | 130 % |
 | `camDamping` | Amortiguación del muelle | 30–120 % | 95 % | 75 % | 55 % |
 | `fovGain` | Campo de visión con la velocidad | 0–200 % | 60 % | 100 % | 150 % |

@@ -101,8 +101,10 @@ export function pack(list) {
   const P = new Float32Array(n * 3), N = new Int8Array(n * 3), C = new Uint8Array(n * 3), M = new Uint8Array(n * 4), range = {}; let i = 0; const c = new THREE.Color();
   for (const [g, o] of L) { const k = g.attributes.position.count, na = g.attributes.normal; P.set(g.attributes.position.array, i * 3); for (let q = 0; q < k * 3; q++) N[i * 3 + q] = Math.round(Math.max(-1, Math.min(1, na.array[q])) * 127); c.set(o.color || '#000'); const r = [c.r, c.g, c.b].map(v => Math.round(Math.sqrt(v) * 255)), a = [o.rough ?? .6, o.metal || 0, o.paint ? 1 : 0, 0].map(v => Math.round(v * 255)); for (let q = 0; q < k; q++) { C.set(r, (i + q) * 3); M.set(a, (i + q) * 4); } const p = o.part || 0; (range[p] ||= [i, 0])[1] += k; i += k; }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3, true)); geo.setAttribute('aC', new THREE.BufferAttribute(C, 3, true)); geo.setAttribute('aM', new THREE.BufferAttribute(M, 4, true));
-  return { geo, range, sub(p) { if (!range[p]) return null; const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setDrawRange(...range[p]); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3); return g; } };
+  return { geo, range };
 }
+/** Trozo [inicio, cuántos] de una malla, compartiendo sus datos. */
+export function slice(geo, range) { if (!range) return null; const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(geo.index); g.setDrawRange(...range); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3); return g; }
 /** Versión de lejos: funde los vértices vecinos de igual color y orientación en celdas de `cell` metros y comparte los datos con la original. */
 export function coarse(geo, cell) {
   const P = geo.attributes.position.array, N = geo.attributes.normal.array, C = geo.attributes.aC.array, n = P.length / 3, seen = new Map(), id = new Uint32Array(n), I = [], q = v => Math.round(v / cell) + 512;

@@ -153,6 +153,13 @@ const VIEWS = {
   rear: { r: [1, HV + HZ, HZ, HV], p: q => [1 + q[2], HV * 2 + HZ - q[1]], d: [-1, 0, 0] },
 };
 
+/** Punto del atlas que toca a una posición vista desde el lado `w`: costado, arriba, frente o zaga (4: fuera del atlas). */
+export function atlasUV(w, x, y, z, o) { z = Math.abs(z); const [u, v] = w === 0 ? [x + OX, HV - y] : w === 1 ? [x + OX, HV + z] : w === 2 ? [z, HV * 2 + HZ - y] : w === 3 ? [1 + z, HV * 2 + HZ - y] : [0, 0]; o[0] = u * S / AW; o[1] = v * S / AH; }
+/** Texturas del atlas: color y pintura, corte y rugosidad, y relieve. Una vez en la tarjeta, se sueltan los 60 MB de la memoria del juego. */
+export function atlasMaps({ t1, t2, t3 }) {
+  const tex = (d, f, aniso) => { const t = new THREE.DataTexture(d, AW, AH, f); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; t.onUpdate = () => { t.onUpdate = null; t.source.data = { data: null, width: AW, height: AH }; }; t.needsUpdate = true; return t; };
+  const detail = tex(t1, THREE.RGBAFormat, 8), aux = tex(t2, THREE.RGBAFormat, 8), height = tex(t3, THREE.RedFormat, 4); detail.colorSpace = THREE.SRGBColorSpace; height.unpackAlignment = 1; return { detail, aux, height };
+}
 export function buildBody(spec) {
   const f = makeField(spec);
   const cell = spec.cell || 0.0195, zn = c => (Math.ceil(.955 / c)) * c; const m = meshField(f, [-2.12, 0.08, -zn(cell), 2.18, 1.62, zn(cell)], cell, true), mLow = meshField(f, [-2.12, 0.08, -zn(.046), 2.18, 1.62, zn(.046)], .046, true); refine(m, f, Math.cos(.045), .009); refine(m, f, Math.cos(.045), .009);
@@ -222,11 +229,9 @@ export function buildBody(spec) {
   const cd = C.getImageData(0, 0, AW, AH).data, pd = Pm.getImageData(0, 0, AW, AH).data, xd = X.getImageData(0, 0, AW, AH).data, hd = Hm.getImageData(0, 0, AW, AH).data;
   const t1 = new Uint8Array(AW * AH * 4), t2 = new Uint8Array(AW * AH * 4);
   for (let i = 0; i < t1.length; i += 4) { t1[i] = cd[i]; t1[i + 1] = cd[i + 1]; t1[i + 2] = cd[i + 2]; t1[i + 3] = pd[i]; t2[i] = xd[i]; t2[i + 1] = xd[i + 1]; t2[i + 2] = xd[i + 2]; t2[i + 3] = pd[i + 1]; }
-  const tex = (d, srgb) => { const t = new THREE.DataTexture(d, AW, AH, THREE.RGBAFormat); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
   const t3 = new Uint8Array(AW * AH); for (let y = 1; y < AH - 1; y++) for (let x = 1; x < AW - 1; x++) { const i = y * AW + x, g = k => hd[k * 4]; t3[i] = (g(i) * 4 + (g(i - 1) + g(i + 1) + g(i - AW) + g(i + AW)) * 2 + g(i - AW - 1) + g(i - AW + 1) + g(i + AW - 1) + g(i + AW + 1)) / 16; }
   for (let y = 0; y < AH; y++) { t3[y * AW] = t3[y * AW + 1]; t3[y * AW + AW - 1] = 128; } t3.fill(128, 0, AW); t3.fill(128, (AH - 1) * AW);
-  const hT = new THREE.DataTexture(t3, AW, AH, THREE.RedFormat); hT.generateMipmaps = true; hT.minFilter = THREE.LinearMipmapLinearFilter; hT.magFilter = THREE.LinearFilter; hT.anisotropy = 4; hT.unpackAlignment = 1; hT.needsUpdate = true;
-  const maps = { detail: tex(t1, true), aux: tex(t2, false), height: hT };
+  const maps = { t1, t2, t3 };
   const cutAt = (u, v) => { const x = Math.max(0, Math.min(AW - 1, Math.round(u * S))), y = Math.max(0, Math.min(AH - 1, Math.round(v * S))); return xd[(y * AW + x) * 4]; };
 
   // zonas que se pintan siempre desde una misma vista (rehundidos, faros, luneta) para que el dibujo no salte

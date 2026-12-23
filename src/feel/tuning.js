@@ -9,8 +9,9 @@ export const GROUPS = [['camara', 'Cámara'], ['sonido', 'Sonido'], ['efectos', 
 const param = (group, label, min, max, step, realista, simcade, arcade, unit = '%') => ({ group, label, min, max, step, realista, simcade, arcade, unit });
 export const PARAMS = {
   // cámara
-  camInertia: param('camara', 'Inercia al acelerar y frenar', 0, 2.5, .1, .6, 1, 1.6),
-  camRoll: param('camara', 'Inclinación en curva', 0, 2.5, .1, .5, 1, 1.6),
+  camInertia: param('camara', 'Inercia al acelerar', 0, 2.5, .1, .6, 1, 1.6),
+  camBrake: param('camara', 'Acercamiento al frenar', 0, 4, .25, 0, 1, 1.5), // 1 = diez centímetros en una frenada a fondo; 4 ya tapa la curva
+  camRoll: param('camara', 'Inclinación y balanceo en curva', 0, 2.5, .1, .5, 1, 1.6),
   camLag: param('camara', 'Retraso al girar', .3, 2, .1, .8, 1, 1.3),
   camDamping: param('camara', 'Amortiguación del muelle', .3, 1.2, .05, .95, .75, .55), // 1 = vuelve sin rebote
   fovGain: param('camara', 'Campo de visión con la velocidad', 0, 2, .1, .6, 1, 1.5),

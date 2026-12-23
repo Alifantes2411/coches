@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { meshField, smooth } from './body.js';
+import { cv, define, mat } from './mats.js';
 import { RELIEF, pack, packMaterial } from './paint.js';
 const PI = Math.PI, V2 = (a, b) => new THREE.Vector2(a, b);
 const geoOf = (f, b, c, e) => { const m = meshField(f, b, c, false, e), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(m.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(m.N, 3)); g.setIndex(m.T); return g; };
@@ -35,10 +36,12 @@ let TM, IM; export const tyreMaterial = () => TM ||= tyreMat();
 const none = { uFlake: { value: 0 }, uDirt: { value: 0 } };
 export const rimMaterial = () => IM ||= packMaterial(none, `{ float r = length(vObj.xy); if (vM.w > .7) { float g = h31(vec3(floor(r * 2600.), 1., 2.)), g2 = h31(vec3(floor(r * 700.), 3., 2.)); diffuseColor.rgb *= .72 + .4 * g + .25 * g2; roughnessFactor = .22 + .22 * g; }
   else { float d = smoothstep(.0, 1., vM.w * 3.) * (.55 + .45 * h31(floor(vObj * 900.))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.030, .024, .020), d * .80); roughnessFactor = mix(roughnessFactor, .85, d); metalnessFactor *= 1. - d * .85; } }`);
+define('tyre', tyreMaterial); define('rim', rimMaterial);
+define('blur', (tone, cover) => { const tx = cv(256, 256, (c, W) => { const im = c.createImageData(W, W), D = im.data; for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const x = (i + .5) / W * 2 - 1, y = (j + .5) / W * 2 - 1, d = Math.hypot(x, y), o = (j * W + i) * 4, f = Math.min(47.99, d * 48), k = f | 0, a = Math.atan2(y, x); const m = cover[k] + (cover[k + 1] - cover[k]) * (f - k), streak = m > .02 && m < .98 ? .10 * Math.sin(a * 3 + 1) + .05 * Math.sin(a * 5) : 0, v = 14 + (tone - 14) * Math.min(1, Math.max(0, m * .92 + streak * m)); D[o] = D[o + 1] = D[o + 2] = v; D[o + 3] = 255; } c.putImageData(im, 0, 0); }); return new THREE.MeshStandardMaterial({ map: tx, metalness: .35, roughness: .42, transparent: true, opacity: 0, side: THREE.DoubleSide }); });
 /** Marca el cuarto canal: `w(x, y, z)` 0..0,33 = polvo, 1 = disco. */
 function mark(g, w) { const P = g.attributes.position, M = g.attributes.aM; for (let i = 0; i < P.count; i++) M.setW(i, w(P.getX(i), P.getY(i), P.getZ(i))); return g; }
 
-export function buildWheel(spec, cv) {
+export function buildWheel(spec) {
   const R = spec.wheelR, w = spec.tyreW, r = spec.rimR || .196, h = w / 2, near = [], q = spec.rim;
   // perfil con flanco abombado y hombro redondeado; v = longitud de arco
   const side = [[r - .006, .76], [r + .006, .90], [r + .014, .945], [r + .022, .955], [r + .034, 1.00], [r + (R - r) * .45, 1.055], [r + (R - r) * .62, 1.05], [R - .024, 1.00], [R - .013, .95], [R - .0055, .875], [R - .0018, .78], [R - .0004, .60]], prof = [...side.map(([a, b]) => V2(a, -h * b)), V2(R, -h * .3), V2(R, 0), V2(R, h * .3), ...side.map(([a, b]) => V2(a, h * b)).reverse()];
@@ -66,12 +69,11 @@ export function buildWheel(spec, cv) {
   const inner = pack([[barrel, q.cap ? { color: '#17181a', rough: .7 } : { color: '#8b8f94', rough: .42, metal: .8 }], [mergeGeometries(bolts), { color: '#3a3c40', rough: .45, metal: .8 }], [ring, discC], [ring2, discC], [mergeGeometries(vanes), { color: '#3b2a20', rough: .9, metal: .2 }], [hat, { color: '#5b3b28', rough: .85, metal: .25 }], [back, { color: '#050505', rough: 1 }]]).geo;
   mark(inner, (x, y, z) => { const d = Math.hypot(x, y); return d > .17 ? .22 : d > .0775 && d < D + .001 && Math.abs(z) > .0035 && Math.abs(z) < .013 ? 1 : 0; });
   const grp = new THREE.Group(), add = (g, m, name) => { const o = new THREE.Mesh(g, m); o.receiveShadow = true; if (name) o.name = name; grp.add(o); return o; };
-  add(tyre, tyreMaterial()).castShadow = true; add(inner, rimMaterial()); add(nearG, rimMaterial(), 'cara');
+  add(tyre, mat('tyre')).castShadow = true; add(inner, mat('rim')); add(nearG, mat('rim'), 'cara');
   // girando deprisa los radios se funden: disco con la media de metal a cada radio y un resto de estrías que sigue dando vueltas
   const cover = []; for (let i = 0; i <= 48; i++) { const d = r * i / 48; let n = 0; for (let k = 0; k < 90; k++) { const a = k / 90 * 2 * PI, x = d * Math.cos(a), y = d * Math.sin(a); if (face(x, y, dish(d) - .010) < 0) n++; } cover.push(n / 90); }
-  const tone = q.cap || q.paint ? 206 : 198, tx = cv(256, 256, (c, W) => { const im = c.createImageData(W, W), D = im.data; for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const x = (i + .5) / W * 2 - 1, y = (j + .5) / W * 2 - 1, d = Math.hypot(x, y), o = (j * W + i) * 4, f = Math.min(47.99, d * 48), k = f | 0, a = Math.atan2(y, x); const m = cover[k] + (cover[k + 1] - cover[k]) * (f - k), streak = m > .02 && m < .98 ? .10 * Math.sin(a * 3 + 1) + .05 * Math.sin(a * 5) : 0, v = 14 + (tone - 14) * Math.min(1, Math.max(0, m * .92 + streak * m)); D[o] = D[o + 1] = D[o + 2] = v; D[o + 3] = 255; } c.putImageData(im, 0, 0); });
-  tx.colorSpace = THREE.SRGBColorSpace; const seg = new THREE.LatheGeometry(Array.from({ length: 15 }, (_, i) => { const d = Math.max(.0005, (r - .004) * i / 14); return V2(d, dish(d) + .002); }), 40); seg.rotateX(PI / 2); { const P = seg.attributes.position, U = seg.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, .5 + P.getX(i) / r / 2, .5 + P.getY(i) / r / 2); }
-  const bl = add(seg, new THREE.MeshStandardMaterial({ map: tx, metalness: .35, roughness: .42, transparent: true, opacity: 0, side: THREE.DoubleSide }), 'giro'); bl.visible = false; Object.assign(grp.userData, { pitch: 2 * PI / q.n, disc: D, near: nearG, far: farG }); return grp; // de lejos, la misma llanta con menos triángulos
+  const tone = q.cap || q.paint ? 206 : 198; const seg = new THREE.LatheGeometry(Array.from({ length: 15 }, (_, i) => { const d = Math.max(.0005, (r - .004) * i / 14); return V2(d, dish(d) + .002); }), 40); seg.rotateX(PI / 2); { const P = seg.attributes.position, U = seg.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, .5 + P.getX(i) / r / 2, .5 + P.getY(i) / r / 2); }
+  const bl = add(seg, mat('blur', tone, cover), 'giro'); bl.visible = false; return { group: grp, pitch: 2 * PI / q.n, disc: D, near: nearG, far: farG }; // de lejos, la misma llanta con menos triángulos
 }
 
 // ---------- pinza flotante: abraza el disco por arriba y por detrás ----------

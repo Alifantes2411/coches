@@ -82,6 +82,7 @@ const SH = {
       vec2 q = gl_FragCoord.xy + seed; float z = h(q) + h(q + 17.31) - 1.; o += z * (grain * (1. - .6 * dot(o, L)) + .0025); gl_FragColor = vec4(o, 1.); }`,
 };
 
+const aoDefs = q => ({ SL: q.ao > 2 ? 3 : 2, ST: q.ao > 2 ? 5 : 4 });
 export class Post {
   constructor(renderer, scene, cam) {
     this.r = renderer; this.s = scene; this.c = cam; this.pr = 1; this.w = this.h = 4; this.q = QUALITY.ultra; this.level = 'ultra';
@@ -90,7 +91,7 @@ export class Post {
     const e = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter }; this.expo = [new THREE.WebGLRenderTarget(1, 1, e), new THREE.WebGLRenderTarget(1, 1, e)];
     this.black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); this.black.needsUpdate = true; this.pvp = new THREE.Matrix4(); this.last = new THREE.Vector3(1e9); this.mI = Array.from({ length: MOVERS }, () => new THREE.Matrix4()); this.mD = Array.from({ length: MOVERS }, () => new THREE.Matrix4());
   }
-  mat(n, u, defs = {}) { const k = n + JSON.stringify(defs); let m = this.m[k]; if (!m) { m = this.m[k] = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: SH[n], uniforms: {}, defines: defs, depthTest: false, depthWrite: false, toneMapped: false }); for (const q in u) m.uniforms[q] = { value: null }; } for (const q in u) m.uniforms[q].value = u[q]; return m; }
+  mat(n, u, defs = {}) { const k = n + JSON.stringify(defs); let m = this.m[k]; if (!m) { m = this.m[k] = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: SH[n], uniforms: {}, defines: defs, depthTest: false, depthWrite: false, toneMapped: false }); for (const [, l] of SH[n].matchAll(/uniform (?:highp |mediump |lowp )?\w+ ([^;]+);/g)) for (const q of l.split(',')) m.uniforms[q.replace(/\[.*/, '').trim()] = { value: null }; } for (const q in u) (m.uniforms[q] ||= { value: null }).value = u[q]; return m; }
   pass(n, u, to, defs) { this.quad.material = this.mat(n, u, defs); this.r.setRenderTarget(to); this.r.render(this.qs, this.qc); }
   setQuality(k) { this.level = k; this.q = QUALITY[k]; this.build(); }
   setPixelRatio(r) { if (r === this.pr) return; this.pr = r; this.build(); }
@@ -102,6 +103,12 @@ export class Post {
     this.mips = []; for (let i = 1, w = W, h = H; i <= 7; i++) { w = Math.max(2, w >> 1); h = Math.max(2, h >> 1); this.mips.push([rt(w, h), i < 7 ? rt(w, h) : null]); if (h < 12) break; } this.fresh = 2;
   }
   free() { this.all?.forEach(t => { t.depthTexture?.dispose(); t.dispose(); }); this.all = []; }
+  /** Prepara de una vez todos los sombreadores del revelado para la calidad actual, sin bloquear. */
+  async warm() {
+    const r = this.r, q = this.q, tg = r.getRenderTarget(), group = L => { const s = new THREE.Scene(); for (const [n, d] of L) s.add(new THREE.Mesh(this.quad.geometry, this.mat(n, {}, d))); return s; }, AO = q.ao ? { AO: 1 } : {};
+    const L = [['mix', AO], ['down'], ['up'], ['expo'], ['tone']]; if (q.ao) L.push(['ao', aoDefs(q)], ['aoBlur']); if (q.blur) L.push(['vel'], ['mix', { ...AO, BLUR: q.blur }]); if (q.dof) L.push(['dofPre'], ['dof'], ['dofMix']); if (q.rays) L.push(['rays']);
+    r.setRenderTarget(this.main); const a = r.compileAsync(group(L), this.qc); r.setRenderTarget(null); const b = r.compileAsync(group([['last']]), this.qc); r.setRenderTarget(tg); await Promise.all([a, b]);
+  }
   /** Olvida el fotograma anterior (cambios de cámara y de circuito). */
   cut() { this.fresh = 2; }
   /** Un fotograma; `pre` son dibujos en otras texturas que hacen falta antes. */
@@ -110,7 +117,7 @@ export class Post {
     const r = this.r, c = this.c, q = this.q, L = this.look, P = c.projectionMatrix.elements, ac = r.autoClear, half = new THREE.Vector2(1 / (this.W + 1 >> 1), 1 / (this.H + 1 >> 1)), asp = this.W / this.H;
     const Z = this.haze?.visible ? this.haze : null; if (Z) Z.visible = false; r.autoClear = true; r.setRenderTarget(this.main); r.render(this.s, c); r.autoClear = false; const D = this.main.depthTexture, nf = new THREE.Vector2(c.near, c.far), dep = { tDepth: D, nf };
     if (c.position.distanceToSquared(this.last) > 60) this.fresh = Math.max(this.fresh, 1); this.last.copy(c.position);
-    if (q.ao) { this.pass('ao', { ...dep, pj: new THREE.Vector4(P[0], P[5], P[8], P[9]), px: this.px, aspect: asp }, this.ao[0], { SL: q.ao > 2 ? 3 : 2, ST: q.ao > 2 ? 5 : 4 }); this.pass('aoBlur', { ...dep, t: this.ao[0].texture, px: half }, this.ao[1]); }
+    if (q.ao) { this.pass('ao', { ...dep, pj: new THREE.Vector4(P[0], P[5], P[8], P[9]), px: this.px, aspect: asp }, this.ao[0], aoDefs(q)); this.pass('aoBlur', { ...dep, t: this.ao[0].texture, px: half }, this.ao[1]); }
     // movimiento desde el fotograma anterior
     const vp = new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse), mb = q.blur && !this.fresh && !this.focus; if (q.blur) {
       let n = 0; for (const o of this.movers) { if (n >= MOVERS || !o.visible) continue; o.updateMatrixWorld(); const P0 = o.userData.prevM ||= new THREE.Matrix4().copy(o.matrixWorld); this.mI[n].copy(o.matrixWorld).invert(); this.mD[n].multiplyMatrices(P0, this.mI[n]); P0.copy(o.matrixWorld); n++; }

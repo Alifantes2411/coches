@@ -13,12 +13,13 @@ const tube = (p, r, n = 24, k = 10) => new THREE.TubeGeometry(new THREE.CatmullR
 
 /** Medidas de la postura en un modelo. `col`: matriz del volante recto; `lever`: pomo del cambio. */
 function posture(spec, col, lever) {
-  const [ex, ey, ez] = spec.eye, sx = ex - .125, sy = ey - .245; return { ex, ey, ez, sx, sy, col, lever, head: [ex - .085, ey + .025, ez], neck: [sx + .03, sy + .06, ez], hip: [sx + .06, sy - .50, ez], shoulder: s => new THREE.Vector3(sx + .02, sy + .005, ez + s * .185) };
+  const [ex, ey, ez] = spec.eye, sx = ex - .125, sy = ey - .245; return { ex, ey, ez, sx, sy, col, lever, head: [ex - .085, ey + .025, ez], neck: [sx + .03, sy + .06, ez], hip: [sx + .06, sy - .50, ez] };
 }
+const shoulder = (Q, s) => new THREE.Vector3(Q.sx + .02, Q.sy + .005, Q.ez + s * .185);
 /** Malla del piloto: geometría con huesos y largo de brazo y antebrazo. */
 export function driverTemplate(spec, col, lever) {
   const Q = posture(spec, col, lever), { sx, sy, ez } = Q, [suit, trim] = SUITS[spec.id] || SUITS.c3, L = [], cl = { color: suit, rough: .84 }, tr = { color: trim, rough: .8 }, add = (bone, g, o) => L.push([g, { ...o, part: bone }]);
-  const reach = Math.max(...[-1, 1].map(s => wrist(new THREE.Vector3(), rimPose(new THREE.Matrix4(), Q, 0, s)).distanceTo(Q.shoulder(s)))), A = Math.max(.27, reach * .56), F = Math.max(.245, reach * .51);
+  const reach = Math.max(...[-1, 1].map(s => wrist(new THREE.Vector3(), rimPose(new THREE.Matrix4(), Q, 0, s)).distanceTo(shoulder(Q, s)))), A = Math.max(.27, reach * .56), F = Math.max(.245, reach * .51);
   // tronco con pliegues de tela, cuello y arnés
   const wrinkle = (x, y, z, k = 1) => .0028 * k * (Math.sin(y * 78 + z * 31 + x * 20) * Math.sin(z * 46 - y * 23) + .5 * Math.sin(y * 150 + x * 70));
   const torso = (x, y, z) => { const w = z - ez; let d = smin(Math.hypot((x - sx + (sy - y) * .22) / .115, (y - sy + .20) / .32, w / .19) * .12 - .12, seg(x, y, w, [sx + .01, sy + .01, -.165], [sx + .01, sy + .01, .165], .062), .07); d = smin(d, seg(x, y, w, [sx + .02, sy, 0], [sx + .05, sy + .10, 0], .055), .04); return d; };
@@ -83,7 +84,7 @@ export class Driver {
     for (const s of [-1, 1]) {
       const n = ARM[s]; rimPose(M, Q, hand); M.decompose(p1, q1, one); if (s > 0 && g > 0) { // a la palanca: el dorso arriba y la muñeca hacia atrás
         X.set(-.12, 1, .10).normalize(); Z.set(-1, .15, .18); Z.addScaledVector(X, -Z.dot(X)).normalize(); Y.crossVectors(Z, X); const a = at(s); M2.makeBasis(X, Y, Z).multiply(M.makeRotationZ(-a)); q2.setFromRotationMatrix(M2); H.set(Math.cos(a) * RIM, Math.sin(a) * RIM, 0).applyQuaternion(q2); p2.set(...Q.lever).sub(H); q1.slerp(q2, g); p1.lerp(p2, g); p1.y += .05 * Math.sin(Math.PI * g) * (g < 1 ? 1 : 0); }
-      B[n + 2].position.copy(p1); B[n + 2].quaternion.copy(q1); M.compose(p1, q1, one.set(1, 1, 1)); wrist(H, M, s); S.copy(Q.shoulder(s)).applyQuaternion(B[TORSO].quaternion).add(B[TORSO].position);
+      B[n + 2].position.copy(p1); B[n + 2].quaternion.copy(q1); M.compose(p1, q1, one.set(1, 1, 1)); wrist(H, M, s); S.copy(shoulder(Q, s)).applyQuaternion(B[TORSO].quaternion).add(B[TORSO].position);
       X.copy(H).sub(S); let d = X.length(); X.divideScalar(d); const top = (A + F) * .995; if (d > top) { S.addScaledVector(X, d - top); d = top; } // no llega: adelanta el hombro
       P.set(-.10, -1, s * .62); P.addScaledVector(X, -P.dot(X)).normalize(); const u = (A * A - F * F + d * d) / (2 * d), h = Math.sqrt(Math.max(0, A * A - u * u)); E.copy(S).addScaledVector(X, u).addScaledVector(P, h);
       bone(B[n], S, E, P); bone(B[n + 1], E, H, P);

@@ -2,11 +2,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { meshField, smooth, lerp } from './body.js';
+import { badgeTex, cv, define, mat } from './mats.js';
 const PI = Math.PI, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const box = (x, y, z, cx, cy, cz, a, b, c, r) => { const qx = Math.abs(x - cx) - a + r, qy = Math.abs(y - cy) - b + r, qz = Math.abs(z - cz) - c + r; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r; };
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k / 4; };
 const smaxq = (a, b, k) => -smin(-a, -b, k);
-const cv = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 // malla SDF con color por vértice
 function solid(f, b, c, col) { const m = meshField(f, b, c), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(m.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(m.N, 3)); const C = new Float32Array(m.P.length); for (let i = 0; i < C.length; i += 3) { const q = col ? col(m.P[i], m.P[i + 1], m.P[i + 2], m.N[i], m.N[i + 1], m.N[i + 2]) : [1, 1, 1]; C.set(q, i); } g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setIndex(m.T); return g; }
 
@@ -23,11 +23,22 @@ function grain(rough, freq, amt, o = {}) {
         ${o.weave ? `{ vec3 w=vO*420.; float fd=clamp(1.2-length(fwidth(w))*.45,0.,1.); diffuseColor.rgb*=1.+.22*fd*(sin(w.y+w.x)*sin(w.z)); }` : `{ vec3 q=GR*vO*${(freq * .5).toFixed(1)}; float k=mix(.5,nx3(q+1.6*nx3(q*.37)),clamp(1.3-length(fwidth(q))*.9,0.,1.)); diffuseColor.rgb*=.95+.10*k; }`}`);
   }; m.customProgramCacheKey = () => 'grain' + [freq, amt, !!o.weave]; return m;
 }
-let M; const mats = () => M ||= {
+let M; const mats = () => { if (M) return M; M = {
   soft: grain(.80, 420, .55), hard: grain(.62, 620, .35), cloth: grain(.98, 300, .5, { weave: true, env: .5 }), leather: grain(.52, 520, .42, { env: .7 }), carpet: grain(1, 260, 1.3, { env: .35 }),
   gloss: new THREE.MeshStandardMaterial({ color: '#0b0c0e', roughness: .16, envMapIntensity: .8 }), black: new THREE.MeshStandardMaterial({ color: '#101113', roughness: .62, envMapIntensity: .55 }), slat: new THREE.MeshStandardMaterial({ color: '#1b1d20', roughness: .5, envMapIntensity: .6 }), deep: new THREE.MeshStandardMaterial({ color: '#030304', roughness: 1, envMapIntensity: .2 }),
   alu: new THREE.MeshStandardMaterial({ color: '#a9adb2', roughness: .34, metalness: .85 }), chrome: new THREE.MeshStandardMaterial({ color: '#e6e8ea', roughness: .12, metalness: 1 }), knob: new THREE.MeshStandardMaterial({ color: '#222428', roughness: .45, envMapIntensity: .7 }), mirror: new THREE.MeshStandardMaterial({ color: '#dfe6ee', roughness: .03, metalness: 1 }), belt: new THREE.MeshStandardMaterial({ color: '#1c1e21', roughness: .8, side: THREE.DoubleSide }), white: new THREE.MeshStandardMaterial({ color: '#dfe1e2', roughness: .5 }), red: new THREE.MeshStandardMaterial({ color: '#c01813', roughness: .4, emissive: '#5a0400' }),
+  }; for (const k in M) M[k].userData.src = ['in', k]; return M;
 };
+define('in', k => mats()[k]);
+// pantallas y mandos dibujados
+define('radio', () => { const radio = cv(768, 400, (c, w, h) => { c.fillStyle = '#0d0e10'; c.fillRect(0, 0, w, h); const bt = (x, y, bw, bh, t) => { const gr = c.createLinearGradient(0, y, 0, y + bh); gr.addColorStop(0, '#34383d'); gr.addColorStop(1, '#1c1e21'); c.fillStyle = gr; c.beginPath(); c.roundRect(x, y, bw, bh, 7); c.fill(); if (t) { c.fillStyle = '#e8d9b8'; c.font = '600 24px Arial'; c.textAlign = 'center'; c.fillText(t, x + bw / 2, y + bh / 2 + 9); } }; c.fillStyle = '#1a0f03'; c.beginPath(); c.roundRect(150, 26, 468, 108, 8); c.fill(); c.fillStyle = '#ffa53a'; c.textAlign = 'left'; c.font = '700 60px monospace'; c.fillText('FM 98.4', 176, 98); c.font = '600 24px monospace'; c.fillText('RDS  ST', 482, 64); c.fillText('12:07', 500, 110); c.fillStyle = '#050506'; c.beginPath(); c.roundRect(150, 152, 468, 20, 8); c.fill(); for (let i = 0; i < 6; i++) bt(150 + i * 79, 194, 70, 52, String(i + 1)); for (const [x, t] of [[24, 'SRC'], [640, 'AUDIO']]) bt(x, 194, 104, 52, t); bt(24, 268, 104, 52, '◄◄'); bt(640, 268, 104, 52, '►►'); bt(150, 268, 228, 52, 'BAND'); bt(390, 268, 228, 52, 'MENU'); }); return new THREE.MeshStandardMaterial({ map: radio, roughness: .35, emissive: '#fff', emissiveMap: radio, emissiveIntensity: .16, envMapIntensity: .6 }); });
+define('clim', () => { const clim = cv(768, 300, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = c.fillStyle = '#e6e8ea'; c.lineWidth = 5; c.textAlign = 'center'; [128, 384, 640].forEach((x, k) => { for (let i = 0; i <= 10; i++) { const a = PI * .80 + i / 10 * PI * 1.4; c.globalAlpha = .85; if (k === 0) c.strokeStyle = i < 5 ? '#3d7ee0' : '#e0402c'; else c.strokeStyle = '#e6e8ea'; c.beginPath(); c.moveTo(x + Math.cos(a) * 104, 150 + Math.sin(a) * 104); c.lineTo(x + Math.cos(a) * 122, 150 + Math.sin(a) * 122); c.stroke(); } }); c.globalAlpha = 1; }); return new THREE.MeshStandardMaterial({ map: clim, transparent: true, roughness: .5 }); });
+define('hazard', () => { const t = cv(64, 64, c => { c.strokeStyle = '#ff3422'; c.lineWidth = 6; for (const r of [26, 13]) { c.beginPath(); for (let i = 0; i < 3; i++) { const a = -PI / 2 + i * 2 * PI / 3; c[i ? 'lineTo' : 'moveTo'](32 + Math.cos(a) * r, 38 + Math.sin(a) * r); } c.closePath(); c.stroke(); } }); return new THREE.MeshBasicMaterial({ map: t, transparent: true }); });
+define('clock', () => { const t = cv(512, 128, (c, w, h) => { c.fillStyle = '#1a0d02'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffa030'; c.font = '700 64px monospace'; c.fillText('12:07  24°C', 46, 86); }); return new THREE.MeshStandardMaterial({ map: t, emissive: '#fff', emissiveMap: t, emissiveIntensity: .3, roughness: .25, envMapIntensity: .5 }); });
+define('emblem', id => new THREE.MeshStandardMaterial({ map: badgeTex(id), transparent: true, metalness: id === 'fiesta' ? .2 : .85, roughness: .22 }));
+define('cluster', () => { const cc = document.createElement('canvas'); cc.width = 1024; cc.height = 472; const ct = new THREE.CanvasTexture(cc); ct.colorSpace = THREE.SRGBColorSpace; ct.anisotropy = 8; ct.generateMipmaps = true; return new THREE.MeshBasicMaterial({ map: ct, transparent: true, alphaTest: .5 }); });
+/** Lienzo del cuadro de instrumentos de un interior ya montado. */
+export function clusterOf(group, style) { let r; group.traverse(o => { if (o.material?.userData.src?.[0] === 'cluster') { const tex = o.material.map; r = { ctx: tex.image.getContext('2d'), tex, w: 1024, h: 472, style }; } }); return r; }
 
 // rasgos de cada interior (tomados de fotos reales): paleta, visera, aireadores, volante, reloj y tapicería
 const STYLE = {
@@ -49,7 +60,7 @@ const STYLE = {
     pal: { up: '#303236', low: '#34363b', seat: '#6d7a86', seat2: '#1f2124', acc: '#9aa3ab', door: '#2c2e32', roof: '#a5a7a5', rug: '#1a1b1e', wheel: '#232528' } },
 };
 
-export function buildInterior(spec, B, badgeTex) {
+export function buildInterior(spec, B) {
   const Q = STYLE[spec.id], ARC = Q.hood === 'arc', m = mats(), g = new THREE.Group(), by = new Map(), dx = spec.dash.x, dy = spec.dash.y, ez = spec.eye[2], HW = 0.715;
   const rgb = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
   const P = Object.fromEntries(Object.entries(Q.pal).map(([k, v]) => [k, rgb(v)])), FACE = Q.face && rgb(Q.face);
@@ -95,18 +106,18 @@ export function buildInterior(spec, B, badgeTex) {
   if (Q.pod === 2) for (const z of [-.10, -.065, .065, .10]) { const p = onDash(dy - .102, z); put(new THREE.CylinderGeometry(.010, .011, .010, 18), m.knob, p.x - .003, p.y, z, 0, 0, PI / 2); }
   // consola: radio + climatizador en panel propio
   const cx = onDash(dy - .235, 0).x; { const s = new THREE.BoxGeometry(.012, .300, .226); if (Q.panel === 'hard') tint(s, mul(P.up, .62)); put(s, m[Q.panel], cx + .001, dy - .272, 0); }
-  const radio = cv(768, 400, (c, w, h) => { c.fillStyle = '#0d0e10'; c.fillRect(0, 0, w, h); const bt = (x, y, bw, bh, t) => { const gr = c.createLinearGradient(0, y, 0, y + bh); gr.addColorStop(0, '#34383d'); gr.addColorStop(1, '#1c1e21'); c.fillStyle = gr; c.beginPath(); c.roundRect(x, y, bw, bh, 7); c.fill(); if (t) { c.fillStyle = '#e8d9b8'; c.font = '600 24px Arial'; c.textAlign = 'center'; c.fillText(t, x + bw / 2, y + bh / 2 + 9); } }; c.fillStyle = '#1a0f03'; c.beginPath(); c.roundRect(150, 26, 468, 108, 8); c.fill(); c.fillStyle = '#ffa53a'; c.textAlign = 'left'; c.font = '700 60px monospace'; c.fillText('FM 98.4', 176, 98); c.font = '600 24px monospace'; c.fillText('RDS  ST', 482, 64); c.fillText('12:07', 500, 110); c.fillStyle = '#050506'; c.beginPath(); c.roundRect(150, 152, 468, 20, 8); c.fill(); for (let i = 0; i < 6; i++) bt(150 + i * 79, 194, 70, 52, String(i + 1)); for (const [x, t] of [[24, 'SRC'], [640, 'AUDIO']]) bt(x, 194, 104, 52, t); bt(24, 268, 104, 52, '◄◄'); bt(640, 268, 104, 52, '►►'); bt(150, 268, 228, 52, 'BAND'); bt(390, 268, 228, 52, 'MENU'); });
-  flat(new THREE.PlaneGeometry(.196, .102), new THREE.MeshStandardMaterial({ map: radio, roughness: .35, emissive: '#fff', emissiveMap: radio, emissiveIntensity: .16, envMapIntensity: .6 }), cx - .0062, dy - .178, 0, 0, -PI / 2);
+
+  flat(new THREE.PlaneGeometry(.196, .102), mat('radio'), cx - .0062, dy - .178, 0, 0, -PI / 2);
   for (const s of [-1, 1]) { const y = dy - .160, z = s * .080; put(new THREE.CylinderGeometry(.013, .0145, .016, 24), m.knob, cx - .012, y, z, 0, 0, PI / 2); put(new THREE.TorusGeometry(.0135, .0014, 6, 24), m.chrome, cx - .020, y, z, 0, PI / 2); }
-  const clim = cv(768, 300, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = c.fillStyle = '#e6e8ea'; c.lineWidth = 5; c.textAlign = 'center'; [128, 384, 640].forEach((x, k) => { for (let i = 0; i <= 10; i++) { const a = PI * .80 + i / 10 * PI * 1.4; c.globalAlpha = .85; if (k === 0) c.strokeStyle = i < 5 ? '#3d7ee0' : '#e0402c'; else c.strokeStyle = '#e6e8ea'; c.beginPath(); c.moveTo(x + Math.cos(a) * 104, 150 + Math.sin(a) * 104); c.lineTo(x + Math.cos(a) * 122, 150 + Math.sin(a) * 122); c.stroke(); } }); c.globalAlpha = 1; });
-  flat(new THREE.PlaneGeometry(.212, .083), new THREE.MeshStandardMaterial({ map: clim, transparent: true, roughness: .5 }), cx - .0058, dy - .352, 0, 0, -PI / 2);
+
+  flat(new THREE.PlaneGeometry(.212, .083), mat('clim'), cx - .0058, dy - .352, 0, 0, -PI / 2);
   for (const z of [-.0705, 0, .0705]) { put(new THREE.CylinderGeometry(.0225, .0255, .020, 32), m.knob, cx - .015, dy - .352, z, 0, 0, PI / 2); put(new THREE.BoxGeometry(.012, .040, .006), m.knob, cx - .028, dy - .352, z, .5); put(new THREE.TorusGeometry(.0245, .0018, 8, 32), m.chrome, cx - .009, dy - .352, z, 0, PI / 2); put(new THREE.BoxGeometry(.002, .010, .002), m.white, cx - .0345, dy - .3405, z + .0062, .5); }
-  { const y = dy - .252; for (const z of [-.075, -.045, .045, .075]) put(new THREE.BoxGeometry(.008, .016, .024), m.knob, cx - .008, y, z); put(new THREE.BoxGeometry(.009, .019, .030), m.black, cx - .008, y, 0); const t = cv(64, 64, c => { c.strokeStyle = '#ff3422'; c.lineWidth = 6; for (const r of [26, 13]) { c.beginPath(); for (let i = 0; i < 3; i++) { const a = -PI / 2 + i * 2 * PI / 3; c[i ? 'lineTo' : 'moveTo'](32 + Math.cos(a) * r, 38 + Math.sin(a) * r); } c.closePath(); c.stroke(); } }); flat(new THREE.PlaneGeometry(.015, .015), new THREE.MeshBasicMaterial({ map: t, transparent: true }), cx - .0132, y, 0, 0, -PI / 2); }
-  if (Q.pod === 1) { const t = cv(512, 128, (c, w, h) => { c.fillStyle = '#1a0d02'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffa030'; c.font = '700 64px monospace'; c.fillText('12:07  24°C', 46, 86); }); const p = onDash(dy + .020, 0); flat(new THREE.PlaneGeometry(.160, .038), new THREE.MeshStandardMaterial({ map: t, emissive: '#fff', emissiveMap: t, emissiveIntensity: .3, roughness: .25, envMapIntensity: .5 }), p.x - .0015, dy + .018, 0, 0, -PI / 2); }
+  { const y = dy - .252; for (const z of [-.075, -.045, .045, .075]) put(new THREE.BoxGeometry(.008, .016, .024), m.knob, cx - .008, y, z); put(new THREE.BoxGeometry(.009, .019, .030), m.black, cx - .008, y, 0);  flat(new THREE.PlaneGeometry(.015, .015), mat('hazard'), cx - .0132, y, 0, 0, -PI / 2); }
+  if (Q.pod === 1) {  const p = onDash(dy + .020, 0); flat(new THREE.PlaneGeometry(.160, .038), mat('clock'), p.x - .0015, dy + .018, 0, 0, -PI / 2); }
 
   // ---------- cuadro de instrumentos ----------
-  const cc = document.createElement('canvas'); cc.width = 1024; cc.height = 472; const ct = new THREE.CanvasTexture(cc); ct.colorSpace = THREE.SRGBColorSpace; ct.anisotropy = 8; ct.generateMipmaps = true;
-  flat(new THREE.PlaneGeometry(ARC ? .300 : .304, ARC ? .1383 : .1401), new THREE.MeshBasicMaterial({ map: ct, transparent: true, alphaTest: .5 }), dx + .040, dy - (ARC ? .006 : .002), ez, 0, -PI / 2);
+
+  flat(new THREE.PlaneGeometry(ARC ? .300 : .304, ARC ? .1383 : .1401), mat('cluster', spec.id), dx + .040, dy - (ARC ? .006 : .002), ez, 0, -PI / 2);
 
   // ---------- volante ----------
   const sw = new THREE.Group(), col = new THREE.Group(), RR = .180; const wp = (geo, mat, x = 0, y = 0, z = 0, r = [0, 0, 0]) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(...r); o.receiveShadow = true; o.castShadow = true; sw.add(o); return o; };
@@ -116,7 +127,7 @@ export function buildInterior(spec, B, badgeTex) {
     const hubF = (x, y, z) => { const r = Math.hypot(x, y); let d = HUB(x, y, z, r); for (const [a, w] of Q.spokes) { const u = x * Math.cos(a) + y * Math.sin(a), v = -x * Math.sin(a) + y * Math.cos(a); d = smin(d, box(u, v, z + .012 - .012 * smooth(.08, .17, u), .108, 0, 0, .074, w * (1 + .35 * smooth(.08, .17, Math.abs(u))), .0085, .008), .022); } return d; };
     wp(solid(hubF, [-.19, -.19, -.05, .19, .09, .03], .0068, () => P.wheel), m.soft);
     if (Q.hub === 'round') { const t = new THREE.TorusGeometry(.060, .0011, 5, 60); t.scale(1.10, .98, 1); wp(t, m.deep, 0, -.004, .0068); }
-    const em = wp(new THREE.PlaneGeometry(.046, spec.id === 'fiesta' ? .030 : .046), new THREE.MeshStandardMaterial({ map: badgeTex(spec.id), transparent: true, metalness: spec.id === 'fiesta' ? .2 : .85, roughness: .22 }), 0, { round: .002, box: -.002, wide: .028, tri: -.006 }[Q.hub], .0142); em.castShadow = false; }
+    const em = wp(new THREE.PlaneGeometry(.046, spec.id === 'fiesta' ? .030 : .046), mat('emblem', spec.id), 0, { round: .002, box: -.002, wide: .028, tri: -.006 }[Q.hub], .0142); em.castShadow = false; }
   col.position.set(dx - .212, dy - .165, ez); col.rotation.set(-.40, -PI / 2, 0, 'YXZ'); col.add(sw);
   { const o = new THREE.Mesh(solid((x, y, z) => box(x, y, z, 0, -.012, -.115, .040 + .02 * smooth(-.05, -.18, z), .042, .085, .026), [-.08, -.08, -.22, .08, .05, -.02], .012, () => P.up), m.soft); o.receiveShadow = true; col.add(o); for (const s of [-1, 1]) { const k = new THREE.Mesh(new THREE.CapsuleGeometry(.0068, .115, 4, 10), m.knob); k.rotation.z = PI / 2 - s * .16; k.position.set(s * .100, .012, -.055); col.add(k); const e = new THREE.Mesh(new THREE.CylinderGeometry(.0095, .0095, .026, 14), m.black); e.rotation.z = PI / 2 - s * .16; e.position.set(s * .152, .021, -.055); col.add(e); } } g.add(col);
 
@@ -170,7 +181,7 @@ export function buildInterior(spec, B, badgeTex) {
 
   for (const [mt, L] of by) { const o = new THREE.Mesh(mergeGeometries(L), mt); o.receiveShadow = true; o.castShadow = mt === m.soft || mt === m.cloth; g.add(o); }
   g.traverse(o => { if (o.isMesh && !o.material.isMeshBasicMaterial) o.receiveShadow = true; });
-  return { group: g, steer: sw, lever: [dx - .272, fy + .168 + .185, 0], mirror: m.mirror, roof: P.roof, trim: P.up, cluster: { ctx: cc.getContext('2d'), tex: ct, w: 1024, h: 472, style: spec.id } };
+  return { group: g, steer: sw, lever: [dx - .272, fy + .168 + .185, 0], mirror: m.mirror, roof: P.roof, trim: P.up };
 }
 
 // ---------- cuadro vivo ----------

@@ -4,7 +4,7 @@ import { Post, QUALITY } from './post.js';
 import { TEX, loadAssets, loadSky } from './assets.js';
 import { makeTrack, trackInfo } from './trackdata.js';
 import { buildWorld, SUN } from './world.js';
-import { createCar, drawCluster, MODELS } from './cars/car.js';
+import { createCar, drawCluster, loadModel, MODELS } from './cars/car.js';
 import { Race, LAPS, LEVELS } from './race.js';
 import * as PARTS from './parts.js';
 import { JOBS, autoRepair, damageOf, repair } from './workshop.js';
@@ -45,26 +45,30 @@ function fit(k) { pool[k].drop = PARTS.dropOf(k, cfg.builds[k]); pool[k].setPipe
 function refreshCars() { for (const k in pool) pool[k].root.visible = false; cars = SLOTS.map(i => carFor(modelOf(i))); for (const k in pool) fit(k); comp.movers = cars.map(c => c.root); comp.cut(); }
 
 const bar = (p, t) => { if (TEST) console.log(p, performance.now() | 0); $('#bar i').style.width = p + '%'; $('#loadtxt').textContent = t; return wait(); };
+// prepara a la vez todos los materiales de la escena, en la variante con la que se pintan (hacia una textura, no hacia la pantalla)
+let probe; function compile() { const tg = renderer.getRenderTarget(); renderer.setRenderTarget(probe ||= new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType })); const p = renderer.compileAsync(scene, cam); renderer.setRenderTarget(tg); return p; }
 // monta el escenario de un circuito y suelta el anterior
 async function setWorld(id, a = 12, b = 60) {
   if (world && track.data.id === id) return; await bar(a, 'Construyendo: ' + trackInfo(id).name); const old = world, sky = await loadSky(id); for (const k in pool) pool[k].root.visible = false; track = makeTrack(id); world = buildWorld(track, renderer, sky); scene.add(world.group); world.setQuality(comp.q); const th = world.theme; scene.background = world.sky; scene.fog.color.setRGB(...world.haze, THREE.LinearSRGBColorSpace); scene.fog.density = fogCode(th.fog, SUN); sun.light(th.sunE); comp.sun.copy(SUN); Object.assign(comp.look, LOOK, th.look); comp.cut(); old?.dispose();
-  await bar(b, 'Captando reflejos'); const q = track.at(track.len - 40), pm = new THREE.PMREMGenerator(renderer), last = scene.environment; sun.place(q.x, q.y, q.z); sun.refresh(q.x, q.y, q.z); world.skyMat.uniforms.disc.value = 0; const e0 = pm.fromScene(world.skyScene, 0, .1, 200); scene.environment = e0.texture; scene.environmentIntensity = 1; const f = scene.fog.density; scene.fog.density = fogCode(0, SUN); LIVE.uLiveK.value = 0; const env = pm.fromScene(scene, 0, .3, 4000, { position: new THREE.Vector3(q.x, q.y + 1.1, q.z) }); scene.fog.density = f; scene.environment = env.texture; e0.dispose(); last?.dispose(); pm.dispose(); line?.setTrack(track); fx?.clear(); fx?.light(SUN, th.sunE, world.haze);
+  await bar(b, 'Captando reflejos'); const q = track.at(track.len - 40), pm = new THREE.PMREMGenerator(renderer), last = scene.environment; sun.place(q.x, q.y, q.z); sun.refresh(q.x, q.y, q.z); world.skyMat.uniforms.disc.value = 0; const e0 = pm.fromScene(world.skyScene, 0, .1, 200); scene.environment = e0.texture; scene.environmentIntensity = 1; const f = scene.fog.density; scene.fog.density = fogCode(0, SUN); LIVE.uLiveK.value = 0; await compile(); const env = pm.fromScene(scene, 0, .3, 4000, { position: new THREE.Vector3(q.x, q.y + 1.1, q.z) }); scene.fog.density = f; scene.environment = env.texture; e0.dispose(); last?.dispose(); pm.dispose(); line?.setTrack(track); fx?.clear(); fx?.light(SUN, th.sunE, world.haze);
 }
 const outlines = {}; const outline = id => outlines[id] ||= (() => { const T = makeTrack(id), X = [...T.x], Z = [...T.z], x0 = Math.min(...X) - 20, z0 = Math.min(...Z) - 20, w = Math.max(...X) + 20 - x0, h = Math.max(...Z) + 20 - z0; return { box: `${x0 | 0} ${z0 | 0} ${w | 0} ${h | 0}`, d: 'M' + X.map((x, i) => i % 6 ? '' : `${x | 0} ${Z[i] | 0}`).filter(Boolean).join('L') + 'Z' }; })();
 
 async function init() {
   await bar(5, 'Preparando gráficos');
-  renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.NoToneMapping; $('#game').appendChild(renderer.domElement);
+  const ready = loadAssets(); for (const m of IDS) loadModel(m).catch(() => { }); // todo se descomprime a la vez mientras se prepara lo demás; el fallo salta al esperarlo
+  renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); renderer.debug.checkShaderErrors = TEST; /* comprobarlos obliga a esperar a la tarjeta uno a uno */ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.NoToneMapping; $('#game').appendChild(renderer.domElement); renderer.domElement.addEventListener('webglcontextrestored', () => location.reload()); // las texturas ya subidas no se guardan en memoria
+
   scene = new THREE.Scene(); scene.fog = new THREE.FogExp2('#ffffff', 0); cam = new THREE.PerspectiveCamera(60, 1, 0.12, 6500);
-  sun = new Sun(scene, SUN, TEST); comp = new Post(renderer, scene, cam); live = new LiveCube(renderer, scene); await loadAssets();
+  sun = new Sun(scene, SUN, TEST); comp = new Post(renderer, scene, cam); live = new LiveCube(renderer, scene); await ready;
   await setWorld(cfg.track, 10, 34); fx = new FX(scene, world.tex); comp.haze = fx.m; fx.light(SUN, world.theme.sunE, world.haze); vfx = new WheelSurfaceVFX(fx, tuning.v); chase = new DynamicChaseCamera(cam, tuning.v, groundNear); lens = new ScreenFeedback(comp, tuning.v); line = new GuideLine(scene); line.setTrack(track);
-  for (const [i, m] of IDS.entries()) { await bar(38 + i * 7, 'Montando los coches: ' + MODELS[m].name); carFor(m); } refreshCars();
+  for (const [i, m] of IDS.entries()) { await bar(38 + i * 7, 'Montando los coches: ' + MODELS[m].name); await loadModel(m); carFor(m); } refreshCars();
   mirrors = new Mirrors(renderer, scene);
   addEventListener('resize', resize); setGfx(cfg.gfx);
   ui = new UI({ cfg, tuning, saveFeel() { cfg.feel = tuning.save(); save(); }, feel: () => ui.feelOver(), MODELS, stock: id => PARTS.sheetOf(id), spec: id => PARTS.sheetOf(id, cfg.builds[id]), setBuild(m, b) { if (b) cfg.builds[m] = b; else delete cfg.builds[m]; save(); fit(m); }, IDS, ROUNDS, POINTS, modelOf, colorOf, LAPS, track: trackInfo, length: id => makeTrack(id).len, outline, setModel(m) { cfg.model = S.focus = m; save(); refreshCars(); }, setColor(m, c) { cfg.colors[m] = c; save(); refreshCars(); }, setTrack(t) { cfg.track = t; save(); }, setLine, setLevel(v) { cfg.level = v; save(); }, GFX, setGfx, cycleLine() { const K = LINE_MODES.map(m => m[0]); setLine(K[(K.indexOf(cfg.line) + 1) % K.length]); }, focus(m) { S.focus = m; }, driver: slot => S.drivers[slot], setFlag(v) { cfg.flag = v; save(); }, startRace() { S.trophy = S.drivers = null; startRace(cfg.track); }, startTrophy() { S.drivers = null; S.trophy = new Trophy(SLOTS); startRace(S.trophy.track); }, resume: () => pause(false), restart: () => startRace(track.data.id), toStandings, toWorkshop, fix, nextRound() { S.trophy.next(); startRace(S.trophy.track); }, menu: toMenu, sound }); setLine(cfg.line);
   const unlock = () => sound.start(); addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
   let drag = null; addEventListener('pointerdown', e => { if (e.target.closest?.('.ui')) return; drag = e.clientX; }); addEventListener('pointermove', e => { if (drag !== null) { S.orbitV = 0; S.orbit += (e.clientX - drag) * .006; drag = e.clientX; } }); addEventListener('pointerup', () => drag = null); document.addEventListener('visibilitychange', () => { if (document.hidden && S.mode === 'race' && S.race.state !== 'end') pause(true); });
-  await bar(94, 'Calentando motores'); toMenu(); renderer.compile(scene, cam); await wait(); $('#load').classList.add('off'); requestAnimationFrame(loop);
+  await bar(94, 'Calentando motores'); for (const k in pool) { pool[k].setDriver(true); pool[k].setDriver(false); } toMenu(); await Promise.all([compile(), comp.warm()]); frame(0, performance.now()); await wait(); $('#load').classList.add('off'); for (const m of IDS) if (m !== S.focus) later.push(...Object.values((await loadModel(m)).B.maps)); requestAnimationFrame(loop);
 }
 function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, comp.q.ratio) * S.pr); renderer.setSize(w, h); comp.setPixelRatio(renderer.getPixelRatio()); comp.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 // calidad de imagen: en automático empieza arriba y baja solo lo necesario
@@ -135,7 +139,9 @@ function podium(dt) { // final del trofeo: los tres primeros aparcados en la rec
 function reflect(car, x, y, z) { const on = comp.q.live; LIVE.uLiveK.value = on ? 1 : 0; for (const k in pool) pool[k].mine.value = pool[k] === car ? 1 : 0; if (on) pre.push(() => live.update(x, y, z, [car.root, fx.m, fx.chips, ...world.fine, ...cars.filter(c => c !== car && c.root.position.distanceToSquared(car.root.position) > 900).map(c => c.root)])); }
 const pre = []; // dibujos previos al fotograma: reflejos en vivo y retrovisores
 let lastT = 0;
-function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.1, (t - lastT) / 1000 || .016); lastT = t; if (!TEST) adapt(dt); frame(dt, t); }
+// los atlas de los demás coches suben a la tarjeta de uno en uno mientras se mira el menú: así la primera salida no da un tirón
+const later = []; let upAt = 0; function feed(t) { if (!later.length || S.mode !== 'menu' || t < upAt) return; upAt = t + 200; renderer.initTexture(later.shift()); }
+function loop(t) { requestAnimationFrame(loop); feed(t); const dt = Math.min(.1, (t - lastT) / 1000 || .016); lastT = t; if (!TEST) adapt(dt); frame(dt, t); }
 function adapt(dt) { // baja o sube la resolución interna para mantener la fluidez
   if (document.hidden) return; S.slow = dt > .0215 ? S.slow + dt : Math.max(0, S.slow - dt * 2); S.fast = dt < .0125 ? S.fast + dt : 0; if (S.slow > 1.2 && S.pr > .55) { const i = TIERS.indexOf(comp.level); S.slow = 0; S.fast = -20; if (cfg.gfx === 'auto' && i < 2 && S.pr <= [.85, .75][i]) { S.pr = 1; S.fast = -1e9; tier(TIERS[i + 1]); } else { S.pr = Math.max(.55, S.pr - .1); resize(); } } else if (S.fast > 6 && S.pr < 1) { S.pr = Math.min(1, S.pr + .1); S.fast = -20; resize(); }
 }

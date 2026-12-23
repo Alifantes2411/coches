@@ -18,7 +18,7 @@ export class Corridor {
   readonly bL: Float64Array; readonly bR: Float64Array; // m hasta la barrera
   readonly kerb: Uint8Array; readonly gravel: Uint8Array; // kerb: bit 1 izq., bit 2 dcha.; gravel: 1 izq., 2 dcha.
   readonly racing: RacingLine;
-  private readonly cells = new Map<string, number[]>();
+  private readonly cells = new Map<number, number[]>();
 
   constructor(readonly data: TrackData) {
     const { points, length } = buildCentreline(data), N = points.length, W = (i: number): number => wrap(i, N);
@@ -73,13 +73,13 @@ export class Corridor {
     }
   }
 
-  private cell(x: number, z: number): string { return Math.floor(x / 20) + ',' + Math.floor(z / 20); }
+  private cell(x: number, z: number): number { return Math.floor(x / 20) * 65536 + Math.floor(z / 20); }
 
   private nearest(px: number, pz: number): number {
     const cx = Math.floor(px / 20), cz = Math.floor(pz / 20);
     let best = -1, bd = Infinity;
-    for (let r = 1; r < 60 && best < 0; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) {
-      const q = this.cells.get(cx + a + ',' + (cz + b));
+    for (let r = 1; r < 60 && best < 0; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b += r > 1 && a > -r && a < r ? 2 * r : 1) { // desde el segundo anillo, solo el borde: lo de dentro ya se sabe vacío
+      const q = this.cells.get((cx + a) * 65536 + cz + b);
       if (q) for (const i of q) { const d = (this.x[i] - px) ** 2 + (this.z[i] - pz) ** 2; if (d < bd) { bd = d; best = i; } }
     }
     return Math.max(0, best);

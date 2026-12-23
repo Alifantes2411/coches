@@ -15,8 +15,10 @@ const SRC = {
 const SKY = { autodromo: cieloA, sierra: cieloS, costa: cieloC };
 const image = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('imagen dañada')); i.src = src; });
 function texture(img, color, repeat, aniso) { const t = new THREE.Texture(img); if (color) t.colorSpace = THREE.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.needsUpdate = true; return t; }
+// las que solo van a la tarjeta se decodifican fuera del hilo del juego y ya dadas la vuelta
+const bitmap = async src => createImageBitmap(await (await fetch(src)).blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
 /** Texturas ya decodificadas, por nombre. Se llenan una vez al arrancar. */
 export const TEX = {};
-let once; export const loadAssets = () => once ||= Promise.all(Object.entries(SRC).map(async ([k, [s, c, r, a]]) => { TEX[k] = texture(await image(s), c, r, a); })).then(() => TEX);
+let once; export const loadAssets = () => once ||= Promise.all(Object.entries(SRC).map(async ([k, [s, c, r, a]]) => { const b = await bitmap(s).catch(() => null), t = TEX[k] = texture(b || await image(s), c, r, a); if (b) { t.flipY = false; t.onUpdate = () => { t.onUpdate = null; b.close(); }; } })).then(() => TEX);
 /** Panorama de un circuito: media esfera, (v/(1+v))^(1/2,2) en 8 bits. El sol cae en u = 0,5. */
 export async function loadSky(id) { const t = texture(await image(SKY[id]), 0, 0, 1); t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; }
