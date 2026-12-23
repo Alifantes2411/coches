@@ -21,6 +21,7 @@ import { CornerState, integrateCorner, solveAxle, solveLinks } from './suspensio
 import { Tyre } from './tyres/tyre.ts';
 import type { AssistParams, AxleParams, DriverInput, GroundQuery, GroundSample, VehicleParams } from './types.ts';
 
+const SIDE_AREA = 3.4, SIDE_AHEAD = 0.28, SIDE_ABOVE = 0.12; // m² de costado por su coeficiente, y m del empuje delante y encima del CdG
 const MAX_TILT = Math.cos(35 * Math.PI / 180); // guarda antivuelco: ver notas de estabilidad
 
 export class Vehicle {
@@ -36,6 +37,10 @@ export class Vehicle {
   readonly absLevel = new Float64Array([1, 1, 1, 1]);
   /** Multiplicadores externos: rebufo (aire) y potencia. */
   draft = 1; powerScale = 1;
+  /** Aire sucio, 0..1: va pegado a otro coche, el morro se aligera y los frenos respiran peor. */
+  wake = 0;
+  /** Viento en ejes mundo (m/s). Lo comparte todo el mundo y lo cambia el clima. */
+  wind: Readonly<Vec3> = vec3();
   throttle = 0; brake = 0; handbrake = 0; tcLevel = 1; // valores aplicados tras las ayudas
   // velocidades en ejes del coche
   vx = 0; vy = 0; yawRight = 0; // m/s, m/s (+ derecha), rad/s (+ derecha)
@@ -58,7 +63,7 @@ export class Vehicle {
     this.sprungLoad = [sprung * GRAVITY * b / p.wheelbase / 2, sprung * GRAVITY * p.cgToFront / p.wheelbase / 2];
     this.tyres = [0, 1, 2, 3].map(i => new Tyre(this.axle(i).tyre));
     this.corners = [0, 1, 2, 3].map(() => new CornerState());
-    this.contacts = [0, 1, 2, 3].map(() => ({ height: 0, normal: vec3(0, 1, 0), surface: 0, hint: -1 }));
+    this.contacts = [0, 1, 2, 3].map(() => ({ height: 0, normal: vec3(0, 1, 0), surface: 0, water: 0, hint: -1 }));
     this.engine = new Engine(p.engine); this.gearbox = new Gearbox(p.gearbox); this.driveline = new Driveline(p); this.brakes = new Brakes(p.brakes);
     this.hub = [0, 1, 2, 3].map(() => vec3()); this.force = [0, 1, 2, 3].map(() => vec3());
     this.armX = [p.cgToFront, p.cgToFront, -b, -b];
@@ -188,9 +193,9 @@ export class Vehicle {
       const vLong = dot(v, dir), vLat = dot(v, side), sign = i % 2 ? 1 : -1;
       const lean = dot(body.up, side) + sign * (a.camber - this.damage.camber[i] + a.camberGain * c.travel), tyre = this.tyres[i];
       const rolling = a.wheelRadius - Math.max(0, c.tyreDeflection) / 3; // radio efectivo de rodadura
-      tyre.update(dt, vLong, vLat, this.wheelSpin[i], rolling, c.load, lean, surf);
+      tyre.update(dt, vLong, vLat, this.wheelSpin[i], rolling, c.load, lean, surf, g.water);
       const speed = Math.sqrt(vLong * vLong + vLat * vLat);
-      const resist = speed > 1e-3 ? c.load * (a.tyre.rollingResistance * surf.rolling * Math.tanh(speed / 0.6) + surf.drag * speed) / speed : 0;
+      const resist = speed > 1e-3 ? c.load * (a.tyre.rollingResistance * surf.rolling * Math.tanh(speed / 0.6) + (surf.drag + g.water * 0.0011) * speed) / speed : 0; // un charco frena, y si solo lo pisa un lado, tira de él
       set(F, 0, 0, 0);
       addScaled(F, dir, tyre.fx - resist * vLong); addScaled(F, side, tyre.fy - resist * vLat); addScaled(F, n, c.load);
       this.roadTorque[i] = tyre.fx * rolling;
@@ -223,10 +228,11 @@ export class Vehicle {
     this.brakes.demand(this.brake, this.handbrake, this.brakeDemand);
     for (let i = 0; i < 4; i++) this.brakeApplied[i] = this.brakeDemand[i] * (i > 1 && this.handbrake > 0.1 ? 1 : this.absLevel[i]);
     driveline.step(dt, engine, box, this.wheelSpin, this.roadTorque, this.effInertia, this.brakeApplied, p.clutchCapacity * engage);
-    this.brakes.heat(dt, this.brakeApplied, this.wheelSpin, this.speed);
+    this.brakes.heat(dt, this.brakeApplied, this.wheelSpin, this.speed * (1 - 0.3 * this.wake));
     for (let i = 0; i < 4; i++) this.wheelAngle[i] += this.wheelSpin[i] * dt;
-    aeroForces(p.aero, this.speed, this.draft * this.damage.drag, this.aero);
-    this.aero.downFront -= 0.5 * AIR_DENSITY * this.speed * this.speed * this.damage.lift;
+    const w = this.wind, v = this.body.velocity, air = w.x || w.z ? Math.sqrt((v.x - w.x) ** 2 + v.y * v.y + (v.z - w.z) ** 2) : this.speed; // velocidad respecto al aire
+    aeroForces(p.aero, air, this.draft * this.damage.drag, this.aero);
+    this.aero.downFront -= 0.5 * AIR_DENSITY * air * air * (this.damage.lift + 0.14 * this.wake);
   }
 
   /** 6. Suma de fuerzas, ecuaciones de Newton-Euler y masas no suspendidas. */
@@ -245,12 +251,15 @@ export class Vehicle {
       addScaled(moment, fwd, -s * this.armZ[i]);
       F.x = vertical - s; // se reutiliza para la rueda más abajo
     }
-    const v = body.velocity, speed = this.speed;
-    if (speed > 0.01) {
-      const k = -a.drag / speed;
-      addScaled(plane, v, k);
-      set(r, 0, 0, 0); addScaled(r, up, p.aero.dragHeight - p.cgHeight); set(t, v.x * k, v.y * k, v.z * k);
+    const v = body.velocity, w0 = this.wind, ax0 = v.x - w0.x, az0 = v.z - w0.z, air = Math.sqrt(ax0 * ax0 + v.y * v.y + az0 * az0);
+    if (air > 0.01) {
+      const k = -a.drag / air;
+      set(t, ax0 * k, v.y * k, az0 * k); addScaled(plane, t, 1);
+      set(r, 0, 0, 0); addScaled(r, up, p.aero.dragHeight - p.cgHeight);
       addScaled(moment, cross(this.dir, r, t), 1);
+      // el costado hace de vela: el viento cruzado empuja algo por delante del centro de gravedad, y el aire revuelto de otro coche zarandea
+      const gust = this.wake * 1.5 * Math.sin((body.position.x + body.position.z) * 0.35), cross0 = w0.x * right.x + w0.z * right.z + gust;
+      if (cross0 !== 0) { const push = 0.5 * AIR_DENSITY * air * cross0 * SIDE_AREA; addScaled(plane, right, push); addScaled(moment, up, -push * SIDE_AHEAD); addScaled(moment, fwd, push * SIDE_ABOVE); }
     }
     const lateral = dot(plane, right) / p.mass;
     const yawAid = -stabilityMoment(p, this.vx, this.vy, this.yawRight, lateral, this.assists.stability, this.handbrake > 0.1);

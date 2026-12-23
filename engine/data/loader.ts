@@ -2,4 +2,4 @@
 import type { SurfaceMaterial } from '../physics/types.ts';
 import type { SurfaceTable } from './schema.ts';
 
-export const toMaterials = (s: SurfaceTable): SurfaceMaterial[] => s.materials.map(({ name: _name, ...m }) => m);
+export const toMaterials = (s: SurfaceTable): SurfaceMaterial[] => s.materials.map(({ name: _name, ...m }) => ({ ...m, wet: 0, air: 22 }));

@@ -1,18 +1,18 @@
 # Coches
 
-Juego de carreras 3D para PC con mando de PS5 o teclado: 8 coches de calle, 3 circuitos y un trofeo.
+Juego de carreras 3D para PC con mando de PS5 o teclado: 8 coches de calle, 3 circuitos de asfalto, 3 tramos de rally con clima y dos torneos.
 
 ![Frenada en el Circuito de la Costa](capturas/frenada-costa.jpg)
 
 ## Jugar
 
-**Instalado en Windows (10 u 11, 64 bits):** descarga `Coches-Instalador.exe`, ábrelo y sigue los pasos. Ocupa unos 340 MB, no pide permisos de administrador y no necesita internet. Se abre a pantalla completa: F11 la quita y pone, y se sale desde «Salir del juego» en el menú.
+**Instalado en Windows (10 u 11, 64 bits):** descarga `Coches-Instalador.exe`, ábrelo y sigue los pasos. Ocupa unos 340 MB, no pide permisos de administrador y no necesita internet. Se abre a pantalla completa: F11 la quita y pone, y se sale desde «Salir del juego» en el menú. **Para actualizar,** cierra el juego y abre el instalador nuevo: se instala encima y conserva tus ajustes, colores y piezas.
 
 **En el navegador, sin instalar:**
 
 1. Descarga [`dist/coches.html`](dist/coches.html) (botón «Download raw file»).
-2. Ábrelo con Chrome o Edge. No hay que instalar nada ni hace falta internet. Ocupa unos 34 MB: los coches van ya hechos dentro, así que no hay que esculpirlos en cada arranque.
-3. Conecta el mando por USB o Bluetooth y pulsa cualquier botón.
+2. Ábrelo con Chrome o Edge. No hay que instalar nada ni hace falta internet. Ocupa unos 35 MB: los coches van ya hechos dentro, así que no hay que esculpirlos en cada arranque.
+3. Conecta el mando por USB o Bluetooth y pulsa cualquier botón. Para los gatillos adaptativos del DualSense, pulsa con el ratón en Opciones → «Gatillos del mando de PS5» y elígelo. En el programa instalado se activan solos.
 
 | Acción | Mando PS5 | Teclado |
 |---|---|---|
@@ -26,12 +26,16 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 8 coches de calle, 3 ci
 ## Qué hay
 
 - **Trofeo:** tres carreras de 3 vueltas (Autódromo, Puerto de la Sierra y Circuito de la Costa). Puntos: 10, 8, 6, 5, 4, 3, 2, 1. Sales el último.
-- **Carrera suelta:** en el circuito que elijas.
+- **Rally:** tres tramos de 2 vueltas que mezclan tierra y asfalto, con saltos: Tierra Roja (viento fuerte), Bosque Norte (lluvia) y Puerto Viejo (empieza en seco y rompe a llover). Se corre con gomas de rally, que se eligen aparte y no cambian las de tu coche.
+- **Carrera suelta:** en cualquiera de los seis circuitos y con el clima que elijas.
+- **Clima:** despejado, viento fuerte, niebla, lluvia, tormenta y cambiante. La lluvia empapa el suelo poco a poco: agarra menos, enfría las gomas y forma charcos donde el coche flota si vas deprisa. La tierra se vuelve barro. El viento empuja de lado y cambia la punta. Los rivales también adaptan su ritmo.
+- **Rebufo:** detrás de otro coche hay menos resistencia y corres más, pero el morro pierde apoyo y los frenos respiran peor. El viento cruzado desplaza la estela. El marcador lo enseña en una barra.
+- **Mando de PS5:** el gatillo del freno está duro y se endurece con la velocidad; tiembla con el ABS y se afloja si bloqueas. El del gas da un golpe en cada cambio y tiembla si las ruedas patinan. La dureza y la vibración se ajustan en Sensaciones → Mando y carrocería.
 - **Dificultad:** fácil, normal o difícil, en Trofeo y en Carrera suelta. Solo cambia lo rápido que conducen los rivales: ni ellos tienen más potencia ni tú más ayudas.
 - **Garaje:** ficha, color y piezas de cada coche.
-- **Neumáticos:** siete tipos, gratis. Se eligen antes de correr, en Piezas y en el taller entre carreras. Cada uno tiene su agarre en seco, en frío, en hierba y en grava, y su desgaste. En carrera, cuatro indicadores enseñan la temperatura de cada rueda: azul, fría; verde, en su punto; rojo, pasada.
+- **Neumáticos:** siete tipos, gratis. Se eligen antes de correr, en Piezas y en el taller entre carreras. Cada uno tiene su agarre en seco, en frío, en mojado, en tierra, en hierba y en grava, y su desgaste. En carrera, cuatro indicadores enseñan la temperatura de cada rueda: azul, fría; verde, en su punto; rojo, pasada.
 - **Pilotos:** cada coche lleva el suyo, que gira el volante con las ruedas, cambia de marcha y se inclina en las curvas. El nombre y la bandera de los rivales se sortean en cada trofeo o carrera. Los países son reales; las personas, inventadas.
-- **Sensaciones al volante** (en Opciones y en Pausa): la cámara se queda atrás al acelerar, apenas se acerca al frenar para no taparte la curva y se inclina en las curvas; el motor, los neumáticos, el viento y la gravilla suenan según lo que hace el coche; los discos se ponen al rojo y el mando vibra distinto en un piano que en un bloqueo. Tres perfiles (Realista, Simcade y Arcade) y 30 ajustes sueltos.
+- **Sensaciones al volante** (en Opciones y en Pausa): la cámara se queda atrás al acelerar, apenas se acerca al frenar para no taparte la curva y se inclina en las curvas; el motor, los neumáticos, el viento y la gravilla suenan según lo que hace el coche; los discos se ponen al rojo y el mando vibra distinto en un piano que en un bloqueo. Tres perfiles (Realista, Simcade y Arcade) y 35 ajustes sueltos, entre ellos la altura de la cámara.
 - **Mapa:** el trazado del circuito, con un punto del color de cada coche en su sitio exacto y su número de puesto al lado. Arriba, el orden de carrera con bandera, nombre y distancia de cada piloto.
 - **Piezas:** filtro, escape, centralita, turbo, peso, cambio, diferencial, suspensión, neumáticos y frenos, gratis. Cada una cambia la física de verdad, y la pantalla enseña al momento los PR (Puntos de Rendimiento), la potencia, el peso, el 0-100 y la punta. Solo salen las piezas compatibles con ese coche.
 - **Rivales:** si tu coche va de serie, los demás también. Si le pones piezas, ellos montan las suyas hasta igualar tus PR.
@@ -39,6 +43,10 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 8 coches de calle, 3 ci
 - **Taller:** en el trofeo los daños pasan de una carrera a otra. Cada piloto, tú y los rivales, tiene 3.000 € para todo el trofeo y no gana más. Entre carreras eliges qué reparar: motor, suspensión, chapa o cristales.
 - **Línea de ayuda** (en Opciones y en Pausa): «No», «Solo frenadas» o «Completa». Verde, acelera; ámbar, levanta; rojo, frena. Depende de la velocidad a la que llegas.
 - **Calidad de imagen** (en Opciones): «Automática», «Ultra», «Alta» o «Media». La automática empieza en Ultra y baja sola si el equipo no mantiene la fluidez.
+
+![Tramo de la Tierra Roja con viento](capturas/rally-roja.jpg)
+
+![Tormenta en el Autódromo](capturas/tormenta.jpg)
 
 ![Choque en la recta del Autódromo](capturas/golpe.jpg)
 
@@ -60,12 +68,12 @@ Los datos salen de fichas publicadas; cada JSON de `engine/data/cars` enlaza la 
 | Neumático | Para qué sirve |
 |---|---|
 | Económica | Dura y con poco agarre. Avisa mucho antes de deslizar y casi no se gasta |
-| 4 estaciones | Agarra desde la salida, incluso en la hierba. En asfalto se queda corta |
+| 4 estaciones | Agarra desde la salida, también con lluvia y en tierra. En asfalto seco se queda corta |
 | Calle | La de serie: equilibrada y previsible |
 | Deportiva | Más agarre y dirección más directa, con poco desgaste |
 | Semi-slick | Mucho agarre en asfalto. Rinde a tope tras media vuelta y se gasta |
-| Slick | La más rápida en caliente. Sale fría, se gasta deprisa y fuera del asfalto no agarra |
-| Rally | Para hierba y grava. En asfalto desliza y se recalienta |
+| Slick | La más rápida en caliente. Sale fría, se gasta deprisa y con lluvia o en tierra no agarra |
+| Rally | Tacos para tierra, barro y lluvia. En asfalto seco desliza y se recalienta |
 
 ![Derrape con el freno de mano: humo, marcas de goma y la carrocería inclinada](capturas/derrape.jpg)
 

@@ -9,6 +9,7 @@ export const GROUPS = [['camara', 'Cámara'], ['sonido', 'Sonido'], ['efectos', 
 const param = (group, label, min, max, step, realista, simcade, arcade, unit = '%') => ({ group, label, min, max, step, realista, simcade, arcade, unit });
 export const PARAMS = {
   // cámara
+  camHeight: param('camara', 'Altura de la cámara', .6, 1.8, .1, 1, 1, 1), // de las dos vistas traseras: más alta, más carretera
   camInertia: param('camara', 'Inercia al acelerar', 0, 2.5, .1, .6, 1, 1.6),
   camBrake: param('camara', 'Acercamiento al frenar', 0, 4, .25, 0, 1, 1.5), // 1 = diez centímetros en una frenada a fondo; 4 ya tapa la curva
   camRoll: param('camara', 'Inclinación y balanceo en curva', 0, 2.5, .1, .5, 1, 1.6),
@@ -35,10 +36,14 @@ export const PARAMS = {
   brakeGlow: param('efectos', 'Discos al rojo', 0, 2.5, .1, .8, 1, 1.5),
   flames: param('efectos', 'Fogonazos del escape', 0, 2, .1, .6, 1, 1.7),
   edgeBlur: param('efectos', 'Desenfoque en los bordes', 0, 2, .1, .5, 1, 1.6),
+  lensDrops: param('efectos', 'Gotas de lluvia en la cámara', 0, 2, .1, .7, 1, 1.2),
   aberration: param('efectos', 'Aberración cromática', 0, 2, .1, .4, 1, 1.6),
   // mando y carrocería
   hapticLow: param('mando', 'Motor grave del mando', 0, 1.5, .1, .8, 1, 1.2),
   hapticHigh: param('mando', 'Motor agudo del mando', 0, 1.5, .1, .8, 1, 1.2),
+  triggerBrake: param('mando', 'Dureza del gatillo de freno (PS5)', 0, 1.5, .1, 1.1, 1, .8),
+  triggerGas: param('mando', 'Dureza del gatillo de gas (PS5)', 0, 1.5, .1, 1, 1, .7),
+  triggerVib: param('mando', 'Vibración de los gatillos (PS5)', 0, 1.5, .1, .8, 1, 1.2),
   bodyPitch: param('mando', 'Cabeceo de la carrocería', 0, 3, .1, .5, 1, 1.8),
   bodyRoll: param('mando', 'Balanceo de la carrocería', 0, 3, .1, .5, 1, 1.8),
   exhaustShake: param('mando', 'Vibración del escape', 0, 2, .1, .8, 1, 1.5),

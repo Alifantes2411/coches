@@ -85,7 +85,7 @@ export function toTyre(t: TyrePart, nominalLoad: number, base: TyreModelData = m
     verticalStiffness: base.verticalStiffnessPerN * nominalLoad, verticalDamping: base.verticalDamping,
     rollingResistance: t.rollingResistance, pneumaticTrail: base.pneumaticTrail, camberThrust: base.camberThrust,
     thermal: { ...base.thermal, optimal: t.optimalTempC, range: t.tempRangeC, coldGrip: t.coldGrip },
-    wear: { rate: base.wearRate * t.wearRate, gripLoss: t.wearGripLoss }, heatGain: t.heatGain, surfaceGrip: t.surfaceGrip,
+    wear: { rate: base.wearRate * t.wearRate, gripLoss: t.wearGripLoss }, heatGain: t.heatGain, surfaceGrip: t.surfaceGrip, wetGrip: t.wetGrip, tread: t.tread,
   };
 }
 

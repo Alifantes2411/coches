@@ -106,6 +106,7 @@ Además de la matriz, la columna «No importa» marca las fronteras dentro de ca
 | `track/corridor.ts` | Circuito como pasillo: posición, firme y límites | Coches | x, z m → `Projection` |
 | `track/racingLine.ts` | Trazada; la usan la IA y la línea de ayuda | Coches | pasillo → desplazamiento m |
 | `ground/*` | Implementan `GroundQuery` | Coches | x, z m → altura m, normal, firme |
+| `weather.ts` | Lluvia, suelo que se empapa, charcos y viento; adapta la tabla de firmes en el sitio | Coches | s → `wet` 0..1, `water` mm, `wind` m/s, `materials` |
 | `collision/types.ts` | Contrato `CollisionStage` | Implementaciones | coches → impulsos N·s, `Contact` |
 | `collision/wallStage.ts` · `vehicleStage.ts` | Muros y toques entre coches | Render | ídem |
 

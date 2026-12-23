@@ -10,7 +10,10 @@ if (!app.requestSingleInstanceLock()) app.quit(); else {
     win = new BrowserWindow({ width: 1280, height: 720, minWidth: 800, minHeight: 450, fullscreen: true, backgroundColor: '#000000', title: 'Coches', icon: path.join(__dirname, 'icono.png'), webPreferences: { preload: path.join(__dirname, 'puente.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, autoplayPolicy: 'no-user-gesture-required' } });
     win.webContents.on('before-input-event', (e, k) => { if (k.type === 'keyDown' && !k.isAutoRepeat && (k.key === 'F11' || (k.alt && k.key === 'Enter'))) { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); } });
     win.webContents.on('will-navigate', e => e.preventDefault()); win.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); // solo el juego
-    win.webContents.session.setPermissionRequestHandler((w, p, ok) => ok(false));
+    // del equipo, lo único que puede tocar el juego es el mando de PS5: dureza de los gatillos y vibración
+    const S = win.webContents.session, ps5 = d => d?.vendorId === 0x054c && [0x0ce6, 0x0df2].includes(d.productId);
+    S.setPermissionRequestHandler((w, p, ok) => ok(false)); S.setPermissionCheckHandler((w, p) => p === 'hid'); S.setDevicePermissionHandler(d => d.deviceType === 'hid' && ps5(d.device));
+    S.on('select-hid-device', (e, d, ok) => { e.preventDefault(); ok(d.deviceList.find(ps5)?.deviceId ?? ''); });
     powerSaveBlocker.start('prevent-display-sleep'); // con el mando no se toca el teclado y se apagaría la pantalla
     win.loadFile(path.join(__dirname, 'coches.html'), { hash: process.argv.includes('--prueba') ? 'test' : '' });
   });

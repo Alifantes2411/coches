@@ -8,7 +8,7 @@ export interface Projection {
   tx: number; tz: number; y: number; grade: number; bL: number; bR: number; // tangente, altura, pendiente, límites
 }
 export const newProjection = (): Projection => ({ i: 0, s: 0, lat: 0, tx: 1, tz: 0, y: 0, grade: 0, bL: 0, bR: 0 });
-export const SURFACE = { asphalt: 0, kerb: 1, grass: 2, gravel: 3 } as const;
+export const SURFACE = { asphalt: 0, kerb: 1, grass: 2, gravel: 3, dirt: 4 } as const;
 const KERB_WIDTH = 1.25; // m
 
 export class Corridor {
@@ -17,6 +17,7 @@ export class Corridor {
   readonly tx: Float64Array; readonly tz: Float64Array; readonly k: Float64Array; readonly grade: Float64Array;
   readonly bL: Float64Array; readonly bR: Float64Array; // m hasta la barrera
   readonly kerb: Uint8Array; readonly gravel: Uint8Array; // kerb: bit 1 izq., bit 2 dcha.; gravel: 1 izq., 2 dcha.
+  readonly dirt: Uint8Array; // 1 donde la calzada es de tierra
   readonly racing: RacingLine;
   private readonly cells = new Map<number, number[]>();
 
@@ -29,6 +30,12 @@ export class Corridor {
     const k = mk();
     for (let i = 0; i < N; i++) { const a = W(i - 2), b = W(i + 2); k[i] = (tx[a] * tz[b] - tz[a] * tx[b]) / (4 * ds); }
     this.y = buildElevation(data.elevation, N);
+    for (const [u, h, l] of data.crests ?? []) { // rasantes: se suman ya suavizado el perfil, para que hagan saltar
+      const n = Math.ceil(l / 2 / ds), c = Math.round(u * N);
+      for (let j = -n; j <= n; j++) this.y[W(c + j)] += h * (0.5 + 0.5 * Math.cos(Math.PI * Math.max(-1, Math.min(1, j * ds * 2 / l))));
+    }
+    this.dirt = new Uint8Array(N);
+    for (const [a, b] of data.dirt ?? []) for (let i = Math.round(a * N); i < b * N; i++) this.dirt[i] = 1;
     this.grade = mk();
     for (let i = 0; i < N; i++) this.grade[i] = (this.y[W(i + 1)] - this.y[W(i - 1)]) / (2 * ds);
     [this.bL, this.bR] = this.barriers(k);
@@ -36,18 +43,18 @@ export class Corridor {
     for (let i = 0; i < N; i++) { const c = this.cell(x[i], z[i]); const l = this.cells.get(c); if (l) l.push(i); else this.cells.set(c, [i]); }
     this.racing = racingLine(this, this.half - 1.15);
     this.kerb = new Uint8Array(N); this.gravel = new Uint8Array(N);
-    this.zones();
+    if (!data.rally) this.zones();
   }
 
   /** Escapatorias más anchas por fuera de las curvas, sin pisar otros tramos del circuito. */
   private barriers(k: Float64Array): [Float64Array, Float64Array] {
-    const { N, x, z, tx, tz, ds } = this, W = (i: number): number => wrap(i, N), soft = blur(k, 25);
+    const { N, x, z, tx, tz, ds } = this, W = (i: number): number => wrap(i, N), soft = blur(k, 25), [near, wide] = this.data.verge ?? [13, 15];
     let bL = new Float64Array(N), bR = new Float64Array(N);
     for (let i = 0; i < N; i++) {
       let q = 0;
       for (let j = -10; j <= 40; j += 5) { const c = soft[W(i - j)]; if (Math.abs(c) > Math.abs(q)) q = c; }
       const out = Math.min(1, Math.abs(q) / 0.012);
-      bL[i] = 13 + (q > 0 ? out * 15 : out * 2); bR[i] = 13 + (q < 0 ? out * 15 : out * 2);
+      bL[i] = near + (q > 0 ? out * wide : out * 2); bR[i] = near + (q < 0 ? out * wide : out * 2);
     }
     bL = blur(bL, 30) as typeof bL; bR = blur(bR, 30) as typeof bR;
     for (let i = 0; i < N; i++) for (const s of [-1, 1]) {
@@ -55,7 +62,7 @@ export class Corridor {
       for (let j = 0; j < N; j += 4) {
         if (Math.min(W(i - j), W(j - i)) * ds < 120) continue;
         const dx = x[j] - x[i], dz = z[j] - z[i], lat = (-tz[i] * dx + tx[i] * dz) * s, d = Math.hypot(dx, dz);
-        if (lat > 0 && d < 80) B[i] = Math.min(B[i], Math.max(9.5, d / 2 - 3));
+        if (lat > 0 && d < 80) B[i] = Math.min(B[i], Math.max(this.half + 3.3, d / 2 - 3));
       }
     }
     return [blur(bL, 8), blur(bR, 8)];
@@ -115,7 +122,7 @@ export class Corridor {
   /** Índice de `SURFACE` en la posición proyectada. */
   surface(p: { i: number; lat: number; bL: number; bR: number }): number {
     const a = Math.abs(p.lat), side = p.lat < 0 ? 1 : 2;
-    if (a <= this.half) return SURFACE.asphalt;
+    if (a <= this.half) return this.dirt[p.i] ? SURFACE.dirt : SURFACE.asphalt;
     if (a <= this.half + KERB_WIDTH && this.kerb[p.i] & side) return SURFACE.kerb;
     const b = side === 1 ? p.bL : p.bR;
     return this.gravel[p.i] === side && a > this.half + 4 && a < b - 1.5 ? SURFACE.gravel : SURFACE.grass;

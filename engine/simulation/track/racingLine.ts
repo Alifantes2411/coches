@@ -24,13 +24,13 @@ export function racingLine(T: Axis, limit: number): RacingLine {
   return { off: o, k: blur(k, 4) };
 }
 
-/** Velocidad máxima (m/s) en cada muestra: límite lateral y, hacia atrás, límite de frenada. `mu` y `brake` en g. */
-export function speedProfile(T: { N: number; ds: number; grade: Float64Array; racing: RacingLine }, mu: number, brake: number, vmax = 60): Float64Array {
+/** Velocidad máxima (m/s) en cada muestra: límite lateral y, hacia atrás, límite de frenada. `mu` y `brake` en g; `grip`: parte de ese agarre que hay en cada muestra (tierra, agua). */
+export function speedProfile(T: { N: number; ds: number; grade: Float64Array; racing: RacingLine }, mu: number, brake: number, vmax = 60, grip?: ArrayLike<number>): Float64Array {
   const { N, ds, grade } = T, k = T.racing.k, v = new Float64Array(N);
-  for (let i = 0; i < N; i++) v[i] = Math.min(vmax, Math.sqrt(mu * GRAVITY / Math.max(1e-5, Math.abs(k[i]))));
+  for (let i = 0; i < N; i++) v[i] = Math.min(vmax, Math.sqrt(mu * (grip ? grip[i] : 1) * GRAVITY / Math.max(1e-5, Math.abs(k[i]))));
   for (let round = 0; round < 2; round++) for (let i = N - 1; i >= 0; i--) {
-    const n = (i + 1) % N, lat = v[n] ** 2 * Math.abs(k[n]) / (mu * GRAVITY);
-    const a = brake * GRAVITY * Math.sqrt(Math.max(0.05, 1 - lat * lat)) + GRAVITY * grade[i];
+    const n = (i + 1) % N, g = grip ? Math.min(grip[i], grip[n]) : 1, lat = v[n] ** 2 * Math.abs(k[n]) / (mu * g * GRAVITY);
+    const a = brake * g * GRAVITY * Math.sqrt(Math.max(0.05, 1 - lat * lat)) + GRAVITY * grade[i];
     v[i] = Math.min(v[i], Math.sqrt(v[n] ** 2 + 2 * a * ds));
   }
   return v;

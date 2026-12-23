@@ -6,19 +6,20 @@ const inst = (n, sizes) => { const g = new THREE.InstancedBufferGeometry(), q = 
 const CHIPS = { glass: ['#c9ddd6', .5, 14], black: ['#0c0d0e', .35, 14], lamp: ['#dfe4e6', .35, 14], red: ['#8c0a0c', .35, 14], metal: ['#8d9092', .35, 14], stone: ['#8b7f6c', .8, 1.6], clod: ['#3a2c19', .8, 1.6] }; // color, grosor y segundos que duran
 for (const k in CHIPS) CHIPS[k][0] = new THREE.Color(CHIPS[k][0]);
 /** Tipos de nube: color, vida mínima y extra (s), tamaño inicial y crecimiento (m, m/s), subida (m/s). */
-export const PUFF = { rubber: 0, grass: 1, gravel: 2, steam: 3, engine: 4, crash: 5 };
+export const PUFF = { rubber: 0, grass: 1, gravel: 2, steam: 3, engine: 4, crash: 5, dirt: 6, spray: 7 };
 const CLOUD = [
   { c: [.72, .73, .75], life: [1.0, 1.1], size: [.50, 2.5], up: [.35, .75] }, { c: [.21, .18, .10], life: [.8, .5], size: [.5, 2.0], up: [.5, .7] }, { c: [.46, .39, .29], life: [.9, .8], size: [.5, 2.3], up: [.5, .8] },
   { c: [.80, .82, .84], life: [.8, .5], size: [.5, 2.0], up: [.5, .7] }, { c: [.10, .10, .105], life: [.8, .5], size: [.5, 2.0], up: [.5, .7] }, { c: [.42, .38, .33], life: [.8, .5], size: [.5, 2.0], up: [.5, .7] },
+  { c: [.40, .30, .20], life: [.9, .9], size: [.50, 2.3], up: [.35, .7] }, { c: [.62, .66, .70], life: [.38, .42], size: [.40, 3.3], up: [.9, 1.5] },
 ];
 /** Marcas: goma, hierba levantada y surco en la grava (color lineal). */
-export const MARK = { rubber: 0, grass: 1, gravel: 2 };
-const TINT = [[.012, .012, .014], [.045, .032, .018], [.20, .165, .12]];
+export const MARK = { rubber: 0, grass: 1, gravel: 2, dirt: 3 };
+const TINT = [[.012, .012, .014], [.045, .032, .018], [.20, .165, .12], [.10, .07, .045]];
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _i = new THREE.Quaternion(), _e = V(), _f = V(), _x = V(), _y = V(), _eu = new THREE.Euler(), _c = new THREE.Color();
 
 export class FX {
   constructor(scene, tex) {
-    this.scene = scene; const n = this.n = 360; let g; [g, this.a, this.b] = inst(n, [['aP', 4], ['aC', 4]]);
+    this.windX = this.windZ = 0; /* m/s: el viento se lleva el humo y el polvo */ this.scene = scene; const n = this.n = 520; let g; [g, this.a, this.b] = inst(n, [['aP', 4], ['aC', 4]]);
     // humo iluminado: el sol entra por un lado de la nube y la bruma la tiñe a lo lejos
     this.u = { t: { value: tex.smoke }, uDir: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color(1, 1, 1) }, uAmb: { value: new THREE.Color(.33, .33, .33) }, tDepth: { value: null }, nf: { value: new THREE.Vector2(.1, 1000) }, px: { value: new THREE.Vector2(1, 1) }, soft: { value: 0 } }; // los cuatro últimos los pone el postprocesado, que pinta el humo aparte
     this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.u, vertexShader: 'attribute vec4 aP,aC; uniform vec3 uDir; varying vec4 c; varying vec2 u, w; varying vec3 L; varying float near, z, rad; void main(){ c=aC; float r=aP.w*.9+aP.x; mat2 M=mat2(cos(r),sin(r),-sin(r),cos(r)); w=position.xy*2.; u=(M*position.xy)+.5; vec4 p=viewMatrix*vec4(aP.xyz,1.); near=smoothstep(.4,1.8,-p.z); z=-p.z; rad=aP.w*.5; p.xy+=position.xy*aP.w; L=(viewMatrix*vec4(uDir,0.)).xyz; gl_Position=c.a>0. ? projectionMatrix*p : vec4(2.,2.,2.,1.); }',
@@ -37,6 +38,8 @@ export class FX {
   }
   /** Luz del circuito: irradiancia del sol y color de la bruma. */
   light(dir, sunE, haze) { this.u.uDir.value.copy(dir); this.u.uSunC.value.setRGB(...sunE.map(v => v / Math.PI), THREE.LinearSRGBColorSpace); this.u.uAmb.value.setRGB(...haze.map(v => .18 + v * .35), THREE.LinearSRGBColorSpace); }
+  /** Color de la tierra del circuito (albedo lineal): tiñe el polvo y las rodadas. */
+  soil(c = [.27, .20, .13]) { for (let i = 0; i < 3; i++) { CLOUD[PUFF.dirt].c[i] = (c[i] * .7 + (c[0] + c[1] + c[2]) * .10) * 1.2 + .05; TINT[MARK.dirt][i] = c[i] * .38; } }
   /** Nube de un tipo de `PUFF`; `k`: opacidad; `size`: tamaño relativo. */
   puff(x, y, z, vx, vz, kind, k, size = 1) { const p = this.p[this.i = (this.i + 1) % this.n], C = CLOUD[kind]; p.x = x; p.y = y; p.z = z; p.vx = vx + (Math.random() - .5); p.vz = vz + (Math.random() - .5); p.vy = C.up[0] + Math.random() * C.up[1]; p.T = p.l = C.life[0] + Math.random() * C.life[1]; p.s = C.size[0] * size; p.g = C.size[1] * size; p.k = k; p.r = C.c[0]; p.gr = C.c[1]; p.b = C.c[2]; }
   /** `n` chispas desde un punto; `gy`: altura del suelo; `low`: rozando el asfalto en vez de saltando de un golpe. */
@@ -62,7 +65,7 @@ export class FX {
   /** `ground(x, z)`: altura del suelo para lo que rueda por él. */
   update(dt, ground = () => 0) {
     if (this.added || this.full) { this.upload(this.sp, this.rp, 12); this.upload(this.sc, this.rc, 16); }
-    { const A = this.a.array, B = this.b.array, f = Math.exp(-dt * 1.8); let any = false; for (let i = 0; i < this.n; i++) { const p = this.p[i], j = i * 4; if (p.l <= 0) { B[j + 3] = 0; continue; } any = true; p.l -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= f; p.vz *= f; p.s += p.g * dt; const t = Math.max(0, p.l / p.T); A[j] = p.x; A[j + 1] = p.y + p.s * .3; A[j + 2] = p.z; A[j + 3] = p.s; B[j] = p.r; B[j + 1] = p.gr; B[j + 2] = p.b; B[j + 3] = p.k * t * t; } this.m.visible = any; if (any) this.a.needsUpdate = this.b.needsUpdate = true; }
+    { const A = this.a.array, B = this.b.array, f = Math.exp(-dt * 1.8), wx = this.windX, wz = this.windZ; let any = false; for (let i = 0; i < this.n; i++) { const p = this.p[i], j = i * 4; if (p.l <= 0) { B[j + 3] = 0; continue; } any = true; p.l -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx = wx + (p.vx - wx) * f; p.vz = wz + (p.vz - wz) * f; p.s += p.g * dt; const t = Math.max(0, p.l / p.T); A[j] = p.x; A[j + 1] = p.y + p.s * .3; A[j + 2] = p.z; A[j + 3] = p.s; B[j] = p.r; B[j + 1] = p.gr; B[j + 2] = p.b; B[j + 3] = p.k * t * t; } this.m.visible = any; if (any) this.a.needsUpdate = this.b.needsUpdate = true; }
     { const D = this.sa.array, E = this.sb.array; let any = false; for (let i = 0; i < this.ns; i++) { const s = this.sp0[i], j = i * 4; if (s.l <= 0) { D[j + 3] = 0; continue; } any = true; s.l -= dt; s.vy -= G * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; if (s.y < s.gy + .01) { s.y = s.gy + .01; s.vy = Math.abs(s.vy) * .45; s.vx *= .8; s.vz *= .8; } D[j] = s.x; D[j + 1] = s.y; D[j + 2] = s.z; D[j + 3] = Math.max(0, s.l / s.T); E[i * 3] = s.vx; E[i * 3 + 1] = s.vy; E[i * 3 + 2] = s.vz; } this.sparkM.visible = any; if (any) this.sa.needsUpdate = this.sb.needsUpdate = true; }
     let moved = false; for (let i = 0; i < this.nc; i++) {
       const c = this.c[i]; if (c.l <= 0) continue; c.l -= dt; moved = true; c.v.y -= G * dt; c.p.addScaledVector(c.v, dt); const a = c.w.length(); if (a > .01) c.q.premultiply(_q.setFromAxisAngle(_e.copy(c.w).divideScalar(a), a * dt));

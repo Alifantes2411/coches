@@ -13,17 +13,23 @@ import punto from './cars/punto.json' with { type: 'json' };
 import rwd300 from './cars/rwd300.json' with { type: 'json' };
 import simulation from './config/simulation.json' with { type: 'json' };
 import { toMaterials } from './loader.ts';
-import type { CarData, SimulationData, TrackData } from './schema.ts';
+import type { CarData, SimulationData, SoakTable, TrackData, WeatherSpec } from './schema.ts';
+import weather from './config/weather.json' with { type: 'json' };
 import surfaces from './surfaces/surfaces.json' with { type: 'json' };
 import autodromo from './tracks/autodromo.json' with { type: 'json' };
+import bosque from './tracks/bosque.json' with { type: 'json' };
 import costa from './tracks/costa.json' with { type: 'json' };
+import puerto from './tracks/puerto.json' with { type: 'json' };
+import roja from './tracks/roja.json' with { type: 'json' };
 import sierra from './tracks/sierra.json' with { type: 'json' };
 import { validateTrack } from './validate.ts';
 
 export const CARS = { c3, p206, fiesta, ibiza, clio, corsa, polo, punto, rwd300 } as unknown as Record<string, CarData>;
-export const TRACKS = { autodromo, sierra, costa } as unknown as Record<string, TrackData>;
+export const TRACKS = { autodromo, sierra, costa, roja, bosque, puerto } as unknown as Record<string, TrackData>;
 export const SIMULATION: SimulationData = simulation;
 export const materials = toMaterials(surfaces);
+export const SOAKED: SoakTable = surfaces.soaked;
+export const WEATHER = weather as unknown as Record<string, WeatherSpec>;
 Object.values(TRACKS).forEach(validateTrack);
 
 /** Coche listo para correr: de serie o con las piezas de `build`. */

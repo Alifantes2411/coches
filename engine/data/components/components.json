@@ -446,7 +446,7 @@
         "wearGripLoss": 0.15,
         "rollingResistance": 0.0095,
         "heatGain": 0.8,
-        "surfaceGrip": { "kerb": 1.0, "grass": 1.02, "gravel": 1.0 }
+        "wetGrip": 0.86, "tread": 0.6, "surfaceGrip": { "kerb": 1.0, "grass": 1.02, "gravel": 1.0, "dirt": 1.0 }
       },
       "Tire_AllSeason": {
         "name": "Cuatro estaciones",
@@ -464,7 +464,7 @@
         "wearGripLoss": 0.16,
         "rollingResistance": 0.0122,
         "heatGain": 0.95,
-        "surfaceGrip": { "kerb": 1.02, "grass": 1.28, "gravel": 1.22 }
+        "wetGrip": 1.0, "tread": 0.95, "surfaceGrip": { "kerb": 1.02, "grass": 1.28, "gravel": 1.22, "dirt": 1.14 }
       },
       "Tire_Comfort_Standard": {
         "name": "De calle, normal",
@@ -482,7 +482,7 @@
         "wearGripLoss": 0.18,
         "rollingResistance": 0.0115,
         "heatGain": 1.0,
-        "surfaceGrip": { "kerb": 1.0, "grass": 1.0, "gravel": 1.0 }
+        "wetGrip": 0.93, "tread": 0.75, "surfaceGrip": { "kerb": 1.0, "grass": 1.0, "gravel": 1.0, "dirt": 1.0 }
       },
       "Tire_Sport_Street": {
         "name": "Deportivo de verano",
@@ -500,7 +500,7 @@
         "wearGripLoss": 0.2,
         "rollingResistance": 0.012,
         "heatGain": 1.2,
-        "surfaceGrip": { "kerb": 1.0, "grass": 0.92, "gravel": 0.94 }
+        "wetGrip": 0.9, "tread": 0.6, "surfaceGrip": { "kerb": 1.0, "grass": 0.92, "gravel": 0.94, "dirt": 0.95 }
       },
       "Tire_SemiSlick_Track": {
         "name": "Semi-slick",
@@ -518,7 +518,7 @@
         "wearGripLoss": 0.26,
         "rollingResistance": 0.0132,
         "heatGain": 1.55,
-        "surfaceGrip": { "kerb": 0.98, "grass": 0.8, "gravel": 0.85 }
+        "wetGrip": 0.72, "tread": 0.3, "surfaceGrip": { "kerb": 0.98, "grass": 0.8, "gravel": 0.85, "dirt": 0.82 }
       },
       "Tire_Slick_Race": {
         "name": "Slick de competición",
@@ -536,7 +536,7 @@
         "wearGripLoss": 0.3,
         "rollingResistance": 0.0146,
         "heatGain": 2.0,
-        "surfaceGrip": { "kerb": 0.95, "grass": 0.66, "gravel": 0.72 }
+        "wetGrip": 0.5, "tread": 0, "surfaceGrip": { "kerb": 0.95, "grass": 0.66, "gravel": 0.72, "dirt": 0.68 }
       },
       "Tire_Rally_Gravel": {
         "name": "Rally, para tierra",
@@ -554,7 +554,7 @@
         "wearGripLoss": 0.18,
         "rollingResistance": 0.0168,
         "heatGain": 1.15,
-        "surfaceGrip": { "kerb": 1.06, "grass": 1.55, "gravel": 1.7 }
+        "wetGrip": 0.98, "tread": 0.9, "surfaceGrip": { "kerb": 1.06, "grass": 1.55, "gravel": 1.7, "dirt": 1.36 }
       }
     },
     "brake_kits": {

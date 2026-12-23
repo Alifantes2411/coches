@@ -6,8 +6,8 @@ import { Spring, clamp, noise, smooth } from './motion.js';
 export const VIEW = { near: 0, bonnet: 1, cockpit: 2, far: 3 };
 /** Medidas de cada vista (m, grados). `fov`: base y lo que llega a abrirse a tope de velocidad. */
 const RIG = {
-  0: { back: 4.42, up: 1.60, low: 1.32, aim: 1.06, fov: 55, open: 25, lineUp: .50 },
-  3: { back: 5.35, up: 1.85, low: 1.50, aim: 1.02, fov: 54, open: 21, lineUp: .62 },
+  0: { back: 5.10, up: 2.45, low: 2.05, aim: 1.16, fov: 55, open: 25, lineUp: .30 },
+  3: { back: 6.40, up: 3.05, low: 2.55, aim: 1.14, fov: 54, open: 21, lineUp: .35 },
   1: { fov: 58, open: 16 }, 2: { fov: 61, open: 12 },
 };
 const _o = new THREE.Vector3(), _t = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
@@ -45,7 +45,7 @@ export class DynamicChaseCamera {
     this.shake(dt, chase);
     if (chase) {
       const D = rig.back + back + fast * (view === VIEW.near ? .30 : .55), c = Math.cos(this.heading), s = Math.sin(this.heading), up = lifted ? rig.lineUp : 0, x = P.x - c * D - s * sway, y = P.z - s * D + c * sway;
-      _o.set(x, Math.max(P.y + rig.up + up - fast * .14 + dive, this.groundY(x, y) + rig.low + up - .06), y); const look = this.heading + clamp(h.yaw, -1, 1) * .05; _t.set(P.x + Math.cos(look) * 3.2, P.y + rig.aim + up * .25 + dive + push * (push > 0 ? .013 * G : .004 * W), P.z + Math.sin(look) * 3.2); // mira hacia dentro de la curva y cabecea con el coche
+      _o.set(x, Math.max(P.y + rig.up * t.camHeight + up - fast * .06 + dive, this.groundY(x, y) + rig.low * t.camHeight + up - .06), y); const look = this.heading + clamp(h.yaw, -1, 1) * .05; _t.set(P.x + Math.cos(look) * 3.2, P.y + rig.aim + up * .25 + dive + push * (push > 0 ? .013 * G : .004 * W), P.z + Math.sin(look) * 3.2); // mira hacia dentro de la curva y cabecea con el coche
       cam.position.copy(_o); cam.up.set(-s * roll, 1, c * roll); cam.lookAt(_t); cam.near = .12;
     } else {
       const inside = view === VIEW.cockpit, eye = inside ? car.spec.eye : car.spec.bonnetCam, k = inside ? 1 : .25; car.root.updateMatrixWorld(true);
@@ -67,7 +67,7 @@ export class DynamicChaseCamera {
     // motor: rápida y corta. Al ralentí va a trompicones; cerca del corte, aprieta
     const lump = .55 + .45 * noise(T * 3.1, 11), eng = t.shakeEngine * (h.idle * lump * .75 + h.nearCut * 1.0 + h.cutting * .9 + h.load * h.rev * h.rev * .28), fe = 2 * Math.PI * (13 + 12 * h.rev), ex = Math.sin(T * fe) * .7 + Math.sin(T * fe * 1.37 + 1.3) * .3, ey = Math.sin(T * fe * 1.13 + 2.1) * .6 + Math.sin(T * fe * .71) * .4;
     // firme: piano a golpes con su paso, tierra a tumbos, asfalto un cosquilleo
-    const go = clamp(h.speed / 12, 0, 1), road = t.shakeRoad, kerb = h.kerb * go * road, tooth = Math.sin(T * 2 * Math.PI * clamp(h.speed / .75, 6, 24)), loose = (h.grass * .85 + h.gravel) * go * (.45 + .55 * fast) * road, tex = clamp((h.rough - .035) * 3, 0, .5) * go * road + fast * fast * .16 * road;
+    const go = clamp(h.speed / 12, 0, 1), road = t.shakeRoad, kerb = h.kerb * go * road, tooth = Math.sin(T * 2 * Math.PI * clamp(h.speed / .75, 6, 24)), loose = (h.grass * .85 + h.gravel + h.dirt * .34) * go * (.45 + .55 * fast) * road, tex = clamp((h.rough - .035) * 3, 0, .5) * go * road + fast * fast * .16 * road + (h.wake * .30 + clamp(Math.abs(h.windSide) / 14, 0, 1) * .22) * fast * road; // el aire sucio de la estela y las rachas también sacuden
     // límite de agarre: crece de forma progresiva y cambia según quién se vaya, el morro (seca, arriba y abajo) o la zaga (ancha, de lado)
     const lim = t.shakeLimit * h.limit ** 1.6 * go, nose = lim * (.55 + .45 * h.under), tail = lim * h.over + h.lock * go * t.shakeLimit * .5;
     const n1 = noise(T * 9, 1), n2 = noise(T * 8.3, 2), n3 = noise(T * 21, 3), n4 = noise(T * 19, 4), n5 = noise(T * 6.5, 5);

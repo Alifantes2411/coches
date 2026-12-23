@@ -35,6 +35,7 @@ export interface TyrePart extends Part {
   optimalTempC: number; tempRangeC: number; coldGrip: number; wearRate: number; wearGripLoss: number; rollingResistance: number;
   heatGain: number; // × calor que genera la mezcla al deslizar: las blandas entran antes en temperatura
   surfaceGrip: Partial<Record<string, number>>; // × agarre en cada firme que no es asfalto (id de surfaces.json)
+  wetGrip: number; tread: number; // × agarre con el suelo empapado; 0 lisa .. 1 dibujo que desaloja toda el agua
 }
 export interface BrakePart extends Part { forceFactor: number; rearForceFactor: number; fadeStartC: number[]; fadeFullC: number[]; fadeFactor: number[]; heatCapacityFront: number; heatCapacityRear: number; coolingFactor: number[] }
 

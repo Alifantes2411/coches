@@ -62,7 +62,7 @@ export class ProceduralVehicleAudio {
   squeal(f) { const g = this.gain(0, this.outside), b = this.filter('bandpass', f, 5, g), o = this.tone('sawtooth', f, b), jitter = this.gain(38, o.frequency); this.loop(this.white, this.filter('lowpass', 42, .7, this.gain(14, jitter)), .5); return { o, b, g, jitter }; }
   buildTyres() { this.front = this.squeal(900); this.rear = this.squeal(700); this.scrub = this.hiss('bandpass', 380, .7); this.howl = this.hiss('bandpass', 620, 1.6); this.absG = this.gain(0, this.master); this.absL = this.gain(0, this.absG.gain); this.tone('square', 13, this.absL); this.loop(this.white, this.filter('bandpass', 260, 1.2, this.absG)); }
   buildRoad() {
-    this.road = this.hiss('lowpass', 210, .8, this.master); this.gust = this.hiss('lowpass', 300, .5); this.air = this.hiss('bandpass', 1900, .5); this.grass = this.hiss('bandpass', 420, .6); this.sand = this.hiss('lowpass', 520, .6);
+    this.road = this.hiss('lowpass', 210, .8, this.master); this.gust = this.hiss('lowpass', 300, .5); this.air = this.hiss('bandpass', 1900, .5); this.grass = this.hiss('bandpass', 420, .6); this.sand = this.hiss('lowpass', 520, .6); this.shower = this.hiss('highpass', 2600, .4); this.drum = this.hiss('bandpass', 700, .8, this.master); this.spray = this.hiss('bandpass', 1500, .45); this.splash = this.hiss('lowpass', 900, .7);
     this.kerbG = this.gain(0, this.master); this.kerbO = this.tone('square', 30, this.filter('lowpass', 260, .7, this.kerbG));
     // piedras contra los pasos de rueda: golpecitos metálicos al azar, ya mezclados en un bucle largo
     const c = this.ctx, sr = 22050, len = sr * 4, b = c.createBuffer(1, len, sr), d = b.getChannelData(0); for (let k = 0; k < 230; k++) { const at = Math.random() * len | 0, f = 420 + Math.random() ** 2 * 2900, a = .15 + Math.random() ** 3 * .85, q = 90 + Math.random() * 160; for (let i = 0; i < 1400; i++) d[(at + i) % len] += a * Math.exp(-i / q) * (Math.sin(TAU * f * i / sr) + .5 * Math.sin(TAU * f * 1.73 * i / sr)); } for (let i = 0; i < len; i++) d[i] = Math.tanh(d[i]) * .7;
@@ -104,7 +104,7 @@ export class ProceduralVehicleAudio {
   }
   /** Neumáticos: roce → canto limpio que sube de tono justo antes del límite → aullido roto cuando ya se ha ido. El oído avisa antes que la vista. */
   tyres(h, t, go) {
-    const V = t.volTyres * go, lane = 1 - Math.min(1, h.grass + h.gravel), f = h.slipFront, r = h.slipRear, worst = Math.max(f, r), gone = smooth(1.35, 2.6, worst), lat = smooth(3, 8, Math.abs(h.gLat)), locked = h.lock;
+    const V = t.volTyres * go * (1 - .72 * h.wet), lane = 1 - Math.min(1, h.grass + h.gravel + h.dirt), /* mojadas apenas chillan */ f = h.slipFront, r = h.slipRear, worst = Math.max(f, r), gone = smooth(1.35, 2.6, worst), lat = smooth(3, 8, Math.abs(h.gLat)), locked = h.lock;
     this.set(this.scrub.g.gain, (smooth(.35, 1.0, worst) * .16 + gone * .06) * V * lane, .06); this.set(this.scrub.b.frequency, 300 + 260 * clamp(worst, 0, 1.5), .08);
     this.axle(this.front, f, 830, V * lane, lat, locked); this.axle(this.rear, r, 640, V * lane * .95, lat, h.spin);
     this.set(this.howl.g.gain, gone * .30 * V * lane, .05); this.set(this.howl.b.frequency, 700 - 220 * gone - 120 * locked, .08); this.set(this.howl.b.Q, 2.4 - 1.4 * gone, .1);
@@ -115,11 +115,13 @@ export class ProceduralVehicleAudio {
   }
   /** Rodadura, tierra, piedras, pianos y, desde 100 km/h, el viento. */
   ground(h, t, go, kmh, inside, T) {
-    const W = t.volWind, I = t.volImpact, over = clamp((kmh - 100) / 110, 0, 1.4), lull = 1 - .35 * h.draft / .32, gust = .85 + .15 * noise(T * 1.7, 5) + .10 * noise(T * 4.3, 6);
-    this.set(this.gust.g.gain, (.045 * clamp(kmh / 100, 0, 1) ** 2 + .30 * over ** 1.25) * W * gust * lull * (inside ? .9 : 1), .10); this.set(this.gust.b.frequency, 240 + kmh * 2.6, .1); this.set(this.air.g.gain, (.010 * clamp(kmh / 100, 0, 1) ** 2 + .10 * over ** 1.5) * W * gust * lull, .10); this.set(this.air.b.frequency, 1300 + kmh * 7, .1);
-    this.set(this.road.g.gain, (clamp(h.speed / 40, 0, 1) * (inside ? .34 : .20) + clamp(h.rough * .8, 0, .25) * go) * W * (1 - .5 * (h.grass + h.gravel)), .05); this.set(this.road.b.frequency, 180 + kmh * .8, .08);
-    this.set(this.grass.g.gain, h.grass * clamp(h.speed / 14, 0, 1) * .46 * I, .06); this.set(this.sand.g.gain, h.gravel * clamp(h.speed / 9, 0, 1) * .85 * I, .06);
-    const stones = (h.gravel * 1.0 + h.grass * .22) * clamp(h.speed / 16, 0, 1) * I; this.set(this.stones.gain, stones * .60, stones > this.lastStones ? .05 : .45); this.lastStones = stones; this.set(this.stonesS.playbackRate, .75 + clamp(h.speed / 45, 0, 1) * .75, .1); // al volver al asfalto aún caen unas cuantas
+    const W = t.volWind, I = t.volImpact, over = clamp((kmh - 100) / 110, 0, 1.4), lull = 1 - .40 * h.wake, blow = clamp(Math.hypot(h.windSide, h.windHead) / 14, 0, 1), gust = .85 + (.15 + .25 * h.wake + .25 * blow) * noise(T * 1.7, 5) + (.10 + .35 * h.wake) * noise(T * 4.3, 6);
+    this.set(this.gust.g.gain, (.045 * clamp(kmh / 100, 0, 1) ** 2 + .30 * over ** 1.25 + .10 * blow) * W * gust * lull * (inside ? .9 : 1), .10); this.set(this.gust.b.frequency, 240 + kmh * 2.6, .1); this.set(this.air.g.gain, (.010 * clamp(kmh / 100, 0, 1) ** 2 + .10 * over ** 1.5) * W * gust * lull, .10); this.set(this.air.b.frequency, 1300 + kmh * 7, .1);
+    this.set(this.road.g.gain, (clamp(h.speed / 40, 0, 1) * (inside ? .34 : .20) + clamp(h.rough * .8, 0, .25) * go) * W * (1 - .5 * (h.grass + h.gravel + h.dirt)), .05); this.set(this.road.b.frequency, 180 + kmh * .8, .08);
+    this.set(this.grass.g.gain, h.grass * clamp(h.speed / 14, 0, 1) * .46 * I, .06); this.set(this.sand.g.gain, (h.gravel * .85 + h.dirt * (.42 + .10 * h.wet)) * clamp(h.speed / 9, 0, 1) * I, .06);
+    // agua: el chaparrón, su repiqueteo en el techo, la cortina que levantan las ruedas y el golpe de los charcos
+    this.set(this.shower.g.gain, h.rain * .085 * (inside ? .5 : 1) * W, .2); this.set(this.drum.g.gain, h.rain * (inside ? .16 : .035) * (.85 + .15 * noise(T * 9, 8)) * W, .1); this.set(this.spray.g.gain, h.wet * (1 - h.dirt * .7) * clamp(h.speed / 30, 0, 1.2) ** 1.3 * .17 * I, .08); this.set(this.spray.b.frequency, 900 + kmh * 8, .1); this.set(this.splash.g.gain, clamp(h.puddle * 1.6, 0, 1) * clamp(h.speed / 18, 0, 1) * .75 * I, .03);
+    const stones = (h.gravel * 1.0 + h.grass * .22 + h.dirt * .42 * (1 - .6 * h.wet)) * clamp(h.speed / 16, 0, 1) * I; this.set(this.stones.gain, stones * .60, stones > this.lastStones ? .05 : .45); this.lastStones = stones; this.set(this.stonesS.playbackRate, .75 + clamp(h.speed / 45, 0, 1) * .75, .1); // al volver al asfalto aún caen unas cuantas
     this.set(this.kerbO.frequency, clamp(h.speed / .75, 4, 90), .03); this.set(this.kerbG.gain, smooth(0, .25, h.kerb) * clamp(h.speed / 10, 0, 1) * .24 * I, .03);
   }
   /** Los tres rivales más cercanos, sin ordenar listas ni reservar memoria. */

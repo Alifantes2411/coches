@@ -5,6 +5,6 @@ import type { GroundQuery, GroundSample, SurfaceMaterial } from '../../physics/t
 export class FlatGround implements GroundQuery {
   constructor(readonly materials: ReadonlyArray<SurfaceMaterial>, private readonly surfaceAt: (x: number, z: number) => number = () => 0) {}
   sample(x: number, z: number, _hint: number, out: GroundSample): void {
-    out.height = 0; out.surface = this.surfaceAt(x, z); set(out.normal, 0, 1, 0);
+    out.height = 0; out.water = 0; out.surface = this.surfaceAt(x, z); set(out.normal, 0, 1, 0);
   }
 }

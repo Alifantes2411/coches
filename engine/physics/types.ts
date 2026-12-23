@@ -28,6 +28,8 @@ export interface SurfaceMaterial {
   rolling: number; // × resistencia a la rodadura
   drag: number; // N·s/m por N de carga: frenado viscoso al hundirse
   heat: number; // × calor que entra en la goma
+  wet: number; // 0 seco .. 1 empapado: manda en lo que pierde cada goma y en lo que se enfría
+  air: number; // °C del aire
 }
 
 /** Resultado de consultar el suelo bajo un punto. Lo rellena quien implemente `GroundQuery`. */
@@ -35,6 +37,7 @@ export interface GroundSample {
   height: number; // m, incluye el relieve fino
   normal: Vec3; // unitario
   surface: number; // índice en la tabla de materiales
+  water: number; // mm de agua encharcada
   hint: number; // índice opaco para acelerar la siguiente consulta
 }
 export interface GroundQuery {
@@ -58,6 +61,7 @@ export interface TyreParams {
   camberThrust: number; // fuerza lateral por rad de caída, en unidades de carga
   heatGain: number; // × calor que genera al deslizar
   surfaceGrip: Partial<Record<string, number>>; // × agarre en cada firme, por id; sin entrada, 1
+  wetGrip: number; tread: number; // × agarre con el suelo empapado; 0 lisa .. 1 desaloja toda el agua
   thermal: { optimal: number; range: number; coldGrip: number; heatCapacity: number; coreCapacity: number; cooling: number; conduction: number; start: number };
   wear: { rate: number; gripLoss: number }; // fracción por J, pérdida de μ con la goma gastada
 }

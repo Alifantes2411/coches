@@ -2,7 +2,7 @@
 export * from './adapters/audio.ts';
 export * from './adapters/input.ts';
 export * from './adapters/render.ts';
-export { CARS, SIMULATION, TRACKS, materials, vehicleAssists, vehicleParams } from './data/catalog.ts';
+export { CARS, SIMULATION, SOAKED, TRACKS, WEATHER, materials, vehicleAssists, vehicleParams } from './data/catalog.ts';
 export { assemble, engineSpec, gearRatios } from './data/assembly.ts';
 export { COMPONENTS, RULES, SLOTS, adjustments, conflicts, optionsFor, partIds, partSet } from './data/components.ts';
 export type { Build, PartIds, Setting, Slot } from './data/components.ts';
@@ -24,6 +24,7 @@ export { blur } from './simulation/track/centreline.ts';
 export { Corridor, SURFACE } from './simulation/track/corridor.ts';
 export { speedProfile } from './simulation/track/racingLine.ts';
 export { TransformBuffer, newVisualState } from './simulation/transform.ts';
+export { Weather, gripMap, gripOn, puddle } from './simulation/weather.ts';
 export { World, neutralInput } from './simulation/world.ts';
 export { CHANNELS } from './telemetry/channels.ts';
 export { parseCsv, toCsv } from './telemetry/export.ts';

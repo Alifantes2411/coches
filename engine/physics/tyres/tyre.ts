@@ -2,7 +2,7 @@
  * Neumático: Magic Formula con deslizamiento combinado por similitud, retardo por longitud de relajación,
  * temperatura (superficie y carcasa) y desgaste. No conoce el chasis: recibe velocidades y carga, devuelve fuerzas.
  */
-import { clamp } from '../math/scalar.ts';
+import { clamp, smoothstep } from '../math/scalar.ts';
 import type { SurfaceMaterial, TyreParams } from '../types.ts';
 import { magic, solveStiffness } from './magicFormula.ts';
 
@@ -20,6 +20,7 @@ export class Tyre {
   slipRatio = 0; slipAngle = 0; // valores efectivos (tras la relajación)
   slip = 0; // deslizamiento combinado normalizado: 1 = máximo agarre
   mu = 0; slipPower = 0; // W disipados en la huella
+  floating = 0; // 0..1: parte de la huella que flota sobre el agua (aquaplaning)
   patch = 1; // × agarre por mal apoyo de la huella (dirección o suspensión dobladas)
   surfaceTemp: number; coreTemp: number; wear = 0; // °C, °C, 0..1
   private deflX = 0; private deflY = 0; // m, deformación de la carcasa
@@ -32,7 +33,7 @@ export class Tyre {
   }
 
   reset(): void {
-    this.fx = this.fy = this.mz = this.slipRatio = this.slipAngle = this.slip = this.deflX = this.deflY = this.wear = this.slipPower = 0;
+    this.fx = this.fy = this.mz = this.slipRatio = this.slipAngle = this.slip = this.deflX = this.deflY = this.wear = this.slipPower = this.floating = 0;
     this.surfaceTemp = this.coreTemp = this.p.thermal.start;
   }
 
@@ -47,8 +48,9 @@ export class Tyre {
    * @param vLat  velocidad del cubo hacia la derecha de la rueda (m/s)
    * @param spin  velocidad de giro (rad/s)   @param radius radio cargado (m)
    * @param load  carga vertical (N)          @param camber caída hacia la derecha (rad)
+   * @param water agua encharcada bajo la rueda (mm)
    */
-  update(dt: number, vLong: number, vLat: number, spin: number, radius: number, load: number, camber: number, surf: SurfaceMaterial): void {
+  update(dt: number, vLong: number, vLat: number, spin: number, radius: number, load: number, camber: number, surf: SurfaceMaterial, water = 0): void {
     const p = this.p;
     if (load <= 0) {
       this.fx = this.fy = this.mz = this.stiffness = this.slipPower = this.slip = 0;
@@ -58,7 +60,10 @@ export class Tyre {
     const over = clamp(load / p.nominalLoad - 1, -0.9, 2.5);
     // de canto apoya media huella: un coche alto con goma muy pegajosa desliza en vez de volcar
     const edge = clamp((Math.abs(camber) - LEAN[0]) / LEAN[1], 0, 1);
-    const grip = this.condition() * this.patch * surf.grip * (p.surfaceGrip[surf.id] ?? 1) * (1 - p.loadSensitivity * over) * (1 - 0.6 * edge);
+    // charco: por encima de cierta velocidad el dibujo no da abasto y la goma flota
+    this.floating = water > 0 ? Math.min(1, water / 1.8) * smoothstep(0.75, 1.45, Math.abs(vLong) / (15 + 13 * p.tread) * Math.sqrt(water / 2)) : 0;
+    const wet = surf.wet > 0 || this.floating > 0 ? (1 - surf.wet * (1 - p.wetGrip)) * (1 - 0.72 * this.floating) : 1;
+    const grip = wet * this.condition() * this.patch * surf.grip * (p.surfaceGrip[surf.id] ?? 1) * (1 - p.loadSensitivity * over) * (1 - 0.6 * edge);
     const peak = (1 + p.peakLoadShift * over) * surf.slipScale;
     const kp = p.peakSlipRatio * peak, ap = Math.tan(p.peakSlipAngle) * peak;
 
@@ -95,11 +100,11 @@ export class Tyre {
   }
 
   private heat(dt: number, speed: number, slipV: number, vLat: number, load: number, surf: SurfaceMaterial): void {
-    const t = this.p.thermal, ambient = 22;
+    const t = this.p.thermal, ambient = surf.air, soak = 1 + 1.6 * surf.wet; // el agua se lleva el calor
     this.slipPower = Math.abs(this.fx * slipV) + Math.abs(this.fy * vLat);
     const q = this.slipPower * 0.55 * surf.heat * this.p.heatGain, flex = this.p.rollingResistance * load * speed * 0.5;
     const exchange = t.conduction * (this.surfaceTemp - this.coreTemp);
-    this.surfaceTemp += dt * (q - exchange - t.cooling * (0.35 + 0.045 * speed) * (this.surfaceTemp - ambient)) / t.heatCapacity;
+    this.surfaceTemp += dt * (q - exchange - soak * t.cooling * (0.35 + 0.045 * speed) * (this.surfaceTemp - ambient)) / t.heatCapacity;
     this.coreTemp += dt * (exchange + flex - t.cooling * 0.12 * (this.coreTemp - ambient)) / t.coreCapacity;
     this.surfaceTemp = clamp(this.surfaceTemp, -30, 260);
     // pasada de temperatura, la goma se deshace mucho antes

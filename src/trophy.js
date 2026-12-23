@@ -1,9 +1,11 @@
-// Trofeo: tres carreras en tres circuitos, con puntos. Sin dependencias gráficas.
+// Torneos: tres carreras con puntos, cada una con su circuito y su clima. Sin dependencias gráficas.
 import { BUDGET } from './workshop.js';
-export const POINTS = [10, 8, 6, 5, 4, 3, 2, 1], ROUNDS = ['autodromo', 'sierra', 'costa'];
+export const POINTS = [10, 8, 6, 5, 4, 3, 2, 1], on = (track, weather = 'despejado') => ({ track, weather });
+/** Trofeo de asfalto y rally de tres tramos que mezclan tierra y asfalto. */
+export const ROUNDS = [on('autodromo'), on('sierra'), on('costa')], RALLY = [on('roja', 'viento'), on('bosque', 'lluvia'), on('puerto', 'cambiante')];
 export class Trophy {
-  constructor(slots) { this.round = 0; this.table = slots.map(slot => ({ slot, points: 0, places: [], money: BUDGET, damage: null })); }
-  get track() { return ROUNDS[this.round]; } get last() { return this.round === ROUNDS.length - 1; }
+  constructor(slots, rounds = ROUNDS) { this.rounds = rounds; this.rally = rounds === RALLY; this.round = 0; this.table = slots.map(slot => ({ slot, points: 0, places: [], money: BUDGET, damage: null })); }
+  get track() { return this.rounds[this.round].track; } get weather() { return this.rounds[this.round].weather; } get last() { return this.round === this.rounds.length - 1; }
   /** order: huecos por orden de llegada */
   score(order) { order.forEach((slot, i) => { const e = this.table.find(t => t.slot === slot); e.points += POINTS[i] || 0; e.places[this.round] = i + 1; }); }
   // a igualdad de puntos, manda quien tenga el mejor puesto, y luego la última carrera

@@ -23,9 +23,9 @@ const AIR = 22; // °C
 const near = (dt, now, to, tau) => now + (to - now) * ease(dt, tau); // se acerca a su destino con constante de tiempo `tau`
 
 export class VehicleFeedbackHub {
-  /** `v`: puente con la física (src/vehicle.js). `traits`: qué lleva montado (src/feel/traits.js). */
-  constructor(v, traits = EMPTY) {
-    this.v = v; this.sim = v.sim; this.traits = traits; this.listeners = {}; for (const e of EVENTS) this.listeners[e] = [];
+  /** `v`: puente con la física (src/vehicle.js). `traits`: qué lleva montado (src/feel/traits.js). `weather`: clima de la carrera. */
+  constructor(v, traits = EMPTY, weather = null) {
+    this.weather = weather; this.v = v; this.sim = v.sim; this.traits = traits; this.listeners = {}; for (const e of EVENTS) this.listeners[e] = [];
     // marcha
     this.speed = 0; this.kmh = 0; this.reverse = false; this.held = false;
     // fuerzas sobre el conductor, m/s²: + acelera, + empuja a la derecha, vertical sin la gravedad
@@ -36,10 +36,12 @@ export class VehicleFeedbackHub {
     this.slipFront = 0; this.slipRear = 0; this.limit = 0; this.under = 0; this.over = 0; this.spin = 0; this.lock = 0; this.abs = 0; this.slide = 0;
     this.slip = new Float32Array(4); this.lock4 = new Float32Array(4); this.spin4 = new Float32Array(4); this.weight = new Float32Array(4); this.heat = new Float32Array(4); // deslizamiento, bloqueo, patinazo, carga (1 = reposo) y calor de la goma
     // firme y suspensión
-    this.surface = new Uint8Array(4); this.kerb = 0; this.grass = 0; this.gravel = 0; this.rough = 0; this.squash = new Float32Array(4); this.airborne = 0;
+    this.surface = new Uint8Array(4); this.kerb = 0; this.grass = 0; this.gravel = 0; this.dirt = 0; this.rough = 0; this.squash = new Float32Array(4); this.airborne = 0;
     // frenos, °C en la piel del disco
     this.brake = 0; this.disc = new Float32Array(4).fill(AIR);
     this.impact = 0; this.draft = 0;
+    // aire y agua: lluvia y suelo mojado 0..1, agua bajo cada rueda (mm), ruedas flotando 0..1, estela del de delante 0..1 y viento de costado en m/s (+ empuja a la derecha)
+    this.rain = 0; this.wet = 0; this.water = new Float32Array(4); this.puddle = 0; this.floating = 0; this.wake = 0; this.windSide = 0; this.windHead = 0;
     this._load = new Float32Array(4); this._vel = new Float32Array(4); this._cool = new Float32Array(4); this._bottom = 0; this._armed = 0; this._thr = 0; this._shifting = false; this._cut = false; this._spool = 0; this._rich = false; this._air = 0; this._pops = 0; this._popT = 0; this._hit = 0; this._kerbT = 0; this._surfT = 0;
     const p = this.sim.params, w = p.mass * 9.81, r = p.cgToFront / p.wheelbase; this._load.set([w * (1 - r) / 2, w * (1 - r) / 2, w * r / 2, w * r / 2]);
     for (let i = 0; i < 4; i++) this.surface[i] = this.sim.contacts[i].surface;
@@ -53,7 +55,7 @@ export class VehicleFeedbackHub {
     const s = this.sim, p = s.params, speed = s.speed, g = clamp(speed / 14, 0, 1); let load = 0, rough = 0; this._kerbT -= dt; this._surfT -= dt; this._bottom -= dt;
     for (let i = 0; i < 4; i++) {
       const c = s.corners[i], a = i < 2 ? p.front : p.rear, sf = s.contacts[i].surface, was = this.surface[i], vel = c.velocity; load += c.load; rough += Math.abs(vel); this._cool[i] -= dt;
-      if (sf !== was) { this.surface[i] = sf; if (sf === 1 && was < 2) { if (this._kerbT <= 0) { this._kerbT = .06; this.emit('kerb', g, i); } } else if ((sf > 1) !== (was > 1) && this._surfT <= 0) { this._surfT = .10; this.emit('surface', g * (sf > 1 ? 1 : .7), i); } }
+      if (sf !== was) { this.surface[i] = sf; if (sf === 1 && was < 2) { if (this._kerbT <= 0) { this._kerbT = .06; this.emit('kerb', g, i); } } else if ((sf > 1) !== (was > 1) && this._surfT <= 0) { this._surfT = .10; this.emit('surface', g * (sf > 1 ? 1 : .7) * (sf === 4 || was === 4 ? .55 : 1), i); } }
       if (vel < this._vel[i] && this._vel[i] > .34 && this._cool[i] <= 0) { this._cool[i] = .10; this.emit('bump', clamp((this._vel[i] - .24) / .9, .1, 1), i); } // el pico de compresión acaba de pasar
       this._vel[i] = vel; const q = c.travel / a.bumpTravel; if (q > .88 && this._bottom <= 0 && speed > 6) { this._bottom = .16; this.emit('bottom', clamp((q - .80) * 2 + vel * .4, .2, 1), i); }
       // disco: una piel fina que se calienta con lo que frena esa rueda y suelta el calor a la masa del disco y al aire
@@ -83,12 +85,15 @@ export class VehicleFeedbackHub {
     this.idle = near(dt, this.idle, (1 - smooth(E.idle * 1.08, E.idle * 2.1, e.speed)) * (1 - s.throttle), .10); this.nearCut = smooth(.90, 1, this.rev) * (box.shifting ? 0 : 1); this.cutting = near(dt, this.cutting, e.cutting ? 1 : 0, e.cutting ? .02 : .09); this.boost = this._spool * this.traits.turbo; if (dt > .2) this._spool = 0;
     const d = p.drive === 'RWD' ? 2 : 0; this.whine = (Math.abs(s.wheelSpin[d]) + Math.abs(s.wheelSpin[d + 1])) / 4 / Math.PI * p.gearbox.final;
     // agarre
-    let kerb = 0, grass = 0, gravel = 0, lock = 0, spin = 0, abs = 1; for (let i = 0; i < 4; i++) {
+    let kerb = 0, grass = 0, gravel = 0, dirt = 0, pool = 0, float = 0, lock = 0, spin = 0, abs = 1; for (let i = 0; i < 4; i++) {
       const t = s.tyres[i], c = s.corners[i], a = i < 2 ? p.front : p.rear, sf = this.surface[i], w = c.load / this._load[i]; this.weight[i] = w; this.squash[i] = c.travel / a.bumpTravel; this.heat[i] = clamp((t.surfaceTemp - a.tyre.thermal.optimal) / 45 + .5, 0, 1.6);
       this.slip[i] = w < .06 ? 0 : t.slip; this.lock4[i] = w < .06 ? 0 : smooth(.25, .8, -t.slipRatio) * go; this.spin4[i] = w < .06 ? 0 : smooth(.12, .7, t.slipRatio); lock = Math.max(lock, this.lock4[i]); spin = Math.max(spin, this.spin4[i]); abs = Math.min(abs, s.absLevel[i]);
-      if (sf === 1) kerb += .25; else if (sf === 2) grass += .25; else if (sf === 3) gravel += .25;
+      if (sf === 1) kerb += .25; else if (sf === 2) grass += .25; else if (sf === 3) gravel += .25; else if (sf === 4) dirt += .25;
+      const mm = s.contacts[i].water; this.water[i] = mm; pool += mm / 12; float = Math.max(float, w < .06 ? 0 : t.floating);
     }
-    this.kerb = near(dt, this.kerb, kerb, .03); this.grass = near(dt, this.grass, grass, .05); this.gravel = near(dt, this.gravel, gravel, .05); this.lock = near(dt, this.lock, lock, .04); this.spin = near(dt, this.spin, spin, .04);
+    this.kerb = near(dt, this.kerb, kerb, .03); this.grass = near(dt, this.grass, grass, .05); this.gravel = near(dt, this.gravel, gravel, .05); this.dirt = near(dt, this.dirt, dirt, .05); this.puddle = near(dt, this.puddle, pool * go, .04); this.floating = near(dt, this.floating, float, .04);
+    if (this.weather) { this.rain = this.weather.rain; this.wet = this.weather.wet; const W = s.wind, F = B.fwd; this.windHead = near(dt, this.windHead, -(W.x * F.x + W.z * F.z), .2); this.windSide = near(dt, this.windSide, W.z * F.x - W.x * F.z, .15); } this.wake = near(dt, this.wake, v.wake || 0, .15);
+    this.lock = near(dt, this.lock, lock, .04); this.spin = near(dt, this.spin, spin, .04);
     this.slipFront = near(dt, this.slipFront, Math.max(this.slip[0], this.slip[1]), .035); this.slipRear = near(dt, this.slipRear, Math.max(this.slip[2], this.slip[3]), .035);
     const f = this.slipFront, r = this.slipRear; this.limit = smooth(.62, 1.35, Math.max(f, r)) * go; this.under = smooth(.85, 1.35, f) * smooth(-.05, .25, f - r) * go; this.over = smooth(.85, 1.35, r) * smooth(-.05, .25, r - f) * go;
     this.slide = smooth(.04, .30, Math.abs(Math.atan2(s.vy, Math.max(4, Math.abs(s.vx))))) * go;

@@ -1,6 +1,7 @@
 /** Suelo de un circuito: altura y pendiente del pasillo más el relieve fino de cada firme. */
 import { set } from '../../physics/math/vec3.ts';
 import type { GroundQuery, GroundSample, SurfaceMaterial } from '../../physics/types.ts';
+import { puddle } from '../weather.ts';
 import { type Corridor, SURFACE, newProjection } from '../track/corridor.ts';
 
 const wave = (s: number, l: number): number =>
@@ -20,15 +21,17 @@ const kerbHeight = (d: number): number => {
 export function relief(surface: number, s: number, lat: number, beyond: number): number {
   if (surface === SURFACE.asphalt) return wave(s, lat) * 0.0022;
   if (surface === SURFACE.kerb) return kerbHeight(beyond) + Math.sin(s * 8.4) * 0.004;
+  if (surface === SURFACE.dirt) return wave(s * 0.62, lat * 0.5) * 0.011 + Math.sin(s * 0.27 + lat * 0.4) * 0.016; // roderas y baches sueltos
   return (surface === SURFACE.grass ? -0.02 : 0.02) * Math.min(1, Math.max(0, beyond)) + wave(s * 0.8, lat * 0.6) * (surface === SURFACE.grass ? 0.012 : 0.016);
 }
 
 export class TrackGround implements GroundQuery {
   private readonly p = newProjection();
-  constructor(readonly track: Corridor, readonly materials: ReadonlyArray<SurfaceMaterial>) {}
+  /** `film.water`: mm de agua en lo hondo de los charcos; lo cambia el clima. */
+  constructor(readonly track: Corridor, readonly materials: ReadonlyArray<SurfaceMaterial>, readonly film: { water: number } = { water: 0 }) {}
   sample(x: number, z: number, hint: number, out: GroundSample): void {
     const p = this.track.project(x, z, hint, this.p), sf = this.track.surface(p), g = p.grade, l = 1 / Math.sqrt(1 + g * g);
-    out.surface = sf; out.hint = p.i; out.height = p.y + relief(sf, p.s, p.lat, Math.abs(p.lat) - this.track.half);
+    out.surface = sf; out.water = this.film.water > 0 && (sf === SURFACE.asphalt || sf === SURFACE.dirt) ? this.film.water * puddle(x, z) : 0; out.hint = p.i; out.height = p.y + relief(sf, p.s, p.lat, Math.abs(p.lat) - this.track.half);
     set(out.normal, -g * p.tx * l, l, -g * p.tz * l);
   }
 }

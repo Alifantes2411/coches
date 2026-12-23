@@ -34,12 +34,26 @@ export interface CarData {
   aero: { cd: number; frontalArea: number; clFront: number; clRear: number; dragHeight: number };
 }
 export interface SurfaceTable { materials: { id: string; name: string; grip: number; slipScale: number; rolling: number; drag: number; heat: number }[] }
+/** Lo que cambia cada firme al empaparse: factores, y resistencia que se suma. */
+export type SoakTable = Record<string, { grip: number; slipScale: number; rolling: number; drag: number }>;
+export interface WeatherSpec {
+  name: string; note: string;
+  rain: [number, number][]; // segundos de carrera, intensidad 0..1
+  wet: number; air: number; // suelo mojado al empezar 0..1, °C
+  wind: number; heading: number; gust: number; // m/s, rad hacia donde sopla, rachas 0..1
+  fog: number; cloud: number; // solo aspecto, 0..1
+}
 export interface TrackData {
   id: string; name: string; description: string;
   halfWidth: number; // m
   corners: [number, number, number][]; // vértices x, z y radio (m)
   elevation: [number, number][]; // fracción de vuelta, altura (m)
   start: [number, number]; // punto de la recta donde empieza la vuelta
+  // lo de abajo es opcional: solo lo llevan los tramos de rally
+  rally?: boolean; // sin pianos ni escapatorias de grava
+  dirt?: [number, number][]; // tramos de tierra: de y hasta, en fracción de vuelta
+  crests?: [number, number, number][]; // cambios de rasante: fracción de vuelta, altura (m) y largo (m)
+  verge?: [number, number]; // m del eje a la barrera en recta, y lo que se ensancha por fuera de las curvas
 }
 export interface SimulationData {
   tickRate: number; substeps: number; maxTicksPerFrame: number;

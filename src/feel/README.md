@@ -19,7 +19,8 @@ física (240 Hz) ──► VehicleFeedbackHub ──► DynamicChaseCamera      
 | `ProceduralVehicleAudio.js` | Seis capas de régimen con carga y seis en retención, escape, turbo, descarga, caja, neumáticos por eje, gravilla, golpes y viento. Todo sintetizado, sin grabaciones |
 | `WheelSurfaceVFX.js` | Humo, polvo, piedras y marcas de cada rueda según lo que pisa y cuánto desliza; chispas cuando la suspensión hace tope |
 | `ScreenFeedback.js` | Desenfoque en los bordes con la velocidad y aberración cromática en golpes |
-| `HapticFeedbackController.js` | Motor izquierdo: motor, pianos, baches y tierra. Motor derecho: límite de agarre, patinazo, bloqueo y ABS. Usa los gatillos si el navegador y el mando lo permiten |
+| `HapticFeedbackController.js` | Motor izquierdo: motor, pianos, baches y tierra. Motor derecho: límite de agarre, patinazo, bloqueo y ABS. Con un DualSense decide además la dureza y el temblor de los gatillos |
+| `DualSense.js` | Habla con el mando de PS5 por WebHID (USB y Bluetooth): resistencia por zonas, temblor y los dos motores. Si no puede, sigue la vibración normal |
 | `BodyLife.js` | Cabeceo y balanceo de la carrocería (solo imagen), luces de freno y marcha atrás, discos al rojo, escape que tiembla y fogonazos |
 | `traits.js` | Qué lleva montado el coche: turbo, escape y cambio salen de las piezas |
 | `tuning.js` | Parámetros, rangos y perfiles |
@@ -49,6 +50,7 @@ Se cambian en Opciones o en Pausa, en «Sensaciones», y se notan al momento. Se
 
 | Parámetro | En pantalla | Rango | Realista | Simcade | Arcade |
 |---|---|--:|--:|--:|--:|
+| `camHeight` | Altura de la cámara | 60–180 % | 100 % | 100 % | 100 % |
 | `camInertia` | Inercia al acelerar | 0–250 % | 60 % | 100 % | 160 % |
 | `camBrake` | Acercamiento al frenar | 0–400 % | 0 % | 100 % (10 cm) | 150 % |
 | `camRoll` | Inclinación y balanceo en curva | 0–250 % | 50 % | 100 % | 160 % |
@@ -83,6 +85,7 @@ Se cambian en Opciones o en Pausa, en «Sensaciones», y se notan al momento. Se
 | `brakeGlow` | Discos al rojo | 0–250 % | 80 % | 100 % | 150 % |
 | `flames` | Fogonazos del escape | 0–200 % | 60 % | 100 % | 170 % |
 | `edgeBlur` | Desenfoque en los bordes | 0–200 % | 50 % | 100 % | 160 % |
+| `lensDrops` | Gotas de lluvia en la cámara | 0–200 % | 70 % | 100 % | 120 % |
 | `aberration` | Aberración cromática | 0–200 % | 40 % | 100 % | 160 % |
 
 **Mando y carrocería**
@@ -91,6 +94,9 @@ Se cambian en Opciones o en Pausa, en «Sensaciones», y se notan al momento. Se
 |---|---|--:|--:|--:|--:|
 | `hapticLow` | Motor grave del mando | 0–150 % | 80 % | 100 % | 120 % |
 | `hapticHigh` | Motor agudo del mando | 0–150 % | 80 % | 100 % | 120 % |
+| `triggerBrake` | Dureza del gatillo de freno (PS5) | 0–150 % | 110 % | 100 % | 80 % |
+| `triggerGas` | Dureza del gatillo de gas (PS5) | 0–150 % | 100 % | 100 % | 70 % |
+| `triggerVib` | Vibración de los gatillos (PS5) | 0–150 % | 80 % | 100 % | 120 % |
 | `bodyPitch` | Cabeceo de la carrocería | 0–300 % | 50 % | 100 % | 180 % |
 | `bodyRoll` | Balanceo de la carrocería | 0–300 % | 50 % | 100 % | 180 % |
 | `exhaustShake` | Vibración del escape | 0–200 % | 80 % | 100 % | 150 % |

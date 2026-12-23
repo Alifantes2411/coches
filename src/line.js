@@ -1,6 +1,6 @@
 // Línea de ayuda sobre el asfalto: marca la trazada y se pone amarilla o roja donde toca levantar o frenar.
 import * as THREE from 'three';
-import { speedProfile } from './trackdata.js';
+import { gripMap, speedProfile } from './trackdata.js';
 export const LINE_MODES = [['off', 'No'], ['brake', 'Solo frenadas'], ['full', 'Completa']];
 const GAP = 2.4, COUNT = 76, W = .74, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const GREEN = [.10, .95, .32], AMBER = [1, .70, .04], RED = [1, .02, .02];
@@ -12,12 +12,13 @@ export class GuideLine {
     this.m = new THREE.Mesh(G, new THREE.MeshBasicMaterial({ map: tx, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, fog: false })); this.m.frustumCulled = false; this.m.renderOrder = 3; this.m.visible = false; scene.add(this.m);
   }
   setTrack(T) { this.T = T; this.setCar(this.car); }
-  setCar(p) { this.car = p; this.prof = speedProfile(this.T, .90 * (p?.grip ?? 1), .74 * (p?.stop ?? 1), 75); } // la frenada depende de tus gomas y frenos
+  /** `p`: gomas y frenos del coche; `w`: clima de la carrera. Se rehace cuando el suelo se moja o se seca. */
+  setCar(p, w) { this.car = p; this.w = w; this.wet = w?.wet ?? 0; const map = p && w && (this.T.data.rally || w.wet > 0) ? this.map = gripMap(this.T, p, w, this.map?.length === this.T.N ? this.map : undefined) : undefined; this.prof = speedProfile(this.T, .90 * (p?.grip ?? 1), .74 * (p?.stop ?? 1), 75, map); }
   hide() { this.m.visible = false; }
   // nivel 0..1 en un punto a `d` metros: 0 a fondo, ~0,5 levantar, 1 frenar
   level(i, d, v) { const arrive = Math.sqrt(v * v + 1.2 * d); return clamp((arrive / this.prof[i] - .97) / .10, 0, 1); }
   update(v, mode) {
-    this.m.visible = mode !== 'off'; if (!this.m.visible) return; const T = this.T, P = this.P.array, C = this.C.array, s0 = Math.ceil((v.pr.s + 5) / GAP) * GAP, sp = Math.max(0, v.vx);
+    this.m.visible = mode !== 'off'; if (!this.m.visible) return; if (this.w && Math.abs(this.w.wet - this.wet) > .04) this.setCar(this.car, this.w); const T = this.T, P = this.P.array, C = this.C.array, s0 = Math.ceil((v.pr.s + 5) / GAP) * GAP, sp = Math.max(0, v.vx);
     for (let k = 0; k < COUNT; k++) {
       const s = s0 + k * GAP, d = s - v.pr.s, i = Math.floor(s / T.ds) % T.N, q = T.at(s, T.racing.off[i]), e = T.at(s + 1.5, T.racing.off[(i + 1) % T.N]), l = this.level(i, d, sp), o = k * 12; let dx = e.x - q.x, dz = e.z - q.z; const n = Math.hypot(dx, dz) || 1; dx /= n; dz /= n;
       const a = l < .5 ? GREEN : AMBER, b = l < .5 ? AMBER : RED, t = l < .5 ? l * 2 : l * 2 - 1, fade = clamp((d - 4) / 8, 0, 1) * clamp((COUNT * GAP - d) / 50, 0, 1), al = fade * (mode === 'brake' ? clamp((l - .15) / .3, 0, 1) : .62 + .3 * l);

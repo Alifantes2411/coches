@@ -15,7 +15,7 @@ export const neutral = () => ({ throttle: 0, brake: 0, steer: 0, steerAngle: nul
 export class Vehicle {
   constructor(id, track, ground, build) {
     this.id = id; this.T = track; this.ground = ground || new TrackGround(track, materials); this.sim = new Sim(vehicleParams(id, build), vehicleAssists(id)); this.in = neutral(); this.build = build; this.info = build ? specOf(id, build) : SPECS[id];
-    const q = this.sim.params; this.p = { a: q.cgToFront, L: q.wheelbase, tw: q.front.track, twR: q.rear.track, R: q.front.wheelRadius, m: q.mass, h: q.cgHeight, drop: q.rideDrop, grip: warm(q.front.tyre) * q.front.tyre.muY / REF.muY, stop: 1 + STOP * (Math.min(warm(q.front.tyre) * q.front.tyre.muX, q.brakes.torque / (q.mass * G * q.front.wheelRadius)) / REF.muX - 1) }; // agarre y frenada respecto a la goma de calle: con esto calculan su ritmo la IA y la línea de ayuda
+    const q = this.sim.params; this.p = { a: q.cgToFront, L: q.wheelbase, tw: q.front.track, twR: q.rear.track, R: q.front.wheelRadius, m: q.mass, h: q.cgHeight, drop: q.rideDrop, grip: warm(q.front.tyre) * q.front.tyre.muY / REF.muY, surfaceGrip: q.front.tyre.surfaceGrip, wetGrip: q.front.tyre.wetGrip, tread: q.front.tyre.tread, stop: 1 + STOP * (Math.min(warm(q.front.tyre) * q.front.tyre.muX, q.brakes.torque / (q.mass * G * q.front.wheelRadius)) / REF.muX - 1) }; // agarre y frenada respecto a la goma de calle: con esto calculan su ritmo la IA y la línea de ayuda
     this.warm = warm(q.front.tyre); this.pr = null; this.prog = 0; this.hold = false; this.mul = 1; this.hit = 0; this.hitSide = 0; this.ax = this.ay = 0; this.thr = this.brk = 0; this.shifted = 0; this.abs = 0; this.off = false; this.rev = false; this.surf = [0, 0, 0, 0]; this.onPlace = null;
   }
   get x() { return this.sim.body.position.x; } get z() { return this.sim.body.position.z; }
@@ -25,7 +25,7 @@ export class Vehicle {
   get delta() { return this.sim.steer.angle; } get w() { return this.sim.wheelSpin; } get rot() { return this.sim.wheelAngle; }
   get slip() { return this.sim.tyres.map(t => t.slip); } get sr() { return this.sim.tyres.map(t => t.slipRatio); } get sa() { return this.sim.tyres.map(t => Math.tan(t.slipAngle)); }
   get speed() { return this.sim.speed; } get kmh() { return Math.abs(this.sim.vx) * 3.6; }
-  get drag() { return this.sim.draft; } set drag(v) { this.sim.draft = v; } set power(v) { this.sim.powerScale = v; }
+  get drag() { return this.sim.draft; } set drag(v) { this.sim.draft = v; } get wake() { return this.sim.wake; } set power(v) { this.sim.powerScale = v; }
   /** Agarre de las gomas ahora mismo respecto al que dan en temperatura y nuevas. */
   get tyreState() { const t = this.sim.tyres; return (t[0].condition() + t[1].condition() + t[2].condition() + t[3].condition()) / 4 / this.warm; }
   steerLimit() { return steerLimit(this.sim.params, this.vx); }
@@ -47,7 +47,7 @@ export class Vehicle {
   }
   sync(dt) { // tras el tick: lo que usan el resto de módulos
     const s = this.sim, k = Math.min(1, dt * 14), g = s.gearbox.gear; this.pr = this.T.project(this.x, this.z, this.pr ? this.pr.i : -1, this.pr || undefined); this.ax += (s.body.accel.x - this.ax) * k; this.ay += (s.body.accel.z - this.ay) * k;
-    this.off = true; for (let i = 0; i < 4; i++) { const f = this.surf[i] = s.contacts[i].surface; if (f < SURFACE.grass) this.off = false; }
+    this.off = true; for (let i = 0; i < 4; i++) { const f = this.surf[i] = s.contacts[i].surface; if (f < SURFACE.grass || f === SURFACE.dirt) this.off = false; }
     if (g !== this.lg) { if (this.lg > 0 && g > 0) this.shifted = .25; this.lg = g; } else this.shifted = Math.max(0, this.shifted - dt);
     const abs = this.brk > .3 && !this.hold && this.speed > 2.5 && Math.min(...s.absLevel) < .75 ? 1 : 0; this.abs += (abs - this.abs) * Math.min(1, dt * 20); this.hit *= Math.exp(-dt * 7);
   }

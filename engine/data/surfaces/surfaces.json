@@ -3,6 +3,14 @@
     { "id": "asphalt", "name": "Asfalto seco", "grip": 1.0, "slipScale": 1.0, "rolling": 1.0, "drag": 0.0, "heat": 1.0 },
     { "id": "kerb", "name": "Piano", "grip": 0.94, "slipScale": 1.05, "rolling": 1.4, "drag": 0.0, "heat": 0.9 },
     { "id": "grass", "name": "Hierba", "grip": 0.56, "slipScale": 1.6, "rolling": 7.0, "drag": 0.001, "heat": 0.25 },
-    { "id": "gravel", "name": "Grava", "grip": 0.5, "slipScale": 2.0, "rolling": 24.0, "drag": 0.006, "heat": 0.3 }
-  ]
+    { "id": "gravel", "name": "Grava", "grip": 0.5, "slipScale": 2.0, "rolling": 24.0, "drag": 0.006, "heat": 0.3 },
+    { "id": "dirt", "name": "Tierra compactada", "grip": 0.72, "slipScale": 1.7, "rolling": 2.6, "drag": 0.0004, "heat": 0.45 }
+  ],
+  "soaked": {
+    "asphalt": { "grip": 0.84, "slipScale": 0.92, "rolling": 1.25, "drag": 0.0 },
+    "kerb": { "grip": 0.6, "slipScale": 0.9, "rolling": 1.2, "drag": 0.0 },
+    "grass": { "grip": 0.7, "slipScale": 1.1, "rolling": 1.5, "drag": 0.001 },
+    "gravel": { "grip": 0.94, "slipScale": 1.05, "rolling": 1.15, "drag": 0.001 },
+    "dirt": { "grip": 0.78, "slipScale": 1.25, "rolling": 2.4, "drag": 0.0012 }
+  }
 }

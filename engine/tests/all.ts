@@ -7,6 +7,7 @@ import './unit/components.test.ts';
 import './scenarios/determinism.test.ts';
 import './scenarios/handling.test.ts';
 import './scenarios/parts.test.ts';
+import './scenarios/weather.test.ts';
 import './unit/dependencies.test.ts';
 import { finish } from './harness.ts';
 finish();

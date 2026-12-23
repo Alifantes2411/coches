@@ -30,5 +30,7 @@ export function sheetOf(id, build) {
 }
 /** Con tu coche de serie, los rivales van de serie; si lo tocas, montan piezas hasta igualar tus PR. */
 export function rivalBuild(id, order, mine, myBuild) { return same(myBuild) ? undefined : cleanBuild(id, matchBuild(CARS[id], buildRating(CARS[mine], myBuild), order, myBuild)); }
+/** El mismo coche con otras gomas, para los tramos de rally: las del garaje no se tocan. */
+export const withTyres = (id, build, tyres) => withPart(id, build, 'tyres', tyres);
 /** Lo que baja la carrocería (m) para dibujarla en su sitio. */
 export const dropOf = (id, build) => vehicleParams(id, build).rideDrop;
