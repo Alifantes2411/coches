@@ -90,7 +90,7 @@ export interface VehicleParams {
   rideDrop: number; // m que baja la carrocería respecto a la de serie; la física ya lo lleva en cgHeight, el render lo necesita aparte
   halfLength: number; halfWidth: number; // m, carrocería
   front: AxleParams; rear: AxleParams;
-  engine: { idle: number; redline: number; limiter: number; inertia: number; torque: Curve; friction: Curve; // rad/s, kg·m², N·m
+  engine: { idle: number; launch: number; redline: number; limiter: number; inertia: number; torque: Curve; friction: Curve; // rad/s, kg·m², N·m
     electric: Curve | null; // N·m del total que pone un motor eléctrico, sin retardo
     response: number; laggedShare: number; // s que tarda en llenar, y parte del par que depende de ese llenado
     consumption: number; recovery: number }; // L (o kWh) por kWh mecánico; parte de la retención que vuelve a la batería

@@ -223,7 +223,8 @@ export class Vehicle {
     let engage = box.engagement * (1 - clutchPedal);
     if (this.assists.autoClutch && !p.gearbox.direct) {
       const idle = p.engine.idle, input = Math.abs(driveline.inputSpeed(this.wheelSpin, box.ratio));
-      engage *= Math.max(smoothstep(idle * 1.06, idle + 290, engine.speed), smoothstep(idle * 0.9, idle * 1.6, input));
+      const hold = box.gear === 1 ? idle + (p.engine.launch - idle) * smoothstep(0.5, 0.95, throttle) : idle; // salida a fondo: patina a ese régimen hasta que las ruedas lo alcanzan
+      engage *= Math.max(smoothstep(hold * 1.06, hold + 290, engine.speed), smoothstep(hold * 0.9, hold * 0.9 + idle * 0.7, input));
     }
     this.brakes.demand(this.brake, this.handbrake, this.brakeDemand);
     for (let i = 0; i < 4; i++) this.brakeApplied[i] = this.brakeDemand[i] * (i > 1 && this.handbrake > 0.1 ? 1 : this.absLevel[i]);

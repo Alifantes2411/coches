@@ -1,7 +1,7 @@
-// Esculpe los ocho coches y los guarda en src/assets/coches. Hay que repetirlo al tocar su forma (build.mjs avisa):
+// Esculpe los diez coches y los guarda en src/assets/coches. Hay que repetirlo al tocar su forma (build.mjs avisa):
 //   node tools/hornear.mjs [modelo…]
 import esbuild from 'esbuild'; import fs from 'node:fs'; import zlib from 'node:zlib'; import { createRequire } from 'node:module'; import { fingerprint, DIR } from './huella.mjs';
-const { chromium } = createRequire(import.meta.url)('/opt/node-tools/node_modules/playwright'), all = ['c3', 'p206', 'fiesta', 'ibiza', 'clio', 'corsa', 'polo', 'punto'], ids = process.argv.slice(2).length ? process.argv.slice(2) : all, mark = fingerprint();
+const { chromium } = createRequire(import.meta.url)('/opt/node-tools/node_modules/playwright'), all = ['c3', 'p206', 'fiesta', 'ibiza', 'clio', 'corsa', 'polo', 'punto', 'delta', 'mini'], ids = process.argv.slice(2).length ? process.argv.slice(2) : all, mark = fingerprint();
 const js = (await esbuild.build({ entryPoints: ['src/cars/hornear.js'], bundle: true, write: false, format: 'iife', globalName: 'HORNO', target: 'es2022' })).outputFiles[0].text; fs.mkdirSync(DIR, { recursive: true });
 const b = await chromium.launch(), todo = [...ids], t0 = Date.now(), file = DIR + '/huella.json', marks = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : {};
 await Promise.all([0, 1, 2].map(async () => { const p = await b.newPage(); p.on('console', m => console.log(m.text())); await p.setContent('<!doctype html>'); await p.addScriptTag({ content: js });

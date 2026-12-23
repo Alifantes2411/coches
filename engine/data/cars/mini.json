@@ -1,0 +1,96 @@
+{
+  "id": "mini",
+  "name": "Mini Cooper S",
+  "version": "R53 1.6 compresor",
+  "year": 2002,
+  "sources": [
+    "https://www.supercars.net/blog/2002-mini-cooper-s/",
+    "https://www.auto-data.net/fr/mini-hatch-r50-r53-cooper-s-1.6-i-16v-163hp-15331"
+  ],
+  "notes": "El compresor va unido al cigüeñal y no tiene retraso: por eso usa un arquetipo atmosférico ajustado al par y la potencia de la ficha. Los desarrollos en km/h por cada 1000 r/min y el corte de inyección son estimados.",
+  "real": {
+    "zeroToHundred": 7.4,
+    "topSpeed": 218
+  },
+  "mass": 1215,
+  "frontWeight": 0.63,
+  "cgHeight": 0.52,
+  "wheelbase": 2.467,
+  "dimensions": {
+    "length": 3.655,
+    "width": 1.688,
+    "height": 1.416
+  },
+  "front": {
+    "rideFrequency": 1.75,
+    "antiRollBar": 20000,
+    "bumpTravel": 0.085,
+    "droopTravel": 0.095,
+    "rollCentre": 0.05,
+    "anti": 0.05,
+    "camberDeg": -0.8,
+    "camberGainDegPerM": -14,
+    "track": 1.453,
+    "wheelRadius": 0.307,
+    "wheelInertia": 0.95,
+    "unsprungMass": 36,
+    "tyreSize": "195/55 R16"
+  },
+  "rear": {
+    "rideFrequency": 1.85,
+    "antiRollBar": 15000,
+    "bumpTravel": 0.085,
+    "droopTravel": 0.095,
+    "rollCentre": 0.1,
+    "anti": 0.1,
+    "camberDeg": -1.6,
+    "camberGainDegPerM": -14,
+    "track": 1.46,
+    "wheelRadius": 0.307,
+    "wheelInertia": 0.95,
+    "unsprungMass": 32,
+    "tyreSize": "195/55 R16"
+  },
+  "stock": {
+    "engine": "NA_Economy_8v_16v",
+    "gearbox": "Gearbox_6MT_Stock",
+    "differential": "Diff_Open_Stock",
+    "suspension": "Susp_OEM_Sport",
+    "tyres": "Tire_Sport_Street",
+    "brakes": "Brakes_Disc_OEM"
+  },
+  "engine": {
+    "baseHorsepower": 163,
+    "baseTorqueNm": 210,
+    "displacementL": 1.598,
+    "peakTorqueRpm": 4000,
+    "peakPowerRpm": 6000,
+    "limiterRpm": 6950,
+    "idleRpm": 800
+  },
+  "gearbox": {
+    "kmhPer1000": [8.0, 13.2, 18.0, 22.6, 27.6, 33.6],
+    "reverse": 15
+  },
+  "drive": "FWD",
+  "aids": {
+    "abs": true,
+    "tractionControl": true,
+    "stabilityControl": false
+  },
+  "brakes": {
+    "frontBias": 0.67,
+    "handbrake": 3000
+  },
+  "steering": {
+    "lockDeg": 35,
+    "ackermann": 0.6
+  },
+  "aero": {
+    "cd": 0.35,
+    "frontalArea": 1.98,
+    "clFront": -0.04,
+    "clRear": -0.08,
+    "dragHeight": 0.55
+  }
+}

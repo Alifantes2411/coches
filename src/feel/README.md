@@ -26,7 +26,7 @@ física (240 Hz) ──► VehicleFeedbackHub ──► DynamicChaseCamera      
 | `tuning.js` | Parámetros, rangos y perfiles |
 | `motion.js` | Muelle exacto y ruido suave |
 
-Los ocho coches son atmosféricos de serie: el silbido, la descarga, los petardeos y los fogonazos aparecen al montar turbo o escape deportivo.
+De serie, el Delta lleva turbo (silbido, descarga y petardeos) y el Mini, compresor (un gemido atado al régimen). Los otros ocho son atmosféricos: todo eso aparece al montar turbo o escape deportivo.
 
 ## Uso
 

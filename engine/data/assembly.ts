@@ -128,7 +128,7 @@ export function assemble(c: CarData, build: Build = {}): VehicleParams {
     inertia: { x: box(d.width, d.height, 1.05), y: box(d.length, d.width, 0.98), z: box(d.length, d.height, 1.0) },
     front: toAxle(c.front, sprung * frontWeight / 2, set, rideDrop, tyre), rear: toAxle(c.rear, sprung * (1 - frontWeight) / 2, set, rideDrop, tyre),
     engine: {
-      idle: engine.idleRpm * RPM_TO_RAD, redline: engine.redlineRpm * RPM_TO_RAD, limiter: engine.limiterRpm * RPM_TO_RAD,
+      idle: engine.idleRpm * RPM_TO_RAD, launch: (c.engine.launchRpm ?? engine.idleRpm) * RPM_TO_RAD, redline: engine.redlineRpm * RPM_TO_RAD, limiter: engine.limiterRpm * RPM_TO_RAD,
       inertia: a.rotatingInertia.base + a.rotatingInertia.perLitre * c.engine.displacementL, torque: si(engine.torque), friction: si(engine.friction), electric: engine.electric ? si(engine.electric) : null,
       response, laggedShare: lag.laggedTorqueShare ?? a.laggedTorqueShare, consumption: a.fuelOrBatteryConsumptionRate, recovery: a.regenerationShare ? K.regenerationEfficiency : 0,
     },

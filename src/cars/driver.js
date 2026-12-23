@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { meshField, smooth } from './body.js';
 import { pack } from './paint.js';
-const SUITS = { c3: ['#b9151b', '#e9ebed'], p206: ['#1b1d21', '#d8a10c'], fiesta: ['#15448f', '#f2f3f4'], ibiza: ['#2a2c30', '#f1c40a'], clio: ['#0d2f63', '#f0c514'], corsa: ['#c8ccd0', '#1a1b1d'], polo: ['#11593a', '#e8eaec'], punto: ['#d1560f', '#17181a'] };
+const SUITS = { c3: ['#b9151b', '#e9ebed'], p206: ['#1b1d21', '#d8a10c'], fiesta: ['#15448f', '#f2f3f4'], ibiza: ['#2a2c30', '#f1c40a'], clio: ['#0d2f63', '#f0c514'], corsa: ['#c8ccd0', '#1a1b1d'], polo: ['#11593a', '#e8eaec'], punto: ['#d1560f', '#17181a'], delta: ['#e9ebed', '#0d2f63'], mini: ['#1b1d21', '#c8ccd0'] };
 // huesos, en el orden en que van en la malla: desde dentro del coche solo se dibujan los seis primeros grupos
 const LEGS = 0, ARM = { '-1': 1, 1: 4 }, TORSO = 7, HEAD = 8, BONES = 9, RIM = .180, GRIP = .40; // GRIP: ángulo de las manos sobre la horizontal del volante (rad)
 const bx = (x, y, z, a, b, c, r) => { const u = Math.abs(x) - a + r, v = Math.abs(y) - b + r, w = Math.abs(z) - c + r; return Math.hypot(Math.max(u, 0), Math.max(v, 0), Math.max(w, 0)) + Math.min(Math.max(u, v, w), 0) - r; };

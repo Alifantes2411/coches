@@ -11,7 +11,7 @@ const X = 0, O = 1, TRI = 3, UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15, OPT = 9,
 if (PART === 'a') {
   ok('menú principal con 5 apartados', await E(() => document.querySelectorAll('#rows .row').length) === 5);
   await E(k => press(...k), [DOWN, DOWN, DOWN, X]); ok('garaje con el mando', await E(() => title()) === 'Garaje');
-  const seen = await E(R => { const S = new Set(); for (let i = 0; i < 8; i++) { S.add(document.querySelector('#carname').textContent); press(R); } return [...S]; }, RIGHT); ok('8 coches en el garaje', seen.length === 8, seen.join(', '));
+  const seen = await E(R => { const S = new Set(); for (let i = 0; i < 10; i++) { S.add(document.querySelector('#carname').textContent); press(R); } return [...S]; }, RIGHT); ok('10 coches en el garaje', seen.length === 10, seen.join(', '));
   await E(k => press(...k), [DOWN, RIGHT]); ok('cambia el color del C3', await E(() => __game.cfg().colors.c3) !== '#b0060d'); await E(k => press(k), LEFT); ok('y vuelve al rojo', await E(() => __game.cfg().colors.c3) === '#b0060d');
   await E(k => press(...k), [UP, RIGHT, RIGHT, RIGHT, RIGHT, DOWN, DOWN, DOWN, X]); ok('elige el Clio', await E(() => __game.cfg().model) === 'clio');
   await E(k => press(...k), [O, DOWN, X]); ok('opciones', await E(() => title()) === 'Opciones'); const modes = await E(R => { const S = new Set(); for (let i = 0; i < 3; i++) { S.add(__game.cfg().line); press(R); } return [...S]; }, RIGHT); ok('línea de ayuda: 3 modos', modes.sort().join() === 'brake,full,off', modes.join());

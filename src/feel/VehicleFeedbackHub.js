@@ -18,7 +18,7 @@ export const EVENTS = [
   'land', // el coche cae después de volar
   'hit', // choque
 ];
-const EMPTY = Object.freeze({ turbo: 0, exhaust: 0, pops: 0, gearWhine: .25 });
+const EMPTY = Object.freeze({ turbo: 0, blower: 0, exhaust: 0, pops: 0, gearWhine: .25 });
 const AIR = 22; // °C
 const near = (dt, now, to, tau) => now + (to - now) * ease(dt, tau); // se acerca a su destino con constante de tiempo `tau`
 

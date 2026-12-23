@@ -1,0 +1,98 @@
+{
+  "id": "delta",
+  "name": "Lancia Delta",
+  "version": "HF Integrale Evoluzione",
+  "year": 1992,
+  "sources": [
+    "https://www.supercars.net/blog/1991-lancia-delta-hf-integrale-evoluzione/",
+    "https://www.auto-data.net/en/lancia-delta-i-831-abo-hf-integrale-evo-2.0-16v-210hp-4x4-35960"
+  ],
+  "notes": "Desarrollos calculados con las relaciones, el grupo y la medida de neumático de la ficha. El reparto 47/53 es el declarado para el Integrale; el régimen de corte y la rigidez de la suspensión son estimados.",
+  "real": {
+    "zeroToHundred": 5.7,
+    "topSpeed": 220
+  },
+  "mass": 1375,
+  "frontWeight": 0.6,
+  "cgHeight": 0.52,
+  "wheelbase": 2.48,
+  "dimensions": {
+    "length": 3.9,
+    "width": 1.77,
+    "height": 1.365
+  },
+  "front": {
+    "rideFrequency": 1.7,
+    "antiRollBar": 20000,
+    "bumpTravel": 0.085,
+    "droopTravel": 0.095,
+    "rollCentre": 0.05,
+    "anti": 0.05,
+    "camberDeg": -1.0,
+    "camberGainDegPerM": -14,
+    "track": 1.502,
+    "wheelRadius": 0.293,
+    "wheelInertia": 0.95,
+    "unsprungMass": 40,
+    "tyreSize": "205/50 R15"
+  },
+  "rear": {
+    "rideFrequency": 1.75,
+    "antiRollBar": 15000,
+    "bumpTravel": 0.085,
+    "droopTravel": 0.095,
+    "rollCentre": 0.09,
+    "anti": 0.1,
+    "camberDeg": -1.2,
+    "camberGainDegPerM": -14,
+    "track": 1.5,
+    "wheelRadius": 0.293,
+    "wheelInertia": 0.95,
+    "unsprungMass": 38,
+    "tyreSize": "205/50 R15"
+  },
+  "stock": {
+    "engine": "Turbo_OldSchool_Lag",
+    "gearbox": "Gearbox_5MT_Stock",
+    "differential": "Diff_Helical_Torsen",
+    "suspension": "Susp_OEM_Sport",
+    "tyres": "Tire_Sport_Street",
+    "brakes": "Brakes_Sport_Slotted"
+  },
+  "engine": {
+    "baseHorsepower": 210,
+    "baseTorqueNm": 298,
+    "displacementL": 1.995,
+    "peakTorqueRpm": 3500,
+    "peakPowerRpm": 5750,
+    "limiterRpm": 6700,
+    "idleRpm": 850,
+    "launchRpm": 2800
+  },
+  "gearbox": {
+    "kmhPer1000": [9.84, 15.83, 22.61, 29.79, 37.6],
+    "reverse": 15
+  },
+  "drive": "AWD",
+  "aids": {
+    "abs": true,
+    "tractionControl": true,
+    "stabilityControl": false
+  },
+  "brakes": {
+    "frontBias": 0.64,
+    "handbrake": 3000
+  },
+  "steering": {
+    "lockDeg": 34,
+    "ackermann": 0.6
+  },
+  "aero": {
+    "cd": 0.44,
+    "frontalArea": 2.0,
+    "clFront": -0.02,
+    "clRear": 0.02,
+    "dragHeight": 0.55
+  },
+  "frontSplit": 0.47
+}

@@ -17,7 +17,7 @@ const PI = Math.PI;
 // acabados de las piezas sueltas (van en cada vértice de una sola malla)
 const FIN = {
   black: { color: '#0b0c0d', rough: .6 }, plastic: { color: '#17181a', rough: .72 }, chrome: { color: '#e4e6e8', rough: .10, metal: 1 }, dark: { color: '#060607', rough: .95 }, lip: { color: '#0a0a0b', rough: .8 }, exhaust: { color: '#77797c', rough: .3, metal: 1 }, gloss: { color: '#08090a', rough: .08 },
-  lensW: { color: '#d3d7da', rough: .07, metal: .25 }, lensO: { color: '#d4660d', rough: .07 }, lensR: { color: '#a30b0e', rough: .07 }, mesh: { color: '#111214', rough: .5, metal: .2 }, vent: { color: '#060607', rough: .9 }, paint: { paint: 1 }, bowl: { color: '#dfe4e8', rough: .13, metal: .9 },
+  lensW: { color: '#d3d7da', rough: .07, metal: .25 }, lensO: { color: '#d4660d', rough: .07 }, lensR: { color: '#a30b0e', rough: .07 }, mesh: { color: '#111214', rough: .5, metal: .2 }, vent: { color: '#060607', rough: .9 }, paint: { paint: 1 }, white: { color: '#e6e8e8', rough: .20 }, ribete: { color: '#b3120f', rough: .3 }, bowl: { color: '#dfe4e8', rough: .13, metal: .9 },
 };
 
 // ---------- SDF auxiliares ----------
@@ -105,14 +105,14 @@ export function sculpt(id) {
   const baseY = my + 0.03, zS = surfZ(mx, baseY);
   for (const s of [1, -1]) {
     const side = s < 0 ? PART.left : PART.right, g = mgeo.clone(); if (s < 0) { g.scale(1, 1, -1); const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } }
-    g.translate(mx + 0.01, baseY + 0.035, s * (zS + 0.145)); put(g, spec.mirrorPaint ? 'paint' : 'plastic', side);
+    g.translate(mx + 0.01, baseY + 0.035, s * (zS + 0.145)); put(g, spec.mirrorPaint === true ? 'paint' : spec.mirrorPaint || 'plastic', side);
     const arm = fgeo((x, y, z) => box(x - .10 * z, y - .25 * z, z, 0, 0, 0, .032, .018, .070, .016), [-.06, -.06, -.09, .06, .06, .09], .009).scale(1, 1, s); if (s < 0) { const ix = arm.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } } arm.translate(mx + .015, baseY + .002, s * (zS + .035)); put(arm, 'black', side);
     const ms = new THREE.Shape(); for (let i = 0; i < 40; i++) { const a = i / 40 * 2 * PI, e = (v, k) => Math.sign(v) * Math.abs(v) ** 0.55 * k; i ? ms.lineTo(e(Math.cos(a), 0.080 * MS[2]), e(Math.sin(a), 0.044 * MS[1])) : ms.moveTo(e(Math.cos(a), 0.080 * MS[2]), e(Math.sin(a), 0.044 * MS[1])); } const gl = new THREE.ShapeGeometry(ms); gl.rotateY(-PI / 2 - s * 0.10); gl.translate(mx - 0.045, baseY + 0.046, s * (zS + 0.140)); const uv = gl.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, .5 - uv.getX(i) / (.160 * MS[2]), .5 + uv.getY(i) / (.088 * MS[1])); mirrors.push({ side: s < 0 ? 'L' : 'R', geo: gl, pos: [mx - 0.05, baseY + 0.046, s * (zS + 0.17)], root: [mx + .015, baseY, s * zS], part: side });
   }
   // matrículas, escape, insignias, limpiaparabrisas, antena
   const pm = mat('plate', spec.plate);
   for (const [p, s] of [[spec.plateF, 1], [spec.plateR, -1]]) { const h = B.hit(s > 0 ? 'front' : 'rear', 0, p[1]), o = new THREE.Object3D(); o.position.set(h[0] + s * 0.013, p[1], 0); o.rotation.order = 'YXZ'; o.rotation.y = s * PI / 2; o.rotation.x = s < 0 ? -spec.plateRtilt : -0.05; map(new THREE.BoxGeometry(0.52, 0.112, 0.004, 46, 10, 1).translate(0, 0, .009), pm, o); const fr = fgeo((x, y, z) => box(x, y, z, 0, 0, -.006, .266, .062, .009, .004), [-.29, -.08, -.02, .29, .08, .02], .011); o.updateMatrix(); add(fr.applyMatrix4(o.matrix), 'black'); }
-  const ex = new THREE.CylinderGeometry(0.026, 0.026, 0.16, 20, 1, true); ex.rotateZ(PI / 2 - 0.06); ex.translate(...[spec.exhaust[0] + 0.01, spec.exhaust[1], spec.exhaust[2]]); const inner = new THREE.CircleGeometry(.0255, 18); inner.rotateY(-PI / 2); inner.translate(spec.exhaust[0] + .045, spec.exhaust[1], spec.exhaust[2]); const tail = pack([[ex, FIN.exhaust], [inner, { color: '#030303', rough: 1 }]]).geo; // va suelto: tiembla con el motor
+  const tail = pack((spec.twin ? [-spec.twin, spec.twin] : [0]).flatMap(dz => { const ex = new THREE.CylinderGeometry(0.026, 0.026, 0.16, 20, 1, true); ex.rotateZ(PI / 2 - 0.06); ex.translate(spec.exhaust[0] + 0.01, spec.exhaust[1], spec.exhaust[2] + dz); const inner = new THREE.CircleGeometry(.0255, 18); inner.rotateY(-PI / 2); inner.translate(spec.exhaust[0] + .045, spec.exhaust[1], spec.exhaust[2] + dz); return [[ex, FIN.exhaust], [inner, { color: '#030303', rough: 1 }]]; })).geo; // va suelto: tiembla con el motor
   const decal = (m, w, h, view, a, b, off = 0.003) => { const q = B.hit(view, a, b), n = norm(q), o = new THREE.Mesh(); o.position.set(q[0] + n[0] * off, q[1] + n[1] * off, q[2] + n[2] * off); o.lookAt(o.position.x + n[0], o.position.y + n[1], o.position.z + n[2]); map(new THREE.PlaneGeometry(w, h), m, o); };
   for (const [t, view, a, b, w, h, off, st2] of spec.badges) decal(mat('decal', t, st2), w, h, view, a, b, off ?? .003);
   const cowl = spec.cowl;

@@ -24,7 +24,8 @@ export interface CarData {
   front: AxleData; rear: AxleData;
   stock: Record<'engine' | 'gearbox' | 'differential' | 'suspension' | 'tyres' | 'brakes', string>; // piezas de fábrica (components.json)
   /** Los regímenes son opcionales: sin ellos manda el arquetipo. */
-  engine: { baseHorsepower: number; baseTorqueNm: number; displacementL: number; peakTorqueRpm?: number; peakPowerRpm?: number; idleRpm?: number; limiterRpm?: number };
+  engine: { baseHorsepower: number; baseTorqueNm: number; displacementL: number; peakTorqueRpm?: number; peakPowerRpm?: number; idleRpm?: number; limiterRpm?: number;
+    /** Régimen al que un piloto patina el embrague en una salida a fondo. Sin él, el automático suelta cerca del ralentí. */ launchRpm?: number };
   /** O bien `ratios` y `final`, o bien `kmhPer1000`: los desarrollos de la ficha técnica (km/h a 1000 rpm). */
   gearbox: { ratios?: number[]; final?: number; kmhPer1000?: number[]; reverse: number };
   drive: 'FWD' | 'RWD' | 'AWD'; frontSplit?: number;

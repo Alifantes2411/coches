@@ -28,8 +28,13 @@ export function sheetOf(id, build) {
   if (!same(build)) { const a = measured[id] ||= measure(id), b = measure(id, build); sprint *= b[0] / a[0]; top *= b[1] / a[1]; }
   const out = { ...s, pr: buildRating(CARS[id], build), sprint, top: Math.round(top), stock: same(build) }; memo.set(key, out); return out;
 }
-/** Con tu coche de serie, los rivales van de serie; si lo tocas, montan piezas hasta igualar tus PR. */
-export function rivalBuild(id, order, mine, myBuild) { return same(myBuild) ? undefined : cleanBuild(id, matchBuild(CARS[id], buildRating(CARS[mine], myBuild), order, myBuild)); }
+/** Con tu coche de serie, los rivales parecidos van de serie; si lo tocas o es mucho más fuerte, montan piezas hasta igualar tus PR. */
+export function rivalBuild(id, order, mine, myBuild) { return same(myBuild) && Math.abs(buildRating(CARS[id]) - buildRating(CARS[mine])) < 38 ? undefined : cleanBuild(id, matchBuild(CARS[id], buildRating(CARS[mine], myBuild), order, myBuild)); }
+/** Los modelos que salen contra ti: primero los que no te superan ya de serie, y entre ellos los de PR más parecidos. */
+export function rivalsFor(ids, mine, myBuild, n) {
+  const me = buildRating(CARS[mine], myBuild), rank = id => { const d = buildRating(CARS[id]) - me; return d > 12 ? 1000 + d : Math.abs(d); }, L = ids.filter(id => id !== mine);
+  const keep = [...L].sort((a, b) => rank(a) - rank(b)).slice(0, n); return L.filter(id => keep.includes(id));
+}
 /** El mismo coche con otras gomas, para los tramos de rally: las del garaje no se tocan. */
 export const withTyres = (id, build, tyres) => withPart(id, build, 'tyres', tyres);
 /** Lo que baja la carrocería (m) para dibujarla en su sitio. */
