@@ -55,7 +55,7 @@ export const CLIO = {
     T.slab('rear', [[-.055, .632], [.055, .632], [.050, .612], [-.050, .612]], .004, 'lensW', { single: 1 });
   },
   lamps: { front: [{ p: [1.80, .665, .535], r: .046, back: .015 }, { p: [1.72, .668, .635], r: .048, back: .025 }], bucket: .07 }, lampWall: '#3a3f45',
-  mirror: [.600, .915, .775], mirrorPaint: false, mirrorShape: [1, .95, 1.0, .050, .014], plate: 'CLIO 01', plateF: [2.0, .468], plateR: [-1.75, .760], plateRtilt: .22, exhaust: [-1.70, .275, .34],
+  mirror: [.600, .915, .775], mirrorPaint: false, mirrorShape: [1, .95, 1.0, .050, .014], plate: '6471 VTR', panels: [.615, .650, .700, [.73, .66, .47]], plateF: [2.0, .468], plateR: [-1.75, .760], plateRtilt: .22, exhaust: [-1.70, .275, .34],
   badges: [['clio', 'rear', 0, .900, .082, .082, .0095], ['#Clio', 'rear', .310, .735, .22, .055, .003, 'italic 800 100px Arial']],
   cowl: .885, rwiper: [.02, -.40, 1.000, 1.050], antenna: [-1.12, 1.345, 1.05], third: 1.322, thirdOut: .018, eye: [-.20, 1.150, -.345], dash: { x: .48, y: .890 }, bonnetCam: [.82, 1.150],
 };

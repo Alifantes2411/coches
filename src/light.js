@@ -1,0 +1,68 @@
+// Luz: sol con dos mapas de sombra (uno nítido junto a la cámara y otro para todo el circuito), cielo fotográfico, bruma teñida por el sol y reflejos en vivo.
+import * as THREE from 'three';
+const C = THREE.ShaderChunk, swap = (k, a, b) => { const s = C[k].replace(a, b); if (s === C[k]) console.error('No encaja el cambio de ' + k); C[k] = s; };
+
+// ---------- sombras: el segundo sol no ilumina, solo presta su mapa lejano ----------
+swap('lights_fragment_begin', '#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )', `
+#if defined( RE_Direct ) && defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1
+  { DirectionalLight dl = directionalLights[ 0 ]; getDirectionalLightInfo( dl, directLight );
+    if ( receiveShadow && dot( geometryNormal, dl.direction ) > SHADOW_BACK ) { vec2 e = abs( vDirectionalShadowCoord[ 0 ].xy - .5 ) * 2.; float k = smoothstep( .84, .98, max( e.x, e.y ) ), s0 = 1., s1 = 1.; DirectionalLightShadow ds;
+      if ( k < 1. ) { ds = directionalLightShadows[ 0 ]; s0 = getShadow( directionalShadowMap[ 0 ], ds.shadowMapSize, ds.shadowIntensity, ds.shadowBias, ds.shadowRadius, vDirectionalShadowCoord[ 0 ] ); }
+      if ( k > 0. ) { ds = directionalLightShadows[ 1 ]; s1 = getShadow( directionalShadowMap[ 1 ], ds.shadowMapSize, ds.shadowIntensity, ds.shadowBias, ds.shadowRadius, vDirectionalShadowCoord[ 1 ] ); }
+      gSunVis = mix( s0, s1, k ); directLight.color *= gSunVis; }
+    RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); }
+#elif ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )`);
+C.shadowmap_pars_fragment = '#ifndef SHADOW_BACK\n#define SHADOW_BACK -.2\n#endif\nfloat gSunVis = 1.;\n' + C.shadowmap_pars_fragment;
+
+// ---------- bruma: más clara y cálida hacia el sol. La densidad lleva dentro el rumbo del sol (parte entera, 0..1023) ----------
+C.fog_pars_vertex = '#ifdef USE_FOG\n varying vec3 vFogV;\n#endif'; C.fog_vertex = '#ifdef USE_FOG\n vFogV = mvPosition.xyz * mat3( viewMatrix );\n#endif';
+C.fog_pars_fragment = `#ifdef USE_FOG
+  uniform vec3 fogColor; uniform float fogDensity; varying vec3 vFogV;
+  vec3 aerial( vec3 c ) { float D = length( vFogV ), rho = fract( fogDensity ) * .01, az = floor( fogDensity ) * .00613592, s = max( dot( normalize( vFogV.xz + 1e-5 ), vec2( cos( az ), sin( az ) ) ), 0. ); vec3 v = vFogV / max( D, 1e-3 );
+    float f = 1. - exp( - pow( D * rho, 1.3 ) ); s = pow( s, 5. ) * ( 1. - .6 * abs( v.y ) ); vec3 k = fogColor * mix( vec3( 1. ), vec3( 1.75, 1.5, 1.22 ), s ); return mix( c, k, f ); }
+#endif`;
+C.fog_fragment = '#ifdef USE_FOG\n gl_FragColor.rgb = aerial( gl_FragColor.rgb );\n#endif';
+export const fogCode = (density, sun) => { const a = (Math.atan2(sun.z, sun.x) / (2 * Math.PI) + 1) % 1; return Math.min(1023, Math.floor(a * 1024)) + Math.min(.999, density * 100); };
+
+// ---------- reflejo en vivo: un cubo alrededor del coche, una cara por fotograma ----------
+export const LIVE = { uLive: { value: null }, uLiveK: { value: 0 } };
+export class LiveCube {
+  constructor(renderer, scene, n = 256) { this.r = renderer; this.s = scene; this.rt = new THREE.WebGLCubeRenderTarget(n, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.cam = new THREE.CubeCamera(.4, 4000, this.rt); this.f = 0; this.ready = false; LIVE.uLive.value = this.rt.texture; }
+  /** Refresca la siguiente cara vista desde (x, y, z) sin dibujar `hide`. */
+  update(x, y, z, hide, all = false) {
+    const r = this.r, c = this.cam, t = this.rt.texture; if (c.coordinateSystem !== r.coordinateSystem) { c.coordinateSystem = r.coordinateSystem; c.updateCoordinateSystem(); } c.position.set(x, y, z); c.updateMatrixWorld(true);
+    const tg = r.getRenderTarget(), sh = r.shadowMap.autoUpdate, v = hide.map(o => o.visible); LIVE.uLive.value = null; // nadie puede leer el cubo mientras se dibuja en él
+    hide.forEach(o => o.visible = false); r.shadowMap.autoUpdate = false; for (let i = 0; i < (all || !this.ready ? 6 : 1); i++) { this.f = (this.f + 1) % 6; t.mipmapsAutoUpdate = this.f === 5 || this.f === 2; r.setRenderTarget(this.rt, this.f); r.render(this.s, c.children[this.f]); }
+    r.setRenderTarget(tg); r.shadowMap.autoUpdate = sh; hide.forEach((o, i) => o.visible = v[i]); LIVE.uLive.value = t; this.ready = true;
+  }
+}
+
+// ---------- sol ----------
+const F0 = new THREE.Frustum().intersectsObject;
+export class Sun {
+  constructor(scene, dir, test) {
+    this.dir = dir; this.R = 0; const mk = (n, near, far) => { const l = new THREE.DirectionalLight('#ffffff', 0); l.castShadow = true; l.shadow.mapSize.set(n, n); l.shadow.camera.near = near; l.shadow.camera.far = far; scene.add(l, l.target); return l; };
+    this.near = mk(test ? 2048 : 4096, 10, 420); this.far = mk(test ? 2048 : 4096, 10, 1300); this.near.shadow.bias = -.00025; this.near.shadow.radius = 1.6; const s = this.far.shadow; s.autoUpdate = false; s.bias = -.0006; s.normalBias = .12; s.radius = 1.2; this.setFar(260); this.at = new THREE.Vector3(1e9);
+    s.getFrustum().intersectsObject = function (o) { return !o.userData.near && F0.call(this, o); }; this.range(62); // lo que se mueve no entra en el mapa lejano
+  }
+  setFar(R) { this.farR = R; Object.assign(this.far.shadow.camera, { left: -R, right: R, top: R, bottom: -R }); this.far.shadow.camera.updateProjectionMatrix(); }
+  range(R) { if (this.R === R) return; this.R = R; const s = this.near.shadow; Object.assign(s.camera, { left: -R, right: R, top: R, bottom: -R }); s.camera.updateProjectionMatrix(); s.normalBias = R < 50 ? .012 : .035; }
+  light(irr) { const m = Math.max(...irr); this.near.color.setRGB(irr[0] / m, irr[1] / m, irr[2] / m, THREE.LinearSRGBColorSpace); this.near.intensity = m; }
+  put(l, R, x, y, z, dist) { const t = 2 * R / l.shadow.mapSize.x, d = this.dir, r = new THREE.Vector3(0, 1, 0).cross(d).normalize(), u = d.clone().cross(r), p = new THREE.Vector3(x, y, z), a = Math.round(p.dot(r) / t) * t, b = Math.round(p.dot(u) / t) * t, c = p.dot(d); p.set(0, 0, 0).addScaledVector(r, a).addScaledVector(u, b).addScaledVector(d, c); l.target.position.copy(p); l.position.copy(p).addScaledVector(d, dist); l.target.updateMatrixWorld(); l.updateMatrixWorld(); }
+  /** Sigue a la cámara; ajusta a la rejilla de la sombra para que no tiemble. */
+  place(x, y, z) { this.put(this.near, this.R, x, y, z, 200); if ((this.at.x - x) ** 2 + (this.at.z - z) ** 2 > 55 * 55) this.refresh(x, y, z); }
+  refresh(x, y, z) { this.at.set(x, y, z); this.put(this.far, this.farR, x, y, z, 600); this.far.shadow.needsUpdate = true; }
+}
+
+// ---------- cielo: panorama real en 8 bits que se alisa al pasarlo a un cubo de media precisión ----------
+export function makeSky(renderer, tex, sun, size = 1536) {
+  const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { t: { value: tex }, sun: { value: sun.clone() }, disc: { value: 1 }, sunC: { value: new THREE.Color(1, 1, 1) } }, vertexShader: 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec3 v; uniform sampler2D t; uniform vec3 sun, sunC; uniform float disc;
+    vec3 raw(vec2 p){ return textureLod(t, vec2(p.x, clamp(p.y, .001, .999)), 0.).rgb; } vec3 dec(vec3 c){ c = pow(c, vec3(2.2)); return c / max(1. - c, vec3(.02)); }
+    void main(){ vec3 d = normalize(v); vec2 p = vec2(.5 + (atan(d.z, d.x) - atan(sun.z, sun.x)) / 6.28318531, asin(clamp(d.y, 0., 1.)) / 1.57079633); vec3 c = raw(p), s = c; float w = 1.;
+      for (int i = 0; i < 20; i++) { float a = float(i) * 2.399963, r = sqrt(float(i) + .5) * 3.2; vec3 q = raw(p + vec2(cos(a) / max(cos(asin(clamp(d.y, 0., .98))), .2), sin(a)) * r / vec2(8192., 2048.)); vec3 e = abs(q - c); float k = 1. - smoothstep(.006, .016, max(e.r, max(e.g, e.b))); s += q * k; w += k; } c = dec(s / w);
+      float cs = dot(d, sun); c += sunC * disc * smoothstep(.999985, .99999, cs) * 90.; gl_FragColor = vec4(c, 1.); }` });
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(100, 64, 32), mat), scene = new THREE.Scene(); scene.add(mesh); const rt = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: false }); new THREE.CubeCamera(.1, 200, rt).update(renderer, scene);
+  return { cube: rt.texture, mat, scene, dispose() { rt.dispose(); mat.dispose(); mesh.geometry.dispose(); tex.dispose(); } };
+}
+/** Color medio del horizonte lejos del sol (para la bruma). */
+export function horizon(tex) { const c = document.createElement('canvas'); c.width = 64; c.height = 32; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(tex.image, 0, 0, 64, 32); const d = g.getImageData(0, 0, 64, 32).data, s = [0, 0, 0]; let n = 0; for (let y = 29; y < 32; y++) for (let x = 0; x < 64; x++) { if (Math.abs(x - 32) < 9) continue; n++; for (let k = 0; k < 3; k++) { const v = Math.pow(d[(y * 64 + x) * 4 + k] / 255, 2.2); s[k] += v / Math.max(.02, 1 - v); } } return s.map(v => v / n); }

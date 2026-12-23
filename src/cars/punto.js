@@ -48,7 +48,7 @@ export const PUNTO = {
     T.slab('rear', [[-.075, .650], [.075, .650], [.066, .634], [-.066, .634]], .004, 'black', { single: 1 });
   },
   lamps: { front: [{ p: [1.79, .662, .590], r: .034, back: .012 }, { p: [1.72, .662, .665], r: .034, back: .018 }], bucket: .07 }, lampWall: '#33383d',
-  mirror: [.690, .935, .800], mirrorPaint: true, mirrorShape: [1, .95, 1.0, .050, .014], plate: 'PUNTO 01', plateF: [2.0, .458], plateR: [-1.81, .435], plateRtilt: -.02, exhaust: [-1.74, .250, .42],
+  mirror: [.690, .935, .800], mirrorPaint: true, mirrorShape: [1, .95, 1.0, .050, .014], plate: '8163 WVN', panels: [.612, .658, .660, [.73, .66, .44]], plateF: [2.0, .458], plateR: [-1.81, .435], plateRtilt: -.02, exhaust: [-1.74, .250, .42],
   badges: [['punto', 'front', 0, .692, .076, .076, .006], ['#Punto', 'rear', .41, .760, .22, .055, .003, 'italic 800 100px Arial'], ['#FIAT', 'rear', -.47, .755, .20, .050, .003, 'italic 800 100px Arial']],
   shelfX: -1.27, cowl: .985, rwiper: [.0, -.44, 1.030, 1.062], antenna: [-.9, 1.440, 1.05], third: 1.330, thirdOut: -.010, eye: [-.17, 1.205, -.350], dash: { x: .55, y: .945 }, bonnetCam: [.90, 1.215],
 };

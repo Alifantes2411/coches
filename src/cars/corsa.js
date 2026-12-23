@@ -53,7 +53,7 @@ export const CORSA = {
     T.slab('rear', [[-.055, .662], [.055, .662], [.050, .646], [-.050, .646]], .004, 'lensW', { single: 1 });
   },
   lamps: { front: [{ p: [1.80, .650, .515], r: .046, back: .015 }, { p: [1.735, .668, .610], r: .050, back: .025 }], bucket: .07 }, lampWall: '#8a9197',
-  mirror: [.665, .935, .795], mirrorPaint: true, mirrorShape: [1, .95, 1.0, .050, .014], plate: 'CORSA 01', plateF: [2.0, .448], plateR: [-1.84, .513], plateRtilt: .02, exhaust: [-1.74, .300, .38],
+  mirror: [.665, .935, .795], mirrorPaint: true, mirrorShape: [1, .95, 1.0, .050, .014], plate: '3894 XPG', panels: [.615, .676, .672, [.73, .67, .50]], plateF: [2.0, .448], plateR: [-1.84, .513], plateRtilt: .02, exhaust: [-1.74, .300, .38],
   badges: [['corsa', 'rear', 0, .890, .110, .110, .004], ['#CORSA', 'rear', .48, .872, .20, .050, .003, '800 100px Arial'], ['#OPEL', 'rear', -.52, .872, .20, .050, .003, '800 100px Arial']],
   cowl: .970, rwiper: [.0, -.44, .975, 1.012], antenna: [-1.05, 1.385, 1.05], third: 1.332, thirdOut: -.010, eye: [-.19, 1.170, -.350], dash: { x: .54, y: .918 }, bonnetCam: [.88, 1.175],
 };

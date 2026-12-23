@@ -1,6 +1,6 @@
 import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)('/opt/node-tools/node_modules/playwright'); import esbuild from 'esbuild'; import fs from 'fs';
 const out = process.argv[2]; const ids = (process.argv[3] || 'c3,p206,fiesta,ibiza').split(','); const views = process.argv[4]?.split(',');
-const js = (await esbuild.build({ entryPoints: ['tools/viewer.js'], bundle: true, write: false, format: 'iife' })).outputFiles[0].text;
+const js = (await esbuild.build({ entryPoints: ['tools/viewer.js'], bundle: true, write: false, format: 'iife', loader: { '.webp': 'dataurl' } })).outputFiles[0].text;
 fs.writeFileSync(out + '/viewer.html', '<!doctype html><meta charset=utf8><body><script>' + js.replaceAll('</script', '<\\/script') + '</script>');
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: 1000, height: 600 } });
 p.on('console', m => console.log('LOG', m.text().slice(0, 900))); p.on('pageerror', e => console.log('ERR', e.stack.slice(0, 900)));

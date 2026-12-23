@@ -1,0 +1,126 @@
+// Imagen final: dibuja la escena en alto rango con antialias y le aplica lo que haría una cámara de verdad:
+// oclusión ambiental, desenfoque de movimiento, profundidad de campo, resplandor, rayos de sol, exposición automática, curva fílmica y grano.
+import * as THREE from 'three';
+
+const VS = 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+const IGN = 'float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }';
+const DEPTH = 'uniform highp sampler2D tDepth; uniform vec2 nf; float lin(float d){ return nf.x * nf.y / (nf.y - (nf.y - nf.x) * d); } float zAt(vec2 p){ return lin(textureLod(tDepth, p, 0.).r); }';
+const LUM = 'float lum(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }';
+const HALFS = { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter };
+export const MOVERS = 8;
+export const QUALITY = { // cada nivel quita primero lo más caro
+  ultra: { samples: 4, ao: 3, blur: 14, dof: 1, rays: 1, live: 1, far: 1, grass: 1, ratio: 1.5 },
+  alto: { samples: 4, ao: 2, blur: 9, dof: 1, rays: 1, live: 0, far: 1, grass: .75, ratio: 1.25 },
+  medio: { samples: 2, ao: 0, blur: 0, dof: 0, rays: 0, live: 0, far: 1, grass: .45, ratio: 1 },
+};
+
+const SH = {
+  // oclusión ambiental a media resolución: horizonte por cortes, con la normal sacada de la profundidad
+  ao: `varying vec2 u; uniform vec4 pj; uniform vec2 px; uniform float aspect; ${DEPTH} ${IGN}
+    vec3 vp(ivec2 c){ c = clamp(c, ivec2(0), textureSize(tDepth, 0) - 1); float z = lin(texelFetch(tDepth, c, 0).r); return vec3(((vec2(c) + .5) * px * 2. - 1. + pj.zw) / pj.xy * z, -z); } // lectura exacta de texel: a medias, un plano sale ondulado
+    void main(){ ivec2 b = clamp(ivec2(gl_FragCoord.xy) * 2, ivec2(1), textureSize(tDepth, 0) - 2); vec3 P = vp(b); float z = -P.z; if (z > 170.) { gl_FragColor = vec4(1.); return; }
+      vec3 l = P - vp(b - ivec2(1, 0)), r = vp(b + ivec2(1, 0)) - P, d = P - vp(b - ivec2(0, 1)), t = vp(b + ivec2(0, 1)) - P;
+      vec3 N = normalize(cross(abs(l.z) < abs(r.z) ? l : r, abs(d.z) < abs(t.z) ? d : t)), V = normalize(-P);
+      const float RAD = 1.15; float rs = min(RAD * pj.y / z * .5, .13), nz = ign(gl_FragCoord.xy), n2 = fract(nz * 7.13 + .37), occ = 0.;
+      if (rs < px.y * 1.5) { gl_FragColor = vec4(1.); return; }
+      for (int s = 0; s < SL; s++) { float a = (float(s) + nz) * 3.14159265 / float(SL); vec2 w = vec2(cos(a), sin(a)); vec3 D = vec3(w, 0.), oD = D - dot(D, V) * V, ax = cross(D, V), pN = N - ax * dot(N, ax); float pl = length(pN), cn = clamp(dot(pN, V) / max(pl, 1e-4), -1., 1.), n = sign(dot(oD, pN)) * acos(cn);
+        for (int k = 0; k < 2; k++) { float sg = k == 0 ? -1. : 1., low = cos(n + sg * 1.5707963), h = low;
+          for (int i = 0; i < ST; i++) { float f = (float(i) + n2) / float(ST); f = f * f * rs + px.y * 1.2; vec3 S = vp(b + ivec2(round(sg * w * f / px.y))) - P; float L = length(S), c = dot(S / L, V); c = mix(low, c, clamp(2. - 2. * L / RAD, 0., 1.)); h = max(h, c); }
+          float hh = n + clamp(sg * acos(clamp(h, -1., 1.)) - n, -1.5707963, 1.5707963); occ += pl * (cn + 2. * hh * sin(n) - cos(2. * hh - n)) * .25; } }
+      occ = clamp(occ / float(SL), 0., 1.); gl_FragColor = vec4(mix(occ, 1., smoothstep(110., 170., z)), 0., 0., 1.); }`,
+  // suaviza la oclusión sin pasar por encima de los bordes
+  aoBlur: `varying vec2 u; uniform sampler2D t; uniform vec2 px; ${DEPTH}
+    void main(){ float z = zAt(u), s = 0., w = 0.; for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) { vec2 q = u + (vec2(i, j) - 1.5) * px; float k = exp(-abs(zAt(q) - z) / (.02 * z + .02)) + 1e-4; s += texture2D(t, q).r * k; w += k; } gl_FragColor = vec4(s / w, 0., 0., 1.); }`,
+  // movimiento aparente de cada punto; los coches llevan el suyo
+  vel: `varying vec2 u; uniform mat4 inv, prev, mI[${MOVERS}], mD[${MOVERS}]; uniform int mN; uniform float shut; ${DEPTH}
+    void main(){ float d = texture2D(tDepth, u).r; vec4 w = inv * vec4(vec3(u, d) * 2. - 1., 1.); vec3 p = w.xyz / w.w, q = p; float own = 0.;
+      for (int i = 0; i < ${MOVERS}; i++) { if (i >= mN) break; vec3 l = (mI[i] * vec4(p, 1.)).xyz; if (abs(l.x) < 2.25 && abs(l.z) < 1.12 && l.y > .035 && l.y < 1.75) { q = (mD[i] * vec4(p, 1.)).xyz; own = 1.; break; } }
+      vec4 c = prev * vec4(q, 1.); vec2 v = (u - (c.xy / c.w * .5 + .5)) * shut; if (c.w <= 0.) v = vec2(0.); float L = length(v); v *= min(1., .032 / max(L, 1e-6)); gl_FragColor = vec4(v, min(lin(d), 6e4), own); }`,
+  // junta la escena con su oclusión y aplica el desenfoque de movimiento
+  mix: `varying vec2 u; uniform sampler2D t, tAO, tVel; uniform vec2 px; uniform float aoK; ${IGN} ${LUM}
+    vec3 col(vec2 p){ vec3 c = texture2D(t, p).rgb; if (!(c.r + c.g + c.b < 6e4)) c = vec3(.2); // un valor imposible no debe contagiar al resplandor
+      #ifdef AO
+        float a = texture2D(tAO, p).r; a = mix(a, 1., .55 * smoothstep(.5, 2.2, lum(c))); vec3 k = max(vec3(a), ((a * .55 - .45) * a + .90) * a); c *= mix(vec3(1.), k, aoK);
+      #endif
+      return clamp(c, 0., 400.); }
+    void main(){ vec3 c = col(u);
+      #ifdef BLUR
+        vec4 v = texture2D(tVel, u); float L = length(v.xy / px); if (L > .7) { float j = ign(gl_FragCoord.xy) - .5, w = 1.; for (int i = 0; i < BLUR; i++) { float f = (float(i) + .5 + j) / float(BLUR) - .5; vec2 p = clamp(u + v.xy * f, px, 1. - px); vec4 s = texture2D(tVel, p); float k = s.z < v.z - .04 * v.z - .3 ? clamp(length(s.xy / px) / L * 1.5 - .5, 0., 1.) : 1.; if (s.w > .5 && v.w < .5) k *= clamp(length(s.xy) / length(v.xy), 0., 1.); c += col(p) * k; w += k; } c /= w; }
+      #endif
+      gl_FragColor = vec4(c, 1.); }`,
+  // profundidad de campo: reúne en espiral lo que cae dentro del círculo de confusión
+  dofPre: `varying vec2 u; uniform sampler2D t; uniform vec4 foc; ${DEPTH} ${LUM} float coc(float z){ float f = z - foc.x; f = sign(f) * max(0., abs(f) - foc.y); return clamp(f / z * foc.z, -foc.w, foc.w); }
+    void main(){ vec3 c = min(texture2D(t, u).rgb, vec3(30.)); gl_FragColor = vec4(c, coc(zAt(u))); }`,
+  dof: `varying vec2 u; uniform sampler2D t; uniform vec2 px; uniform float maxR; ${IGN}
+    void main(){ vec4 c0 = texture2D(t, u); vec3 s = c0.rgb; float w = 1., cs = abs(c0.a), r = .6, a = ign(gl_FragCoord.xy) * 6.283; for (int i = 0; i < 72; i++) { a += 2.39996323; r += 1.1 * maxR * maxR * .5 / 72. / r; if (r > maxR) break; vec4 q = texture2D(t, u + vec2(cos(a), sin(a)) * px * r); float cq = abs(q.a); if (q.a > c0.a) cq = clamp(cq, 0., abs(c0.a) * 2.); float m = smoothstep(r - .6, r + .6, cq); s += mix(s / w, q.rgb, m); w += 1.; } gl_FragColor = vec4(s / w, c0.a); }`,
+  dofMix: `varying vec2 u; uniform sampler2D t, tDof; uniform vec4 foc; ${DEPTH} void main(){ float z = zAt(u), f = max(0., abs(z - foc.x) - foc.y) / z * foc.z; vec3 b = texture2D(tDof, u).rgb; gl_FragColor = vec4(mix(texture2D(t, u).rgb, b, smoothstep(.5, 1.6, f)), 1.); }`,
+  // resplandor: baja en pirámide y vuelve a subir
+  down: `varying vec2 u; uniform sampler2D t; uniform vec2 px; uniform float first; ${LUM} vec3 g(float x, float y){ return texture2D(t, u + vec2(x, y) * px).rgb; } vec4 k(vec3 a, vec3 b, vec3 c, vec3 d){ vec3 m = (a + b + c + d) * .25; float w = first > .5 ? 1. / (1. + lum(m) * .35) : 1.; return vec4(m * w, w); }
+    void main(){ vec3 a = g(-2., 2.), b = g(0., 2.), c = g(2., 2.), d = g(-2., 0.), e = g(0., 0.), f = g(2., 0.), h = g(-2., -2.), i = g(0., -2.), j = g(2., -2.), l = g(-1., 1.), m = g(1., 1.), n = g(-1., -1.), o = g(1., -1.); vec4 s = k(l, m, n, o) * .5 + (k(a, b, d, e) + k(b, c, e, f) + k(d, e, h, i) + k(e, f, i, j)) * .125; gl_FragColor = vec4(max(s.rgb / s.a, vec3(0.)), 1.); }`,
+  up: `varying vec2 u; uniform sampler2D t, tHi; uniform vec2 px; uniform float k; vec3 g(float x, float y){ return texture2D(t, u + vec2(x, y) * px).rgb; } void main(){ vec3 b = (g(-1., 1.) + g(1., 1.) + g(-1., -1.) + g(1., -1.)) + 2. * (g(0., 1.) + g(-1., 0.) + g(1., 0.) + g(0., -1.)) + 4. * g(0., 0.); gl_FragColor = vec4(mix(texture2D(tHi, u).rgb, b / 16., k), 1.); }`,
+  // rayos: el cielo que se ve alrededor del sol, arrastrado hacia fuera
+  rays: `varying vec2 u; uniform sampler2D t; uniform vec3 sp; uniform float aspect; ${DEPTH} ${IGN} ${LUM}
+    void main(){ vec2 d = (sp.xy - u); float j = ign(gl_FragCoord.xy); vec3 s = vec3(0.); float w = 0.; for (int i = 0; i < 20; i++) { float f = (float(i) + j) / 20.; vec2 p = u + d * f * .92; if (p.x < 0. || p.y < 0. || p.x > 1. || p.y > 1.) continue; float e = 1. - .7 * f, z = textureLod(tDepth, p, 0.).r, sk = z > .99999 ? 1. : 0.; vec2 q = (p - sp.xy) * vec2(aspect, 1.); s += min(texture2D(t, p).rgb, vec3(12.)) * sk * exp(-dot(q, q) * 14.) * e; w += e; } vec2 q = d * vec2(aspect, 1.); gl_FragColor = vec4(s / max(w, 5.) * sp.z * exp(-dot(q, q) * 1.6), 1.); }`,
+  // luz media de la escena, con más peso en el centro y adaptación lenta
+  expo: `uniform sampler2D t, tOld; uniform float k; ${LUM} void main(){ float s = 0., w = 0.; for (int i = 0; i < 12; i++) for (int j = 0; j < 8; j++) { vec2 p = (vec2(i, j) + .5) / vec2(12., 8.); vec2 q = p * 2. - 1.; float g = exp(-dot(q, q) * 1.1); s += log(clamp(lum(textureLod(t, p, 0.).rgb), .004, 12.)) * g; w += g; } float n = s / w, o = texture2D(tOld, vec2(.5)).r; gl_FragColor = vec4(k >= 1. || !(abs(o) < 20.) ? n : mix(o, n, k), 0., 0., 1.); }`,
+  // revelado: exposición, viñeta, curva fílmica y color del circuito
+  tone: `varying vec2 u; uniform sampler2D t, tBloom, tRays, tExpo; uniform float expo, key, ev, bloom, aspect, vig, ca, raysK; uniform vec3 lift, gain; uniform vec2 sc; ${LUM}
+    // curva fílmica con pie y hombro suaves (Uchimura): por canal da el virado del negativo y por brillo conserva el tono; se mezclan
+    float gt(float x){ const float P = 1., a = 1., m = .22, l = .40, c = 1.33; float l0 = (P - m) * l / a, S0 = m + l0, S1 = m + a * l0, C2 = a * P / (P - S1), w0 = 1. - smoothstep(0., m, x), w2 = step(m + l0, x), w1 = 1. - w0 - w2; return m * pow(x / m, c) * w0 + (m + a * (x - m)) * w1 + (P - (P - S1) * exp(-C2 * (x - S0) / P)) * w2; }
+    vec3 film(vec3 c){ c = mat3(.955, .018, .016, .035, .955, .034, .010, .027, .950) * c; vec3 a = vec3(gt(c.r), gt(c.g), gt(c.b)); float m = max(c.r, max(c.g, c.b)), t = gt(m); vec3 b = c * (t / max(m, 1e-5)); b = mix(b, vec3(t), .55 * smoothstep(.75, 1., t)); c = mix(a, b, .45); c = max(c * gain + lift, 0.); c = pow(c / .22, vec3(sc.y)) * .22 * step(c, vec3(.22)) + c * step(vec3(.22), c); return clamp(max(vec3(0.), lum(c) + (c - lum(c)) * sc.x), 0., 1.); }
+    void main(){ vec2 d = u - .5; float r2 = dot(d * vec2(aspect, 1.), d * vec2(aspect, 1.)); vec2 o = d * r2 * ca; vec3 c = vec3(texture2D(t, u - o).r, texture2D(t, u).g, texture2D(t, u + o).b); vec3 b = texture2D(tBloom, u).rgb; c = mix(c, b, bloom);
+      c += texture2D(tRays, u).rgb * raysK; float a = texture2D(tExpo, vec2(.5)).r; c *= expo * exp2(clamp((log(key) - a) / .6931 * .55, -ev, ev)); c *= 1. - vig * smoothstep(.12, 1.15, r2);
+      c = film(max(c, 0.)); gl_FragColor = vec4(mix(c * 12.92, 1.055 * pow(max(c, 1e-6), vec3(1. / 2.4)) - .055, step(.0031308, c)), 1.); }`,
+  // último repaso: bordes suaves, nitidez y grano de película
+  last: `varying vec2 u; uniform sampler2D t; uniform vec2 px; uniform float seed, grain, sharp; const vec3 L = vec3(.299, .587, .114); float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+    void main(){ vec3 m = texture2D(t, u).rgb, n = texture2D(t, u + vec2(0., px.y)).rgb, s = texture2D(t, u - vec2(0., px.y)).rgb, e = texture2D(t, u + vec2(px.x, 0.)).rgb, w = texture2D(t, u - vec2(px.x, 0.)).rgb;
+      float a = dot(texture2D(t, u + px * vec2(-.5, .5)).rgb, L), b = dot(texture2D(t, u + px * vec2(.5, .5)).rgb, L), c = dot(texture2D(t, u + px * vec2(-.5, -.5)).rgb, L), d = dot(texture2D(t, u + px * vec2(.5, -.5)).rgb, L), lm = dot(m, L), lo = min(lm, min(min(a, b), min(c, d))), hi = max(lm, max(max(a, b), max(c, d))); vec3 o;
+      if (hi - lo > max(.045, hi * .14)) { vec2 g = vec2(-((a + b) - (c + d)), (a + c) - (b + d)); float k = 1. / (min(abs(g.x), abs(g.y)) + max((a + b + c + d) * .03125, .0078125)); g = clamp(g * k, -8., 8.) * px; vec3 A = .5 * (texture2D(t, u + g * -.1666667).rgb + texture2D(t, u + g * .1666667).rgb), B = A * .5 + .25 * (texture2D(t, u - g * .5).rgb + texture2D(t, u + g * .5).rgb); float lb = dot(B, L); o = lb < lo || lb > hi ? A : B; }
+      else { vec3 mn = min(m, min(min(n, s), min(e, w))), mx = max(m, max(max(n, s), max(e, w))), am = sqrt(clamp(min(mn, 1. - mx) / max(mx, 1e-4), 0., 1.)) * -sharp; o = clamp((m + (n + s + e + w) * am) / (1. + 4. * am), 0., 1.); }
+      vec2 q = gl_FragCoord.xy + seed; float z = h(q) + h(q + 17.31) - 1.; o += z * (grain * (1. - .6 * dot(o, L)) + .0025); gl_FragColor = vec4(o, 1.); }`,
+};
+
+export class Post {
+  constructor(renderer, scene, cam) {
+    this.r = renderer; this.s = scene; this.c = cam; this.pr = 1; this.w = this.h = 4; this.q = QUALITY.ultra; this.level = 'ultra';
+    this.focus = null; this.sun = new THREE.Vector3(0, 1, 0); this.movers = []; this.look = { exposure: 1, key: .3, ev: .6, sat: 1.06, con: 1.08, lift: [0, 0, 0], gain: [1, 1, 1], rays: .5, vig: .34 }; this.fresh = 2; this.frame = 0;
+    this.quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)).setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2)), null); this.quad.frustumCulled = false; this.qs = new THREE.Scene(); this.qs.add(this.quad); this.qc = new THREE.Camera(); this.m = {};
+    const e = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter }; this.expo = [new THREE.WebGLRenderTarget(1, 1, e), new THREE.WebGLRenderTarget(1, 1, e)];
+    this.black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); this.black.needsUpdate = true; this.pvp = new THREE.Matrix4(); this.last = new THREE.Vector3(1e9); this.mI = Array.from({ length: MOVERS }, () => new THREE.Matrix4()); this.mD = Array.from({ length: MOVERS }, () => new THREE.Matrix4());
+  }
+  mat(n, u, defs = {}) { const k = n + JSON.stringify(defs); let m = this.m[k]; if (!m) { m = this.m[k] = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: SH[n], uniforms: {}, defines: defs, depthTest: false, depthWrite: false, toneMapped: false }); for (const q in u) m.uniforms[q] = { value: null }; } for (const q in u) m.uniforms[q].value = u[q]; return m; }
+  pass(n, u, to, defs) { this.quad.material = this.mat(n, u, defs); this.r.setRenderTarget(to); this.r.render(this.qs, this.qc); }
+  setQuality(k) { this.level = k; this.q = QUALITY[k]; this.build(); }
+  setPixelRatio(r) { if (r === this.pr) return; this.pr = r; this.build(); }
+  setSize(w, h) { if (w === this.w && h === this.h && this.main) return; this.w = w; this.h = h; this.build(); }
+  build() {
+    this.free(); const W = Math.max(2, Math.round(this.w * this.pr)), H = Math.max(2, Math.round(this.h * this.pr)), q = this.q, rt = (w, h, o) => { const t = new THREE.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), { ...HALFS, ...o }); this.all.push(t); return t; }; this.W = W; this.H = H; this.px = new THREE.Vector2(1 / W, 1 / H); const w2 = W + 1 >> 1, h2 = H + 1 >> 1;
+    const d = new THREE.DepthTexture(W, H, THREE.UnsignedIntType); d.minFilter = d.magFilter = THREE.NearestFilter; this.main = rt(W, H, { depthBuffer: true, depthTexture: d, samples: q.samples }); this.a = rt(W, H); this.b = rt(W, H); this.ldr = rt(W, H, { type: THREE.UnsignedByteType });
+    if (q.ao) { this.ao = [rt(w2, h2, { type: THREE.UnsignedByteType, format: THREE.RedFormat }), rt(w2, h2, { type: THREE.UnsignedByteType, format: THREE.RedFormat })]; } if (q.blur) this.vel = rt(w2, h2, { magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter }); if (q.dof) this.dof = [rt(w2, h2), rt(w2, h2)]; if (q.rays) this.rays = [rt(W >> 2, H >> 2), rt(W >> 2, H >> 2)];
+    this.mips = []; for (let i = 1, w = W, h = H; i <= 7; i++) { w = Math.max(2, w >> 1); h = Math.max(2, h >> 1); this.mips.push([rt(w, h), i < 7 ? rt(w, h) : null]); if (h < 12) break; } this.fresh = 2;
+  }
+  free() { this.all?.forEach(t => { t.depthTexture?.dispose(); t.dispose(); }); this.all = []; }
+  /** Olvida el fotograma anterior (cambios de cámara y de circuito). */
+  cut() { this.fresh = 2; }
+  /** Un fotograma; `pre` son dibujos en otras texturas que hacen falta antes. */
+  render(dt = 1 / 60, pre = []) {
+    for (const f of pre) f();
+    const r = this.r, c = this.c, q = this.q, L = this.look, P = c.projectionMatrix.elements, ac = r.autoClear, half = new THREE.Vector2(1 / (this.W + 1 >> 1), 1 / (this.H + 1 >> 1)), asp = this.W / this.H;
+    r.autoClear = true; r.setRenderTarget(this.main); r.render(this.s, c); r.autoClear = false; const D = this.main.depthTexture, nf = new THREE.Vector2(c.near, c.far), dep = { tDepth: D, nf };
+    if (c.position.distanceToSquared(this.last) > 60) this.fresh = Math.max(this.fresh, 1); this.last.copy(c.position);
+    if (q.ao) { this.pass('ao', { ...dep, pj: new THREE.Vector4(P[0], P[5], P[8], P[9]), px: this.px, aspect: asp }, this.ao[0], { SL: q.ao > 2 ? 3 : 2, ST: q.ao > 2 ? 5 : 4 }); this.pass('aoBlur', { ...dep, t: this.ao[0].texture, px: half }, this.ao[1]); }
+    // movimiento desde el fotograma anterior
+    const vp = new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse), mb = q.blur && !this.fresh && !this.focus; if (q.blur) {
+      let n = 0; for (const o of this.movers) { if (n >= MOVERS || !o.visible) continue; o.updateMatrixWorld(); const P0 = o.userData.prevM ||= new THREE.Matrix4().copy(o.matrixWorld); this.mI[n].copy(o.matrixWorld).invert(); this.mD[n].multiplyMatrices(P0, this.mI[n]); P0.copy(o.matrixWorld); n++; }
+      if (mb) this.pass('vel', { ...dep, inv: vp.clone().invert(), prev: this.pvp, mI: this.mI, mD: this.mD, mN: n, shut: Math.min(1, .0085 / Math.max(dt, .001)) }, this.vel); } this.pvp.copy(vp);
+    this.pass('mix', { t: this.main.texture, tAO: q.ao ? this.ao[1].texture : null, tVel: mb ? this.vel.texture : null, px: this.px, aoK: 1 }, this.a, { ...(q.ao ? { AO: 1 } : {}), ...(mb ? { BLUR: q.blur } : {}) }); let hdr = this.a;
+    if (this.focus && q.dof) { const R = this.H * .0125, f = this.focus, foc = new THREE.Vector4(f.d, f.range, R * (f.k || 1), R * 1.0); this.pass('dofPre', { ...dep, t: hdr.texture, foc }, this.dof[0]); this.pass('dof', { t: this.dof[0].texture, px: half, maxR: R }, this.dof[1]); this.pass('dofMix', { ...dep, t: hdr.texture, tDof: this.dof[1].texture, foc: new THREE.Vector4(f.d, f.range, R * (f.k || 1), R) }, this.b); hdr = this.b; }
+    // resplandor
+    const M = this.mips; let src = hdr.texture, sp = this.px; M.forEach(([d], i) => { this.pass('down', { t: src, px: sp, first: i ? 0 : 1 }, d); src = d.texture; sp = new THREE.Vector2(1 / d.width, 1 / d.height); });
+    this.pass('expo', { t: src, tOld: this.expo[0].texture, k: this.fresh ? 1 : 1 - Math.exp(-dt * 1.6) }, this.expo[1]); this.expo.reverse();
+    for (let i = M.length - 2; i >= 0; i--) { const lo = i === M.length - 2 ? M[i + 1][0] : M[i + 1][1]; this.pass('up', { t: lo.texture, tHi: M[i][0].texture, px: new THREE.Vector2(1 / lo.width, 1 / lo.height), k: .62 }, M[i][1]); }
+    let rays = null; if (q.rays && L.rays > 0) { const s = this.sun.clone().multiplyScalar(4000).add(c.position).project(c), f = c.getWorldDirection(new THREE.Vector3()).dot(this.sun); if (f > .15 && Math.abs(s.x) < 2.2 && Math.abs(s.y) < 2.2) { this.pass('rays', { ...dep, t: hdr.texture, sp: new THREE.Vector3(s.x * .5 + .5, s.y * .5 + .5, Math.min(1, (f - .15) * 2.5)), aspect: asp }, this.rays[0]); this.pass('up', { t: this.rays[0].texture, tHi: this.black, px: new THREE.Vector2(1.6 / this.rays[0].width, 1.6 / this.rays[0].height), k: 1 }, this.rays[1]); rays = this.rays[1].texture; } }
+    this.pass('tone', { t: hdr.texture, tBloom: M[0][1].texture, tRays: rays || this.black, tExpo: this.expo[0].texture, expo: L.exposure, key: L.key, ev: L.ev, bloom: .055, aspect: asp, vig: L.vig, ca: .0022, raysK: rays ? L.rays : 0, lift: new THREE.Vector3(...L.lift), gain: new THREE.Vector3(...L.gain), sc: new THREE.Vector2(L.sat, L.con) }, this.ldr);
+    this.frame = (this.frame + 1) % 64; this.pass('last', { t: this.ldr.texture, px: this.px, seed: this.frame * 7.31, grain: .016, sharp: .085 }, null); r.autoClear = ac; if (this.fresh) this.fresh--;
+  }
+}

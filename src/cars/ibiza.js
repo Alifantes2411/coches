@@ -54,7 +54,7 @@ export const IBIZA = {
     T.ribbon('side', [[-.448, .828], [-.36, .829], [-.272, .827]], .0155, .024, 'paint'); T.slab('side', circle(.832, .668, .036, 24, .016), .009, 'lensW', { raw: true });
   },
   lamps: { front: [{ p: [1.80, .655, .555], r: .050 }, { p: [1.90, .655, .430], r: .046 }], bucket: .07 },
-  mirror: [.575, .965, .815], mirrorPaint: true, mirrorShape: [1.05, 1.02, 1, .05, .02], plate: 'IBIZA 02', plateF: [2.05, .466], plateR: [-1.86, .466], plateRtilt: 0, exhaust: [-1.64, .262, -.45],
+  mirror: [.575, .965, .815], mirrorPaint: true, mirrorShape: [1.05, 1.02, 1, .05, .02], plate: '2518 ZVD', panels: [.60, .655, .70, [.73, .720, .60]], plateF: [2.05, .466], plateR: [-1.86, .466], plateRtilt: 0, exhaust: [-1.64, .262, -.45],
   badges: [['ibiza', 'front', 0, .655, .095, .095, .023], ['ibiza', 'rear', 0, .895, .105, .105, .005], ['#SEAT', 'rear', -.415, .742, .22, .055, .003, '700 96px Arial'], ['#IBIZA', 'rear', .425, .732, .22, .055, .003, '700 96px Arial']],
   cowl: 1.015, rwiper: [.0, .40, 1.042, 1.075], antenna: [-1.05, 1.41, -.45], third: 1.330, thirdOut: .008, eye: [-.12, 1.165, -.36], dash: { x: .60, y: .925 }, bonnetCam: [.93, 1.175],
 };

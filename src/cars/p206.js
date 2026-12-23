@@ -61,7 +61,7 @@ export const P206 = {
     T.ribbon('side', [[.06, 1.318], [-.38, 1.328], [-.77, 1.310]], .004, .003, 'black');
   },
   lamps: { front: [{ p: [1.70, .632, .585], r: .056 }, { p: [1.83, .590, .452], r: .033 }], bucket: .07 },
-  mirror: [.60, .945, .795], mirrorPaint: false, mirrorShape: [1, .95, .95, .045, .012], plate: '206 2007', plateF: [1.97, .262], plateR: [-1.75, .755], plateRtilt: .10, exhaust: [-1.74, .262, -.42],
+  mirror: [.60, .945, .795], mirrorPaint: false, mirrorShape: [1, .95, .95, .045, .012], plate: '7306 WSP', panels: [.60, .655, .70, [.70, .712, .66]], plateF: [1.97, .262], plateR: [-1.75, .755], plateRtilt: .10, exhaust: [-1.74, .262, -.42],
   badges: [['p206', 'front', 0, .574, .086, .086, .0195], ['p206', 'rear', 0, .840, .034, .034, .026], ['#PEUGEOT', 'rear', -.40, .712, .22, .055, .003], ['#206', 'rear', .41, .710, .22, .055, .003, '900 italic 104px Arial']],
   cowl: .955, rwiper: [.03, .44, .985, 1.035], antenna: [.03, 1.39, .95], third: 1.362, thirdOut: .008, eye: [-.14, 1.145, -.355], dash: { x: .56, y: .868 }, bonnetCam: [.86, 1.135],
 };
