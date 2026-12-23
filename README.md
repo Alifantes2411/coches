@@ -90,7 +90,7 @@ Los datos salen de fichas publicadas; cada JSON de `engine/data/cars` enlaza la 
 - `engine/`: motor de física en TypeScript, separado del render. Diseño, contratos y notas en [`engine/README.md`](engine/README.md).
 - `src/`: juego (Three.js, mando, menús, rivales).
 - `src/feel/`: sensaciones al volante, en módulos sueltos que solo leen la física. Arquitectura, parámetros y rendimiento en [`src/feel/README.md`](src/feel/README.md).
-- `escritorio/`: el programa de Windows (Electron) y su instalador (NSIS). GitHub lo crea y lo prueba en un Windows real cuando cambia, actualización incluida. `actualizar.cjs` mira la última versión publicada en las «Releases» de GitHub.
+- `escritorio/`: el programa de Windows (Electron) y su instalador (NSIS). GitHub lo crea y lo prueba en un Windows real cuando cambia, actualización incluida. `actualizar.cjs` mira la última versión publicada en las «Releases» de `Alifantes2411/coches-descargas`, un repositorio público que solo tiene los instaladores.
 - `tools/`: pruebas en navegador, simulaciones, capturas y preparación de las texturas.
 
 ```bash
