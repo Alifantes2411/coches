@@ -1,4 +1,4 @@
-# Crea el instalador y lo prueba en un Windows de verdad: instala, abre, corre, sale y desinstala
+# Crea el instalador y lo prueba en un Windows de verdad: instala, abre, corre, sale, se actualiza y desinstala
 name: Instalador de Windows
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
   probar:
     needs: crear
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

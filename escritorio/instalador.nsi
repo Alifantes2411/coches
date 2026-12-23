@@ -3,6 +3,7 @@ Unicode true
 SetCompressor /SOLID lzma
 SetCompressorDictSize 64
 !include "MUI2.nsh"
+!include "FileFunc.nsh"
 !define CLAVE "Software\Microsoft\Windows\CurrentVersion\Uninstall\Coches"
 Name "Coches"
 OutFile "${SALIDA}"
@@ -18,15 +19,38 @@ VIAddVersionKey "LegalCopyright" ""
 !define MUI_ICON "${ICONO}"
 !define MUI_UNICON "${ICONO}"
 !define MUI_ABORTWARNING
+!define MUI_PAGE_CUSTOMFUNCTION_PRE saltar
 !insertmacro MUI_PAGE_WELCOME
+!define MUI_PAGE_CUSTOMFUNCTION_PRE saltar
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_RUN "$INSTDIR\Coches.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Jugar ahora"
+!define MUI_PAGE_CUSTOMFUNCTION_PRE saltar
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Spanish"
+
+; /ACTUALIZAR lo pone el propio juego: sin preguntas, solo la barra de progreso, y al acabar se vuelve a abrir
+Var Actualiza
+Function .onInit
+  StrCpy $Actualiza 0
+  ${GetParameters} $R0
+  ClearErrors
+  ${GetOptions} $R0 "/ACTUALIZAR" $R1
+  IfErrors +3
+  StrCpy $Actualiza 1
+  SetAutoClose true
+FunctionEnd
+Function saltar
+  StrCmp $Actualiza 1 0 +2
+  Abort
+FunctionEnd
+Function .onInstSuccess
+  StrCmp $Actualiza 1 0 +2
+  Exec '"$INSTDIR\Coches.exe"'
+FunctionEnd
 
 ; con el juego abierto, Windows no deja cambiar ni borrar el programa: se pide cerrarlo antes
 !macro CERRADO un
@@ -48,6 +72,19 @@ FunctionEnd
 !insertmacro CERRADO "un."
 
 Section
+  ; al actualizar, el juego se está cerrando: se le da medio minuto antes de preguntar
+  StrCmp $Actualiza 1 0 listo
+  StrCpy $R2 0
+  espera:
+  ClearErrors
+  FileOpen $0 "$INSTDIR\Coches.exe" a
+  IfErrors 0 suelto
+  Sleep 500
+  IntOp $R2 $R2 + 1
+  IntCmp $R2 60 listo espera listo
+  suelto:
+  FileClose $0
+  listo:
   Call cerrado
   !include "${LISTA}"
   SetOutPath "$INSTDIR"
