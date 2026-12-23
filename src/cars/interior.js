@@ -63,6 +63,7 @@ export function buildInterior(spec, B, badgeTex) {
   const topY = z => dy + 0.012 - 0.030 * (z / HW) ** 2;
   const hoodW = ARC ? 0.172 : 0.192;
   const clusterF = (x, y, z) => { const h = z - ez; return ARC ? Math.hypot(h / 1.10, (y - dy + 0.045) / 0.80) - 0.140 : Math.max(Math.abs(h) - 0.158, Math.abs(y - dy + 0.002) - 0.0745 + 0.30 * h * h); };
+  const lid = new Map(), roof1 = (i, k) => { const n = i * 100 + k; let h = lid.get(n); if (h === undefined) { const q = B.hit('top', i * .02, k * .02); lid.set(n, h = q ? q[1] : 0); } return h; }, under = (x, z) => { const i = Math.floor(x / .02), k = Math.floor(Math.abs(z) / .02); return Math.min(roof1(i, k), roof1(i + 1, k), roof1(i, k + 1), roof1(i + 1, k + 1)); }; // altura de la chapa o el parabrisas encima del salpicadero
   const dashF = (x, y, z) => {
     const f = face(z), t = topY(z);
     let up = box(x, y, z, f + 0.215, t - 0.080, 0, 0.215, 0.080, HW, 0.055);                                             // cojín superior
@@ -76,6 +77,7 @@ export function buildInterior(spec, B, badgeTex) {
     d = smaxq(d, -Math.max(clusterF(x, y, z), x - f - 0.105), 0.010);
     if (Q.pod === 1) d = smin(d, box(x, y, z, f + 0.12, dy + 0.018, 0, 0.115, 0.036, 0.105, 0.028), 0.03); // cúpula del visor central
     if (Q.pod === 2) d = smin(d, box(x, y, z, f + 0.125, dy - .022, -.02, 0.125, 0.052 - .9 * Math.max(0, z) ** 2, 0.165, 0.040), 0.04); // visera única: cuadro + aireadores
+    if (x > dx + .12) d = Math.max(d, y - under(x, z) + .028);
     return d;
   };
   const dashCol = (x, y, z, nx, ny) => { const f = topY(z) - y; const con = Math.abs(z) < 0.14 && x < face(z) + 0.02; let c = mix(P.up, P.low, smooth(Q.split - .012, Q.split + .012, f)); if (FACE) { const h = z - ez, e = Math.max(Math.abs(h) - .205, Math.abs(y - dy + .012) - .108 + .30 * h * h); c = mix(FACE, c, Math.max(smooth(-.010, .010, e), smooth(-.05, -.35, nx) * smooth(dy + .02, dy + .06, y), smooth(face(z) + .02, face(z) + .05, x))); } const ao = 1 - .45 * smooth(0.25, 0.62, f); return mul(c, ao); };
@@ -127,7 +129,7 @@ export function buildInterior(spec, B, badgeTex) {
   // pedales y suelo
   for (const [z, w, h] of [[ez + .11, .042, .11], [ez + .015, .056, .062], [ez - .085, .054, .060]]) { put(new THREE.BoxGeometry(.012, h, w), m.black, dx + .15, fy + .11, z, 0, 0, .45); for (let i = -1; i <= 1; i++) put(new THREE.BoxGeometry(.004, .004, w * .86), m.alu, dx + .1425 - i * .006, fy + .112 + i * .017, z, 0, 0, .45); put(new THREE.CylinderGeometry(.006, .006, .16, 8), m.black, dx + .185, fy + .20, z, 0, 0, .35); }
   put(tint(new THREE.BoxGeometry(2.45, .03, 1.34), P.rug), m.carpet, -.27, fy - .015, 0); put(tint(new THREE.BoxGeometry(.03, dy - .06 - fy, 1.26), mul(P.rug, .7)), m.carpet, .93, (dy + fy - .06) / 2, 0);
-  { const Pp = [], I = [], n = 40, K = 6; for (let i = 0; i <= n; i++) { const z = lerp(-.70, .70, i / n), xa = face(z) + .36, ya = topY(z) - .012, xb = Q.cowl - .115 * (Math.abs(z) / .6) ** 2, h = B.hit('top', xb, z), yb = (h ? h[1] : ya) - .016; for (let k = 0; k <= K; k++) { const t = k / K; Pp.push(lerp(xa, Math.max(xb, xa + .02), t), lerp(ya, yb, t * t * .5 + t * .5), z); } if (i < n) for (let k = 0; k < K; k++) { const q = i * (K + 1) + k; I.push(q, q + K + 1, q + 1, q + 1, q + K + 1, q + K + 2); } } const r = new THREE.BufferGeometry(); r.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); r.setIndex(I); r.computeVertexNormals(); put(tint(r, mul(P.up, .8)), m.soft); } put(tint(new THREE.BoxGeometry(.42, .03, 1.32), P.rug), m.carpet, .76, fy + .05, 0, 0, 0, .32);
+  { const Pp = [], I = [], n = 40, K = 6; for (let i = 0; i <= n; i++) { const z = lerp(-.70, .70, i / n), xa = face(z) + .36, ya = topY(z) - .012, xb = Q.cowl - .115 * (Math.abs(z) / .6) ** 2, h = B.hit('top', xb, z), yb = (h ? h[1] : ya) - .016; for (let k = 0; k <= K; k++) { const t = k / K, x = lerp(xa, Math.max(xb, xa + .02), t); Pp.push(x, Math.min(lerp(ya, yb, t * t * .5 + t * .5), under(x, z) - .014), z); } if (i < n) for (let k = 0; k < K; k++) { const q = i * (K + 1) + k; I.push(q, q + K + 1, q + 1, q + 1, q + K + 1, q + K + 2); } } const r = new THREE.BufferGeometry(); r.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); r.setIndex(I); r.computeVertexNormals(); put(tint(r, mul(P.up, .8)), m.soft); } put(tint(new THREE.BoxGeometry(.42, .03, 1.32), P.rug), m.carpet, .76, fy + .05, 0, 0, 0, .32);
 
   for (const s of [-1, 1]) put(tint(new THREE.BoxGeometry(.36, dy - .40, .02), mul(P.up, .6)), m.hard, .80, (dy + .16) / 2, s * .700);
 
@@ -135,7 +137,8 @@ export function buildInterior(spec, B, badgeTex) {
   for (const s of [-1, 1]) {
     const doors = Q.doors, yT = spec.beltY + Q.sill, y0 = .37;
     doors.forEach(([xa, xb], di) => { const nx = 46, ny = 40, Pp = [], Cc = [], I = []; const L = xa - xb; const armY = spec.beltY - .155;
-      for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) { const x = lerp(xb, xa, i / nx), u = (x - xb) / L, v = j / ny, yy = lerp(y0, yT, v); const h = B.hit('side', x, Math.min(yy, spec.beltY + .05)); let z = (h ? h[2] : .78) - .070 - .012 * Math.sin(v * PI);
+      const cap = Array.from({ length: nx + 1 }, (_, i) => Math.min(yT, ...[.58, .61, .64, .67, .69].map(z => { const q = B.hit('top', lerp(xb, xa, i / nx), z); return q ? q[1] - .030 : 9; }))); // nunca por encima de la aleta
+      for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) { const x = lerp(xb, xa, i / nx), u = (x - xb) / L, v = j / ny, yy = lerp(y0, cap[i], v); const h = B.hit('side', x, Math.min(yy, spec.beltY + .05)); let z = (h ? h[2] : .78) - .070 - .012 * Math.sin(v * PI);
         const e = smooth(.05, .16, u) * smooth(1, .90, u); z -= .062 * e * Math.max(0, 1 - Math.abs((yy - armY) / .042) ** 3) * smooth(.92, .62, u); // reposabrazos
         z -= .030 * e * smooth(y0 + .17, y0 + .13, yy) * smooth(y0 - .01, y0 + .02, yy); // bolsillo
         const sp = Math.hypot(x - (xa - .15), yy - (y0 + .245)); if (di === 0) z -= .010 * smooth(.088, .076, sp); if (v > .955) z += (v - .955) / .045 * .052;

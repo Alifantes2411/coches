@@ -48,7 +48,7 @@ export function buildWheel(spec, cv) {
   const rr = r - .012, z0 = h * .80, sm = (a, b, k) => { const e = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - e * e * k / 4; }, sM = (a, b, k) => -sm(-a, -b, k);
   const dish = d => z0 - .022 * smooth(r * .98, .05, d) + .006 * smooth(.075, .055, d) - (q.crown || 0) * Math.sin(Math.min(1, d / rr) * PI);
   const face = (x, y, z) => {
-    const d = Math.hypot(x, y), st = 2 * PI / q.n, a = Math.atan2(y, x), f = Math.abs(((a / st % 1) + 1.5) % 1 - .5) * st, u = d * Math.cos(f), v = d * Math.sin(f), t = Math.min(1, Math.max(0, (d - .045) / (rr - .045)));
+    const d = Math.hypot(x, y), st = 2 * PI / q.n, a = Math.atan2(y, x) + (q.twist || 0) * (d - .10), f = Math.abs(((a / st % 1) + 1.5) % 1 - .5) * st, u = d * Math.cos(f), v = d * Math.sin(f), t = Math.min(1, Math.max(0, (d - .045) / (rr - .045)));
     let e; if (q.cap) e = Math.max(d - rr, -Math.max(Math.abs(u - (q.u0 + q.u1) / 2) - (q.u1 - q.u0) / 2, Math.abs(v - (q.off || 0)) - q.w * (.7 + .3 * u / q.u1))); // disco macizo con ventanas
     else { e = v - (q.w0 + (q.w1 - q.w0) * t - q.pinch * Math.sin(t * PI)); if (q.slot && t > q.slot[0] - .2) e = sM(e, (q.slot[1] + (q.slot[2] - q.slot[1]) * (t - q.slot[0]) / (1 - q.slot[0])) - v - 9 * Math.max(0, q.slot[0] - t) * .02, .006); e = sm(e, d - (q.hub || .060), .022); e = sm(e, r - .020 - d, .014); }
     const zt = dish(d) - (q.rib ? q.rib * (v / .03) ** 2 : 0); let g = sM(e, Math.abs(z - zt + .010) - .010, .013); g = sM(g, d - r + .001, .006);

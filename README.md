@@ -16,7 +16,7 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 8 coches de calle, 3 ci
 | Frenar y marcha atrás | L2 | ↓ / S |
 | Girar | Stick izquierdo | ← → / A D |
 | Freno de mano | Cuadrado | Espacio |
-| Cámara | Triángulo | C |
+| Cámara (cercana, lejana, capó, interior) | Triángulo | C |
 | Pausa | Options | Esc |
 
 ## Qué hay
@@ -25,6 +25,9 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 8 coches de calle, 3 ci
 - **Carrera suelta:** en el circuito que elijas.
 - **Dificultad:** fácil, normal o difícil, en Trofeo y en Carrera suelta. Solo cambia lo rápido que conducen los rivales: ni ellos tienen más potencia ni tú más ayudas.
 - **Garaje:** ficha, color y piezas de cada coche.
+- **Neumáticos:** siete tipos, gratis. Se eligen antes de correr, en Piezas y en el taller entre carreras. Cada uno tiene su agarre en seco, en frío, en hierba y en grava, y su desgaste. En carrera, cuatro indicadores enseñan la temperatura de cada rueda: azul, fría; verde, en su punto; rojo, pasada.
+- **Pilotos:** cada coche lleva el suyo, que gira el volante con las ruedas, cambia de marcha y se inclina en las curvas. El nombre y la bandera de los rivales se sortean en cada trofeo o carrera. Los países son reales; las personas, inventadas.
+- **Mapa:** el trazado del circuito, con un punto del color de cada coche en su sitio exacto y su número de puesto al lado. Arriba, el orden de carrera con bandera, nombre y distancia de cada piloto.
 - **Piezas:** filtro, escape, centralita, turbo, peso, cambio, diferencial, suspensión, neumáticos y frenos, gratis. Cada una cambia la física de verdad, y la pantalla enseña al momento los PR (Puntos de Rendimiento), la potencia, el peso, el 0-100 y la punta. Solo salen las piezas compatibles con ese coche.
 - **Rivales:** si tu coche va de serie, los demás también. Si le pones piezas, ellos montan las suyas hasta igualar tus PR.
 - **Daños:** los golpes arrugan la chapa, saltan la pintura y rompen faros, pilotos y cristales. Los paragolpes y los espejos cuelgan, se sueltan y se quedan en la pista; el capó se abre y deja ver el motor. También quitan potencia, tuercen las ruedas, restan agarre y frenan al aire. Nadie abandona: siempre se puede terminar.
@@ -39,8 +42,8 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 8 coches de calle, 3 ci
 | Citroën C3 (2007) | 1.6i 16v | 109 | 300 | 10,0 s | 192 km/h | ABS |
 | Peugeot 206 (2007) | XS 1.6 16v | 109 | 309 | 9,5 s | 196 km/h | ABS |
 | Ford Fiesta (2000) | Sport 1.6 16v | 103 | 294 | 10,2 s | 182 km/h | Ninguna |
-| Seat Ibiza (2002) | 1.4 16v 100 | 101 | 294 | 11,2 s | 191 km/h | ABS |
-| Renault Clio (2001) | 1.6 16v | 107 | 304 | 9,6 s | 193 km/h | ABS |
+| Seat Ibiza (2002) | 1.4 16v 100 | 101 | 293 | 11,2 s | 191 km/h | ABS |
+| Renault Clio (2001) | 1.6 16v | 107 | 303 | 9,6 s | 193 km/h | ABS |
 | Opel Corsa (2001) | GSi 1.8 16v | 125 | 327 | 9,0 s | 202 km/h | Ninguna |
 | Volkswagen Polo (2002) | GT 1.4 16v | 101 | 290 | 10,9 s | 188 km/h | ABS |
 | Fiat Punto (2000) | HGT 1.8 16v | 131 | 324 | 8,6 s | 205 km/h | ABS y control de tracción |
@@ -48,6 +51,18 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 8 coches de calle, 3 ci
 Los ocho son de tracción delantera y llevan solo las ayudas que traía su versión de serie. En el Fiesta y el Corsa, L2 a fondo bloquea las ruedas.
 
 Los datos salen de fichas publicadas; cada JSON de `engine/data/cars` enlaza la suya. Con piezas, el 0-100 y la punta son calculados: el dato real multiplicado por lo que cambia en el simulador. Las mejoras de cada pieza están en `engine/data/components/components.json`. La zona roja, el corte de inyección, la resistencia de la carrocería a los golpes y los precios del taller son estimados.
+
+| Neumático | Para qué sirve |
+|---|---|
+| Económica | Dura y con poco agarre. Avisa mucho antes de deslizar y casi no se gasta |
+| 4 estaciones | Agarra desde la salida, incluso en la hierba. En asfalto se queda corta |
+| Calle | La de serie: equilibrada y previsible |
+| Deportiva | Más agarre y dirección más directa, con poco desgaste |
+| Semi-slick | Mucho agarre en asfalto. Rinde a tope tras media vuelta y se gasta |
+| Slick | La más rápida en caliente. Sale fría, se gasta deprisa y fuera del asfalto no agarra |
+| Rally | Para hierba y grava. En asfalto desliza y se recalienta |
+
+![Vista interior del Punto, con las manos del piloto en el volante](capturas/interior-punto.jpg)
 
 ![Pantalla de piezas de un C3](capturas/piezas.jpg)
 

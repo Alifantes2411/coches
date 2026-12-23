@@ -45,7 +45,7 @@ export function paintMaterial(u, color, part = 0) {
       .replace('#include <common>', `#include <common>
         uniform sampler2D tDetail, tAux; uniform float uBrake, uPos, uFlake, uInside, uBelt, uDirt, uPart; uniform vec3 uRoof; varying vec3 vObj, vON, vEye; vec4 gDet, gAux; float gPaint, gLens = 0., gRefl = 0., gDirt = 0.; ${H31} ${RELIEF}
         // fondo del piloto visto a través de la tulipa: rejilla de prismas a 3 cm de profundidad, con el paralaje de la refracción
-        float prism(vec3 V, vec3 n) { vec3 r = refract(-V, n, .67); vec3 q = vObj + r * (.028 / max(.38, -dot(r, n))); vec2 u = vec2(q.z * 1.0 - sign(vObj.z) * q.x * .85, q.y) / .0125, f = fract(u) - .5; vec2 id = floor(u); float e = max(abs(f.x), abs(f.y)), w = max(fwidth(u.x), fwidth(u.y)), k = 1. - smoothstep(.25, .7, w);
+        float prism(vec3 V, vec3 n) { vec3 r = refract(-V, n, .67); vec3 q = vObj + r * (.028 / max(.38, -dot(r, n))); vec2 u = vec2(q.z * 1.0 - sign(vObj.z) * q.x * .85, q.y) / .0082, f = fract(u) - .5; vec2 id = floor(u); float e = max(abs(f.x), abs(f.y)), w = max(fwidth(u.x), fwidth(u.y)), k = 1. - smoothstep(.25, .7, w);
           float b = .24 + 1.0 * pow(clamp(.50 + f.y * .85 + f.x * .35 * sin(id.x * 2.1 + id.y) + r.y * .30, 0., 1.), 1.9); b *= mix(1., smoothstep(.50, .42, e) * .45 + .55, k); return mix(.46, b, k); }`)
       .replace('#include <map_fragment>', `gDet = texture2D(tDetail, vUv); gAux = texture2D(tAux, vUv); gPaint = gDet.a; if (!gl_FrontFacing) gPaint = 0.;
         diffuseColor.rgb = mix(gDet.rgb, diffuseColor.rgb, gPaint); diffuseColor.a = 1. - gAux.r; //GOLPE-CORTE
@@ -71,7 +71,8 @@ export function paintMaterial(u, color, part = 0) {
   m.customProgramCacheKey = () => 'paint6'; return m;
 }
 // sombra con los huecos de los cristales
-export function cutDepth(maps) { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); m.defines = { USE_UV: '' }; m.onBeforeCompile = s => { s.uniforms.tAux = { value: maps.aux }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tAux;').replace('#include <map_fragment>', '#include <map_fragment>\n if (texture2D(tAux, vUv).r > .5) discard;'); }; m.customProgramCacheKey = () => 'cutdepth'; return m; }
+// Desde fuera, los cristales dejan pasar la mitad del sol (trama fina que la sombra suaviza); desde dentro, todo.
+export function cutDepth(maps) { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }), clear = m.userData.clear = { value: 0 }; m.defines = { USE_UV: '' }; m.onBeforeCompile = s => { s.uniforms.tAux = { value: maps.aux }; s.uniforms.uClear = clear; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tAux; uniform float uClear;').replace('#include <map_fragment>', '#include <map_fragment>\n if (texture2D(tAux, vUv).r > .5 && (uClear > .5 || fract(dot(floor(gl_FragCoord.xy), vec2(.5))) < .25)) discard;'); }; m.customProgramCacheKey = () => 'cutdepth'; return m; }
 
 /** Cristal: borde negro cerámico con puntos en parabrisas y luneta, goma en los laterales e hilos térmicos detrás. `lamp`: tulipa del faro. */
 export function glassMaterial(maps, tint, k = 1, lamp = 0) {

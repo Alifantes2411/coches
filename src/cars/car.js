@@ -28,7 +28,7 @@ const cv = (w, h, fn) => { const c = document.createElement('canvas'); c.width =
 // acabados de las piezas sueltas (van en cada vértice de una sola malla)
 const FIN = {
   black: { color: '#0b0c0d', rough: .6 }, plastic: { color: '#17181a', rough: .72 }, chrome: { color: '#e4e6e8', rough: .10, metal: 1 }, dark: { color: '#060607', rough: .95 }, lip: { color: '#0a0a0b', rough: .8 }, exhaust: { color: '#77797c', rough: .3, metal: 1 }, gloss: { color: '#08090a', rough: .08 },
-  lensW: { color: '#d3d7da', rough: .07, metal: .25 }, lensO: { color: '#d4660d', rough: .07 }, lensR: { color: '#a30b0e', rough: .07 }, mesh: { color: '#111214', rough: .5, metal: .2 }, vent: { color: '#060607', rough: .9 }, paint: { paint: 1 },
+  lensW: { color: '#d3d7da', rough: .07, metal: .25 }, lensO: { color: '#d4660d', rough: .07 }, lensR: { color: '#a30b0e', rough: .07 }, mesh: { color: '#111214', rough: .5, metal: .2 }, vent: { color: '#060607', rough: .9 }, paint: { paint: 1 }, bowl: { color: '#dfe4e8', rough: .13, metal: .9 },
 };
 let MIR; const mirrorMat = () => MIR ||= new THREE.MeshStandardMaterial({ color: '#dfe6ee', roughness: .02, metalness: 1 });
 
@@ -38,7 +38,7 @@ const fgeo = (f, b, c, e) => { const m = meshField(f, b, c, false, e), g = new T
 
 const badges = {}; function badgeTex(id) {
   return badges[id] ||= cv(256, 256, (c) => {
-    c.scale(2, 2); c.strokeStyle = c.fillStyle = '#eef0f2'; c.lineWidth = 15; c.lineJoin = 'miter';
+    c.scale(2, 2); c.shadowColor = 'rgba(0,0,0,.7)'; c.shadowBlur = 5; c.shadowOffsetY = 2; c.strokeStyle = c.fillStyle = '#f4f6f8'; c.lineWidth = 15; c.lineJoin = 'miter';
     if (id === 'c3') for (const y of [58, 92]) { c.beginPath(); c.moveTo(24, y + 18); c.lineTo(64, y - 20); c.lineTo(104, y + 18); c.stroke(); }
     else if (id === 'fiesta') { const E = (a, b, f) => { c.fillStyle = f; c.beginPath(); c.ellipse(64, 64, a, b, 0, 0, 7); c.fill(); }; E(62, 26, '#e8eaec'); E(58, 22.5, '#0d2f7a'); c.strokeStyle = '#dfe3ea'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(64, 64, 54, 19, 0, 0, 7); c.stroke(); c.fillStyle = '#f4f6f8'; c.font = 'italic 700 34px "Brush Script MT","Segoe Script","Snell Roundhand",cursive'; c.textAlign = 'center'; c.fillText('Ford', 64, 75); }
     else if (id === 'ibiza') { // S de dos bandas
@@ -109,6 +109,12 @@ function template(id) {
         let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g = mergeVertices(g, 2e-4); g.computeVertexNormals(); g = g.toNonIndexed(); const flip = (view === 'side' || view === 'top' ? view === 'top' : view === 'front') !== (mz < 0); if (flip) { const a = g.attributes.position.array, n = g.attributes.normal.array; for (let i = 0; i < a.length; i += 9) for (let k = 0; k < 3; k++) { let t = a[i + k]; a[i + k] = a[i + 3 + k]; a[i + 3 + k] = t; t = n[i + k]; n[i + k] = n[i + 3 + k]; n[i + 3 + k] = t; } for (let i = 0; i < n.length; i++) n[i] *= -1; } put(g, mat); }
     },
     ball(p, r, mat, sc = [1, 1, 1]) { for (const s of [1, -1]) { const g = new THREE.SphereGeometry(r, 18, 12); g.scale(...sc); g.translate(p[0], p[1], s * p[2]); put(g, mat); if (!p[2]) break; } },
+    // antiniebla redondo: aro, parábola con bombilla tapada y espejo rayado, mirando al frente aunque la chapa vaya sesgada
+    fog(z, y, r, o = {}) {
+      const H = at('front', z, y), n = norm(H), f = new THREE.Vector3(n[0] + .8, n[1] * .5, n[2]).normalize();
+      for (const s of [1, -1]) { const M = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(f.x, f.y, s * f.z))).setPosition(H[0] + n[0] * (o.out ?? .004), H[1] + n[1] * (o.out ?? .004), s * (H[2] + n[2] * (o.out ?? .004)));
+        const L = (p, k = 32) => new THREE.LatheGeometry(p.map(q => new THREE.Vector2(q[0] * r, q[1] * r)), k).applyMatrix4(M); put(L([[1.02, -.20], [1.16, .0], [1.12, .14], [1.02, .17], [.97, .10]]), o.ring || 'black'); put(L([[.0001, -.16], [.30, -.13], [.60, -.04], [.84, .06], [.99, .13]]), 'bowl'); put(L([[.0001, .10], [.16, .08], [.25, .0], [.26, -.12]], 20), 'chrome'); put(L([[.30, -.125], [.36, -.105], [.33, -.09]], 24), 'lensW'); }
+    },
     surf: at, norm,
   };
   if (spec.trim) spec.trim(T3);
@@ -118,11 +124,11 @@ function template(id) {
   // faros: cubeta + parábolas + bombilla
   const bk = B.bucket.clone(), bp = bk.attributes.position, bn = bk.attributes.normal; for (let i = 0; i < bp.count; i++) { const d = spec.lamps.bucket; bp.setXYZ(i, bp.getX(i) - bn.getX(i) * d * 0.7 - d * 0.25, bp.getY(i) - bn.getY(i) * d * 0.6, bp.getZ(i) - bn.getZ(i) * d * 0.7); }
   bk.computeVertexNormals(); const bucketGeo = bk;
-  const refl = new THREE.LatheGeometry([[0.004, -0.060], [0.25, -0.056], [0.5, -0.042], [0.72, -0.020], [0.88, 0.004], [1, 0.030], [1.05, 0.034], [1.07, 0.028]].map((p, i) => new THREE.Vector2(p[0], p[1])), 28);
+  const refl = new THREE.LatheGeometry([[0.004, -0.050], [0.25, -0.046], [0.5, -0.034], [0.72, -0.014], [0.88, 0.006], [1, 0.028], [1.05, 0.032], [1.07, 0.026]].map((p, i) => new THREE.Vector2(p[0], p[1])), 28);
   const bulbs = [], bowls = [];
   for (const L of spec.lamps.front) for (const s of [1, -1]) {
     const q0 = B.hit('front', L.p[2] + L.r * 0.9, L.p[1]) || L.p, q = [q0[0] + 0.045 - (L.back || 0), 0, 0]; const g = refl.clone(); g.scale(L.r, 1, L.r); g.rotateZ(-PI / 2); g.rotateY(-s * 0.12); g.translate(q[0] - 0.050 - L.r * 0.45, L.p[1], s * L.p[2]); bowls.push(g.toNonIndexed());
-    const cp = new THREE.SphereGeometry(L.r * .24, 16, 10); cp.scale(.8, 1, 1); cp.translate(q[0] - .064 - L.r * .45, L.p[1], s * L.p[2]); bowls.push(cp.toNonIndexed()); const b = new THREE.TorusGeometry(L.r * .30, L.r * .05, 8, 24); b.rotateY(PI / 2); b.translate(q[0] - 0.078 - L.r * 0.45, L.p[1], s * L.p[2]); bulbs.push(b);
+    const cp = new THREE.SphereGeometry(L.r * .17, 16, 10); cp.scale(1.5, 1, 1); cp.translate(q[0] - .064 - L.r * .45, L.p[1], s * L.p[2]); bowls.push(cp.toNonIndexed()); const b = new THREE.TorusGeometry(L.r * .30, L.r * .05, 8, 24); b.rotateY(PI / 2); b.translate(q[0] - 0.078 - L.r * 0.45, L.p[1], s * L.p[2]); bulbs.push(b);
   }
   // retrovisores
   const MS = spec.mirrorShape || [1, 1, 1, .045, .012]; const mirrors = []; const [mx, my, mz] = spec.mirror;
@@ -139,12 +145,14 @@ function template(id) {
   const pm = new THREE.MeshPhysicalMaterial({ map: plateTex(spec.plate), roughness: .38, clearcoat: .6, clearcoatRoughness: .12 });
   for (const [p, s] of [[spec.plateF, 1], [spec.plateR, -1]]) { const h = B.hit(s > 0 ? 'front' : 'rear', 0, p[1]), o = new THREE.Object3D(); o.position.set(h[0] + s * 0.013, p[1], 0); o.rotation.order = 'YXZ'; o.rotation.y = s * PI / 2; o.rotation.x = s < 0 ? -spec.plateRtilt : -0.05; map(new THREE.BoxGeometry(0.52, 0.112, 0.004, 46, 10, 1).translate(0, 0, .009), pm, o); const fr = fgeo((x, y, z) => box(x, y, z, 0, 0, -.006, .266, .062, .009, .004), [-.29, -.08, -.02, .29, .08, .02], .011); o.updateMatrix(); add(fr.applyMatrix4(o.matrix), 'black'); }
   const ex = new THREE.CylinderGeometry(0.026, 0.026, 0.16, 20, 1, true); ex.rotateZ(PI / 2 - 0.06); ex.translate(...[spec.exhaust[0] + 0.01, spec.exhaust[1], spec.exhaust[2]]); add(ex, 'exhaust', 0);
-  const decal = (tx, w, h, view, a, b, off = 0.003) => { const q = B.hit(view, a, b), n = norm(q), o = new THREE.Mesh(); o.position.set(q[0] + n[0] * off, q[1] + n[1] * off, q[2] + n[2] * off); o.lookAt(o.position.x + n[0], o.position.y + n[1], o.position.z + n[2]); map(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tx, transparent: true, metalness: 0.9, roughness: 0.2, polygonOffset: true, polygonOffsetFactor: -2 }), o); };
-  const word = (t, st2 = '900 italic 92px Arial') => cv(512, 128, (c, w, h) => { c.font = st2; c.textAlign = 'center'; c.fillStyle = '#e9ecef'; c.fillText(t, w / 2, 98); });
+  const decal = (tx, w, h, view, a, b, off = 0.003) => { const q = B.hit(view, a, b), n = norm(q), o = new THREE.Mesh(); o.position.set(q[0] + n[0] * off, q[1] + n[1] * off, q[2] + n[2] * off); o.lookAt(o.position.x + n[0], o.position.y + n[1], o.position.z + n[2]); map(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tx, transparent: true, metalness: .5, roughness: .26, polygonOffset: true, polygonOffsetFactor: -2 }), o); };
+  const word = (t, st2 = '900 italic 92px Arial') => cv(512, 128, (c, w, h) => { c.font = st2; c.textAlign = 'center'; c.shadowColor = 'rgba(0,0,0,.75)'; c.shadowBlur = 5; c.shadowOffsetY = 3; c.fillStyle = '#f2f4f6'; c.fillText(t, w / 2, 98); });
   for (const [t, view, a, b, w, h, off, st2] of spec.badges) decal(t[0] === '#' ? word(t.slice(1), st2) : badgeTex(t), w, h, view, a, b, off ?? .003);
   const cowl = spec.cowl;
   for (const [z0, len] of [[-0.50, 0.58], [0.10, 0.44]]) { const pts = []; for (let i = 0; i <= 10; i++) { const z = z0 + len * i / 10, x = cowl - 0.20 * (Math.abs(z) / 0.66) ** 2.2 - 0.055 * i / 10, q = B.hit('top', x, z); pts.push(new THREE.Vector3(q[0], q[1] + 0.011, z)); } const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.0055, 6); add(g, 'black', 0); }
-  { const [z0, z1, y0, y1] = spec.rwiper, pts = []; for (let i = 0; i <= 10; i++) { const h = B.hit('rear', z0 + (z1 - z0) * i / 10, y0 + (y1 - y0) * i / 10); pts.push(new THREE.Vector3(h[0] - 0.012 - .006 * Math.sin(i / 10 * PI), h[1], h[2] * 0 + z0 + (z1 - z0) * i / 10)); } add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.0065, 7), 'black', 0); const h = B.hit('rear', z0, y0), g = new THREE.SphereGeometry(.024, 16, 10); g.scale(.7, 1, 1); g.translate(h[0] - .004, h[1], z0); add(g, 'black', 0); }
+  { const [z0, z1, y0, y1] = spec.rwiper, pts = []; for (let i = 0; i <= 10; i++) { const h = B.hit('rear', z0 + (z1 - z0) * i / 10, y0 + (y1 - y0) * i / 10); pts.push(new THREE.Vector3(h[0] - 0.012 - .006 * Math.sin(i / 10 * PI), h[1], h[2] * 0 + z0 + (z1 - z0) * i / 10)); } add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.slice(2)), 16, 0.0045, 6), 'black', 0); const arm = pts.slice(0, 7).map((p, i) => new THREE.Vector3(p.x - .008 - .010 * Math.sin(i / 6 * PI), p.y - .006 + .004 * i / 6, p.z)); add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arm), 14, .0085, 8), 'black', 0); const h = B.hit('rear', z0, y0), g = new THREE.CylinderGeometry(.019, .025, .024, 22); g.rotateZ(PI / 2); g.translate(h[0] - .012, h[1], z0); add(g, 'black', 0); }
+  // surtidores del lavaparabrisas en el capó
+  for (const s of [-1, 1]) { const x = cowl + .175, h = B.hit('top', x, s * .24); if (!h) continue; const g = new THREE.SphereGeometry(.011, 12, 8); g.scale(1.3, .55, 1); g.translate(h[0], h[1] + .001, h[2]); add(g, 'black'); }
   { const [ax, ay] = spec.antenna, h = B.hit('top', ax, 0)[1], g = new THREE.CylinderGeometry(0.0015, 0.0035, 0.42, 6); g.translate(0, 0.21, 0); g.rotateZ(spec.antenna[2] ?? 0.95); g.translate(ax, h, 0); add(g, 'black', 0); const b = new THREE.SphereGeometry(0.018, 10, 8); b.scale(1.5, 0.7, 1); b.translate(ax, h, 0); add(b, 'black', 0); }
   // tercera luz de freno
   let third;
@@ -200,7 +208,7 @@ export function createCar(id, color) {
     // más deprisa parecerían parados o hacia atrás, así que el giro visible se satura ahí y encima se funde un velo de movimiento que deja ver los radios.
     spin(i, angle, speed) {
       const w = wheels[i], cap = T.wheel.userData.pitch * .30, d = angle - (w.last ?? angle); w.last = angle; w.va = (w.va || 0) + (Math.abs(d) < 40 ? cap * Math.tanh(d / cap) : 0);
-      const lim = T.wheel.userData.pitch * 30, k = .60 * Math.max(0, Math.min(1, (Math.abs(speed) - lim * .5) / 70)); w.blur.visible = k > .01; w.blur.material.opacity = k; w.spin.rotation.z = -w.va; w.blur.rotation.z = 0;
+      const lim = T.wheel.userData.pitch * 30, k = .84 * Math.max(0, Math.min(1, (Math.abs(speed) - lim * .5) / 80)); w.blur.visible = k > .01; w.blur.material.opacity = k; w.spin.rotation.z = -w.va; w.blur.rotation.z = 0;
     },
     // d: daños del motor de física, o null para un coche nuevo. Devuelve las piezas que acaban de desprenderse
     setDamage(d) {
@@ -234,7 +242,7 @@ export function createCar(id, color) {
     setLights(v) { u.uPos.value = v; const L = U.uGl.value, ok = 1 - Math.min(1, Math.max(0, (Math.min(L[0], L[2]) - .4) * 3)); bulbM.emissiveIntensity = .3 + v * 16 * ok; bowlM.emissiveIntensity = v * .55 * ok; },
     setDirt(v) { this.dirt = v; u.uDirt.value = v; },
     setDriver(v) { if (v && !driver) this.driver = driver = new Driver(T.driver, keep(lively(packMaterial(NOPAINT), mine)), chassis); if (driver) driver.visible = v; },
-    setCockpit(v) { if (driver) driver.inside = v; for (const o of inShadow) o.castShadow = v; glass.userData.u.uTint.value = v ? .04 : .46; glass.userData.u.uSpec.value = v ? .10 : GLOSS; u.uInside.value = v ? 1 : .35; },
+    setCockpit(v) { body.customDepthMaterial.userData.clear.value = v ? 1 : 0; if (driver) driver.inside = v; for (const o of inShadow) o.castShadow = v; glass.userData.u.uTint.value = v ? .04 : .46; glass.userData.u.uSpec.value = v ? .10 : GLOSS; u.uInside.value = v ? 1 : .35; },
     dispose() { mats.forEach(m => m.dispose()); own.forEach(m => m.dispose()); },
   }; car.setColor(color); return car;
 }
