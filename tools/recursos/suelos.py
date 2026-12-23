@@ -1,0 +1,6 @@
+import glob,numpy as np; from PIL import Image
+A='assets/acg2/'
+for n,o,s in [('Asphalt031','asfalto',1024),('Asphalt015','asfalto2',512),('Grass004','cesped',1024),('Ground037','prado',1024),('Gravel041','grava',1024),('Rock030','roca',1024),('Concrete034','hormigon',512)]:
+    f=lambda k:Image.open(glob.glob(f'{A}{n}/*_{k}.jpg')[0])
+    c=f('Color').convert('RGB').resize((s,s),Image.LANCZOS); N=np.asarray(f('NormalGL').convert('RGB').resize((s,s),Image.LANCZOS),np.float32); D=np.asarray(f('Displacement').convert('L').resize((s,s),Image.LANCZOS),np.float32); lo,hi=np.percentile(D,1),np.percentile(D,99); D=np.clip((D-lo)/(hi-lo)*255,0,255)
+    c.save(f'out/{o}.webp',quality=80,method=5); Image.fromarray(np.dstack([N[...,0],N[...,1],D]).astype(np.uint8)).save(f'out/{o}_n.webp',quality=84,method=5); a=np.power(np.asarray(c,np.float32)/255,2.2); print(o,'albedo',a.mean((0,1)).round(3))

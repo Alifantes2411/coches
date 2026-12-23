@@ -15,11 +15,12 @@ function grain(rough, freq, amt, o = {}) {
   const m = new THREE.MeshStandardMaterial({ color: '#fff', roughness: rough, metalness: 0, vertexColors: true, envMapIntensity: (o.env ?? .55) * 1.7, side: o.side || THREE.FrontSide });
   m.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO; float hx(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);} float nx3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hx(i),hx(i+vec3(1,0,0)),f.x),mix(hx(i+vec3(0,1,0)),hx(i+vec3(1,1,0)),f.x),f.y),mix(mix(hx(i+vec3(0,0,1)),hx(i+vec3(1,0,1)),f.x),mix(hx(i+vec3(0,1,1)),hx(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO; const mat3 GR = mat3(.667,-.667,.333, .333,.667,.667, -.667,-.333,.667) * mat3(.8,.6,0., -.6,.8,0., 0.,0.,1.); float hx(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);} float nx3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hx(i),hx(i+vec3(1,0,0)),f.x),mix(hx(i+vec3(0,1,0)),hx(i+vec3(1,1,0)),f.x),f.y),mix(mix(hx(i+vec3(0,0,1)),hx(i+vec3(1,0,1)),f.x),mix(hx(i+vec3(0,1,1)),hx(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        { vec3 q=vO*${freq.toFixed(1)}; float fd=clamp(1.3-length(fwidth(q))*.9,0.,1.); normal=normalize(normal+(vec3(nx3(q),nx3(q+17.3),nx3(q+41.7))-.5)*${amt.toFixed(2)}*fd); }`)
+        { vec3 q=GR*vO*${freq.toFixed(1)}; float fd=clamp(1.15-length(fwidth(q))*.9,0.,1.); q+=1.6*nx3(q*.37+5.); // girado y alabeado: la trama no se alinea con las piezas
+        normal=normalize(normal+(vec3(nx3(q),nx3(q+17.3),nx3(q+41.7))-.5)*${amt.toFixed(2)}*fd); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        ${o.weave ? `{ vec3 w=vO*420.; float fd=clamp(1.2-length(fwidth(w))*.45,0.,1.); diffuseColor.rgb*=1.+.22*fd*(sin(w.y+w.x)*sin(w.z)); }` : `{ float k=nx3(vO*${(freq * .5).toFixed(1)}); diffuseColor.rgb*=.93+.14*k; }`}`);
+        ${o.weave ? `{ vec3 w=vO*420.; float fd=clamp(1.2-length(fwidth(w))*.45,0.,1.); diffuseColor.rgb*=1.+.22*fd*(sin(w.y+w.x)*sin(w.z)); }` : `{ vec3 q=GR*vO*${(freq * .5).toFixed(1)}; float k=mix(.5,nx3(q+1.6*nx3(q*.37)),clamp(1.3-length(fwidth(q))*.9,0.,1.)); diffuseColor.rgb*=.95+.10*k; }`}`);
   }; m.customProgramCacheKey = () => 'grain' + [freq, amt, !!o.weave]; return m;
 }
 let M; const mats = () => M ||= {

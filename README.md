@@ -7,7 +7,7 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 8 coches de calle, 3 ci
 ## Jugar
 
 1. Descarga [`dist/coches.html`](dist/coches.html) (botón «Download raw file»).
-2. Ábrelo con Chrome o Edge. No hay que instalar nada ni hace falta internet.
+2. Ábrelo con Chrome o Edge. No hay que instalar nada ni hace falta internet. Ocupa unos 11 MB y al abrirlo tarda un poco en montar los coches y el circuito.
 3. Conecta el mando por USB o Bluetooth y pulsa cualquier botón.
 
 | Acción | Mando PS5 | Teclado |
@@ -24,9 +24,12 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 8 coches de calle, 3 ci
 - **Trofeo:** tres carreras de 3 vueltas (Autódromo, Puerto de la Sierra y Circuito de la Costa). Puntos: 10, 8, 6, 5, 4, 3, 2, 1. Sales el último.
 - **Carrera suelta:** en el circuito que elijas.
 - **Garaje:** ficha y color de cada coche.
-- **Daños:** los golpes deforman la chapa, rayan la pintura y rompen faros y cristales. También quitan potencia, tuercen las ruedas, restan agarre y frenan al aire. Nadie abandona: siempre se puede terminar.
+- **Daños:** los golpes arrugan la chapa, saltan la pintura y rompen faros, pilotos y cristales. Los paragolpes y los espejos cuelgan, se sueltan y se quedan en la pista; el capó se abre y deja ver el motor. También quitan potencia, tuercen las ruedas, restan agarre y frenan al aire. Nadie abandona: siempre se puede terminar.
 - **Taller:** en el trofeo los daños pasan de una carrera a otra. Cada piloto, tú y los rivales, tiene 3.000 € para todo el trofeo y no gana más. Entre carreras eliges qué reparar: motor, suspensión, chapa o cristales.
 - **Línea de ayuda** (en Opciones y en Pausa): «No», «Solo frenadas» o «Completa». Verde, acelera; ámbar, levanta; rojo, frena. Depende de la velocidad a la que llegas.
+- **Calidad de imagen** (en Opciones): «Automática», «Ultra», «Alta» o «Media». La automática empieza en Ultra y baja sola si el equipo no mantiene la fluidez.
+
+![Choque en la recta del Autódromo](capturas/golpe.jpg)
 
 | Coche | Motor | CV | 0-100 | Máxima | Ayudas de serie |
 |---|---|--:|--:|--:|---|
@@ -49,7 +52,7 @@ Los datos salen de fichas publicadas; cada JSON de `engine/data/cars` enlaza la 
 
 - `engine/`: motor de física en TypeScript, separado del render. Diseño, contratos y notas en [`engine/README.md`](engine/README.md).
 - `src/`: juego (Three.js, sonido, mando, menús, rivales).
-- `tools/`: pruebas en navegador, simulaciones y capturas.
+- `tools/`: pruebas en navegador, simulaciones, capturas y preparación de las texturas.
 
 ```bash
 npm install
@@ -57,3 +60,7 @@ npm run build     # genera dist/coches.html
 npm test          # tipos y pruebas del motor
 npm run fisica    # simulación en consola con telemetría
 ```
+
+## Créditos
+
+Cielos, árboles y hierba de [Poly Haven](https://polyhaven.com) y suelos de [ambientCG](https://ambientcg.com), con licencia CC0. La lista completa está en [`tools/recursos/LEEME.md`](tools/recursos/LEEME.md).

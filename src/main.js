@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Sun, LiveCube, LIVE, fogCode } from './light.js';
 import { Post, QUALITY } from './post.js';
-import { loadAssets, loadSky } from './assets.js';
+import { TEX, loadAssets, loadSky } from './assets.js';
 import { makeTrack, trackInfo } from './trackdata.js';
 import { buildWorld, SUN } from './world.js';
 import { createCar, drawCluster, MODELS } from './cars/car.js';
@@ -34,7 +34,7 @@ function refreshCars() { for (const k in pool) pool[k].root.visible = false; car
 const bar = (p, t) => { if (TEST) console.log(p, performance.now() | 0); $('#bar i').style.width = p + '%'; $('#loadtxt').textContent = t; return wait(); };
 // monta el escenario de un circuito y suelta el anterior
 async function setWorld(id, a = 12, b = 60) {
-  if (world && track.data.id === id) return; await bar(a, 'Construyendo: ' + trackInfo(id).name); const old = world, sky = await loadSky(id); for (const k in pool) pool[k].root.visible = false; track = makeTrack(id); world = buildWorld(track, renderer, sky); scene.add(world.group); const th = world.theme; scene.background = world.sky; scene.fog.color.setRGB(...world.haze, THREE.LinearSRGBColorSpace); scene.fog.density = fogCode(th.fog, SUN); sun.light(th.sunE); comp.sun.copy(SUN); Object.assign(comp.look, LOOK, th.look); comp.cut(); old?.dispose();
+  if (world && track.data.id === id) return; await bar(a, 'Construyendo: ' + trackInfo(id).name); const old = world, sky = await loadSky(id); for (const k in pool) pool[k].root.visible = false; track = makeTrack(id); world = buildWorld(track, renderer, sky); scene.add(world.group); world.setQuality(comp.q); const th = world.theme; scene.background = world.sky; scene.fog.color.setRGB(...world.haze, THREE.LinearSRGBColorSpace); scene.fog.density = fogCode(th.fog, SUN); sun.light(th.sunE); comp.sun.copy(SUN); Object.assign(comp.look, LOOK, th.look); comp.cut(); old?.dispose();
   await bar(b, 'Captando reflejos'); const q = track.at(track.len - 40), pm = new THREE.PMREMGenerator(renderer), last = scene.environment; sun.place(q.x, q.y, q.z); sun.refresh(q.x, q.y, q.z); world.skyMat.uniforms.disc.value = 0; const e0 = pm.fromScene(world.skyScene, 0, .1, 200); scene.environment = e0.texture; scene.environmentIntensity = 1; const f = scene.fog.density; scene.fog.density = fogCode(0, SUN); LIVE.uLiveK.value = 0; const env = pm.fromScene(scene, 0, .3, 4000, { position: new THREE.Vector3(q.x, q.y + 1.1, q.z) }); scene.fog.density = f; scene.environment = env.texture; e0.dispose(); last?.dispose(); pm.dispose(); line?.setTrack(track); fx?.clear(); fx?.light(SUN, th.sunE, world.haze);
 }
 const outlines = {}; const outline = id => outlines[id] ||= (() => { const T = makeTrack(id), X = [...T.x], Z = [...T.z], x0 = Math.min(...X) - 20, z0 = Math.min(...Z) - 20, w = Math.max(...X) + 20 - x0, h = Math.max(...Z) + 20 - z0; return { box: `${x0 | 0} ${z0 | 0} ${w | 0} ${h | 0}`, d: 'M' + X.map((x, i) => i % 6 ? '' : `${x | 0} ${Z[i] | 0}`).filter(Boolean).join('L') + 'Z' }; })();
@@ -57,7 +57,11 @@ function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRati
 // calidad de imagen: en automático empieza arriba y baja solo lo necesario
 const TIERS = ['ultra', 'alto', 'medio'], LOOK = { exposure: 1.12, key: .3, ev: .6, sat: 1.0, con: 1.08, lift: [0, 0, 0], gain: [1, 1, 1], rays: .2 };
 function setGfx(v) { cfg.gfx = v; save(); S.pr = 1; S.slow = S.fast = 0; tier(v === 'auto' ? 'ultra' : v); }
-function tier(k) { comp.setQuality(k); world?.setQuality?.(QUALITY[k]); resize(); }
+function tier(k) { comp.setQuality(k); world?.setQuality?.(QUALITY[k]); sharpness(QUALITY[k].aniso); resize(); }
+function sharpness(n) { // nitidez del suelo a lo lejos: cambia el filtrado sin volver a subir las texturas
+  const gl = renderer.getContext(), x = gl.getExtension('EXT_texture_filter_anisotropic'); if (!x) return; const top = renderer.capabilities.getMaxAnisotropy();
+  for (const t of Object.values(TEX)) { if (!t?.isTexture) continue; const a = t.userData.aniso ??= t.anisotropy, v = Math.min(a, n, top), h = renderer.properties.get(t).__webglTexture; if (t.anisotropy === v) continue; t.anisotropy = v; if (h) { renderer.state.bindTexture(gl.TEXTURE_2D, h); gl.texParameterf(gl.TEXTURE_2D, x.TEXTURE_MAX_ANISOTROPY_EXT, v); } }
+}
 function setLine(v) { cfg.line = v; save(); $('#p-line').textContent = 'Línea de ayuda: ' + LINE_MODES.find(m => m[0] === v)[1].toLowerCase(); if (v === 'off') line.hide(); }
 function toMenu() { S.mode = 'menu'; S.race = S.trophy = null; S.focus = cfg.model; S.ended = 0; S.podium = null; fx.clear(); line.hide(); refreshCars(); cars.forEach(c => { c.setCockpit(false); c.setMirrors(null); c.setDamage(null); c.setLights(0); c.setDirt(0); c.setDriver(false); }); world.lights.forEach(l => l.emissiveIntensity = 0); sound.setMaster(0); input.rumble(0, 0, performance.now()); ui.show('menu'); }
 async function startRace(id) {
@@ -90,7 +94,7 @@ function poseCar(c, a) {
 const wx = new THREE.Vector3(), wv = new THREE.Vector3();
 function crash(c, d) {
   const k = c.car, was = c.seen || [], now = Array.from({ length: 10 }, (_, i) => [d.ratio(i), d.ratio(i, 'glass'), d.scrape[i]]); c.seen = now; const off = k.setDamage(d); if (!was.length || S.mode !== 'race') return; const W = c.v.world(), gy = k.root.position.y; wv.set(W[0], 0, W[1]); k.root.updateMatrixWorld(true); const paint = cfg.colors[k.id], tail = i => i > 4 && i < 8, side = i => i === 3 || i === 4 || i > 7;
-  const at = (x, y, z) => k.root.localToWorld(wx.set(x, y, z)); now.forEach((q, i) => { const [ax, az] = ZONE_AT[i], o = was[i], dc = q[0] - o[0], pass = t => o[1] < t && q[1] >= t; if (dc < .008 && q[2] - o[2] < .1) return; const P = at(ax * 1.85, .42, az * .80), n = Math.min(26, dc * 90); fx.chip(P, wv, n * .5 + 2, 'black', .045, null, gy); fx.chip(P, wv, n * .6 + (q[2] - o[2]) * 8, 'metal', .016, paint, gy); if (dc > .04) { fx.spark({ x: P.x, y: P.y, z: P.z, gy }, wv, 6 + n); for (let j = 0; j < 2 + dc * 10; j++) fx.puff(P.x, P.y, P.z, W[0] * .3, W[1] * .3, 5, .22); }
+  const at = (x, y, z) => k.root.localToWorld(wx.set(x, y, z)); now.forEach((q, i) => { const [ax, az] = ZONE_AT[i], o = was[i], dc = q[0] - o[0], pass = t => o[1] < t && q[1] >= t; if (dc < .008 && q[2] - o[2] < .1) return; const P = at(ax * 1.85, .42, az * .80), n = Math.min(26, dc * 90); fx.chip(P, wv, n * .5 + 2, 'black', .045, null, gy); fx.chip(P, wv, n * .6 + (q[2] - o[2]) * 8, 'metal', .016, paint, gy); if (dc > .04) { fx.spark({ x: P.x, y: P.y, z: P.z, gy }, wv, 6 + n); for (let j = 0; j < 2 + dc * 10; j++) fx.puff(P.x, P.y, P.z, W[0] * .3, W[1] * .3, 5, .15); }
     if (!side(i) && pass(.16)) fx.chip(at(ax * 1.85, .66, az * .75), wv, 22, tail(i) ? 'red' : 'lamp', .035, null, gy); if (pass(.5) && (side(i) || i === 6)) fx.chip(i === 6 ? at(-1.55, 1.15, 0) : at(ax * 1.5, 1.12, az * .72), wv, 70, 'glass', .016, null, gy); if (i < 3 && pass(.32)) fx.chip(at(.7, 1.15, az * .5), wv, 14, 'glass', .012, null, gy); });
   for (const p of off) fx.part(k.release(p, scene), wv);
 }
@@ -149,5 +153,5 @@ function frame(dt, now) {
   }
   world.update(cam); if (TEST) { renderer.info.autoReset = false; renderer.info.reset(); } if (S.mode === 'race' && S.camMode === 2 && !S.ended) pre.push(() => mirrors.update(S.me.car, cam.aspect, TEST, cars.filter(c => c !== S.me.car))); comp.render(dt, pre.splice(0));
 }
-window.__game = { S, Damage, world: () => world, sun: () => sun, live: () => live, PMREM: THREE.PMREMGenerator, frame: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) frame(dt, performance.now() + i * 16); }, input, cars: () => cars, cfg: () => cfg, info: () => renderer.info, ui: () => ui, setWorld, start: startRace, sim(sec, ctl) { const R = S.race; for (let i = 0; i < sec * 240; i++) { R.step(1 / 240, typeof ctl === 'function' ? ctl(R, S.me) : ctl || { throttle: 0, brake: 0, steer: 0 }); } }, cam: () => cam, comp: () => comp, scene: () => scene, renderer: () => renderer, track: () => track, sound };
+window.__game = { S, Damage, tier, world: () => world, sun: () => sun, live: () => live, PMREM: THREE.PMREMGenerator, frame: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) frame(dt, performance.now() + i * 16); }, input, cars: () => cars, cfg: () => cfg, info: () => renderer.info, ui: () => ui, setWorld, start: startRace, sim(sec, ctl) { const R = S.race; for (let i = 0; i < sec * 240; i++) { R.step(1 / 240, typeof ctl === 'function' ? ctl(R, S.me) : ctl || { throttle: 0, brake: 0, steer: 0 }); } }, cam: () => cam, comp: () => comp, scene: () => scene, renderer: () => renderer, track: () => track, sound };
 init().catch(e => { console.error(e); $('#load').classList.remove('off'); $('#loadtxt').textContent = 'No se ha podido iniciar el juego: ' + (e?.message || e) + '. Comprueba que el navegador tiene la aceleración por hardware activada.'; });

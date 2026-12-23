@@ -9,9 +9,9 @@ const LUM = 'float lum(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }';
 const HALFS = { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter };
 export const MOVERS = 8;
 export const QUALITY = { // cada nivel quita primero lo más caro
-  ultra: { samples: 4, ao: 3, blur: 14, dof: 1, rays: 1, live: 1, far: 1, grass: 1, ratio: 1.5 },
-  alto: { samples: 4, ao: 2, blur: 9, dof: 1, rays: 1, live: 0, far: 1, grass: .75, ratio: 1.25 },
-  medio: { samples: 2, ao: 0, blur: 0, dof: 0, rays: 0, live: 0, far: 1, grass: .45, ratio: 1 },
+  ultra: { samples: 4, ao: 3, blur: 14, dof: 1, rays: 1, live: 1, far: 1, grass: 1, aniso: 16, ratio: 1.5 },
+  alto: { samples: 4, ao: 2, blur: 9, dof: 1, rays: 1, live: 0, far: 1, grass: .75, aniso: 8, ratio: 1.25 },
+  medio: { samples: 2, ao: 0, blur: 0, dof: 0, rays: 0, live: 0, far: 1, grass: .45, aniso: 4, ratio: 1 },
 };
 
 const SH = {
@@ -69,7 +69,7 @@ const SH = {
     float gt(float x){ const float P = 1., a = 1., m = .22, l = .40, c = 1.33; float l0 = (P - m) * l / a, S0 = m + l0, S1 = m + a * l0, C2 = a * P / (P - S1), w0 = 1. - smoothstep(0., m, x), w2 = step(m + l0, x), w1 = 1. - w0 - w2; return m * pow(x / m, c) * w0 + (m + a * (x - m)) * w1 + (P - (P - S1) * exp(-C2 * (x - S0) / P)) * w2; }
     vec3 film(vec3 c){ c = mat3(.955, .018, .016, .035, .955, .034, .010, .027, .950) * c; vec3 a = vec3(gt(c.r), gt(c.g), gt(c.b)); float m = max(c.r, max(c.g, c.b)), t = gt(m); vec3 b = c * (t / max(m, 1e-5)); b = mix(b, vec3(t), .55 * smoothstep(.75, 1., t)); c = mix(a, b, .45); c = max(c * gain + lift, 0.); c = pow(c / .22, vec3(sc.y)) * .22 * step(c, vec3(.22)) + c * step(vec3(.22), c); return clamp(max(vec3(0.), lum(c) + (c - lum(c)) * sc.x), 0., 1.); }
     void main(){ vec2 d = u - .5; float r2 = dot(d * vec2(aspect, 1.), d * vec2(aspect, 1.)); vec2 o = d * r2 * ca; vec3 c = vec3(texture2D(t, u - o).r, texture2D(t, u).g, texture2D(t, u + o).b); vec3 b = texture2D(tBloom, u).rgb; c = mix(c, b, bloom);
-      c += texture2D(tRays, u).rgb * raysK; float a = texture2D(tExpo, vec2(.5)).r; c *= expo * exp2(clamp((log(key) - a) / .6931 * .55, -ev, ev)); c *= 1. - vig * smoothstep(.12, 1.15, r2);
+      c += texture2D(tRays, u).rgb * raysK; float a = texture2D(tExpo, vec2(.5)).r; c *= expo * exp2(clamp((log(key) - a) / .6931 * .55, -ev, ev * .45)); /* cierra más de lo que abre: los coches no se queman desde un habitáculo oscuro */ c *= 1. - vig * smoothstep(.12, 1.15, r2);
       c = film(max(c, 0.)); gl_FragColor = vec4(mix(c * 12.92, 1.055 * pow(max(c, 1e-6), vec3(1. / 2.4)) - .055, step(.0031308, c)), 1.); }`,
   // último repaso: bordes suaves, nitidez y grano de película
   last: `varying vec2 u; uniform sampler2D t; uniform vec2 px; uniform float seed, grain, sharp; const vec3 L = vec3(.299, .587, .114); float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
