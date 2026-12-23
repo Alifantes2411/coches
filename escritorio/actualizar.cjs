@@ -5,7 +5,7 @@ const REPO = 'Alifantes2411/coches-descargas', NOMBRE = 'Coches-Instalador.exe',
 const posterior = (a, b) => { const A = nums(a), B = nums(b); for (let i = 0; i < 3; i++) if ((A[i] || 0) !== (B[i] || 0)) return (A[i] || 0) > (B[i] || 0); return false; };
 class Actualizador {
   /** version: la instalada · dir: carpeta temporal propia · fetch: el de Electron, que respeta el proxy del equipo · api: solo la cambian las pruebas */
-  constructor({ version, dir, fetch, api = `https://api.github.com/repos/${REPO}/releases/latest` }) { Object.assign(this, { version, dir, fetch, api, nueva: null, archivo: '' }); }
+  constructor({ version, dir, fetch, pausa = 1500, api = `https://api.github.com/repos/${REPO}/releases/latest` }) { Object.assign(this, { version, dir, fetch, api, pausa, total: 0, nueva: null, archivo: '' }); }
   async pide(url, headers, ms) { // corta si pasa `ms` sin llegar nada, no por lo que dure la descarga
     const c = new AbortController(); let t; const vivo = () => { clearTimeout(t); t = setTimeout(() => c.abort(), ms); }; vivo();
     try { const r = await this.fetch(url, { headers, signal: c.signal, cache: 'no-store' }); return { r, vivo, fin: () => clearTimeout(t) }; } catch { clearTimeout(t); throw Error('No hay conexión con el servidor. Prueba más tarde'); }
@@ -22,14 +22,22 @@ class Actualizador {
     this.nueva = { version: String(d.tag_name).replace(/^v/i, ''), url: a.browser_download_url, bytes: a.size, suma }; return { actual: this.version, nueva: this.nueva.version, mb: Math.round(a.size / 1e6) };
   }
   limpiar() { try { fs.rmSync(this.dir, { recursive: true, force: true }); } catch { } } // si el instalador aún se está cerrando, se borra la próxima vez
-  /** Baja el instalador y avisa del porcentaje. Solo lo da por bueno si su suma es la publicada. */
+  /** Baja el instalador y avisa del porcentaje. Si se corta, sigue desde donde iba, hasta 5 cortes seguidos sin recibir nada. Solo lo da por bueno si su suma es la publicada. */
   async descargar(avance = () => { }) {
-    const n = this.nueva; if (!n) throw Error('No hay nada que descargar'); this.archivo = ''; this.limpiar(); let f; const { r, vivo, fin } = await this.pide(n.url, { 'user-agent': 'coches' }, 30000);
+    const n = this.nueva; if (!n) throw Error('No hay nada que descargar'); this.archivo = ''; this.total = 0; this.limpiar(); const file = path.join(this.dir, NOMBRE); let f, h = createHash('sha256'), got = 0, last = -1, cortes = 0;
     try {
-      if (!r.ok) throw Error('El servidor no responde bien. Prueba más tarde'); fs.mkdirSync(this.dir, { recursive: true }); const file = path.join(this.dir, NOMBRE), h = createHash('sha256'); f = await fs.promises.open(file, 'w'); let got = 0, last = -1;
-      for await (const b of r.body) { vivo(); h.update(b); await f.writeFile(b); got += b.length; const p = Math.min(100, Math.floor(100 * got / n.bytes)); if (p !== last) avance(last = p); }
-      await f.close(); f = null; if (h.digest('hex') !== n.suma) throw Error('La descarga ha llegado dañada. Vuelve a intentarlo'); this.archivo = file;
-    } catch (e) { await f?.close().catch(() => { }); this.limpiar(); throw e.code === 'ENOSPC' ? Error('No queda sitio en el disco') : /^(El servidor|La descarga)/.test(e.message) ? e : Error('Se ha cortado la descarga. Vuelve a intentarlo'); } finally { fin(); }
+      fs.mkdirSync(this.dir, { recursive: true }); f = await fs.promises.open(file, 'w');
+      while (got < n.bytes) {
+        let fin = () => { }; const antes = got;
+        try {
+          const p = await this.pide(n.url, { 'user-agent': 'coches', ...(got ? { range: `bytes=${got}-` } : {}) }, 45000), { r, vivo } = p; fin = p.fin; if (!r.ok) throw Error('El servidor no responde bien. Prueba más tarde');
+          if (got && !(r.status === 206 && r.headers.get('content-range')?.startsWith(`bytes ${got}-`))) { await f.truncate(0); h = createHash('sha256'); got = 0; } // el servidor no sabe seguir: desde el principio
+          for await (const b of r.body) { vivo(); await f.write(b, 0, b.length, got); h.update(b); got += b.length; if (got > n.bytes) break; const c = Math.min(100, Math.floor(100 * got / n.bytes)); if (c > last) avance(last = c); }
+          if (got < n.bytes) throw Error('corte');
+        } catch (e) { if (e.code === 'ENOSPC') throw e; cortes = got > antes ? 1 : cortes + 1; if (cortes >= 5 || ++this.total > 40) throw e; await new Promise(r => setTimeout(r, this.pausa * cortes)); } finally { fin(); }
+      }
+      await f.close(); f = null; if (got !== n.bytes || h.digest('hex') !== n.suma) throw Error('La descarga ha llegado dañada. Vuelve a intentarlo'); this.archivo = file;
+    } catch (e) { await f?.close().catch(() => { }); this.limpiar(); throw e.code === 'ENOSPC' ? Error('No queda sitio en el disco') : /^(El servidor|La descarga)/.test(e.message) ? e : Error('Se ha cortado la descarga. Vuelve a intentarlo'); }
   }
   /** Abre el instalador en modo actualización: espera a que se cierre el juego, instala encima y lo vuelve a abrir. */
   instalar() { return new Promise((ok, no) => { if (!this.archivo) return no(Error('No hay nada que instalar')); const p = spawn(this.archivo, ['/ACTUALIZAR'], { detached: true, stdio: 'ignore' }); p.once('error', () => no(Error('Windows no ha dejado abrir el instalador'))); p.once('spawn', () => { p.unref(); ok(); }); }); }
