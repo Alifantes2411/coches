@@ -76,7 +76,7 @@
   "drive": "AWD",
   "aids": {
     "abs": true,
-    "tractionControl": true,
+    "tractionControl": false,
     "stabilityControl": false
   },
   "brakes": {

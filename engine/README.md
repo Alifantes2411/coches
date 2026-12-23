@@ -36,7 +36,7 @@ engine/
 │   ├── schema.ts · validate.ts · loader.ts · catalog.ts
 │   ├── components.ts · assembly.ts · rating.ts
 │   ├── components/             components.json (piezas) · assembly.json (fórmulas y reglas)
-│   ├── cars/                   chasis base: 8 coches del juego + rwd300 (ejemplo)
+│   ├── cars/                   chasis base: 10 coches del juego + rwd300 (ejemplo)
 │   ├── tyres/ · surfaces/ · tracks/ · config/
 ├── simulation/                 tiempo, mundo, suelo y choques
 │   ├── fixedLoop.ts · world.ts · transform.ts · bench.ts

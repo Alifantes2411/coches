@@ -167,7 +167,7 @@ export class UI {
   standings(T, final) {
     const S = T.standings(), pos = S.findIndex(e => !e.slot) + 1, o = this.o; $('#stitle').innerHTML = final ? `<span class="cup p${pos}">${pos < 4 ? CUP : ''}</span>${pos === 1 ? T.rally ? '¡Ganas el rally!' : '¡Ganas el trofeo!' : pos + (T.rally ? '.º en el rally' : '.º en el trofeo')}` : `Clasificación tras ${T.round + 1} de ${T.rounds.length}`;
     $('#stab').innerHTML = `<tr class="h"><td></td><td>Piloto</td><td>País</td><td>Coche</td>${T.rounds.map(({ track: t }) => `<td>${o.track(t).name.split(' ').at(-1)}</td>`).join('')}<td>Total</td></tr>` + S.map((e, i) => `<tr class="${e.slot ? '' : 'me'}"><td>${i + 1}</td><td>${this.who(e.slot)}</td><td>${this.nat(e.slot)}</td><td>${o.MODELS[o.modelOf(e.slot)].name}</td>${T.rounds.map((_, k) => `<td>${e.places[k] ? e.places[k] + '.º' : '–'}</td>`).join('')}<td><b>${e.points}</b></td></tr>`).join('');
-    $('#s-next').classList.toggle('off', final);
+    $('#s-next').classList.toggle('off', final); this.mark();
   }
   workshop(T, tyres) { // tyres: se acaba de tocar el botón de neumáticos, así que el foco se queda ahí
     const e = T.entry(0), d = damageOf(e), o = this.o, shod = T.rally ? o.rallyBuild(o.cfg.model) : o.cfg.builds[o.cfg.model], next = T.rounds[T.round + 1]; $('#w-money').textContent = eur(e.money);

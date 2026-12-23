@@ -1,17 +1,17 @@
 # Coches
 
-Juego de carreras 3D para PC con mando de PS5 o teclado: 8 coches de calle, 3 circuitos de asfalto, 3 tramos de rally con clima y dos torneos.
+Juego de carreras 3D para PC con mando de PS5 o teclado: 10 coches de calle, 3 circuitos de asfalto, 3 tramos de rally con clima y dos torneos.
 
 ![Frenada en el Circuito de la Costa](capturas/frenada-costa.jpg)
 
 ## Jugar
 
-**Instalado en Windows (10 u 11, 64 bits):** descarga `Coches-Instalador.exe`, ábrelo y sigue los pasos. Ocupa unos 340 MB, no pide permisos de administrador y no necesita internet para jugar. Se abre a pantalla completa: F11 la quita y pone, y se sale desde «Salir del juego» en el menú. **Para actualizar,** Opciones → «Actualizar el juego»: si hay una versión posterior, la descarga, comprueba que es la original, la instala encima y vuelve a abrir el juego con tus ajustes, colores y piezas. Desde la 1.1.0 o anterior no existe ese botón: abre el instalador nuevo una vez.
+**Instalado en Windows (10 u 11, 64 bits):** descarga `Coches-Instalador.exe`, ábrelo y sigue los pasos. Ocupa unos 350 MB, no pide permisos de administrador y no necesita internet para jugar. Se abre a pantalla completa: F11 la quita y pone, y se sale desde «Salir del juego» en el menú. **Para actualizar,** Opciones → «Actualizar el juego»: si hay una versión posterior, la descarga, comprueba que es la original, la instala encima y vuelve a abrir el juego con tus ajustes, colores y piezas. Desde la 1.1.0 o anterior no existe ese botón: abre el instalador nuevo una vez.
 
 **En el navegador, sin instalar:**
 
 1. Descarga [`dist/coches.html`](dist/coches.html) (botón «Download raw file»).
-2. Ábrelo con Chrome o Edge. No hay que instalar nada ni hace falta internet. Ocupa unos 35 MB: los coches van ya hechos dentro, así que no hay que esculpirlos en cada arranque.
+2. Ábrelo con Chrome o Edge. No hay que instalar nada ni hace falta internet. Ocupa unos 41 MB: los coches van ya hechos dentro, así que no hay que esculpirlos en cada arranque.
 3. Conecta el mando por USB o Bluetooth y pulsa cualquier botón. Para los gatillos adaptativos del DualSense, pulsa con el ratón en Opciones → «Gatillos del mando de PS5» y elígelo. En el programa instalado se activan solos.
 
 | Acción | Mando PS5 | Teclado |
@@ -32,17 +32,24 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 8 coches de calle, 3 ci
 - **Rebufo:** detrás de otro coche hay menos resistencia y corres más, pero el morro pierde apoyo y los frenos respiran peor. El viento cruzado desplaza la estela. El marcador lo enseña en una barra.
 - **Mando de PS5:** el gatillo del freno está duro y se endurece con la velocidad; tiembla con el ABS y se afloja si bloqueas. El del gas da un golpe en cada cambio y tiembla si las ruedas patinan. La dureza y la vibración se ajustan en Sensaciones → Mando y carrocería.
 - **Dificultad:** fácil, normal o difícil, en Trofeo y en Carrera suelta. Solo cambia lo rápido que conducen los rivales: ni ellos tienen más potencia ni tú más ayudas.
-- **Garaje:** ficha, color y piezas de cada coche.
+- **Garaje:** ficha, color y piezas de cada coche. Las barras lo comparan con los otros nueve.
+- **Pantallas de carga:** foto del circuito al que vas, su longitud, el clima, tu coche y un consejo. El trazado se dibuja a medida que carga.
 - **Neumáticos:** siete tipos, gratis. Se eligen antes de correr, en Piezas y en el taller entre carreras. Cada uno tiene su agarre en seco, en frío, en mojado, en tierra, en hierba y en grava, y su desgaste. En carrera, cuatro indicadores enseñan la temperatura de cada rueda: azul, fría; verde, en su punto; rojo, pasada.
 - **Pilotos:** cada coche lleva el suyo, que gira el volante con las ruedas, cambia de marcha y se inclina en las curvas. El nombre y la bandera de los rivales se sortean en cada trofeo o carrera. Los países son reales; las personas, inventadas.
 - **Sensaciones al volante** (en Opciones y en Pausa): la cámara se queda atrás al acelerar, apenas se acerca al frenar para no taparte la curva y se inclina en las curvas; el motor, los neumáticos, el viento y la gravilla suenan según lo que hace el coche; los discos se ponen al rojo y el mando vibra distinto en un piano que en un bloqueo. Tres perfiles (Realista, Simcade y Arcade) y 35 ajustes sueltos, entre ellos la altura de la cámara.
 - **Mapa:** el trazado del circuito, con un punto del color de cada coche en su sitio exacto y su número de puesto al lado. Arriba, el orden de carrera con bandera, nombre y distancia de cada piloto.
 - **Piezas:** filtro, escape, centralita, turbo, peso, cambio, diferencial, suspensión, neumáticos y frenos, gratis. Cada una cambia la física de verdad, y la pantalla enseña al momento los PR (Puntos de Rendimiento), la potencia, el peso, el 0-100 y la punta. Solo salen las piezas compatibles con ese coche.
-- **Rivales:** si tu coche va de serie, los demás también. Si le pones piezas, ellos montan las suyas hasta igualar tus PR.
+- **Rivales:** de los otros nueve coches salen los siete más parecidos al tuyo. Si tu coche va de serie, los demás también. Si le pones piezas, o llevas el Delta o el Mini, que son más fuertes, ellos montan las suyas hasta igualar tus PR.
 - **Daños:** los golpes arrugan la chapa, saltan la pintura y rompen faros, pilotos y cristales. Los paragolpes y los espejos cuelgan, se sueltan y se quedan en la pista; el capó se abre y deja ver el motor. También quitan potencia, tuercen las ruedas, restan agarre y frenan al aire. Nadie abandona: siempre se puede terminar.
 - **Taller:** en el trofeo los daños pasan de una carrera a otra. Cada piloto, tú y los rivales, tiene 3.000 € para todo el trofeo y no gana más. Entre carreras eliges qué reparar: motor, suspensión, chapa o cristales.
 - **Línea de ayuda** (en Opciones y en Pausa): «No», «Solo frenadas» o «Completa». Verde, acelera; ámbar, levanta; rojo, frena. Depende de la velocidad a la que llegas.
 - **Calidad de imagen** (en Opciones): «Automática», «Ultra», «Alta» o «Media». La automática empieza en Ultra y baja sola si el equipo no mantiene la fluidez.
+
+![Menú principal](capturas/menu.jpg)
+
+![Pantalla de carga de un tramo del rally](capturas/carga-carrera.jpg)
+
+![El Lancia Delta en el garaje](capturas/garaje-delta.jpg)
 
 ![Tramo de la Tierra Roja con viento](capturas/rally-roja.jpg)
 
@@ -60,8 +67,10 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 8 coches de calle, 3 ci
 | Opel Corsa (2001) | GSi 1.8 16v | 125 | 327 | 9,0 s | 202 km/h | Ninguna |
 | Volkswagen Polo (2002) | GT 1.4 16v | 101 | 290 | 10,9 s | 188 km/h | ABS |
 | Fiat Punto (2000) | HGT 1.8 16v | 131 | 324 | 8,6 s | 205 km/h | ABS y control de tracción |
+| Lancia Delta (1992) | HF Integrale 2.0 turbo | 210 | 440 | 5,7 s | 220 km/h | ABS |
+| Mini Cooper S (2002) | 1.6 con compresor | 163 | 408 | 7,4 s | 218 km/h | ABS y control de tracción |
 
-Los ocho son de tracción delantera y llevan solo las ayudas que traía su versión de serie. En el Fiesta y el Corsa, L2 a fondo bloquea las ruedas.
+El Delta tiene tracción total y turbo; los demás, tracción delantera. Llevan solo las ayudas que traía su versión de serie. En el Fiesta y el Corsa, L2 a fondo bloquea las ruedas.
 
 Los datos salen de fichas publicadas; cada JSON de `engine/data/cars` enlaza la suya. Con piezas, el 0-100 y la punta son calculados: el dato real multiplicado por lo que cambia en el simulador. Las mejoras de cada pieza están en `engine/data/components/components.json`. La zona roja, el corte de inyección, la resistencia de la carrocería a los golpes y los precios del taller son estimados.
 
@@ -96,7 +105,7 @@ Los datos salen de fichas publicadas; cada JSON de `engine/data/cars` enlaza la 
 ```bash
 npm install
 npm run build     # genera dist/coches.html
-npm run hornear   # solo si cambias la forma de un coche: los esculpe y los guarda en src/assets/coches (unos 25 s); build avisa si hace falta
+npm run hornear   # solo si cambias la forma de un coche: los esculpe y los guarda en src/assets/coches (unos 35 s); build avisa si hace falta
 npm test          # tipos, pruebas del motor, de las sensaciones y de las actualizaciones
 npm run instalador  # genera dist/instalador/Coches-Instalador.exe (necesita makensis, unos 5 min)
 npm run fisica    # simulación en consola con telemetría
@@ -104,4 +113,4 @@ npm run fisica    # simulación en consola con telemetría
 
 ## Créditos
 
-Cielos, árboles y hierba de [Poly Haven](https://polyhaven.com) y suelos de [ambientCG](https://ambientcg.com), con licencia CC0. La lista completa está en [`tools/recursos/LEEME.md`](tools/recursos/LEEME.md).
+Cielos, árboles y hierba de [Poly Haven](https://polyhaven.com) y suelos de [ambientCG](https://ambientcg.com), con licencia CC0. Letras Barlow y Barlow Condensed, de Jeremy Tribby, con licencia OFL. Las fotos de los circuitos son del propio juego (`tools/fondos.mjs`). La lista de texturas está en [`tools/recursos/LEEME.md`](tools/recursos/LEEME.md).
