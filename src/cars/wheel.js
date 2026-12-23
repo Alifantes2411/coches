@@ -34,8 +34,12 @@ function tyreMat() {
 let TM, IM; export const tyreMaterial = () => TM ||= tyreMat();
 // llanta y freno: polvo de pastilla en los rincones, disco rayado en círculos
 const none = { uFlake: { value: 0 }, uDirt: { value: 0 } };
-export const rimMaterial = () => IM ||= packMaterial(none, `{ float r = length(vObj.xy); if (vM.w > .7) { float g = h31(vec3(floor(r * 2600.), 1., 2.)), g2 = h31(vec3(floor(r * 700.), 3., 2.)); diffuseColor.rgb *= .72 + .4 * g + .25 * g2; roughnessFactor = .22 + .22 * g; }
-  else { float d = smoothstep(.0, 1., vM.w * 3.) * (.55 + .45 * h31(floor(vObj * 900.))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.030, .024, .020), d * .80); roughnessFactor = mix(roughnessFactor, .85, d); metalnessFactor *= 1. - d * .85; } }`);
+const RIMDIRT = `{ float r = length(vObj.xy); if (vM.w > .7) { float g = h31(vec3(floor(r * 2600.), 1., 2.)), g2 = h31(vec3(floor(r * 700.), 3., 2.)); diffuseColor.rgb *= .72 + .4 * g + .25 * g2; roughnessFactor = .22 + .22 * g; }
+  else { float d = smoothstep(.0, 1., vM.w * 3.) * (.55 + .45 * h31(floor(vObj * 900.))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.030, .024, .020), d * .80); roughnessFactor = mix(roughnessFactor, .85, d); metalnessFactor *= 1. - d * .85; } }`;
+export const rimMaterial = () => IM ||= packMaterial(none, RIMDIRT);
+/** Llanta pintada del taller de tuning: el mismo material con el color, el brillo y el metal que se pidan. */
+export const rimPaint = (color, rough, metal) => PAINTED[color] ||= Object.assign(packMaterial(none, `diffuseColor.rgb = diffuse; roughnessFactor = ${rough.toFixed(2)}; metalnessFactor = ${metal.toFixed(2)};` + RIMDIRT), { color: new THREE.Color(color), customProgramCacheKey: () => 'llanta' + rough + metal });
+const PAINTED = {};
 define('tyre', tyreMaterial); define('rim', rimMaterial);
 define('blur', (tone, cover) => { const tx = cv(256, 256, (c, W) => { const im = c.createImageData(W, W), D = im.data; for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const x = (i + .5) / W * 2 - 1, y = (j + .5) / W * 2 - 1, d = Math.hypot(x, y), o = (j * W + i) * 4, f = Math.min(47.99, d * 48), k = f | 0, a = Math.atan2(y, x); const m = cover[k] + (cover[k + 1] - cover[k]) * (f - k), streak = m > .02 && m < .98 ? .10 * Math.sin(a * 3 + 1) + .05 * Math.sin(a * 5) : 0, v = 14 + (tone - 14) * Math.min(1, Math.max(0, m * .92 + streak * m)); D[o] = D[o + 1] = D[o + 2] = v; D[o + 3] = 255; } c.putImageData(im, 0, 0); }); return new THREE.MeshStandardMaterial({ map: tx, metalness: .35, roughness: .42, transparent: true, opacity: 0, side: THREE.DoubleSide }); });
 /** Marca el cuarto canal: `w(x, y, z)` 0..0,33 = polvo, 1 = disco. */

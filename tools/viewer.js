@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { adopt, createCar, MODELS } from '../src/cars/car.js';
+import { stockLook } from '../src/aspecto.js';
 import { sculpt } from '../src/cars/plantilla.js'; // aquí se esculpe al momento, sin pasar por el horno
 const q = new URLSearchParams(location.hash.slice(1));
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); document.body.appendChild(r.domElement); document.body.style.margin = 0;
@@ -14,7 +15,7 @@ const fl = new THREE.Mesh(new THREE.CircleGeometry(40, 48), new THREE.MeshStanda
 const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.03, 200);
 const cars = {}; globalThis.STATS = 1;
 window.show = (id, color, pos, tgt, fov = 30, o = {}) => {
-  const t0 = performance.now(); for (const k in cars) cars[k].root.visible = false; const c = cars[id] ||= (adopt(id, sculpt(id)), createCar(id, color)); sc.add(c.root); c.root.visible = true; c.setColor(color); c.setCockpit(!!o.cockpit); c.setBrake(o.brake || 0);
+  const t0 = performance.now(); for (const k in cars) cars[k].root.visible = false; const c = cars[id] ||= (adopt(id, sculpt(id)), createCar(id, color)); sc.add(c.root); c.root.visible = true; c.setColor(o.color || color); c.setLook(o.look && { ...stockLook(), ...o.look }); c.setCockpit(!!o.cockpit); c.setBrake(o.brake || 0);
   c.wheels.forEach(w => { if (w.front) w.pivot.rotation.y = o.steer || 0; }); if (c.steer) c.steer.rotation.z = (o.steer || 0) * 8;
   for (let i = 0; i < 4; i++) c.spin(i, .3, o.spin || 0); if (o.cluster) o.cluster(c); cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(...pos); cam.lookAt(...tgt); r.render(sc, cam); return Math.round(performance.now() - t0) + 'ms tris ' + r.info.render.triangles + ' calls ' + r.info.render.calls;
 };

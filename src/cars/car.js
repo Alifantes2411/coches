@@ -6,7 +6,9 @@ import { atlasMaps } from './body.js';
 import { drawCluster, clusterOf } from './interior.js';
 import { damageUniforms, damageable, PART } from './damage.js';
 import { bucketMaterial, cutDepth, flakeOf, glassMaterial, lively, packMaterial, paintMaterial, paintUniforms, slice } from './paint.js';
-import { calliper, rimMaterial } from './wheel.js';
+import { calliper, rimMaterial, rimPaint } from './wheel.js';
+import { buildKit } from './tuning.js';
+import { wrapTexture } from './vinilos.js';
 import { Driver } from './driver.js';
 import { unpack } from './horno.js';
 export { drawCluster, MODELS };
@@ -56,12 +58,23 @@ export function createCar(id, color) {
   const state = [0, 0, 0, 0, 0, 0]; // por pieza: 0 en su sitio, 0..1 colgando, 2 fuera
   function open() {
     if (split) return; split = [0, 1, 2, 3, 4, 5].map(k => { const g = new THREE.Group(); chassis.add(g); g.userData.home = chassis; const s = T.kit.sub(k); if (s) mesh(s, kitM, g).userData.near = true; if (k > 0 && k < 4) { const m = keep(lively(damageable(paintMaterial(u, paint.color, k), U, 'paint'), mine, false)); m.userData.shell = true; const o = mesh(T.shells[k], m, g); o.userData.near = true; g.userData.shell = m; } return g; });
-    T.rest.forEach((r, i) => { split[r.part].add(badges[i]); }); T.mirrors.forEach(q => split[q.part].add(mir[q.side])); guts = mesh(T.guts, kitM); guts.userData.near = true;
+    T.rest.forEach((r, i) => { split[r.part].add(badges[i]); }); T.mirrors.forEach(q => split[q.part].add(mir[q.side])); guts = mesh(T.guts, kitM); guts.userData.near = true; mount();
   }
-  const show = on => { kit.visible = !on; if (guts) guts.visible = on; split?.forEach((g, k) => { g.visible = on && state[k] < 2 || g.parent !== chassis; for (const o of g.children) if (o.userData.near && !T.rest.some((r, i) => badges[i] === o)) o.visible = on; }); if (!on) split?.forEach(g => { g.visible = true; }); };
+  // ---------- taller de tuning: piezas añadidas, vinilo, acabado, llantas y lunas ----------
+  let extra = null, look = '', shadeOf = .46; const extras = [], clearKit = () => { for (const o of extras) o.removeFromParent(); extras.length = 0; };
+  function mount() { clearKit(); if (!extra) return; const whole = mesh(extra.geo, kitM); whole.castShadow = true; whole.userData.near = true; whole.visible = !split || kit.visible; extras.push(whole); if (split) split.forEach((g, k) => { const s = slice(extra.geo, extra.range[k]); if (!s) return; const o = mesh(s, kitM, g); o.castShadow = o.userData.near = true; o.visible = !kit.visible; extras.push(o); }); }
+  const FINISH = { brillo: [-1, -1, 1, 0, .02], satinado: [.40, -1, .30, 0, .42], mate: [.72, .12, .05, 0, .6], perlado: [-1, -1, 1, 1, .02], cromo: [.07, 1, .5, 0, .02] }, SKIN = { color: 0, negro: 1, carbono: 2, blanco: 3 }, RIM = { negro: ['#0c0d0f', .30, .2], blanco: ['#e9ebea', .34, 0], antracita: ['#33363b', .34, .6], oro: ['#b88a2c', .30, .75], bronce: ['#6d4a2a', .34, .75], rojo: ['#a30d10', .32, .1] };
+  const show = on => { kit.visible = !on; if (extras[0]) extras[0].visible = !on; if (guts) guts.visible = on; split?.forEach((g, k) => { g.visible = on && state[k] < 2 || g.parent !== chassis; for (const o of g.children) if (o.userData.near && !T.rest.some((r, i) => badges[i] === o)) o.visible = on; }); if (!on) split?.forEach(g => { g.visible = true; }); };
   const car = {
     id, spec, root, chassis, body, mirPos, wheels, steer, interior: inter, cluster: T.inter.cluster, paint, state, mine, dirt: 0, pipe: 1,
     setColor(c) { paint.color.set(c); kitM.color.set(c); split?.forEach(g => g.userData.shell?.color.set(c)); u.uFlake.value = flakeOf(c); },
+    /** Aspecto del taller de tuning (src/aspecto.js), o nada para dejarlo de serie. `n`: lado del lienzo del vinilo. */
+    setLook(L, n = 2048) {
+      const key = L ? JSON.stringify(L) + n : ''; if (key === look) return; look = key; const f = FINISH[L?.finish] || FINISH.brillo, skin = [SKIN[L?.hoodSkin] || 0, SKIN[L?.roofSkin] || 0], [h0, h1, h2, hy] = T.P.hood; u.uFin.value.set(f[0], f[1], f[2], spec.height - .16); u.uPearl.value = f[3]; paint.clearcoatRoughness = kitM.clearcoatRoughness = f[4]; split?.forEach(g => { if (g.userData.shell) g.userData.shell.clearcoatRoughness = f[4]; }); u.uSkin.value.set(...skin, T.P.hoodX[0]); u.uHd.value.set(h0, h1, h2, hy);
+      const w = JSON.stringify(L && [L.wrap, L.c1, L.c2, L.num, n]); if (w !== this.wrapKey) { this.wrapKey = w; u.tWrap.value?.dispose(); u.tWrap.value = L ? wrapTexture(L, n) : null; u.uWrap.value = u.tWrap.value ? 1 : 0; }
+      extra = L ? buildKit(T, L) : null; mount(); show(!!this.loose); const wide = L?.arches === 'anchas' ? .022 : 0, rm = RIM[L?.rims] ? rimPaint(...RIM[L.rims]) : rimMaterial(); for (const q of wheels) { q.face.material = rm; q.z = Math.sign(q.z) * (spec.track + wide); q.pivot.position.z = q.z; }
+      shadeOf = { claras: .10, oscuras: .86 }[L?.tint] ?? .46; if (!this.inside) glass.userData.u.uTint.value = shadeOf;
+    },
     // giro de una rueda: ángulo acumulado (rad) y velocidad (rad/s). La pantalla solo enseña un giro si los radios avanzan menos de medio hueco por imagen:
     // más deprisa parecerían parados o hacia atrás, así que el giro visible se satura ahí y encima se funde un velo de movimiento que deja ver los radios.
     spin(i, angle, speed) {
@@ -108,8 +121,8 @@ export function createCar(id, color) {
     setLights(v) { u.uPos.value = v; const L = U.uGl.value, ok = 1 - Math.min(1, Math.max(0, (Math.min(L[0], L[2]) - .4) * 3)); bulbM.emissiveIntensity = .3 + v * 16 * ok; bowlM.emissiveIntensity = v * .55 * ok; },
     setDirt(v) { this.dirt = v; u.uDirt.value = v; },
     setDriver(v) { if (v && !driver) this.driver = driver = new Driver(T.driver, keep(lively(packMaterial(NOPAINT), mine)), chassis); if (driver) driver.visible = v; },
-    setCockpit(v) { body.customDepthMaterial.userData.clear.value = v ? 1 : 0; if (driver) driver.inside = v; for (const o of inShadow) o.castShadow = v; glass.userData.u.uTint.value = v ? .04 : .46; glass.userData.u.uSpec.value = v ? .10 : GLOSS; u.uInside.value = v ? 1 : .35; },
-    dispose() { mats.forEach(m => m.dispose()); own.forEach(m => m.dispose()); },
+    setCockpit(v) { this.inside = v; body.customDepthMaterial.userData.clear.value = v ? 1 : 0; if (driver) driver.inside = v; for (const o of inShadow) o.castShadow = v; glass.userData.u.uTint.value = v ? .04 : shadeOf; glass.userData.u.uSpec.value = v ? .10 : GLOSS; u.uInside.value = v ? 1 : .35; },
+    dispose() { u.tWrap.value?.dispose(); mats.forEach(m => m.dispose()); own.forEach(m => m.dispose()); },
   }; car.setColor(color); return car;
 }
 // ---------- lo que se enciende ----------

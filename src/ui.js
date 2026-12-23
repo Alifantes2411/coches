@@ -122,7 +122,7 @@ export class UI {
   /** Reloj: cada cifra en su casilla de ancho fijo, para que nada se mueva al cambiar. */
   clock(id, v) { if (this.lc[id] === v) return; this.lc[id] = v; const e = $(id); while (e.childElementCount < v.length) e.append(document.createElement('i')); while (e.childElementCount > v.length) e.lastChild.remove(); for (let i = 0; i < v.length; i++) { const c = e.children[i]; if (c.textContent !== v[i]) { c.textContent = v[i]; c.className = /[:.]/.test(v[i]) ? 'p' : ''; } } }
   set(id, v) { if (this.lc[id] !== v) { this.lc[id] = v; $(id).textContent = v; } }
-  toast(t, time) { const e = $('#toast'); e.innerHTML = t + (time ? `<b>${fmt(time)}</b>` : ''); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
+  toast(t, time) { const e = $('#toast'); e.innerHTML = t + (time ? `<b>${fmt(time)}</b>` : ''); e.classList.remove('sale'); void e.offsetWidth; e.classList.add('sale'); }
   hud(R, me, green, dt) {
     this.set('#pos', String(me.pos)); this.set('#npos', '/' + R.cars.length); this.set('#lap', `${Math.min(R.laps, me.laps + 1)}/${R.laps}`); this.clock('#tt', me.done ? fmt(me.total) : tenths(R.t)); this.clock('#tc', tenths(me.lapT)); this.clock('#tl', me.last ? fmt(me.last) : '–'); this.clock('#tb', me.best ? fmt(me.best) : '–');
     const L = $('#lights'), on = R.state === 'count' || green; L.classList.toggle('off', !on); L.classList.toggle('green', green); [...L.children].forEach((c, i) => c.classList.toggle('lit', green || i < R.lights)); this.live(R, me, dt); this.tacho(me.v, dt);
