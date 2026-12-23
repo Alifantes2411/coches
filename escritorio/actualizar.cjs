@@ -10,9 +10,13 @@ class Actualizador {
     const c = new AbortController(); let t; const vivo = () => { clearTimeout(t); t = setTimeout(() => c.abort(), ms); }; vivo();
     try { const r = await this.fetch(url, { headers, signal: c.signal, cache: 'no-store' }); return { r, vivo, fin: () => clearTimeout(t) }; } catch { clearTimeout(t); throw Error('No hay conexión con el servidor. Prueba más tarde'); }
   }
+  async ultima() {
+    const { r, vivo, fin } = await this.pide(this.api, { accept: 'application/vnd.github+json', 'user-agent': 'coches' }, 20000); if (r.status === 404) { fin(); throw Object.assign(Error('Todavía no hay versiones publicadas'), { fija: true }); }
+    vivo(); try { if (!r.ok) throw 0; return await r.json(); } catch { throw Error('El servidor no responde bien. Prueba más tarde'); } finally { fin(); }
+  }
   /** Mira la última versión publicada. Devuelve { actual, nueva, mb }; `nueva` vacía si ya tienes la última. */
   async buscar() {
-    const { r, fin } = await this.pide(this.api, { accept: 'application/vnd.github+json', 'user-agent': 'coches' }, 15000); let d; try { if (!r.ok) throw 0; d = await r.json(); } catch { throw Error(r.status === 404 ? 'Todavía no hay versiones publicadas' : 'El servidor no responde bien. Prueba más tarde'); } finally { fin(); }
+    const d = await this.ultima().catch(e => { if (e.fija) throw e; return this.ultima(); }); // un corte suelto se reintenta una vez sin molestar
     this.nueva = null; if (!/^v?\d+(\.\d+){0,2}$/i.test(d.tag_name) || !posterior(d.tag_name, this.version)) return { actual: this.version, nueva: '', mb: 0 };
     const a = (d.assets || []).find(a => a.name === NOMBRE), suma = /^sha256:([0-9a-f]{64})$/.exec(a?.digest || '')?.[1]; if (!suma || a.state === 'starter') throw Error('La versión nueva aún se está publicando. Prueba en unos minutos');
     this.nueva = { version: String(d.tag_name).replace(/^v/i, ''), url: a.browser_download_url, bytes: a.size, suma }; return { actual: this.version, nueva: this.nueva.version, mb: Math.round(a.size / 1e6) };
