@@ -14,11 +14,13 @@ export class Race {
     this.world.onContact = c => { const A = this.cars[c.vehicle].v, B = c.other >= 0 ? this.cars[c.other].v : null, h = Math.min(1, c.impactSpeed / (B ? 7 : 9)); A.hit = Math.max(A.hit, h); A.hitSide = c.side; if (B) B.hit = Math.max(B.hit, h); };
     this.cars = entries.map((e, i) => {
       const v = new Vehicle(e.model, track, ground, e.build), id = this.world.add(v.sim), tf = this.world.transforms[id]; v.in = this.world.inputs[id]; v.tf = tf; v.onPlace = () => tf.snap(); v.place(track.len - 9 - i * 8, i % 2 ? 2.6 : -2.6); v.prog = -9 - i * 8; v.hold = true; if (e.damage) v.sim.damage.load(e.damage);
-      const c = { v, player: !!e.player, idx: i, laps: 0, lapStart: 0, lapT: 0, last: 0, best: 0, total: 0, done: false, pos: i + 1, ai: null, lastS: v.pr.s, times: [] };
+      const c = { v, player: !!e.player, idx: i, laps: 0, lapStart: 0, lapT: 0, last: 0, best: 0, total: 0, done: false, pos: i + 1, ai: null, lastS: v.pr.s, times: [], trace: [] };
       if (!e.player) { const k = SKILL[level][e.rank ?? 0]; c.ai = { off: v.pr.lat, prof: speedProfile(track, v.p.grip * 0.98 * k, v.p.stop * 0.80 * k, 75), k, t: i * 1.7, stuck: 0, rev: 0 }; }
       return c;
     });
   }
+  /** Segundos que lleva perdidos `c` respecto al primero, medidos en el mismo punto de la pista. */
+  gap(c) { const a = this.order[0]; if (a === c) return 0; if (c.done && a.done) return c.total - a.total; const t = a.trace[Math.floor(c.v.prog / 10)]; return t === undefined ? 0 : Math.max(0, this.t - t); }
   begin() { this.state = 'count'; this.count = 0; }
   step(dt, input) {
     if (this.state === 'count') { this.count += dt; this.lights = Math.min(5, Math.floor(this.count)); if (this.count > 5.9) { this.state = 'race'; this.lights = 0; for (const c of this.cars) c.v.hold = false; } }
@@ -32,6 +34,7 @@ export class Race {
     for (const c of this.cars) {
       c.v.sync(dt); const s = c.v.pr.s, L = this.T.len; let d = s - c.lastS; if (d > L / 2) d -= L; else if (d < -L / 2) d += L; c.lastS = s; c.v.prog += d;
       if (run && !c.done) {
+        const q = Math.floor(c.v.prog / 10); if (q >= 0 && c.trace[q] === undefined) c.trace[q] = this.t; // cuándo pasó por cada punto, para las diferencias
         c.lapT = this.t - c.lapStart; const n = Math.floor(c.v.prog / L);
         if (n > c.laps) { c.laps = n; c.last = c.lapT; c.times.push(c.lapT); if (!c.best || c.last < c.best) c.best = c.last; c.lapStart = this.t; c.lapT = 0; c.newLap = true; if (n >= this.laps) { c.done = true; c.total = this.t; c.place = ++this.finished; if (c.player) this.state = 'end'; } }
       }
@@ -57,7 +60,7 @@ export class Race {
     const q = T.at(S + look, ai.off), dx = q.x - v.x, dz = q.z - v.z, ct = Math.cos(v.th), st = Math.sin(v.th), lx = ct * dx + st * dz, ly = -st * dx + ct * dz, d2 = lx * lx + ly * ly;
     let delta = Math.atan(2 * p.L * ly / d2) * 1.05 + clamp(.0036 * sp * sp * 2 * ly / d2, -.05, .05) /* compensa el subviraje */ + clamp((T.racing.off[Math.floor(S / T.ds) % T.N] + ai.off - line - v.pr.lat) * .006, -.014, .014) /* error respecto a la trazada donde está el coche, no donde mira */; const beta = Math.atan2(v.vy, sp); if (Math.abs(beta) > 0.06) delta += beta * 0.6; const lm = v.steerLimit(); delta = clamp(delta, -lm, lm); const dm = v.sim.damage; delta -= (dm.toe[0] + dm.toe[1]) / 2; // sujeta el volante si el golpe hace que tire
     // velocidad
-    const vi = Math.floor((S + sp * 0.12) / T.ds) % T.N; let tv = Math.min(ai.prof[vi], cap); if (Math.abs(v.pr.lat) > HALF) tv = Math.min(tv, 22); tv *= .55 + .45 * Math.min(...dm.grip) - .06 * (1 - Math.min(...dm.damper)); // con la suspensión tocada, menos ritmo
+    const vi = Math.floor((S + sp * 0.12) / T.ds) % T.N; let tv = Math.min(ai.prof[vi], cap); if (Math.abs(v.pr.lat) > HALF) tv = Math.min(tv, 22); tv *= .55 + .45 * Math.min(...dm.grip) - .06 * (1 - Math.min(...dm.damper)); tv *= Math.sqrt(clamp(v.tyreState, .6, 1.02)); // con la suspensión tocada o las gomas frías o gastadas, menos ritmo
     const lo = Math.abs(ai.off - line); if (lo > 1 && Math.abs(T.racing.k[idx]) > 0.006) tv *= 1 - Math.min(0.08, lo * 0.014);
     const e = tv - v.vx; let throttle = clamp(0.35 + e * 0.6, 0, 1), brake = e < -0.5 ? clamp(-e * 0.22, 0, 1) : 0; if (brake) throttle = 0; if (Math.abs(v.pr.lat) > HALF - .9) brake = Math.min(brake, .35); // con dos ruedas fuera, un frenazo lo hace trompear
     const D = v.sim.params.drive, slip = Math.max(...(D === 'RWD' ? [2, 3] : D === 'FWD' ? [0, 1] : [0, 1, 2, 3]).map(i => v.sr[i] > .02 ? v.sim.tyres[i].slip : 0)); if (slip > 1.3) throttle *= clamp(1 - (slip - 1.3) * .6, .25, 1); // no quema rueda con motores potentes

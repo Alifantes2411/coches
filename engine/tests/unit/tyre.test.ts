@@ -36,3 +36,25 @@ test('patinar calienta y desgasta; rodar libre no', () => {
   for (let i = 0; i < 2400; i++) { s.update(1 / 480, 20, 6, 60, 0.3, 3000, 0, dry); r.update(1 / 480, 20, 0, 20 / 0.3, 0.3, 3000, 0, dry); }
   ok(s.surfaceTemp > r.surfaceTemp + 12, `${s.surfaceTemp} / ${r.surfaceTemp}`); ok(s.wear > 0 && r.wear < 1e-6, 'desgaste');
 });
+
+const compound = (id: string): Tyre => new Tyre(toTyre(COMPONENTS[id] as TyrePart, 3000));
+/** Fuerza lateral máxima de una goma en su temperatura ideal sobre un firme. */
+function peakForce(id: string, surface = dry, camber = 0): number {
+  let best = 0;
+  for (let a = 0.04; a < 0.4; a += 0.01) { const t = compound(id); for (let i = 0; i < 40; i++) { t.surfaceTemp = t.coreTemp = t.p.thermal.optimal; t.update(1 / 480, 30, 30 * Math.tan(a), 100, 0.3, 3000, camber, surface); } best = Math.max(best, -t.fy); }
+  return best;
+}
+test('cada tipo de goma tiene su sitio: slick en asfalto, rally en tierra', () => {
+  const [, , grass, gravel] = materials, slick = 'Tire_Slick_Race', rally = 'Tire_Rally_Gravel', road = 'Tire_Comfort_Standard';
+  ok(peakForce(slick) > peakForce('Tire_SemiSlick_Track') && peakForce('Tire_SemiSlick_Track') > peakForce('Tire_Sport_Street') && peakForce('Tire_Sport_Street') > peakForce(road), 'asfalto');
+  for (const s of [grass, gravel]) ok(peakForce(rally, s) > peakForce('Tire_AllSeason', s) && peakForce('Tire_AllSeason', s) > peakForce(road, s) && peakForce(road, s) > peakForce(slick, s), s.id);
+});
+test('la slick sale fría, y al forzarla se gasta más que la de calle', () => {
+  const road = 'Tire_Comfort_Standard', grip = (id: string): number => compound(id).condition();
+  ok(grip('Tire_Slick_Race') < 0.93 && grip('Tire_AllSeason') > 0.99, 'agarre en la salida');
+  const worn = (id: string): number => { const t = compound(id); for (let i = 0; i < 4800; i++) t.update(1 / 480, 30, 2.2, 100, 0.3, 3000, 0, dry); return t.wear; };
+  ok(worn('Tire_Slick_Race') > 3 * worn(road) && worn('Tire_Eco_Hard') < worn(road), 'desgaste');
+});
+test('una rueda muy inclinada pierde agarre, así que el coche desliza antes de volcar', () => {
+  const flat = peakForce('Tire_SemiSlick_Track'), lean = peakForce('Tire_SemiSlick_Track', dry, -0.25); ok(lean < flat * 0.65, `${lean} / ${flat}`); near(peakForce('Tire_SemiSlick_Track', dry, 0.001) / flat, 1, 0.01);
+});

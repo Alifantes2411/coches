@@ -2,7 +2,7 @@
 import { GRAVITY, lerp, smoothstep } from '../physics/math/scalar.ts';
 import type { VehicleParams } from '../physics/types.ts';
 import { assemble } from './assembly.ts';
-import { type Build, type PartIds, type Slot, SLOTS, optionsFor, partIds } from './components.ts';
+import { type Build, COMPONENTS, type PartIds, type Slot, SLOTS, type TyrePart, optionsFor, partIds } from './components.ts';
 import assembly from './components/assembly.json' with { type: 'json' };
 import type { CarData } from './schema.ts';
 
@@ -45,17 +45,20 @@ export function ratingOf(p: VehicleParams): number {
 
 export const buildRating = (c: CarData, build?: Build): number => ratingOf(assemble(c, build));
 
+/** Gomas que un rival no monta por su cuenta: las de fuera del asfalto, nunca; las slick, solo si tú las llevas. */
+function special(id: string, start: Build): boolean { const t = COMPONENTS[id] as TyrePart; return (t.surfaceGrip.grass ?? 1) > 1.1 || (t.gripLat > 1.2 && start.parts?.tyres !== id); }
+
 /** Mejora un coche pieza a pieza hasta acercarse a `target` PR. Nunca baja de la serie. `order` desempata para que cada rival elija distinto. */
 export function matchBuild(c: CarData, target: number, order = 0, start: Build = {}): Build {
   const parts: Partial<PartIds> = {}, stock = partIds(c), free = SLOTS.filter(s => s !== 'engine');
-  for (const s of free) { const id = start.parts?.[s]; if (id && optionsFor(c, { parts }, s).includes(id)) parts[s] = id; }
+  for (const s of free) { const id = start.parts?.[s]; if (id && !(s === 'tyres' && special(id, start)) && optionsFor(c, { parts }, s).includes(id)) parts[s] = id; }
   const floor = buildRating(c); let gap = Math.abs(buildRating(c, { parts }) - target);
   for (let step = 0; step < 24 && gap > 1; step++) {
     let pick: [Slot, string] | null = null, found = gap;
     free.forEach((_, i) => {
       const s = free[(i * 3 + order) % free.length];
       for (const id of optionsFor(c, { parts }, s)) {
-        if (id === (parts[s] ?? stock[s])) continue;
+        if (id === (parts[s] ?? stock[s]) || (s === 'tyres' && special(id, start))) continue;
         const v = buildRating(c, { parts: { ...parts, [s]: id } }), d = Math.abs(v - target);
         if (v >= floor && d < found - 0.5) { found = d; pick = [s, id]; }
       }

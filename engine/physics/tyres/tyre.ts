@@ -7,6 +7,7 @@ import type { SurfaceMaterial, TyreParams } from '../types.ts';
 import { magic, solveStiffness } from './magicFormula.ts';
 
 const MAX_NORMALISED_SLIP = 8; // más allá la curva ya es plana; evita que el retardo se "enrolle"
+const LEAN: readonly [number, number] = [0.085, 0.13]; // rad: a partir de aquí la rueda apoya de canto, y cuánto más hasta perder la mitad del agarre
 const LOW_SPEED_DAMPING = 0.015; // s, amortigua el muelle de la carcasa con el coche parado
 
 export class Tyre {
@@ -55,7 +56,9 @@ export class Tyre {
       return;
     }
     const over = clamp(load / p.nominalLoad - 1, -0.9, 2.5);
-    const grip = this.condition() * this.patch * surf.grip * (1 - p.loadSensitivity * over);
+    // de canto apoya media huella: un coche alto con goma muy pegajosa desliza en vez de volcar
+    const edge = clamp((Math.abs(camber) - LEAN[0]) / LEAN[1], 0, 1);
+    const grip = this.condition() * this.patch * surf.grip * (p.surfaceGrip[surf.id] ?? 1) * (1 - p.loadSensitivity * over) * (1 - 0.6 * edge);
     const peak = (1 + p.peakLoadShift * over) * surf.slipScale;
     const kp = p.peakSlipRatio * peak, ap = Math.tan(p.peakSlipAngle) * peak;
 
@@ -94,11 +97,13 @@ export class Tyre {
   private heat(dt: number, speed: number, slipV: number, vLat: number, load: number, surf: SurfaceMaterial): void {
     const t = this.p.thermal, ambient = 22;
     this.slipPower = Math.abs(this.fx * slipV) + Math.abs(this.fy * vLat);
-    const q = this.slipPower * 0.55 * surf.heat, flex = this.p.rollingResistance * load * speed * 0.5;
+    const q = this.slipPower * 0.55 * surf.heat * this.p.heatGain, flex = this.p.rollingResistance * load * speed * 0.5;
     const exchange = t.conduction * (this.surfaceTemp - this.coreTemp);
     this.surfaceTemp += dt * (q - exchange - t.cooling * (0.35 + 0.045 * speed) * (this.surfaceTemp - ambient)) / t.heatCapacity;
     this.coreTemp += dt * (exchange + flex - t.cooling * 0.12 * (this.coreTemp - ambient)) / t.coreCapacity;
     this.surfaceTemp = clamp(this.surfaceTemp, -30, 260);
-    this.wear = Math.min(1, this.wear + dt * this.slipPower * this.p.wear.rate);
+    // pasada de temperatura, la goma se deshace mucho antes
+    const over = Math.max(0, (this.surfaceTemp - t.optimal) / t.range);
+    this.wear = Math.min(1, this.wear + dt * this.slipPower * this.p.wear.rate * (1 + 3 * over * over));
   }
 }

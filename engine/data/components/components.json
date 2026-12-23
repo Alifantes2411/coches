@@ -444,7 +444,27 @@
         "coldGrip": 0.84,
         "wearRate": 0.6,
         "wearGripLoss": 0.15,
-        "rollingResistance": 0.0095
+        "rollingResistance": 0.0095,
+        "heatGain": 0.8,
+        "surfaceGrip": { "kerb": 1.0, "grass": 1.02, "gravel": 1.0 }
+      },
+      "Tire_AllSeason": {
+        "name": "Cuatro estaciones",
+        "tier": "Stock",
+        "slot": "tyres",
+        "gripLat": 0.89,
+        "gripLong": 0.915,
+        "slipAnglePeakDeg": 8.8,
+        "slipRatioPeak": 0.118,
+        "shapeY": 1.38,
+        "optimalTempC": 58,
+        "tempRangeC": 56,
+        "coldGrip": 0.9,
+        "wearRate": 1.1,
+        "wearGripLoss": 0.16,
+        "rollingResistance": 0.0122,
+        "heatGain": 0.95,
+        "surfaceGrip": { "kerb": 1.02, "grass": 1.28, "gravel": 1.22 }
       },
       "Tire_Comfort_Standard": {
         "name": "De calle, normal",
@@ -460,7 +480,9 @@
         "coldGrip": 0.8,
         "wearRate": 1,
         "wearGripLoss": 0.18,
-        "rollingResistance": 0.0115
+        "rollingResistance": 0.0115,
+        "heatGain": 1.0,
+        "surfaceGrip": { "kerb": 1.0, "grass": 1.0, "gravel": 1.0 }
       },
       "Tire_Sport_Street": {
         "name": "Deportivo de verano",
@@ -476,7 +498,9 @@
         "coldGrip": 0.78,
         "wearRate": 1.4,
         "wearGripLoss": 0.2,
-        "rollingResistance": 0.012
+        "rollingResistance": 0.012,
+        "heatGain": 1.2,
+        "surfaceGrip": { "kerb": 1.0, "grass": 0.92, "gravel": 0.94 }
       },
       "Tire_SemiSlick_Track": {
         "name": "Semi-slick",
@@ -492,7 +516,45 @@
         "coldGrip": 0.74,
         "wearRate": 3.5,
         "wearGripLoss": 0.26,
-        "rollingResistance": 0.0132
+        "rollingResistance": 0.0132,
+        "heatGain": 1.55,
+        "surfaceGrip": { "kerb": 0.98, "grass": 0.8, "gravel": 0.85 }
+      },
+      "Tire_Slick_Race": {
+        "name": "Slick de competición",
+        "tier": "Semi-Pro",
+        "slot": "tyres",
+        "gripLat": 1.225,
+        "gripLong": 1.28,
+        "slipAnglePeakDeg": 5.9,
+        "slipRatioPeak": 0.085,
+        "shapeY": 1.56,
+        "optimalTempC": 86,
+        "tempRangeC": 50,
+        "coldGrip": 0.66,
+        "wearRate": 4.6,
+        "wearGripLoss": 0.3,
+        "rollingResistance": 0.0146,
+        "heatGain": 2.0,
+        "surfaceGrip": { "kerb": 0.95, "grass": 0.66, "gravel": 0.72 }
+      },
+      "Tire_Rally_Gravel": {
+        "name": "Rally, para tierra",
+        "tier": "Sport",
+        "slot": "tyres",
+        "gripLat": 0.9,
+        "gripLong": 0.92,
+        "slipAnglePeakDeg": 11.5,
+        "slipRatioPeak": 0.16,
+        "shapeY": 1.3,
+        "optimalTempC": 66,
+        "tempRangeC": 58,
+        "coldGrip": 0.88,
+        "wearRate": 2.2,
+        "wearGripLoss": 0.18,
+        "rollingResistance": 0.0168,
+        "heatGain": 1.15,
+        "surfaceGrip": { "kerb": 1.06, "grass": 1.55, "gravel": 1.7 }
       }
     },
     "brake_kits": {

@@ -8,7 +8,7 @@ export function specOf(id, build) {
 }
 export const SPECS = Object.fromEntries(Object.keys(CARS).map(id => [id, specOf(id)]));
 const REF = vehicleParams('c3').front.tyre, STOP = .7;
-const warm = ({ thermal: t }) => 1 - (1 - t.coldGrip) * ((66 - t.optimal) / t.range) ** 2; // agarre a la temperatura a la que se rueda en estos circuitos
+const warm = ({ thermal: t, heatGain }) => 1 - (1 - t.coldGrip) * ((66 + 20 * (heatGain - 1) - t.optimal) / t.range) ** 2; // agarre a la temperatura a la que se rueda en estos circuitos
 
 export const neutral = () => ({ throttle: 0, brake: 0, steer: 0, steerAngle: null, handbrake: 0, clutch: 0, gear: null });
 
@@ -16,7 +16,7 @@ export class Vehicle {
   constructor(id, track, ground, build) {
     this.id = id; this.T = track; this.ground = ground || new TrackGround(track, materials); this.sim = new Sim(vehicleParams(id, build), vehicleAssists(id)); this.in = neutral(); this.build = build; this.info = build ? specOf(id, build) : SPECS[id];
     const q = this.sim.params; this.p = { a: q.cgToFront, L: q.wheelbase, tw: q.front.track, twR: q.rear.track, R: q.front.wheelRadius, m: q.mass, h: q.cgHeight, drop: q.rideDrop, grip: warm(q.front.tyre) * q.front.tyre.muY / REF.muY, stop: 1 + STOP * (Math.min(warm(q.front.tyre) * q.front.tyre.muX, q.brakes.torque / (q.mass * G * q.front.wheelRadius)) / REF.muX - 1) }; // agarre y frenada respecto a la goma de calle: con esto calculan su ritmo la IA y la línea de ayuda
-    this.pr = null; this.prog = 0; this.hold = false; this.mul = 1; this.hit = 0; this.hitSide = 0; this.ax = this.ay = 0; this.thr = this.brk = 0; this.shifted = 0; this.abs = 0; this.off = false; this.rev = false; this.surf = [0, 0, 0, 0]; this.onPlace = null;
+    this.warm = warm(q.front.tyre); this.pr = null; this.prog = 0; this.hold = false; this.mul = 1; this.hit = 0; this.hitSide = 0; this.ax = this.ay = 0; this.thr = this.brk = 0; this.shifted = 0; this.abs = 0; this.off = false; this.rev = false; this.surf = [0, 0, 0, 0]; this.onPlace = null;
   }
   get x() { return this.sim.body.position.x; } get z() { return this.sim.body.position.z; }
   get th() { const f = this.sim.body.fwd; return Math.atan2(f.z, f.x); }
@@ -26,6 +26,8 @@ export class Vehicle {
   get slip() { return this.sim.tyres.map(t => t.slip); } get sr() { return this.sim.tyres.map(t => t.slipRatio); } get sa() { return this.sim.tyres.map(t => Math.tan(t.slipAngle)); }
   get speed() { return this.sim.speed; } get kmh() { return Math.abs(this.sim.vx) * 3.6; }
   get drag() { return this.sim.draft; } set drag(v) { this.sim.draft = v; } set power(v) { this.sim.powerScale = v; }
+  /** Agarre de las gomas ahora mismo respecto al que dan en temperatura y nuevas. */
+  get tyreState() { const t = this.sim.tyres; return (t[0].condition() + t[1].condition() + t[2].condition() + t[3].condition()) / 4 / this.warm; }
   steerLimit() { return steerLimit(this.sim.params, this.vx); }
   world() { const v = this.sim.body.velocity; return [v.x, v.z]; }
   place(s, lat, speed = 0) { const q = this.T.at(s, lat); this.sim.place(q.x, q.z, Math.atan2(q.tz, q.tx), this.ground, speed); this.pr = this.T.project(q.x, q.z); this.ax = this.ay = this.hit = 0; this.rev = false; this.onPlace?.(); }

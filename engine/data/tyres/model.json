@@ -17,5 +17,5 @@
     "start": 62
   },
   "verticalStiffnessPerN": 69,
-  "wearRate": 6e-10
+  "wearRate": 3.6e-8
 }

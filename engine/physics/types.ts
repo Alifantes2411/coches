@@ -56,6 +56,8 @@ export interface TyreParams {
   rollingResistance: number; // N/N
   pneumaticTrail: number; // m, para el par autoalineante
   camberThrust: number; // fuerza lateral por rad de caída, en unidades de carga
+  heatGain: number; // × calor que genera al deslizar
+  surfaceGrip: Partial<Record<string, number>>; // × agarre en cada firme, por id; sin entrada, 1
   thermal: { optimal: number; range: number; coldGrip: number; heatCapacity: number; coreCapacity: number; cooling: number; conduction: number; start: number };
   wear: { rate: number; gripLoss: number }; // fracción por J, pérdida de μ con la goma gastada
 }

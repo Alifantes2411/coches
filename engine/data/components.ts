@@ -33,6 +33,8 @@ export interface SuspensionPart extends Part { rideHeightMm: number; stiffnessFa
 export interface TyrePart extends Part {
   gripLat: number; gripLong: number; slipAnglePeakDeg: number; slipRatioPeak: number; shapeY: number;
   optimalTempC: number; tempRangeC: number; coldGrip: number; wearRate: number; wearGripLoss: number; rollingResistance: number;
+  heatGain: number; // × calor que genera la mezcla al deslizar: las blandas entran antes en temperatura
+  surfaceGrip: Partial<Record<string, number>>; // × agarre en cada firme que no es asfalto (id de surfaces.json)
 }
 export interface BrakePart extends Part { forceFactor: number; rearForceFactor: number; fadeStartC: number[]; fadeFullC: number[]; fadeFactor: number[]; heatCapacityFront: number; heatCapacityRear: number; coolingFactor: number[] }
 
