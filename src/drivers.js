@@ -28,7 +28,7 @@ const N = {
   pe: ['Perú', { v: ['#d91023', '#fff', '#d91023'] }, 'Alonso Diego Fabiola Gianmarco Micaela Renzo Rodrigo Sergio', 'Alarcón Bazán Cáceres Huamán Llanos Paredes Quispe Salazar Tello Vilca'],
   mx: ['México', { v: ['#006847', '#fff', '#ce1126'], over: '<circle cx="15" cy="10" r="2.6" fill="none" stroke="#7a5a2a" stroke-width="1.3"/>' }, 'Alejandra Emiliano Gael Iván Leonardo Mariana Octavio Ximena', 'Arriaga Bárcenas Covarrubias Escobedo Lozoya Montaño Orozco Rentería Tamayo Zepeda'],
 };
-export const NATIONS = Object.keys(N), nationName = id => N[id][0];
+export const NATIONS = Object.keys(N), nationName = id => N[id][0], firstNames = id => N[id][2].split(' '), lastNames = id => N[id][3].split(' ');
 const flags = {};
 /** Bandera en SVG de un país. */
 export function flag(id) {

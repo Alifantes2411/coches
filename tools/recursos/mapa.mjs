@@ -1,4 +1,4 @@
-// Mapa del modo carrera: países y provincias de España de Natural Earth (dominio público) → src/assets/mapa.json
+// Mapa del modo carrera: países y provincias de España e Italia de Natural Earth (dominio público) → src/assets/mapa.json
 //   node tools/recursos/mapa.mjs ne_50m_admin_0_countries.geojson ne_10m_admin_1_states_provinces.geojson
 import fs from 'node:fs';
 const [world, admin] = process.argv.slice(2).map(f => JSON.parse(fs.readFileSync(f, 'utf8')).features);
@@ -23,9 +23,9 @@ for (const f of world) {
   if (id === 'FR') { const far = r => r[0][0] < -30 || r[0][1] < 25; paises.push({ id: '', n: '', c: 'sa', d: draw(R.filter(far), .5, 5, 1) }); R = R.filter(r => !far(r)); }
   paises.push({ id, n: p.NAME_ES, c, p: spot(R), d: draw(R, .45, 1.2, 1) });
 }
-// España con todo el detalle; Canarias, en su recuadro al suroeste de la península
+// España e Italia con todo el detalle; Canarias, en su recuadro al suroeste de la península
 const REG = { 'Canary Is.': 'Canarias', 'Foral de Navarra': 'Navarra', Valenciana: 'Comunidad Valenciana', 'Islas Baleares': 'Baleares' }, inset = ([x, y]) => [x + 54, y - 88];
-const provincias = admin.filter(f => f.properties.adm0_a3 === 'ESP').map(f => { const p = f.properties, r = REG[p.region] || p.region; return { n: p.name_es || p.name, r, d: draw(rings(f), .025, .01, 2, r === 'Canarias' ? inset : undefined) }; });
+const zone = a3 => admin.filter(f => f.properties.adm0_a3 === a3).map(f => { const p = f.properties, r = REG[p.region] || p.region; return { n: p.name_es || p.name, r, d: draw(rings(f), .025, .01, 2, r === 'Canarias' ? inset : undefined) }; });
 const box = (w, s, e, n) => [X(w), Y(n), X(e) - X(w), Y(s) - Y(n)].map(v => +v.toFixed(1));
-const out = { mundo: box(-169, -56, 180, 80), cont: { eu: box(-25, 34.5, 45, 71), af: box(-20, -36, 55, 38), as: box(26, -11, 150, 74), na: box(-168, 7, -52, 82), sa: box(-83, -56, -33, 13), oc: box(110, -48, 180, 0) }, es: box(-10.2, 34.6, 4.8, 44.4), canarias: [...inset([X(-18.4), Y(29.6)]), X(-13.2) - X(-18.4), Y(27.4) - Y(29.6)].map(v => +v.toFixed(1)), paises, provincias, ciudad: Object.fromEntries(Object.entries({ alcaniz: [-.206, 41.08], riglos: [-.726, 42.349] }).map(([k, [a, b]]) => [k, [+X(a).toFixed(2), +Y(b).toFixed(2)]])) };
-fs.writeFileSync('src/assets/mapa.json', JSON.stringify(out)); console.log(paises.length, 'países,', provincias.length, 'provincias,', (fs.statSync('src/assets/mapa.json').size / 1024).toFixed(0), 'KB');
+const out = { mundo: box(-169, -56, 180, 80), cont: { eu: box(-25, 34.5, 45, 71), af: box(-20, -36, 55, 38), as: box(26, -11, 150, 74), na: box(-168, 7, -52, 82), sa: box(-83, -56, -33, 13), oc: box(110, -48, 180, 0) }, caja: { ES: box(-10.2, 34.6, 4.8, 44.4), IT: box(6.2, 36.2, 18.8, 47.3) }, canarias: [...inset([X(-18.4), Y(29.6)]), X(-13.2) - X(-18.4), Y(27.4) - Y(29.6)].map(v => +v.toFixed(1)), paises, provincias: { ES: zone('ESP'), IT: zone('ITA') }, ciudad: Object.fromEntries(Object.entries({ alcaniz: [-.206, 41.08], riglos: [-.726, 42.349], autodromo: [11.37, 43.99], costa: [10.98, 42.72] }).map(([k, [a, b]]) => [k, [+X(a).toFixed(2), +Y(b).toFixed(2)]])) };
+fs.writeFileSync('src/assets/mapa.json', JSON.stringify(out)); console.log(paises.length, 'países,', Object.values(out.provincias).flat().length, 'provincias,', (fs.statSync('src/assets/mapa.json').size / 1024).toFixed(0), 'KB');

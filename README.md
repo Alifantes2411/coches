@@ -1,6 +1,6 @@
 # Coches
 
-Juego de carreras 3D para PC con mando de PS5 o teclado: 10 coches de calle, 5 circuitos de asfalto, 3 tramos de rally con clima, dos torneos y un modo carrera que empieza en Aragón.
+Juego de carreras 3D para PC con mando de PS5 o teclado: 10 coches de calle, 5 circuitos de asfalto, 3 tramos de rally con clima, dos torneos y un modo carrera en el que llevas a un piloto por España e Italia.
 
 ![Frenada en el Circuito de la Costa](capturas/frenada-costa.jpg)
 
@@ -25,12 +25,15 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 10 coches de calle, 5 c
 
 ## Qué hay
 
-- **Modo carrera:** empiezas con 6.000 € y sin coche. En el mapa del mundo eliges continente y país; de momento solo está abierta España. Tu partida va aparte: lo que compres no cambia el garaje libre.
+- **Modo carrera:** eres el mánager. Creas a tu piloto (nombre, apellido, nacionalidad, edad, dorsal y de dónde viene) y empiezas con 6.000 € y sin coche. Desde la oficina se llega a todo: calendario, carreras, mapa, compra, garaje y talleres. Tu partida va aparte: lo que compres no cambia el garaje libre.
+  - **Calendario:** avanza semana a semana, con tres acciones en cada una: entrenar (sales más adelante), trabajar en el taller, actos con aficionados (fama), buscar patrocinador o correr un torneo, que gasta dos. Los patrocinadores pagan cada semana o por victoria.
+  - **Mapa:** un botón más de la oficina. En España y en Italia se entra a sus campeonatos, los mismos que salen en «Carreras disponibles».
   - **Comprar:** los coches de segunda mano por marca, con filtros de categoría, tracción y precio, y siempre con sus CV.
   - **Categorías por potencia:** Utilitarios (hasta 115 CV), GTI (150), Deportivos (200), Gran turismo (260) y Competición. Si mejoras el coche, sube de categoría y los premios también.
   - **Taller:** cada pieza tiene su precio y enseña los CV que da. Cada motor tiene un tope realista: por ejemplo, un Clio 1.6 no pasa de 160 CV.
   - **Taller de tuning:** color, seis acabados, doce vinilos con dos tonos y dorsal, capó y techo de otro color, llantas, lunas, y splitters, faldones, difusores, alerones, capós y aletas que se fabrican midiendo la carrocería de cada coche. Se prueba gratis y se paga al montar.
   - **Copa de Aragón:** dos carreras, con premio en cada una y en la general. El **Circuito de Alcañiz** calca el trazado real de MotorLand (5 km y 16 curvas, con sus desniveles medidos), entre olivos, con su muro de piedra y el castillo al fondo. **Mallos de Riglos** es una carretera inventada bajo las paredes rojas, con el pueblo, el Gállego, los buitres y el Pirineo nevado.
+  - **Trofeo de la Toscana:** dos carreras en Italia, en el Autódromo y en el Circuito de la Costa. Sin requisitos y abierto todas las semanas; la Copa de Aragón se corre la primera y la tercera de cada mes.
 - **Trofeo:** tres carreras de 3 vueltas (Autódromo, Puerto de la Sierra y Circuito de la Costa). Puntos: 10, 8, 6, 5, 4, 3, 2, 1. Sales el último.
 - **Rally:** tres tramos de 2 vueltas que mezclan tierra y asfalto, con saltos: Tierra Roja (viento fuerte), Bosque Norte (lluvia) y Puerto Viejo (empieza en seco y rompe a llover). Se corre con gomas de rally, que se eligen aparte y no cambian las de tu coche.
 - **Carrera suelta:** en cualquiera de los ocho circuitos y con el clima que elijas.
