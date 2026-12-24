@@ -25,6 +25,11 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 10 coches de calle, 72 
 
 ## Qué hay
 
+- **Dos conducciones**, en Opciones:
+  - **Realista:** la simulación de siempre. Mandan las gomas, el peso y el freno.
+  - **Arcade:** giro inmediato, más agarre, motor y frenos, y derrapes largos. Se entra con un toque de freno de mano o frenando mientras giras; el volante abre o cierra la curva, el contravolante lo enlaza con la contraria y al soltarlo se endereza solo. Los golpes hacen la mitad de daño y no te hacen trompear.
+  - Las dos tienen los mismos perfiles (Realista, Simcade, Arcade y a tu gusto) y cada una recuerda el suyo. En arcade hay además una página de giro y derrapes. Los rivales llevan siempre la misma física que tú, y los récords van aparte.
+  - En el modo carrera se elige al crear el piloto y ya no se puede cambiar.
 - **Modo carrera:** eres el mánager. Creas a tu piloto (nombre, apellido, nacionalidad, edad, dorsal y de dónde viene) y empiezas con 6.000 € y sin coche. Desde la oficina se llega a todo: calendario, carreras, mapa, compra, garaje y talleres. Tu partida va aparte: lo que compres no cambia el garaje libre.
   - **Central:** un mosaico con fotos al que se llega a todo: el próximo torneo, las noticias, la clasificación, tu ascenso, el calendario, el garaje, las carreras, los dos talleres, el concesionario y el mapa. Arriba, siempre a la vista, tu categoría, su límite de CV y tu dinero.
   - **Torneos puntuables:** 24 en una temporada, uno cada dos semanas y cada uno en un país. Son tres carreras en tres circuitos distintos: cada una da 25, 18, 15, 12, 10, 8, 6 o 4 puntos, y el podio de la general, 25, 15 o 10 más. En Turismos valen el doble y en Élite, cuatro veces más. Puedes ir o no. Los puntos duran 48 semanas y luego caducan.
@@ -60,6 +65,10 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 10 coches de calle, 72 
 - **Taller:** en el trofeo los daños pasan de una carrera a otra. Cada piloto, tú y los rivales, tiene 3.000 € para todo el trofeo y no gana más. Entre carreras eliges qué reparar: motor, suspensión, chapa o cristales.
 - **Línea de ayuda** (en Opciones y en Pausa): «No», «Solo frenadas» o «Completa». Verde, acelera; ámbar, levanta; rojo, frena. Depende de la velocidad a la que llegas.
 - **Calidad de imagen** (en Opciones): «Automática», «Ultra», «Alta» o «Media». La automática empieza en Ultra y baja sola si el equipo no mantiene la fluidez.
+
+![Derrape en la conducción arcade](capturas/derrape-arcade.jpg)
+
+![La conducción se elige al crear el piloto](capturas/carrera-piloto.jpg)
 
 ![Menú principal](capturas/menu.jpg)
 
@@ -133,7 +142,7 @@ Los datos salen de fichas publicadas; cada JSON de `engine/data/cars` enlaza la 
 ## Código
 
 - `engine/`: motor de física en TypeScript, separado del render. Diseño, contratos y notas en [`engine/README.md`](engine/README.md).
-- `src/`: juego (Three.js, mando, menús, rivales).
+- `src/`: juego (Three.js, mando, menús, rivales). La conducción arcade está en `engine/physics/assists/arcade.ts` y sus ajustes en `src/conduccion.js`; `tools/huella-fisica.mjs` comprueba que un cambio en ella no toca la realista.
 - `src/feel/`: sensaciones al volante, en módulos sueltos que solo leen la física. Arquitectura, parámetros y rendimiento en [`src/feel/README.md`](src/feel/README.md).
 - `escritorio/`: el programa de Windows (Electron) y su instalador (NSIS). GitHub lo crea y lo prueba en un Windows real cuando cambia, actualización incluida. `actualizar.cjs` mira la última versión publicada en las «Releases» de `Alifantes2411/coches-descargas`, un repositorio público que solo tiene los instaladores.
 - `tools/`: pruebas en navegador, simulaciones, capturas y preparación de las texturas.
@@ -142,7 +151,7 @@ Los datos salen de fichas publicadas; cada JSON de `engine/data/cars` enlaza la 
 npm install
 npm run build     # genera dist/coches.html
 npm run hornear   # solo si cambias la forma de un coche: los esculpe y los guarda en src/assets/coches (unos 35 s); build avisa si hace falta
-npm test          # tipos, pruebas del motor, de las sensaciones, del modo carrera, del mundo de pilotos y de las actualizaciones
+npm test          # tipos, pruebas del motor, de las sensaciones, del modo carrera, del mundo de pilotos, de la conducción arcade y de las actualizaciones
 npm run instalador  # genera dist/instalador/Coches-Instalador.exe (necesita makensis, unos 5 min)
 npm run fisica    # simulación en consola con telemetría
 ```

@@ -4,10 +4,17 @@
 
 export const PROFILES = [['realista', 'Realista'], ['simcade', 'Simcade'], ['arcade', 'Arcade']];
 export const CUSTOM = 'propio';
-export const GROUPS = [['camara', 'Cámara'], ['sonido', 'Sonido'], ['efectos', 'Efectos visuales'], ['mando', 'Mando y carrocería']];
+/** Solo salen en la conducción arcade: cómo gira y cómo derrapa el coche. */
+export const ARC_GROUP = 'derrape';
+export const GROUPS = [[ARC_GROUP, 'Giro y derrapes'], ['camara', 'Cámara'], ['sonido', 'Sonido'], ['efectos', 'Efectos visuales'], ['mando', 'Mando y carrocería']];
 
 const param = (group, label, min, max, step, realista, simcade, arcade, unit = '%') => ({ group, label, min, max, step, realista, simcade, arcade, unit });
 export const PARAMS = {
+  // giro y derrapes: solo en la conducción arcade. Agarre, motor y frenos no están aquí: son iguales para todos (conduccion.js)
+  arcSteer: param('derrape', 'Rapidez del volante', .6, 1.6, .05, .85, 1.1, 1.2),
+  arcAngle: param('derrape', 'Ángulo de los derrapes', 14, 50, 2, 24, 34, 40, '°'),
+  arcEase: param('derrape', 'Facilidad para derrapar frenando', 0, 2, .1, .5, 1, 1.3), // a 0, solo con el freno de mano
+  arcRecover: param('derrape', 'Rapidez al enderezarse', .4, 2, .1, 1.2, 1, 1),
   // cámara
   camHeight: param('camara', 'Altura de la cámara', .6, 1.8, .1, 1, 1, 1), // de las dos vistas traseras: más alta, más carretera
   camInertia: param('camara', 'Inercia al acelerar', 0, 2.5, .1, .6, 1, 1.6),
@@ -52,19 +59,22 @@ const KEYS = Object.keys(PARAMS), clamp = (v, a, b) => Math.max(a, Math.min(b, v
 
 export class Tuning {
   /** `saved`: lo que devolvió `save()`; puede venir de otra versión o estar estropeado. */
-  constructor(saved) {
-    this.v = {}; this.apply(PROFILES.some(p => p[0] === saved?.profile) ? saved.profile : 'simcade'); if (saved?.profile !== CUSTOM) return;
-    for (const k of KEYS) { const x = saved.values?.[k]; if (Number.isFinite(x)) this.v[k] = clamp(x, PARAMS[k].min, PARAMS[k].max); } this.settle();
+  constructor(saved, drive = 'real') { this.v = {}; this.use(drive, saved); }
+  /** Pasa a los ajustes de otra conducción: cada una guarda los suyos. */
+  use(drive, saved) {
+    this.drive = drive; this.keys = KEYS.filter(k => drive === 'arcade' || PARAMS[k].group !== ARC_GROUP); this.apply(PROFILES.some(p => p[0] === saved?.profile) ? saved.profile : 'simcade'); if (saved?.profile !== CUSTOM) return;
+    for (const k of this.keys) { const x = saved.values?.[k]; if (Number.isFinite(x)) this.v[k] = clamp(x, PARAMS[k].min, PARAMS[k].max); } this.settle();
   }
-  apply(profile) { this.profile = profile; for (const k of KEYS) this.v[k] = PARAMS[k][profile]; }
+  apply(profile) { this.profile = profile; for (const k of KEYS) this.v[k] = PARAMS[k][this.keys.includes(k) ? profile : 'simcade']; }
   set(k, value) { this.v[k] = tidy(clamp(value, PARAMS[k].min, PARAMS[k].max)); this.settle(); }
   /** Un paso arriba o abajo dentro del rango. */
   turn(k, d) { this.set(k, this.v[k] + d * PARAMS[k].step); }
   /** Siguiente perfil; desde uno propio, vuelve a empezar por el primero. */
   cycle(d = 1) { const i = PROFILES.findIndex(p => p[0] === this.profile); this.apply(PROFILES[i < 0 ? (d > 0 ? 0 : PROFILES.length - 1) : (i + d + PROFILES.length) % PROFILES.length][0]); }
   /** El perfil que coincide con los valores actuales, o «propio». */
-  settle() { this.profile = PROFILES.find(([id]) => KEYS.every(k => Math.abs(this.v[k] - PARAMS[k][id]) < 1e-6))?.[0] ?? CUSTOM; }
+  settle() { this.profile = PROFILES.find(([id]) => this.keys.every(k => Math.abs(this.v[k] - PARAMS[k][id]) < 1e-6))?.[0] ?? CUSTOM; }
+  get groups() { return GROUPS.filter(g => g[0] !== ARC_GROUP || this.drive === 'arcade'); }
   get name() { return PROFILES.find(p => p[0] === this.profile)?.[1] ?? 'A tu gusto'; }
-  text(k) { const p = PARAMS[k]; return p.unit === '%' ? Math.round(this.v[k] * 100) + ' %' : this.v[k] + ' ' + p.unit; }
-  save() { return this.profile === CUSTOM ? { profile: CUSTOM, values: { ...this.v } } : { profile: this.profile }; }
+  text(k) { const p = PARAMS[k]; return p.unit === '%' ? Math.round(this.v[k] * 100) + ' %' : p.unit === '°' ? this.v[k] + '°' : this.v[k] + ' ' + p.unit; }
+  save() { return this.profile === CUSTOM ? { profile: CUSTOM, values: Object.fromEntries(this.keys.map(k => [k, this.v[k]])) } : { profile: this.profile }; }
 }

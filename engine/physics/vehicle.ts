@@ -4,6 +4,7 @@
  * No conoce pista, render ni colisiones: solo un `GroundQuery` y la entrada del conductor.
  */
 import { type AeroForces, aeroForces } from './aero/aero.ts';
+import { Arcade, type ArcadeInput } from './assists/arcade.ts';
 import { AutoShift } from './assists/autoShift.ts';
 import { type SteerState, assistSteering, stabilityMoment } from './assists/steeringAssist.ts';
 import { absFactor, tractionFactor } from './assists/tractionBrake.ts';
@@ -19,7 +20,7 @@ import { type Vec3, addScaled, copy, cross, dot, normalize, set, vec3 } from './
 import { wheelAngles } from './steering/ackermann.ts';
 import { CornerState, integrateCorner, solveAxle, solveLinks } from './suspension/axle.ts';
 import { Tyre } from './tyres/tyre.ts';
-import type { AssistParams, AxleParams, DriverInput, GroundQuery, GroundSample, VehicleParams } from './types.ts';
+import type { ArcadeParams, AssistParams, AxleParams, DriverInput, GroundQuery, GroundSample, VehicleParams } from './types.ts';
 
 const SIDE_AREA = 3.4, SIDE_AHEAD = 0.28, SIDE_ABOVE = 0.12; // m² de costado por su coeficiente, y m del empuje delante y encima del CdG
 const MAX_TILT = Math.cos(35 * Math.PI / 180); // guarda antivuelco: ver notas de estabilidad
@@ -45,6 +46,11 @@ export class Vehicle {
   // velocidades en ejes del coche
   vx = 0; vy = 0; yawRight = 0; // m/s, m/s (+ derecha), rad/s (+ derecha)
 
+  /** Conducción arcade; `null` en la realista, que no pasa por ella. */
+  readonly arcade: Arcade | null;
+  private readonly ask: ArcadeInput = { stick: 0, angle: null, throttle: 0, brake: 0, handbrake: 0 };
+  private readonly course = vec3(); // hacia la derecha del rumbo, en el plano del coche
+
   private readonly autoShift = new AutoShift();
   private readonly axles: [AxleParams, AxleParams];
   private readonly armX: number[]; private readonly armY: number[]; private readonly armZ: number[]; // m, cubo desde el CdG
@@ -55,7 +61,8 @@ export class Vehicle {
   private readonly t0 = vec3(); private readonly t1 = vec3(); private readonly dir = vec3(); private readonly side = vec3();
   private readonly plane = vec3(); private readonly moment = vec3();
 
-  constructor(readonly params: VehicleParams, readonly assists: AssistParams) {
+  constructor(readonly params: VehicleParams, readonly assists: AssistParams, arcade: ArcadeParams | null = null) {
+    this.arcade = arcade && new Arcade(arcade);
     const p = params, b = p.wheelbase - p.cgToFront, unsprung = 2 * (p.front.unsprungMass + p.rear.unsprungMass);
     const sprung = p.mass - unsprung;
     this.body = new RigidBody(p.mass, sprung, p.inertia);
@@ -96,7 +103,7 @@ export class Vehicle {
     const at = (g: number): number => Math.abs(this.driveline.inputSpeed(this.wheelSpin, this.gearbox.ratioOf(g)));
     while (gear < this.gearbox.count && at(gear) > this.params.engine.redline * 0.8) gear++;
     this.gearbox.force(gear); this.engine.speed = Math.max(this.params.engine.idle, at(gear)); this.engine.cutting = false; this.engine.fill = 0; this.brakes.reset();
-    this.autoShift.reset(); this.steer.angle = 0; this.tcLevel = 1;
+    this.autoShift.reset(); this.arcade?.reset(); this.steer.angle = 0; this.tcLevel = 1;
     this.updateLocalVelocity();
   }
 
@@ -112,21 +119,25 @@ export class Vehicle {
   private applyDamage(): void {
     const d = this.damage;
     d.flush();
-    for (let i = 0; i < 4; i++) { this.corners[i].damperScale = d.damper[i]; this.tyres[i].patch = d.grip[i]; }
+    const grip = this.arcade ? this.arcade.p.grip : 1;
+    for (let i = 0; i < 4; i++) { this.corners[i].damperScale = d.damper[i]; this.tyres[i].patch = d.grip[i] * grip; }
   }
 
   /** Impulso de un choque (N·s) en el punto `r` relativo al CdG: mueve el coche y apunta el daño. */
   takeHit(j: Vec3, r: Vec3, angularScale = 1): void {
     const { body, params: p } = this, { fwd, right } = body, middle = p.cgToFront - p.wheelbase / 2;
-    body.applyImpulse(j, r, angularScale);
-    this.damage.collect(clamp((dot(r, fwd) - middle) / p.halfLength, -1, 1), clamp(dot(r, right) / p.halfWidth, -1, 1), dot(j, fwd) / p.mass, dot(j, right) / p.mass);
+    const soft = this.arcade ? this.arcade.p.damage : 1;
+    body.applyImpulse(j, r, this.arcade ? angularScale * 0.25 : angularScale);
+    this.arcade?.jolt(Math.sqrt(dot(j, j)) / p.mass);
+    this.damage.collect(clamp((dot(r, fwd) - middle) / p.halfLength, -1, 1), clamp(dot(r, right) / p.halfWidth, -1, 1), dot(j, fwd) / p.mass * soft, dot(j, right) / p.mass * soft);
     this.updateLocalVelocity();
   }
 
   // ---------------------------------------------------------------- 1. entrada y ayudas
   private applyInput(dt: number, input: DriverInput): void {
     const { params: p, assists: a, gearbox: box } = this;
-    if (input.steerAngle !== null) this.steer.angle = approach(this.steer.angle, clamp(input.steerAngle, -p.steering.lock, p.steering.lock), 5 * dt);
+    if (this.arcade) this.steerArcade(dt, input, this.arcade);
+    else if (input.steerAngle !== null) this.steer.angle = approach(this.steer.angle, clamp(input.steerAngle, -p.steering.lock, p.steering.lock), 5 * dt);
     else if (a.steeringAssist > 0) assistSteering(p, this.steer, input.steer, this.vx, this.vy, this.yawRight, dt);
     else this.steer.angle = approach(this.steer.angle, clamp(input.steer, -1, 1) * p.steering.lock, 3 * dt);
     wheelAngles(this.steer.angle, p.wheelbase, p.front.track, p.steering.ackermann, this.steerAngles);
@@ -136,7 +147,7 @@ export class Vehicle {
     const driven = p.drive === 'RWD' ? 2 : 0, last = p.drive === 'FWD' ? 2 : 4;
     let worst = 0;
     for (let i = driven; i < last; i++) if (this.tyres[i].slipRatio > 0.02) worst = Math.max(worst, this.tyres[i].slip);
-    if (a.tractionControl && box.gear !== 0) {
+    if (a.tractionControl && box.gear !== 0 && !this.arcade) {
       this.tcLevel = tractionFactor(this.tcLevel, worst, this.speed, dt);
       this.throttle *= this.tcLevel;
     } else this.tcLevel = 1;
@@ -144,9 +155,18 @@ export class Vehicle {
 
     if (input.gear === null) {
       if (box.gear < 1 && !box.shifting) box.request(1);
-      this.autoShift.update(dt, p.engine, box, input.throttle, this.brake, Math.abs(this.vx) / this.axle(driven).wheelRadius, worst > 1.6);
+      this.autoShift.update(dt, p.engine, box, input.throttle, this.brake, Math.abs(this.vx) / this.axle(driven).wheelRadius, worst > 1.6 && !this.arcade);
     } else box.request(input.gear);
     box.update(dt);
+  }
+
+  /** Volante en arcade: lo que pide el conductor lo resuelve el controlador; las ruedas solo lo enseñan, con contravolante al cruzarse. */
+  private steerArcade(dt: number, input: DriverInput, arc: Arcade): void {
+    const q = this.ask, p = this.params;
+    q.stick = input.steer; q.angle = input.steerAngle; q.throttle = input.throttle; q.brake = input.brake; q.handbrake = input.handbrake;
+    arc.steer(dt, p, q, this.vx, this.vy);
+    const slide = this.vx > 4 ? -Math.atan2(this.vy, this.vx) : 0, shown = arc.delta - slide * 0.85 * arc.drift;
+    this.steer.angle = approach(this.steer.angle, clamp(shown, -p.steering.lock, p.steering.lock), (arc.drift > 0 ? 7 : 5) * dt);
   }
 
   // ---------------------------------------------------------------- pasos 2 a 6
@@ -154,6 +174,7 @@ export class Vehicle {
     this.sampleGround(dt, ground);
     this.solveSuspension();
     this.solveTyres(dt, ground);
+    if (this.arcade) this.steerCourse(dt, ground, this.arcade);
     this.solveTransfer();
     this.solveDriveline(dt, clutchPedal);
     this.integrate(dt);
@@ -193,13 +214,38 @@ export class Vehicle {
       const vLong = dot(v, dir), vLat = dot(v, side), sign = i % 2 ? 1 : -1;
       const lean = dot(body.up, side) + sign * (a.camber - this.damage.camber[i] + a.camberGain * c.travel), tyre = this.tyres[i];
       const rolling = a.wheelRadius - Math.max(0, c.tyreDeflection) / 3; // radio efectivo de rodadura
-      tyre.update(dt, vLong, vLat, this.wheelSpin[i], rolling, c.load, lean, surf, g.water);
+      const arc = this.arcade, held = arc ? arc.hold : 0;
+      tyre.update(dt, vLong, held ? vLat * (1 - 0.94 * held) : vLat, this.wheelSpin[i], rolling, c.load, lean, surf, g.water);
       const speed = Math.sqrt(vLong * vLong + vLat * vLat);
       const resist = speed > 1e-3 ? c.load * (a.tyre.rollingResistance * surf.rolling * Math.tanh(speed / 0.6) + (surf.drag + g.water * 0.0011) * speed) / speed : 0; // un charco frena, y si solo lo pisa un lado, tira de él
       set(F, 0, 0, 0);
-      addScaled(F, dir, tyre.fx - resist * vLong); addScaled(F, side, tyre.fy - resist * vLat); addScaled(F, n, c.load);
+      addScaled(F, dir, tyre.fx - resist * vLong); addScaled(F, side, (held ? tyre.fy * (1 - held) : tyre.fy) - resist * vLat); addScaled(F, n, c.load);
+      if (held) { // lo que oyen, ven y vibran los efectos es el deslizamiento de verdad
+        const sy = Math.abs(vLat) / Math.max(1, Math.abs(vLong)) / Math.tan(a.tyre.peakSlipAngle) * held, sx = tyre.slip;
+        tyre.slip = Math.sqrt(sx * sx + sy * sy); tyre.slipAngle = Math.atan2(vLat, Math.max(1, Math.abs(vLong))); tyre.slipPower += tyre.mu * c.load * Math.abs(vLat) * held * Math.min(1, sy); tyre.wear = 0;
+        tyre.surfaceTemp = Math.min(tyre.surfaceTemp, a.tyre.thermal.optimal + a.tyre.thermal.range * 0.3);
+      }
       this.roadTorque[i] = tyre.fx * rolling;
       this.effInertia[i] = a.wheelInertia + dt * rolling * tyre.stiffness;
+    }
+  }
+
+  /** 4b. Arcade: fuerza que lleva el coche por la curva. Hasta la mitad entra por las gomas, para que la carrocería se incline, y la otra por el centro, para que no vuelque. */
+  private steerCourse(dt: number, ground: GroundQuery, arc: Arcade): void {
+    const { body, params: p, force, course } = this, weight = p.mass * GRAVITY;
+    let grip = 0, load = 0, loose = 0;
+    for (let i = 0; i < 4; i++) {
+      const L = this.corners[i].load, t = this.tyres[i]; load += L; grip += t.mu / t.condition() / 4;
+      loose += clamp((ground.materials[this.contacts[i].surface].slipScale - 1) * 1.6, 0, 1) / 4;
+    }
+    arc.solve(dt, p, this.vx, this.vy, this.yawRight, grip * GRAVITY, load / weight, loose, this.throttle);
+    if (arc.hold <= 0) return;
+    const v = Math.max(0.5, Math.sqrt(this.vx * this.vx + this.vy * this.vy)), cos = this.vx / v, sin = this.vy / v;
+    set(course, 0, 0, 0); addScaled(course, body.right, cos); addScaled(course, body.fwd, -sin);
+    const by = 0.5 * Math.min(1, load / weight); arc.through = by; // en el aire de un bache todo pasa por el centro
+    for (let i = 0; i < 4; i++) {
+      const share = by * p.mass * this.corners[i].load / Math.max(load, 1);
+      addScaled(force[i], course, arc.lateral * share); addScaled(force[i], body.fwd, -arc.scrub * cos * share); addScaled(force[i], body.right, -arc.scrub * sin * share);
     }
   }
 
@@ -219,14 +265,16 @@ export class Vehicle {
       throttle = this.assists.autoBlip && engine.speed < Math.min(wanted, p.engine.redline) * 0.98 ? 0.85 : 0;
     }
     engine.update(throttle, true, dt);
-    engine.torque = engine.torque > 0 ? engine.torque * this.powerScale * this.damage.power : engine.torque;
+    engine.torque = engine.torque > 0 ? engine.torque * this.powerScale * this.damage.power * (this.arcade ? this.arcade.p.power : 1) : engine.torque;
     let engage = box.engagement * (1 - clutchPedal);
     if (this.assists.autoClutch && !p.gearbox.direct) {
       const idle = p.engine.idle, input = Math.abs(driveline.inputSpeed(this.wheelSpin, box.ratio));
       const hold = box.gear === 1 ? idle + (p.engine.launch - idle) * smoothstep(0.5, 0.95, throttle) : idle; // salida a fondo: patina a ese régimen hasta que las ruedas lo alcanzan
       engage *= Math.max(smoothstep(hold * 1.06, hold + 290, engine.speed), smoothstep(hold * 0.9, hold * 0.9 + idle * 0.7, input));
     }
-    this.brakes.demand(this.brake, this.handbrake, this.brakeDemand);
+    const arc = this.arcade; // en arcade el freno de mano solo cruza el coche: no lo clava
+    if (arc) this.brakes.demand(this.brake * (arc.side ? 0.45 : 1), this.handbrake * (1 - 0.9 * arc.hold), this.brakeDemand); else this.brakes.demand(this.brake, this.handbrake, this.brakeDemand);
+    if (arc) for (let i = 0; i < 4; i++) this.brakeDemand[i] *= arc.p.brake;
     for (let i = 0; i < 4; i++) this.brakeApplied[i] = this.brakeDemand[i] * (i > 1 && this.handbrake > 0.1 ? 1 : this.absLevel[i]);
     driveline.step(dt, engine, box, this.wheelSpin, this.roadTorque, this.effInertia, this.brakeApplied, p.clutchCapacity * engage);
     this.brakes.heat(dt, this.brakeApplied, this.wheelSpin, this.speed * (1 - 0.3 * this.wake));
@@ -262,8 +310,11 @@ export class Vehicle {
       const gust = this.wake * 1.5 * Math.sin((body.position.x + body.position.z) * 0.35), cross0 = w0.x * right.x + w0.z * right.z + gust;
       if (cross0 !== 0) { const push = 0.5 * AIR_DENSITY * air * cross0 * SIDE_AREA; addScaled(plane, right, push); addScaled(moment, up, -push * SIDE_AHEAD); addScaled(moment, fwd, push * SIDE_ABOVE); }
     }
+    const arc = this.arcade;
+    if (arc && arc.hold > 0) { addScaled(plane, this.course, arc.lateral * (1 - arc.through) * p.mass); const v1 = Math.max(0.5, Math.sqrt(this.vx * this.vx + this.vy * this.vy)), k = -arc.scrub * (1 - arc.through) * p.mass / v1; addScaled(plane, fwd, this.vx * k); addScaled(plane, right, this.vy * k); }
+    if (arc) lift -= arc.press * p.mass * GRAVITY;
     const lateral = dot(plane, right) / p.mass;
-    const yawAid = -stabilityMoment(p, this.vx, this.vy, this.yawRight, lateral, this.assists.stability, this.handbrake > 0.1);
+    const yawAid = arc ? -arc.yaw * p.inertia.y - (arc.hold > 0 ? dot(moment, up) * arc.hold : 0) : -stabilityMoment(p, this.vx, this.vy, this.yawRight, lateral, this.assists.stability, this.handbrake > 0.1);
     body.computeAccel(plane, lift, dot(moment, fwd), dot(moment, up) + yawAid, dot(moment, right) + pitch, GRAVITY);
     const al = body.linearAccel, w = body.angularAccel;
     for (let i = 0; i < 4; i++) {

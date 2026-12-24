@@ -1,8 +1,8 @@
 // Dibuja los circuitos nuevos del campeonato (src/paises.js) → engine/data/tracks/mundo.json. Cada uno sale siempre igual de su nombre.
 //   node tools/run.mjs circuitos trazar <trozo> <de cuántos> <carpeta>   prueba muchos trazados al azar de cada circuito y guarda el mejor
-//   node tools/run.mjs circuitos medir <trozo> <de cuántos> <carpeta>    da vueltas de verdad con la IA y apunta el tiempo de tres coches
+//   node tools/run.mjs circuitos medir <trozo> <de cuántos> <carpeta> [arcade]   da vueltas de verdad con la IA y apunta el tiempo de tres coches
 //   node tools/run.mjs circuitos repasar <id> <carpeta>                   busca otro trazado para uno del que la IA se sale
-//   node tools/run.mjs circuitos unir <carpeta>                           junta los trozos
+//   node tools/run.mjs circuitos unir <carpeta> [arcade]                  junta los trozos
 import fs from 'node:fs'; import { NEW } from '../src/paises.js'; import { Corridor, TRACKS, speedProfile } from '../engine/index.ts';
 const OUT = 'engine/data/tracks/mundo.json', [, , what, a, b, dir] = process.argv, clamp = (v, p, q) => Math.max(p, Math.min(q, v));
 const seq = s => () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -51,10 +51,10 @@ function trace(spec, tries = 34) {
   if (best.flip) d.flip = true; console.log(spec.id.padEnd(12), spec.kind, `${T.len.toFixed(0)} m, ${best.t.toFixed(0)} s, recta ${best.long.toFixed(0)} m, ${best.turns} cambios de lado, radio ${(1 / best.kmax).toFixed(0)} m, pendiente ${(best.gmax * 100).toFixed(1)} %, barrera ${best.bmin.toFixed(1)} m${best.flip ? ', a izquierdas' : ''}`); return d;
 }
 if (what === 'trazar') { const L = NEW.filter((_, i) => i % +b === +a).map(trace); fs.writeFileSync(`${dir}/trazo-${a}.json`, JSON.stringify(L)); }
-if (what === 'medir') { const { lapTimes } = await import('./recursos/vueltas.mjs'); const out = {}; for (const [i, id] of Object.keys(TRACKS).entries()) if (i % +b === +a) { out[id] = lapTimes(id); console.log(id.padEnd(12), JSON.stringify(out[id])); } fs.writeFileSync(`${dir}/ref-${a}.json`, JSON.stringify(out)); }
+if (what === 'medir') { const { lapTimes } = await import('./recursos/vueltas.mjs'); const out = {}; for (const [i, id] of Object.keys(TRACKS).entries()) if (i % +b === +a) { out[id] = lapTimes(id, undefined, undefined, false, process.argv[6] === 'arcade'); console.log(id.padEnd(12), JSON.stringify(out[id])); } fs.writeFileSync(`${dir}/ref-${a}.json`, JSON.stringify(out)); }
 if (what === 'repasar') {
   const { lapTimes } = await import('./recursos/vueltas.mjs'), spec = NEW.find(n => n.id === a); let best, low = 1e9;
   for (let i = 1; i < 12 && low > .4; i++) { const d = trace({ ...spec, seed: spec.seed + i * 7919 }, 14); TRACKS[a] = { ...d, id: a }; const L = lapTimes(a, undefined, undefined, true), off = L.reduce((n, q) => n + q[2] + (q[1] ? 0 : 99), 0) + (L[0][1] > L[1][1] && L[1][1] > L[2][1] ? 0 : 1); console.log(i, off.toFixed(1), JSON.stringify(L)); if (off < low) { low = off; best = [d, L]; } }
   fs.writeFileSync(`${b}/trazo-z${a}.json`, JSON.stringify([best[0]])); fs.writeFileSync(`${b}/ref-z${a}.json`, JSON.stringify({ [a]: best[1] }));
 }
-if (what === 'unir') { const read = k => fs.readdirSync(a).sort().filter(f => f.startsWith(k)).map(f => JSON.parse(fs.readFileSync(`${a}/${f}`))), by = Object.fromEntries(read('trazo-').flat().map(d => [d.id, d])), names = Object.fromEntries(NEW.map(n => [n.id, n.name])); if (Object.keys(by).length) fs.writeFileSync(OUT, '[\n' + NEW.map(n => JSON.stringify({ ...by[n.id], name: names[n.id] })).join(',\n') + '\n]\n'); const R = Object.assign({}, ...read('ref-')); if (Object.keys(R).length) fs.writeFileSync('src/assets/tiempos.json', JSON.stringify(R)); console.log(Object.keys(by).length, 'trazados,', Object.keys(R).length, 'tiempos'); }
+if (what === 'unir') { const read = k => fs.readdirSync(a).sort().filter(f => f.startsWith(k)).map(f => JSON.parse(fs.readFileSync(`${a}/${f}`))), by = Object.fromEntries(read('trazo-').flat().map(d => [d.id, d])), names = Object.fromEntries(NEW.map(n => [n.id, n.name])); if (Object.keys(by).length) fs.writeFileSync(OUT, '[\n' + NEW.map(n => JSON.stringify({ ...by[n.id], name: names[n.id] })).join(',\n') + '\n]\n'); const R = Object.assign({}, ...read('ref-')); if (Object.keys(R).length) fs.writeFileSync(b === 'arcade' ? 'src/assets/tiempos-arcade.json' : 'src/assets/tiempos.json', JSON.stringify(R)); console.log(Object.keys(by).length, 'trazados,', Object.keys(R).length, 'tiempos'); }

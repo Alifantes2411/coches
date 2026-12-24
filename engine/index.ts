@@ -10,6 +10,7 @@ export { buildRating, matchBuild, ratingFactors, ratingOf } from './data/rating.
 export { toMaterials } from './data/loader.ts';
 export type * from './data/schema.ts';
 export { Damage, PARTS, ZONE, ZONES, ZONE_AT } from './physics/damage/damage.ts';
+export { Arcade, arcadeLimit } from './physics/assists/arcade.ts';
 export { steerLimit } from './physics/assists/steeringAssist.ts';
 export type * from './physics/types.ts';
 export { Vehicle } from './physics/vehicle.ts';

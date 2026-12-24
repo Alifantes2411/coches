@@ -104,6 +104,16 @@ export interface VehicleParams {
   aero: { cdA: number; clAFront: number; clARear: number; dragHeight: number }; // m²; Cl·A positivo = carga hacia abajo
 }
 
+/** Conducción arcade (assists/arcade.ts). Se lee en cada tick: se puede ajustar en marcha. */
+export interface ArcadeParams {
+  grip: number; power: number; brake: number; // × agarre, par del motor y frenos
+  damage: number; // × daño de los golpes
+  steer: number; // × rapidez del volante
+  angle: number; // rad, derrape a fondo
+  ease: number; // 0..2, lo fácil que es entrar en derrape frenando
+  recover: number; // × lo deprisa que se endereza
+}
+
 /** Ayudas a la conducción. A cero (o `false`) queda el coche desnudo. */
 export interface AssistParams {
   abs: boolean; tractionControl: boolean; autoClutch: boolean; autoBlip: boolean;

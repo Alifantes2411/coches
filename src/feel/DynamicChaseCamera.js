@@ -38,7 +38,7 @@ export class DynamicChaseCamera {
     const G = t.camInertia, W = t.camBrake, push = clamp(h.gLong, -11, 7), side = clamp(h.gLat, -11, 11);
     // rumbo: la cámara tarda en seguir el giro, mirando un poco hacia donde va el coche y no solo hacia donde apunta
     if (chase) {
-      const slip = h.speed > 4 && h.sim.vx > 0 ? clamp(Math.atan2(h.sim.vy, Math.max(4, h.sim.vx)), -.5, .5) * .22 : 0, want = heading + slip; if (this.heading === null) this.heading = want;
+      const slip = h.speed > 4 && h.sim.vx > 0 ? clamp(Math.atan2(h.sim.vy, Math.max(4, h.sim.vx)), h.sim.arcade ? -.9 : -.5, h.sim.arcade ? .9 : .5) * (h.sim.arcade ? .62 : .22) : 0, /* en arcade el coche va cruzado mucho rato: la cámara se queda mirando la curva */ want = heading + slip; if (this.heading === null) this.heading = want;
       let d = want - this.heading; d = Math.atan2(Math.sin(d), Math.cos(d)); this.turn.hz = 4.5 / t.camLag; this.turn.x = -d; this.turn.step(dt, 0); this.heading = want + this.turn.x;
     }
     const back = this.back.step(dt, push > 0 ? push * .165 * G : push * .010 * W), dive = this.dive.step(dt, push > 0 ? push * .009 * G : push * .004 * W), sway = this.sway.step(dt, -side * .008 * t.camRoll), roll = this.roll.step(dt, side * .0021 * t.camRoll), head = this.head.step(dt, -push * .0088 * (push > 0 ? G : .5 * W)), lean = this.lean.step(dt, -side * .0032 * t.camRoll), bob = this.bob.step(dt, clamp(h.gVert, -9, 9) * -.0030);

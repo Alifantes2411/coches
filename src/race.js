@@ -1,6 +1,7 @@
 // Carrera: parrilla, semáforo, vueltas, posiciones e IA.
 import { gripMap, makeWeather, speedProfile } from './trackdata.js';
 import { Vehicle } from './vehicle.js';
+import { RIVAL } from './conduccion.js';
 import { SIMULATION, TRACKS, TrackGround, VehicleStage, WallStage, World } from '../engine/index.ts';
 /** Vueltas de cada circuito: los tramos de rally son más largos. */
 export const lapsOf = id => TRACKS[id].laps ?? (TRACKS[id].rally ? 2 : 3);
@@ -11,12 +12,12 @@ export const SKILL = { easy: [.70, .68, .66, .64, .62, .60, .58], normal: [.88, 
 const CALM = { near: 1, room: 1, late: 1, err: 0, wet: 1, block: 0, nerve: 0 };
 export const LEVELS = [['easy', 'Fácil'], ['normal', 'Normal'], ['hard', 'Difícil']];
 export class Race {
-  constructor(track, entries, laps = lapsOf(track.data.id), level = 'normal', weather) { // entries: [{model, player}]; level: dificultad; weather: id del clima
+  constructor(track, entries, laps = lapsOf(track.data.id), level = 'normal', weather, arcade = null) { // arcade: ajustes del jugador en esa conducción, o nada en la realista; entries: [{model, player}]; level: dificultad; weather: id del clima
     this.T = track; this.laps = laps; this.t = 0; this.state = 'grid'; this.count = -1; this.lights = 0; this.finished = 0; this.weather = makeWeather(weather); this.weatherId = weather || 'despejado';
     const ground = new TrackGround(track, this.weather.materials, this.weather); this.world = new World(ground, SIMULATION.substeps, [new VehicleStage(), new WallStage(track)]);
     this.world.onContact = c => { const A = this.cars[c.vehicle].v, B = c.other >= 0 ? this.cars[c.other].v : null, h = Math.min(1, c.impactSpeed / (B ? 7 : 9)); A.hit = Math.max(A.hit, h); A.hitSide = c.side; if (B) B.hit = Math.max(B.hit, h); };
     this.cars = entries.map((e, i) => {
-      const v = new Vehicle(e.model, track, ground, e.build), id = this.world.add(v.sim), tf = this.world.transforms[id]; v.in = this.world.inputs[id]; v.tf = tf; v.onPlace = () => tf.snap(); v.place(track.len - 9 - i * 8, i % 2 ? 2.6 : -2.6); v.sim.wind = this.weather.wind; v.prog = -9 - i * 8; v.hold = true; if (e.damage) v.sim.damage.load(e.damage);
+      const v = new Vehicle(e.model, track, ground, e.build, arcade && (e.player ? arcade : RIVAL)), id = this.world.add(v.sim), tf = this.world.transforms[id]; v.in = this.world.inputs[id]; v.tf = tf; v.onPlace = () => tf.snap(); v.place(track.len - 9 - i * 8, i % 2 ? 2.6 : -2.6); v.sim.wind = this.weather.wind; v.prog = -9 - i * 8; v.hold = true; if (e.damage) v.sim.damage.load(e.damage);
       const c = { v, player: !!e.player, idx: i, laps: 0, lapStart: 0, lapT: 0, last: 0, best: 0, total: 0, done: false, pos: i + 1, ai: null, lastS: v.pr.s, times: [], trace: [] };
       if (!e.player) { const k = e.hands?.k ?? SKILL[level][e.rank ?? 0]; c.ai = { off: v.pr.lat, k, mood: e.hands?.temper || CALM, slip: 0, next: 4 + i * 2.3, map: null, prof: null, t: i * 1.7, stuck: 0, rev: 0 }; this.pace(c); }
       return c;
@@ -25,7 +26,7 @@ export class Race {
   /** Segundos que lleva perdidos `c` respecto al primero, medidos en el mismo punto de la pista. */
   gap(c) { const a = this.order[0]; if (a === c) return 0; if (c.done && a.done) return c.total - a.total; const t = a.trace[Math.floor(c.v.prog / 10)]; return t === undefined ? 0 : Math.max(0, this.t - t); }
   /** Ritmo de un rival con sus gomas y el suelo como está: se rehace cuando el agua cambia lo bastante. */
-  pace(c) { const { ai, v } = c, M = ai.mood || CALM, k = ai.k * (1 + (M.wet - 1) * Math.min(1, this.weather.wet * 1.5)), dry = v.p.grip * .98 * k, stop = v.p.stop * .80 * k * M.late; ai.wet = this.weather.wet; if (!this.T.data.rally && !this.weather.wet) { ai.prof = speedProfile(this.T, dry, stop, 75); return; } ai.map = gripMap(this.T, v.p, this.weather, ai.map || undefined); ai.prof = speedProfile(this.T, dry * .95, stop * .87, 75, ai.map); }
+  pace(c) { const { ai, v } = c, M = ai.mood || CALM, k = ai.k * (1 + (M.wet - 1) * Math.min(1, this.weather.wet * 1.5)), dry = v.p.grip * .98 * k, stop = v.p.stop * .80 * k * M.late; ai.wet = this.weather.wet; if (!this.T.data.rally && !this.weather.wet) { ai.prof = speedProfile(this.T, dry, stop, 75); return; } ai.map = gripMap(this.T, v.p, this.weather, ai.map || undefined); ai.prof = speedProfile(this.T, dry * (v.arcade ? .92 : .95), stop * .87, 75, ai.map); }
   /** Rebufo: el hueco que abre cada coche se ensancha y se pierde hacia atrás, y el viento cruzado lo desplaza. Quita resistencia, pero ensucia el aire del que va detrás; y el de detrás empuja un poco al de delante. */
   slipstream(c) {
     const v = c.v, sp = v.vx, wind = this.weather.wind; let clean = 1, push = 1; if (sp < 8) { v.drag = 1; v.sim.wake = 0; return; }
@@ -70,8 +71,8 @@ export class Race {
       }
     }
     ai.off += clamp(want - ai.off, -dt * (avoiding ? 3.4 : 2.2), dt * (avoiding ? 3.4 : 2.2)); if (!avoiding && Math.abs(line - ai.off) < 0.5) ai.off = line;
-    const q = T.at(S + look, ai.off), dx = q.x - v.x, dz = q.z - v.z, ct = Math.cos(v.th), st = Math.sin(v.th), lx = ct * dx + st * dz, ly = -st * dx + ct * dz, d2 = lx * lx + ly * ly;
-    let delta = Math.atan(2 * p.L * ly / d2) * 1.05 + clamp(.0036 * sp * sp * 2 * ly / d2, -.05, .05) /* compensa el subviraje */ + clamp((T.racing.off[Math.floor(S / T.ds) % T.N] + ai.off - line - v.pr.lat) * .006, -.014, .014) /* error respecto a la trazada donde está el coche, no donde mira */; const beta = Math.atan2(v.vy, sp); if (Math.abs(beta) > 0.06) delta += beta * 0.6; const lm = v.steerLimit(); delta = clamp(delta, -lm, lm); const dm = v.sim.damage; delta -= (dm.toe[0] + dm.toe[1]) / 2; // sujeta el volante si el golpe hace que tire
+    const q = T.at(S + look, ai.off), dx = q.x - v.x, dz = q.z - v.z, head = v.arcade ? v.th + Math.atan2(v.vy, sp) : v.th, /* en arcade el morro va por delante de la curva: cuenta el rumbo */ ct = Math.cos(head), st = Math.sin(head), lx = ct * dx + st * dz, ly = -st * dx + ct * dz, d2 = lx * lx + ly * ly;
+    let delta = Math.atan(2 * p.L * ly / d2) * 1.05 + (v.arcade ? 0 : clamp(.0036 * sp * sp * 2 * ly / d2, -.05, .05)) /* compensa el subviraje */ + clamp((T.racing.off[Math.floor(S / T.ds) % T.N] + ai.off - line - v.pr.lat) * .006, -.014, .014) /* error respecto a la trazada donde está el coche, no donde mira */; const beta = Math.atan2(v.vy, sp); if (Math.abs(beta) > 0.06 && !v.arcade) delta += beta * 0.6; const lm = v.steerLimit(); delta = clamp(delta, -lm, lm); const dm = v.sim.damage; delta -= (dm.toe[0] + dm.toe[1]) / 2; // sujeta el volante si el golpe hace que tire
     // velocidad
     if (M.err && ai.t > ai.next) { ai.seed = Math.imul((ai.seed || c.idx * 9973 + 17) ^ ai.t * 1e3, 48271) & 0x7fffffff; const r = ai.seed / 0x7fffffff; ai.next = ai.t + (14 + 40 * r) / M.err / (chased && M.nerve ? 1.8 : 1); ai.slip = ai.t + .7 + r * .8; ai.over = r < .5 ? 1.09 : .88; } // fallo: apura de más y se abre, o levanta antes de tiempo
     const vi = Math.floor((S + sp * 0.12) / T.ds) % T.N; let tv = Math.min(ai.prof[vi], cap); if (Math.abs(v.pr.lat) > HALF) tv = Math.min(tv, 22); tv *= .55 + .45 * Math.min(...dm.grip) - .06 * (1 - Math.min(...dm.damper)); tv *= Math.sqrt(clamp(v.tyreState, .6, 1.02)); // con la suspensión tocada o las gomas frías o gastadas, menos ritmo
