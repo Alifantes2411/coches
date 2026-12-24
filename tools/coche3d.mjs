@@ -1,5 +1,5 @@
 // Convierte un coche hecho por un artista 3D (GLB de Sketchfab) en la carrocería de un coche del juego y la guarda en src/assets/modelos3d.
-//   node tools/run.mjs coche3d delta|c3 <carpeta con los GLB>      y después:  node tools/hornear.mjs delta
+//   node tools/run.mjs coche3d delta|c3|p206|ibiza <carpeta con los GLB>      y después:  node tools/hornear.mjs delta
 // El original no va en el repositorio. Autores y licencias, en el README.
 import * as THREE from 'three'; import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib';
 import { mergeVertices, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'; import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
@@ -47,12 +47,39 @@ const CARS = {
       return n === 'Glas' ? ['glass', null, m] : n === 'Metallic' ? ['body', PAINT, at] : n === 'RoodGlas' ? ['body', { ...RED, color: '#a30a0d', rough: .16 }, 0] : n === 'GlansZwart' ? ['body', GLOSS, at] : n === 'MetallicGland' ? ['body', CHROME, at] : n === 'ZwartDof' ? ['body', RUBBER, at] : null;
     },
   },
+  p206: {
+    file: 'p206', scale: [.9729, 1, .99], move: [.0876, .004, 0], fit: .0003,
+    sort(m, c, n) {
+      const mid = c.lo.map((v, k) => (v + c.hi[k]) / 2), z = mid[2], az = Math.abs(z), side = z < 0 ? PART.left : PART.right, at = m >= 101 && m <= 105 ? PART.rear : m >= 208 && m <= 222 ? PART.hood : m === 87 || m === 88 || m >= 223 && m <= 228 || m === 242 || m === 186 || m === 187 ? PART.front : 0, K = n.slice(6);
+      if (m >= 1 && m <= 56 || K === 'Interno' || [60, 93, 137, 182, 183, 184, 185, 242].includes(m)) return null; // ruedas y habitáculo, los del juego
+      if (m === 92 || m === 136) return c.hi[2] > .80 || c.lo[2] < -.80 ? ['mirror', RUBBER, side] : ['body', RUBBER, 0]; if (m === 98 || m === 142) return ['glassMirror', null, side];
+      if (m === 106 || m === 116) return ['lamp']; if (n === 'FrontColor' && mid[0] > 1) return ['bulbs']; if (/Metal_Farol|Refletor_Farol/.test(n)) return m === 225 ? ['body', CHROME, PART.front] : ['bowls'];
+      if (m === 115 || m === 125) return ['body', ORANGE, 0]; if (m === 132 || m === 241) return ['body', 'tulipa', 0]; if (mid[0] < -1.3 && /Lanterna|Laranja|Vidro_R_/.test(n)) return null; if (m === 72 || m === 73) return ['body', ORANGE, 0]; if (m === 103) return null;
+      if (m === 104 || m === 200) return ['body', { ...RED, lens: m === 200 ? 1 : 0 }, at]; if (m === 147 || m === 156) return ['tail', { color: '#9a9c9e', rough: .24, metal: 1 }]; if (m === 148) return ['body', DARK, 0]; if (m === 227 || m === 228) return ['lamp'];
+      return n === 'Carro_Vidros' ? ['glass', null, m] : K === 'Pintura' ? ['body', PAINT, at] : K === 'Cromado' ? ['body', CHROME, at] : K === 'Plastico' ? ['body', m === 190 && c.hi[1] < .4 ? DARK : RUBBER, at] : null;
+    },
+    // piloto rojo con lo que se ve dentro: la óptica redonda, la marcha atrás y el intermitente
+    fine: .008, cuts: [], tint(x, y, z) { const d = (a, b) => Math.hypot(Math.abs(z) - a, y - b), i = d(.672, .864), w = d(.640, .795), g = d(.578, .826); return i < .021 ? ORANGE : i < .026 ? { ...RED, color: '#54060a' } : w < .017 ? CLEAR : w < .021 ? { ...RED, color: '#54060a' } : g < .050 ? { ...RED, color: '#b3171b' } : g < .067 ? { ...RED, color: '#8f0d11' } : g < .072 ? { ...RED, color: '#4c0508' } : { ...RED, color: '#740a0e' }; },
+  },
+  ibiza: {
+    file: 'ibiza', scale: [.010138, .01, .010150], move: [.1148, 0, 0], near: .07, fit: m => m === 97 || m === 99 || m === 8 ? .0004 : .0003,
+    sort(m, c, n) {
+      const mid = c.lo.map((v, k) => (v + c.hi[k]) / 2), side = mid[2] < 0 ? PART.left : PART.right, at = [97, 98].includes(m) ? PART.rear : [1, 2, 3, 4, 22, 23, 24, 39, 99, 100, 101, 102].includes(m) ? PART.front : m === 107 ? PART.hood : m === 30 ? mid[0] > 1.4 ? PART.front : mid[0] < -1.4 ? PART.rear : 0 : 0;
+      if (m >= 40 && m <= 71 || m >= 110 || [6, 7, 25, 26, 31, 38, 72, 74, 75, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 88, 89].includes(m)) return null; // ruedas, habitáculo, matrículas y lo que el piloto tapa
+      if (m === 93 || m === 94) return Math.max(-c.lo[2], c.hi[2]) > .80 ? ['mirror', m === 94 ? PAINT : RUBBER, side] : ['body', RUBBER, 0]; if (m === 95) return ['glassMirror', null, side];
+      if (m === 37) return ['lamp']; if (m === 32 || m === 33) return ['bowls']; if (m === 34 || m === 35) return ['bulbs']; if (m === 36) return ['body', ORANGE, 0]; if (m === 22) return ['lamp']; if (m === 23 || m === 24) return ['body', CHROME, PART.front];
+      if (m === 21) return ['tail', { color: '#7d7a76', rough: .38, metal: 1 }]; if (m === 73 || m === 91) return ['body', CLEAR, 0]; if (m === 0) return ['body', DARK, 0];
+      return n === 'windowglass' ? ['glass', null, m] : n === 'carpaint' ? ['body', PAINT, at] : n === 'redglass' ? ['body', { ...RED, color: '#a00a0e' }, at] : n === 'chrome' || n === 'rim' ? ['body', CHROME, at] : n === 'black' ? ['body', [8, 10, 13, 16].includes(m) ? BLACK : RUBBER, at] : null;
+    },
+  },
 };
 const [, , id, dir] = process.argv, C = CARS[id]; await MeshoptEncoder.ready; await MeshoptSimplifier.ready;
 const file = fs.readFileSync(path.join(dir, C.file + '.glb')), n = file.readUInt32LE(12), j = JSON.parse(file.subarray(20, 20 + n)), bin = file.subarray(28 + n);
 const read = i => { const a = j.accessors[i], w = j.bufferViews[a.bufferView], k = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type], T = { 5126: ['readFloatLE', 4], 5125: ['readUInt32LE', 4], 5123: ['readUInt16LE', 2], 5121: ['readUInt8', 1] }[a.componentType], s = w.byteStride || k * T[1], o = (w.byteOffset || 0) + (a.byteOffset || 0), r = new Float64Array(a.count * k); for (let q = 0; q < a.count; q++) for (let c = 0; c < k; c++) r[q * k + c] = bin[T[0]](o + q * s + c * T[1]); return r; };
 /** Corta un triángulo por el plano `eje k = v`. */
 function split(t, k, v) { const up = t.filter(q => q[k] > v).length; if (!up || up === 3) return [t]; let i = t.findIndex(q => (q[k] > v) === (up === 1)); const [a, b, c] = [t[i], t[(i + 1) % 3], t[(i + 2) % 3]], mid = (p, q) => { const s = (v - p[k]) / (q[k] - p[k]); return p.map((w, n) => w + (q[n] - w) * s); }, d = mid(a, b), e = mid(a, c); return [[a, d, e], [d, b, c], [d, c, e]]; }
+/** Parte un triángulo por su lado más largo hasta que ninguno pase de `d`. */
+function small(t, d) { const l = [0, 1, 2].map(i => Math.hypot(...[0, 1, 2].map(k => t[i][k] - t[(i + 1) % 3][k]))), i = l.indexOf(Math.max(...l)); if (l[i] <= d) return [t]; const [a, b, c] = [t[i], t[(i + 1) % 3], t[(i + 2) % 3]], m = a.map((v, k) => (v + b[k]) / 2); return [...small([a, m, c], d), ...small([m, b, c], d)]; }
 const where = {}; { const walk = (i, m) => { const d = j.nodes[i], l = d.matrix ? new THREE.Matrix4().fromArray(d.matrix) : new THREE.Matrix4().compose(new THREE.Vector3(...(d.translation || [0, 0, 0])), new THREE.Quaternion(...(d.rotation || [0, 0, 0, 1])), new THREE.Vector3(...(d.scale || [1, 1, 1]))), w = m.clone().multiply(l); if (d.mesh !== undefined) where[d.mesh] = w; (d.children || []).forEach(c => walk(c, w)); }; j.scenes[j.scene || 0].nodes.forEach(i => walk(i, new THREE.Matrix4())); }
 // ejes del juego: el morro del original mira a +z
 const toGame = new THREE.Matrix4().makeTranslation(...C.move).multiply(new THREE.Matrix4().makeScale(...C.scale)).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2)), out = {}, v = new THREE.Vector3();
@@ -67,7 +94,7 @@ for (const [k, M] of [...Object.entries(where).map(([k, W]) => [k, toGame.clone(
   const key = new Map(), par = [], vid = new Uint32Array(P.length / 3), F = a => { while (par[a] !== a) a = par[a] = par[par[a]]; return a; }; for (let i = 0; i < vid.length; i++) { const q = [0, 1, 2].map(k => Math.round(P[i * 3 + k] * 20000)).join(); if (!key.has(q)) { key.set(q, par.length); par.push(par.length); } vid[i] = key.get(q); } for (let i = 0; i < I.length; i += 3) for (const q of [1, 2]) par[F(vid[I[i]])] = F(vid[I[i + q]]);
   const L = new Map(); for (let i = 0; i < I.length; i += 3) { const r = F(vid[I[i]]); if (!L.has(r)) L.set(r, { t: 0, lo: [9, 9, 9], hi: [-9, -9, -9], I: [] }); const c = L.get(r); c.t++; for (const q of flip ? [0, 2, 1] : [0, 1, 2]) { const e = I[i + q]; c.I.push(e); for (let a = 0; a < 3; a++) { c.lo[a] = Math.min(c.lo[a], P[e * 3 + a]); c.hi[a] = Math.max(c.hi[a], P[e * 3 + a]); } } }
   if (process.env.CUENTA) console.log('malla', m, name, [...L.values()].reduce((s, c) => s + c.t, 0));
-  for (const c of L.values()) { const r = C.sort(m, c, name); if (!r) continue; const [to, fin, part = 0] = r; for (let i = 0; i < c.I.length; i += 3) { const tri = [0, 1, 2].map(a => { const e = c.I[i + a] * 3; return [P[e], P[e + 1], P[e + 2], N[e], N[e + 1], N[e + 2]]; }); for (const t of fin === 'tulipa' ? C.cuts.reduce((L, [k, v]) => L.flatMap(t => split(t, k, v)), [tri]) : [tri]) { const f = fin === 'tulipa' ? C.tint(...[0, 1, 2].map(k => (t[0][k] + t[1][k] + t[2][k]) / 3)) : fin; const g = (out[to] ||= new Map()), q = JSON.stringify([f, part]); if (!g.has(q)) g.set(q, { f: f || {}, part, P: [], N: [] }); const o = g.get(q); for (const q of t) { o.P.push(...q.slice(0, 3)); o.N.push(...q.slice(3)); } } } }
+  for (const c of L.values()) { const r = C.sort(m, c, name); if (!r) continue; const [to, fin, part = 0] = r; for (let i = 0; i < c.I.length; i += 3) { const tri = [0, 1, 2].map(a => { const e = c.I[i + a] * 3; return [P[e], P[e + 1], P[e + 2], N[e], N[e + 1], N[e + 2]]; }); for (const t of fin === 'tulipa' ? C.fine ? small(tri, C.fine) : C.cuts.reduce((L, [k, v]) => L.flatMap(t => split(t, k, v)), [tri]) : [tri]) { const f = fin === 'tulipa' ? C.tint(...[0, 1, 2].map(k => (t[0][k] + t[1][k] + t[2][k]) / 3)) : fin; const g = (out[to] ||= new Map()), q = JSON.stringify([f, part]); if (!g.has(q)) g.set(q, { f: f || {}, part, P: [], N: [] }); const o = g.get(q); for (const q of t) { o.P.push(...q.slice(0, 3)); o.N.push(...q.slice(3)); } } } }
 }
 if (C.boxes) for (const [a, b, c, d, e, f, part] of C.boxes) { const g = new THREE.BoxGeometry(b - a, d - c, f - e).translate((a + b) / 2, (c + d) / 2, (e + f) / 2).toNonIndexed(), k = 'caja' + part; if (!out.body.has(k)) out.body.set(k, { f: DARK, part, P: [], N: [] }); const o = out.body.get(k); o.P.push(...g.attributes.position.array); o.N.push(...g.attributes.normal.array); }
 if (C.fit) {
@@ -82,8 +109,8 @@ if (C.fit) {
     let h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); h = mergeVertices(h, 2e-4); h.computeVertexNormals(); h = h.toNonIndexed(); g.P = [...h.attributes.position.array]; g.N = [...h.attributes.normal.array];
   }
   // chapa que mira al habitáculo o queda detrás del cristal de un faro: en negro, no del color del coche
-  const lens = [...out.lamp.values()].flatMap(g => g.P), ray = new THREE.Ray(), hit = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
-  const behind = () => { if (O.x < 1.3) return false; ray.origin.copy(O); ray.direction.copy(G); for (let i = 0; i < lens.length; i += 9) if (ray.intersectTriangle(a.fromArray(lens, i), b.fromArray(lens, i + 3), c.fromArray(lens, i + 6), false, hit) && hit.distanceTo(O) < .3) return true; return false; };
+  const lens = [...out.lamp.values()].flatMap(g => g.P).filter((_, i, A) => A[i - i % 9 + 1] > .5), ray = new THREE.Ray(), hit = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  const behind = () => { if (O.x < 1.3) return false; ray.origin.copy(O); ray.direction.copy(G); for (let i = 0; i < lens.length; i += 9) if (ray.intersectTriangle(a.fromArray(lens, i), b.fromArray(lens, i + 3), c.fromArray(lens, i + 6), false, hit) && hit.distanceTo(O) < (C.near || .3)) return true; return false; };
   for (const [k, g] of [...out.body]) if (g.f.paint) { const keep = { P: [], N: [] }, dark = { f: BLACK, part: g.part, P: [], N: [] }; for (let i = 0; i < g.P.length; i += 9) { tri(g.P, i); const s = Math.sign(O.z) * G.z, t = !g.part && Math.abs(O.x) < 1.35 && (s < -.3 || O.y > 1 && G.y < -.4 || O.y < .5 && Math.abs(O.z) < .70 && Math.abs(O.x) < .8) || behind() ? dark : keep; t.P.push(...g.P.slice(i, i + 9)); t.N.push(...g.N.slice(i, i + 9)); } g.P = keep.P; g.N = keep.N; if (dark.P.length) out.body.set(k + 'negro', dark); }
 }
 for (const k of ['bulbs', 'bowls', 'tail', 'mirror', 'glassMirror']) out[k] ||= new Map([['nada', { f: {}, part: 0, P: Array(9).fill(0), N: [0, 1, 0, 0, 1, 0, 0, 1, 0] }]]); // piezas que un modelo puede no traer

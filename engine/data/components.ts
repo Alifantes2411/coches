@@ -46,7 +46,9 @@ export interface PartSet {
 }
 export type PartIds = Record<Slot, string>;
 /** Lo que ha elegido el jugador: solo lo que cambia respecto a la serie, y los reglajes de las piezas ajustables. */
-export interface Build { parts?: Partial<PartIds>; settings?: Partial<Record<Setting, number>> }
+/** Lo que añaden a la física las piezas de carrocería y las llantas: coeficientes sobre el área frontal, peso y dónde cae (0 delante, 1 detrás), e inercia y peso de cada rueda. */
+export interface BodyKit { cd: number; clFront: number; clRear: number; kg: number; position: number; wheelKg: number }
+export interface Build { parts?: Partial<PartIds>; settings?: Partial<Record<Setting, number>>; kit?: BodyKit }
 
 const db = catalogue.components_db;
 export const COMPONENTS = {

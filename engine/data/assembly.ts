@@ -5,7 +5,7 @@
 import { Curve } from '../physics/math/curve.ts';
 import { DEG, GRAVITY, RPM_TO_RAD, clamp, lerp } from '../physics/math/scalar.ts';
 import type { AxleParams, DiffParams, TyreParams, VehicleParams } from '../physics/types.ts';
-import { type Build, type PartSet, type Points, type TyrePart, SLOTS, adjustments, conflicts, partIds, partSet } from './components.ts';
+import { type BodyKit, type Build, type PartSet, type Points, type TyrePart, SLOTS, adjustments, conflicts, partIds, partSet } from './components.ts';
 import assembly from './components/assembly.json' with { type: 'json' };
 import type { AxleData, CarData, TyreModelData } from './schema.ts';
 import model from './tyres/model.json' with { type: 'json' };
@@ -89,22 +89,23 @@ export function toTyre(t: TyrePart, nominalLoad: number, base: TyreModelData = m
   };
 }
 
-function toAxle(a: AxleData, sprung: number, set: PartSet, drop: number, tyre: TyreParams): AxleParams {
+function toAxle(a: AxleData, sprung: number, set: PartSet, drop: number, tyre: TyreParams, wheelKg = 0): AxleParams {
   const s = set.suspension, w = 2 * Math.PI * a.rideFrequency, k = sprung * w * w * s.stiffnessFactor, critical = 2 * Math.sqrt(k * sprung);
   return {
     springRate: k, bump: critical * s.bumpRatio, rebound: critical * s.reboundRatio, antiRollBar: a.antiRollBar * s.antiRollFactor,
     bumpTravel: Math.max(0.03, a.bumpTravel * s.travelFactor - Math.max(0, drop) * 0.3), droopTravel: a.droopTravel * s.travelFactor, bumpStopRate: k * 4,
     rollCentre: a.rollCentre, anti: a.anti, camber: (a.camberDeg + s.camberShiftDeg) * DEG, camberGain: a.camberGainDegPerM * DEG,
-    track: a.track, wheelRadius: a.wheelRadius, wheelInertia: a.wheelInertia, unsprungMass: a.unsprungMass, tyre,
+    track: a.track, wheelRadius: a.wheelRadius, wheelInertia: a.wheelInertia + wheelKg * (a.wheelRadius * 0.62) ** 2, unsprungMass: a.unsprungMass + wheelKg, tyre,
   };
 }
 
 /** Masa total y parte que cae delante, sumando lo que pesa (o ahorra) cada pieza respecto a la de serie. */
-export function massOf(c: CarData, set: PartSet, stock: PartSet): { mass: number; frontWeight: number } {
+export function massOf(c: CarData, set: PartSet, stock: PartSet, kit?: BodyKit): { mass: number; frontWeight: number } {
   let mass = c.mass, front = c.mass * c.frontWeight;
   const add = (kg: number, position: number): void => { mass += kg; front += kg * (1 - position); };
   for (const s of SLOTS) { add(set[s].massKg ?? 0, set[s].massPosition ?? 0.5); add(-(stock[s].massKg ?? 0), stock[s].massPosition ?? 0.5); }
   add(c.mass * (set.weight.massFactor ?? 0), set.weight.massPosition ?? 0.5);
+  if (kit) { add(kit.kg, kit.position); add(kit.wheelKg * 4, 0.5); }
   return { mass, frontWeight: front / mass };
 }
 
@@ -114,7 +115,7 @@ export function assemble(c: CarData, build: Build = {}): VehicleParams {
   const ids = partIds(c, build), bad = conflicts(c, ids);
   if (bad.length) throw new Error(`Montaje no válido en "${c.id}": ${bad.join(' ')}`);
   const set = partSet(ids), stock = partSet(partIds(c)), adjust = adjustments(set, build), L = c.wheelbase, d = c.dimensions;
-  const { mass, frontWeight } = massOf(c, set, stock), rideDrop = (stock.suspension.rideHeightMm - (adjust.rideHeightMm?.value ?? set.suspension.rideHeightMm)) / 1000;
+  const { mass, frontWeight } = massOf(c, set, stock, build.kit), rideDrop = (stock.suspension.rideHeightMm - (adjust.rideHeightMm?.value ?? set.suspension.rideHeightMm)) / 1000;
   const sprung = mass - 2 * (c.front.unsprungMass + c.rear.unsprungMass), box = (a: number, b: number, k: number): number => k * mass * (a * a + b * b) / 12;
   const engine = engineSpec(c, set), a = set.engine, lag = set.turbo, si = (p: Points): Curve => new Curve(p.map(([r, t]) => [r * RPM_TO_RAD, t] as const));
   const response = (lag.throttleResponseTime ?? a.throttleResponseTime) * (set.airFilter.responseFactor ?? 1) * (set.ecu.responseFactor ?? 1);
@@ -126,7 +127,7 @@ export function assemble(c: CarData, build: Build = {}): VehicleParams {
     halfLength: d.length / 2, halfWidth: d.width / 2,
     // caja homogénea corregida con los factores habituales medidos en turismos
     inertia: { x: box(d.width, d.height, 1.05), y: box(d.length, d.width, 0.98), z: box(d.length, d.height, 1.0) },
-    front: toAxle(c.front, sprung * frontWeight / 2, set, rideDrop, tyre), rear: toAxle(c.rear, sprung * (1 - frontWeight) / 2, set, rideDrop, tyre),
+    front: toAxle(c.front, sprung * frontWeight / 2, set, rideDrop, tyre, build.kit?.wheelKg), rear: toAxle(c.rear, sprung * (1 - frontWeight) / 2, set, rideDrop, tyre, build.kit?.wheelKg),
     engine: {
       idle: engine.idleRpm * RPM_TO_RAD, launch: (c.engine.launchRpm ?? engine.idleRpm) * RPM_TO_RAD, redline: engine.redlineRpm * RPM_TO_RAD, limiter: engine.limiterRpm * RPM_TO_RAD,
       inertia: a.rotatingInertia.base + a.rotatingInertia.perLitre * c.engine.displacementL, torque: si(engine.torque), friction: si(engine.friction), electric: engine.electric ? si(engine.electric) : null,
@@ -141,6 +142,6 @@ export function assemble(c: CarData, build: Build = {}): VehicleParams {
       fade: { start: b.fadeStartC, full: b.fadeFullC, loss: [K.fadeLoss * b.fadeFactor[0], K.fadeLoss * b.fadeFactor[1]], heat: [b.heatCapacityFront, b.heatCapacityRear], cooling: [b.coolingFactor[0], b.coolingFactor[1]] },
     },
     steering: { lock: c.steering.lockDeg * DEG, ackermann: c.steering.ackermann },
-    aero: { cdA: c.aero.cd * c.aero.frontalArea, clAFront: c.aero.clFront * c.aero.frontalArea, clARear: c.aero.clRear * c.aero.frontalArea, dragHeight: c.aero.dragHeight },
+    aero: { cdA: (c.aero.cd + (build.kit?.cd ?? 0)) * c.aero.frontalArea, clAFront: (c.aero.clFront + (build.kit?.clFront ?? 0)) * c.aero.frontalArea, clARear: (c.aero.clRear + (build.kit?.clRear ?? 0)) * c.aero.frontalArea, dragHeight: c.aero.dragHeight },
   };
 }

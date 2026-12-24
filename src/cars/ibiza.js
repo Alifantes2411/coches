@@ -1,4 +1,4 @@
-// Seat Ibiza 6L (2002), 3 puertas (medidas calcadas de fotos reales)
+// Seat Ibiza 6K2 (1999), 3 puertas. La carrocería es de un artista (externo); el interior y los bajos se hicieron sobre el Ibiza siguiente
 import { smooth, lerp } from './body.js';
 import { ST, LENS, circle, widthOf, windowCut, tailLamp, headLamp, fan, fanR, Z0, rectP } from './common.js';
 
@@ -11,8 +11,8 @@ const door = [[-.478, 1.322, 1], [-.30, 1.335], [-.118, 1.305], [.109, 1.232], [
 const quarter = [[-.575, 1.340, 1], [-.80, 1.338], [-.96, 1.318], [-1.14, 1.258], [-1.255, 1.170], [-1.295, 1.095], [-1.265, 1.045], [-1.15, 1.020], [-.548, .990, 1]];
 
 export const IBIZA = {
-  id: 'ibiza', name: 'Seat Ibiza', year: 2002, color: '#f0c20a', axle: 1.23, halfWidth: .849, wheelR: .300, tyreW: .185, track: .735, rimR: .205, rim: { n: 5, w0: .028, w1: .054, pinch: .004, slot: [.22, .005, .024], crown: .006, hub: .058 }, lampWall: '#23272a', beltY: .93,
-  arch: [{ x: 1.175, y: .300, rx: .338, ry: .322 }, { x: -1.222, y: .300, rx: .332, ry: .326 }], lampX: 1.52, lampY: .54, lampTop: .78,
+  id: 'ibiza', name: 'Seat Ibiza', year: 1999, color: '#f0c20a', axle: 1.23, halfWidth: .849, wheelR: .300, tyreW: .185, track: .735, rimR: .205, rim: { n: 5, w0: .028, w1: .054, pinch: .004, slot: [.22, .005, .024], crown: .006, hub: .058 }, lampWall: '#23272a', beltY: .93,
+  arch: [{ x: 1.230, y: .300, rx: .338, ry: .344 }, { x: -1.230, y: .300, rx: .326, ry: .334 }], lampX: 1.52, lampY: .54, lampTop: .78,
   length: 3.953, height: 1.441, engine: { mass: 1050, cg: .53 },
   profile: [[1.86, .200, 1], [1.960, .235], [2.005, .30], [2.032, .38], [2.048, .47], [2.050, .545], [2.038, .61], [2.010, .675], [1.960, .728], [1.878, .775], [1.640, .861], [1.354, .938], [1.18, .985], [1.02, 1.025], [.805, 1.110], [.567, 1.228], [.281, 1.356], [.090, 1.402], [-.125, 1.430], [-.506, 1.441], [-.888, 1.430], [-1.126, 1.408], [-1.330, 1.362], [-1.380, 1.342], [-1.388, 1.318], [-1.430, 1.282], [-1.507, 1.222], [-1.639, 1.110], [-1.722, 1.012], [-1.758, .920], [-1.780, .805], [-1.808, .705], [-1.848, .630], [-1.872, .55], [-1.872, .46], [-1.855, .36], [-1.80, .28], [-1.70, .24, 1]],
   warp(x, y, t) { const a = t ** 2.5; return a * (smooth(.1, 1.8, x) * lerp(.56, .27, smooth(.58, .90, y)) + smooth(1, 1.25, y) * smooth(-.1, .5, x) * .05 - smooth(-.7, -1.7, x) * lerp(.36, .24, smooth(.95, 1.25, y))); },
@@ -53,7 +53,8 @@ export const IBIZA = {
     T.ribbon('side', [[.668, .527], [.1, .531], [-.452, .535]], .0225, .015, 'plastic'); T.ribbon('side', [[-.480, .535], [-.68, .537], [-.886, .539]], .0225, .015, 'plastic');
     T.ribbon('side', [[-.448, .828], [-.36, .829], [-.272, .827]], .0155, .024, 'paint'); T.slab('side', circle(.832, .668, .036, 24, .016), .009, 'lensW', { raw: true });
   },
-  lamps: { front: [{ p: [1.80, .655, .555], r: .050 }, { p: [1.90, .655, .430], r: .046 }], bucket: .07 },
+  lamps: { front: [{ p: [1.80, .630, .560], r: .050 }, { p: [1.86, .625, .455], r: .046 }], bucket: .07 },
+  externo: { third: [-1.40, 1.349], plateF: [2.086, .444, 0, 1], plateR: [-1.845, .4535, 0, 2], words: [] },
   mirror: [.575, .965, .815], mirrorPaint: true, mirrorShape: [1.05, 1.02, 1, .05, .02], plate: '2518 ZVD', panels: [.60, .655, .70, [.73, .720, .60]], plateF: [2.05, .466], plateR: [-1.86, .466], plateRtilt: 0, exhaust: [-1.64, .262, -.45],
   badges: [['ibiza', 'front', 0, .655, .095, .095, .023], ['ibiza', 'rear', 0, .895, .105, .105, .005], ['#SEAT', 'rear', -.415, .742, .22, .055, .003, '700 96px Arial'], ['#IBIZA', 'rear', .425, .732, .22, .055, .003, '700 96px Arial']],
   cowl: 1.015, rwiper: [.0, .40, 1.042, 1.075], antenna: [-1.05, 1.41, -.45], third: 1.330, thirdOut: .008, eye: [-.12, 1.165, -.36], dash: { x: .60, y: .925 }, bonnetCam: [.93, 1.175],

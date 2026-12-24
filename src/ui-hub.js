@@ -1,0 +1,88 @@
+// Central del modo carrera: mosaico con fotos, próxima prueba, noticias y clasificación; y las páginas de la clasificación, los pilotos y la prueba puntuable.
+import * as CR from './carrera.js';
+import { flag, nationName } from './drivers.js';
+import { stockLook } from './aspecto.js';
+const $ = s => document.querySelector(s), W = CR.WORLD, eur = v => String(v).replace(/\B(?=(\d{3})+$)/g, '.') + ' €', cap = s => s[0].toUpperCase() + s.slice(1), many = (n, a, b) => `${n} ${n === 1 ? a : b}`, pts = n => many(n, 'punto', 'puntos'), place = W.placeOf;
+const clsName = id => CR.CLASSES.find(c => c.id === id).name, isMe = p => !p.i, weekOf = abs => CR.weekText(abs % CR.YEAR);
+export const wetNote = w => ({ lluvia: 'con lluvia', viento: 'con viento', cambiante: 'con tiempo cambiante', tormenta: 'con tormenta' }[w] || 'en seco');
+// ---------- fotos ----------
+/** Foto del coche de un piloto del mundo, con su color y sus piezas. */
+export const carShot = (p, big) => ({ model: p.m, car: W.lookFor(p), color: p.c, slot: 'cartel', big });
+const myShot = (ui, big) => { const C = ui.o.cfg.career, m = C.model; return m && { model: m, car: { ...stockLook(), ...C.looks[m] }, color: C.colors[m], slot: 'cartel', big }; };
+/** Imagen de una noticia: el coche de quien la protagoniza, el tuyo o el circuito. */
+function pictureOf(ui, n, big) { const C = ui.o.cfg.career, q = n.img || '', who = q === 'car' && C.world.ps.find(p => p.i === n.who); if (who) return { shot: carShot(who, big) }; if (q === 'tu' && C.model) return { shot: myShot(ui, big) }; return { track: q.startsWith('pista:') ? q.slice(6) : ['costa', 'sierra', 'autodromo'][n.w % 3] }; }
+const frame = P => P.track ? `<i class="fondo f-${P.track}"></i>` : '<i class="fondo"><canvas></canvas></i>', KIND = { gp: 'Resultados', sube: 'Ascenso', pieza: 'Taller', coche: 'Fichaje', joven: 'Nueva promesa', adios: 'Retirada', tu: 'Tu equipo', copa: 'Tu equipo' };
+/** Revela las fotos de coches de un trozo de página. `L`: [elemento, foto]. */
+const develop = (ui, L) => { for (const [e, P] of L) { const c = P?.shot && e?.querySelector('canvas'); if (c) ui.o.photo(c, P.shot, P.shot.model); } };
+// ---------- la central ----------
+export function hubPages(ui, link, go, tools) {
+  const o = ui.o, S = o.career, C = o.cfg.career, has = CR.garage(C), P = {}, on = ui.page; if (!C.pilot || !C.world) return P; const abs = CR.absOf(C);
+  if (on === 'c-hub') {
+    const R = CR.standing(C), me = R.find(q => isMe(q.p)), ev = CR.nextEvent(C), now = ev.abs === abs, why = CR.eventBlocked(C), cls = CR.myClass(C), news = C.world.news, head = news[0], loose = CR.loose(C), left = [...Object.values(CR.CUPS).filter(c => !CR.blocked(C, c)), ...loose.filter(c => !CR.looseBlocked(C, c))].length, hp = C.model && CR.powerOf(C.model, C.builds[C.model]), lose = W.fading(C.pts, ev.abs) || 0, toCar = act => has.length ? act : () => ui.open('c-comprar');
+    const near = me.pos <= 6 ? R.slice(0, 7) : [...R.slice(0, 5), me], tile = (area, q) => ({ kind: 'baldosa', area, ...q });
+    const cta = !C.model ? 'Compra un coche para apuntarte' : now && !why ? 'Apuntarse' : now && why === 'acciones' ? `Necesitas ${CR.RACING} acciones` : ev.abs - abs === 1 ? 'La semana que viene' : now ? 'Ver la prueba' : `Dentro de ${ev.abs - abs} semanas`;
+    P['c-hub'] = { title: `${C.pilot.first} ${C.pilot.last}`, back: 'home', hub: true, fotos: true, facts: [[flag(C.pilot.nat) + `${C.pilot.age} años`], [`${me.pos}.º`, 'del mundo'], [cap(CR.weekText(C.week)), `temporada ${C.season}`], [tools.dots, many(C.acts, 'acción', 'acciones')], [`${C.fame}`, 'de fama']], rows: [
+      tile('gp', { P: { track: ev.track }, tag: now ? 'Prueba puntuable de esta semana' : `Próxima prueba puntuable`, name: o.track(ev.track).name, text: `${cap(weekOf(ev.abs))}, ${wetNote(ev.weather)}. En ${cls.name} el ganador suma ${cls.win} puntos.${lose ? ` Ese día te caducan ${lose}.` : ''}`, cta, big: true, act: () => ui.open('c-gp') }),
+      tile('news', { P: (P => P.track === ev.track ? { track: ev.track === 'costa' ? 'puerto' : 'costa' } : P)(head ? pictureOf(ui, head, true) : { track: 'costa' }), tag: head ? KIND[head.k] || 'Noticias' : 'Noticias', name: head ? head.t : 'Sin noticias', text: head?.x, list: news.slice(1, 3).map(n => n.t), act: () => ui.open('c-noticias') }),
+      tile('rank', { tag: 'Clasificación mundial', table: near.map(q => ({ pos: q.pos, flag: flag(q.p.n), name: W.shortOf(q.p), pts: q.pts, me: isMe(q.p) })), act: () => { ui.pick = 0; ui.open('c-ranking'); } }),
+      tile('cal', { tag: 'Calendario', name: cap(CR.weekText(C.week)), text: C.acts ? 'Entrena, trabaja o busca patrocinador.' : 'Semana completa. Pasa a la siguiente.', month: true, act: () => ui.open('c-calendario') }),
+      tile('next', { tag: 'Avanzar', name: ui.sure ? '¿Seguro?' : 'Pasar de semana', text: ui.sure ? 'Esta semana hay prueba puntuable. Pulsa otra vez para no ir.' : ui.news || `Después, ${CR.weekText(C.week + 1)}.`, red: true, act: () => { if (!ui.sure && now && !why && C.model) { ui.sure = true; return ui.draw(); } ui.sure = false; ui.news = tools.week(); ui.draw(); } }),
+      tile('car', { P: C.model ? { shot: myShot(ui, true) } : { track: 'autodromo' }, tag: 'Garaje', name: C.model ? o.MODELS[C.model].name : 'Aún no tienes coche', text: C.model ? `${hp} CV, categoría ${cls.name}. ${has.length > 1 ? `Tienes ${has.length} coches.` : ''}` : 'Elige el primero en el concesionario.', act: toCar(() => ui.open('c-garaje')) }),
+      tile('races', { P: { track: loose[0].rounds[0].track }, tag: 'Carreras de la semana', name: left ? many(left, 'carrera abierta', 'carreras abiertas') : 'Nada más esta semana', text: `Dan dinero y no puntúan. Sueltas y copas.`, act: () => ui.open('c-carreras') }),
+      tile('parts', { P: { shot: { solo: 'part:Turbo_Kit_HighBoost' } }, tag: 'Taller', name: 'Piezas', text: C.model ? `${hp} de ${CR.limitOf(C.model)} CV posibles` : 'Necesitas un coche', act: toCar(() => ui.open('c-taller')) }),
+      tile('tune', { P: { shot: { solo: `rim:seis:${C.model || 'c3'}` } }, tag: 'Taller de tuning', name: 'Aspecto', text: 'Llantas, alerones y vinilos', act: toCar(() => ui.open('c-tuning')) }),
+      tile('buy', { P: { shot: { model: 'delta', car: stockLook(), color: '#b0060d', slot: 'cartel' } }, tag: 'Concesionario', name: 'Comprar coches', text: `${o.IDS.length} modelos`, act: () => ui.open('c-comprar') }),
+      tile('map', { P: { track: 'riglos' }, tag: 'Mapa', name: 'Campeonatos', text: 'España e Italia', act: () => ui.show('mapa', 'cont') })] };
+  }
+  if (on === 'c-noticias') P[on] = { title: 'Noticias', back: 'c-hub', fotos: true, rows: C.world.news.slice(0, 24).map(n => ({ kind: 'link', noticia: true, P: pictureOf(ui, n), text: n.t, sub: `<em>${KIND[n.k] || 'Noticias'}, ${n.w >= abs ? 'esta semana' : n.w === abs - 1 ? 'la semana pasada' : `hace ${abs - n.w} semanas`}</em>${n.x || ''}`, act: () => { if (C.world.ps.some(p => p.i === n.who)) { ui.pick = n.who; ui.rivalFrom = 'c-noticias'; ui.open('c-rival'); } } })), ready: box => develop(ui, [...box.children].map((e, i) => { const r = ui.def.rows[i]; e.classList.add('noticia'); e.querySelector('button').insertAdjacentHTML('afterbegin', frame(r.P)); return [e, r.P]; })) };
+  if (on === 'c-ranking') {
+    const K = ['', ...CR.CLASSES.map(c => c.id), 'joven'], now = ui.seen ||= '', R = CR.standing(C), me = R.find(q => isMe(q.p)), t = p => isMe(p) ? CR.myClass(C).id : W.tierOf(p), L = R.filter(q => !now || (now === 'joven' ? q.p.a <= 21 : t(q.p) === now)).slice(0, 100), lose = W.fading(C.pts, abs + 1);
+    P[on] = { title: 'Clasificación mundial', back: 'c-hub', tabla: true, rows: [{ kind: 'chips', label: 'Ver', list: K.map(k => [k, !k ? 'Los 100 primeros' : k === 'joven' ? 'Hasta 21 años' : clsName(k)]), get: () => now, set: v => { ui.seen = v; }, move: d => { ui.seen = K[(K.indexOf(now) + d + K.length) % K.length]; } },
+      { kind: 'html', html: () => `<p class="note">Vas <b>${me.pos}.º</b> con <b>${pts(me.pts)}</b>. Cuentan las últimas 48 semanas.${lose ? ` La semana que viene te caducan ${lose}.` : ''} Hay prueba cada dos semanas.</p>` },
+      ...L.map((q, i) => ({ kind: 'puesto', i: q.p.i, n: now ? i + 1 : q.pos, q, cls: t(q.p), move0: q.p.o && !isMe(q.p) ? q.p.o - q.pos : 0, car: q.p.m ? o.MODELS[q.p.m].name : 'Sin coche', focus: () => visit(ui, q.p, q), act: () => { if (isMe(q.p)) return ui.open('c-garaje'); ui.pick = q.p.i; ui.rivalFrom = 'c-ranking'; ui.open('c-rival'); } }))] };
+  }
+  if (on === 'c-rival') {
+    const p = C.world.ps.find(q => q.i === ui.pick); if (p) { const R = CR.standing(C), q = R.find(k => k.p === p), T = W.TEMPERS[p.t], K = W.carOf(p), last = [...p.r].sort((a, b) => b[0] - a[0]).slice(0, 5), bar = (n, v, t) => `${n}<i style="--v:${Math.max(.03, Math.min(1, v)).toFixed(2)}"></i><b>${t}</b>`;
+      P[on] = { title: W.nameOf(p), back: ui.rivalFrom || 'c-ranking', rows: [{ kind: 'html', html: () => `<p class="note">${flag(p.n)} ${nationName(p.n)}, ${p.a} años. ${q.pos}.º del mundo con ${pts(q.pts)}${p.w ? ` y ${many(p.w, 'victoria', 'victorias')}` : ''}.</p><p class="caracter"><b>${T.name}</b>${T.note}</p><div class="datos">${bar('Nivel', p.s / 100, Math.round(p.s))}${bar('Potencial', p.g / 100, p.a < 27 ? Math.round(p.g) : 'Cumplido')}${bar('Con lluvia', (T.wet - .85) / .25, T.wet > 1.01 ? 'Bien' : T.wet < .99 ? 'Sufre' : 'Normal')}${bar('Fiabilidad', 1 - T.err / 3, T.err > 1.2 ? 'Falla' : T.err < .6 ? 'Muy alta' : 'Normal')}</div>` },
+        { kind: 'html', html: () => `<p class="note">Su coche: <b>${o.MODELS[p.m].name}</b>, ${K.hp} CV, categoría ${clsName(W.tierOf(p))}. ${p.v ? `Lleva ${many(p.v, 'mejora', 'mejoras')} de ${W.TOP}.` : 'Va de serie.'} Tiene ${eur(Math.round(p.e / 10) * 10)} ahorrados.</p>${last.length ? `<table class="cuenta"><tr><th>Últimos puntos</th><th></th></tr>${last.map(([w, n]) => `<tr><td>${W.eventOf(w) ? o.track(W.eventOf(w).track).name : cap(weekOf(w))}</td><td>${n}</td></tr>`).join('')}</table>` : ''}` }, go('Volver', () => ui.open(ui.rivalFrom || 'c-ranking'))], ready: () => visit(ui, p, q) }; }
+  }
+  if (on === 'c-gp') {
+    const ev = CR.nextEvent(C), now = ev.abs === abs, why = CR.eventBlocked(C), cls = CR.myClass(C), f = now && C.model ? CR.field(C) : null, lose = W.fading(C.pts, ev.abs), z = [1, 2, 4, 8, 16], best = f && [...f.mine, ...f.other].filter(Boolean).slice().sort((a, b) => W.sumOf(b.r, abs) - W.sumOf(a.r, abs)).slice(0, 3);
+    P[on] = { title: 'Prueba puntuable', back: 'c-hub', rows: [{ kind: 'html', html: () => `<div class="tinfo f-${ev.track}">${ui.map(ev.track)}<small><b>${o.track(ev.track).name}</b><br>${cap(weekOf(ev.abs))}, ${wetNote(ev.weather)}</small></div><p class="note">${C.model ? `Corres en <b>${CR.classText(cls)}</b> con tu ${o.MODELS[C.model].name} de ${CR.powerOf(C.model, C.builds[C.model])} CV.` : 'Los CV de tu coche deciden la categoría.'} Son 16 pilotos: una semifinal de 8, pasan los 4 primeros y se corre la final.${best ? ` Los favoritos son ${best.map(p => `${W.shortOf(p)}`).join(', ').replace(/, ([^,]*)$/, ' y $1')}.` : ''}</p><table class="cuenta premios"><tr><th>Puesto</th>${z.map(n => `<th>${n}.º</th>`).join('')}</tr>${CR.CLASSES.map(c => `<tr class="${c === cls ? 'tu' : ''}"><td>${c.name}</td>${z.map(n => `<td>${W.pointsFor(c.id, n)}</td>`).join('')}</tr>`).join('')}<tr><td>Premio</td>${z.map(n => `<td>${eur(Math.round(W.purseFor(cls.id, n) * CR.HARD[o.cfg.level] / 10) * 10)}</td>`).join('')}</tr></table><p class="note">${lose ? `Ese día caducan los <b>${lose}</b> puntos que ganaste aquí hace un año: si no los repites, bajas.` : 'Los puntos valen un año entero. No es obligatorio ir.'} Gasta ${CR.RACING} acciones y te ${C.acts === 1 ? 'queda' : 'quedan'} ${C.acts}.</p>` }, tools.level,
+      !C.model ? go('Comprar un coche para correr', () => ui.open('c-comprar')) : now && !why ? go('Apuntarse y correr', () => S.start({ id: 'gp', gp: true, name: 'Prueba puntuable', the: 'la prueba puntuable' })) : { kind: 'go', plain: true, text: why === 'acciones' && now ? `Necesitas ${CR.RACING} acciones. Ir al calendario` : `Se corre en la ${weekOf(ev.abs)}. Ir al calendario`, act: () => ui.open('c-calendario') }] };
+  }
+  return P;
+}
+/** Enseña en la explanada el coche de un piloto y su tarjeta. */
+export function visit(ui, p, q) {
+  const o = ui.o, me = isMe(p), hp = me ? p.m && CR.powerOf(p.m, o.cfg.career.builds[p.m]) : W.carOf(p).hp; ui.guest = p; ui.shown = ''; $('#carname').textContent = `${p.f} ${p.l}`; $('#carsub').innerHTML = p.m ? `${flag(p.n)} ${o.MODELS[p.m].name}` : flag(p.n); $('#carfacts').innerHTML = [['Puesto', `<b>${q.pos}.º</b>`], ['Puntos', q.pts], ...(hp ? [['Potencia', hp + ' CV']] : []), ...(me ? [] : [['Edad', p.a], ['Carácter', W.TEMPERS[p.t].name]])].map(([n, v]) => `<div><small>${n}</small>${v}</div>`).join('');
+  clearTimeout(ui.visiting); ui.visiting = setTimeout(() => { if (ui.guest !== p || ui.screen !== 'menu') return; if (me) { o.career.guest(null); if (p.m) o.focus(p.m); } else o.career.guest(p); }, 90);
+}
+export function leave(ui) { clearTimeout(ui.visiting); if (ui.guest) { ui.guest = null; ui.o.career.guest(null); } }
+/** Una línea de la clasificación. */
+export const tableRow = r => `<button class="${isMe(r.q.p) ? 'yo' : ''}"><b>${r.n}</b><i class="${r.move0 > 0 ? 'sube' : r.move0 < 0 ? 'baja' : ''}">${r.move0 ? (r.move0 > 0 ? '▲' : '▼') + Math.abs(r.move0) : ''}</i>${flag(r.q.p.n)}<span>${W.nameOf(r.q.p)}</span><small>${r.car}</small><small>${clsName(r.cls)}</small><strong>${r.q.pts}</strong></button>`;
+/** Pinta el mosaico. */
+export function tiles(ui, box) {
+  const pg = ui.def, C = ui.o.cfg.career; box.innerHTML = `<div class="datos-h">${pg.facts.map(([a, b]) => `<span><b>${a}</b>${b ? ' ' + b : ''}</span>`).join('')}</div><div class="mosaico"></div>`; const G = box.lastElementChild, m = Math.floor(C.week / 4);
+  ui.tiles = pg.rows.map((r, i) => {
+    const b = document.createElement('button'); b.className = `baldosa${r.big ? ' grande' : ''}${r.red ? ' roja' : ''}`; b.style.gridArea = r.area; b.dataset.k = r.area;
+    b.innerHTML = `${r.P ? frame(r.P) : ''}<span class="tag">${r.tag}</span>` + (r.table ? `<table>${r.table.map(q => `<tr class="${q.me ? 'yo' : ''}"><td>${q.pos}</td><td>${q.flag}</td><td>${q.name}</td><td>${q.pts}</td></tr>`).join('')}</table><small>Ver los 100 primeros</small>` : `<span class="pie"><b>${r.name}</b>${r.text ? `<small>${r.text}</small>` : ''}${r.month ? `<span class="tira">${[0, 1, 2, 3].map(w => `<i class="${w === C.week % 4 ? 'hoy' : w < C.week % 4 ? 'ya' : ''}">${CR.WORLD.eventOf(C.season * CR.YEAR + m * 4 + w) ? '●' : ''}</i>`).join('')}</span>` : ''}${r.cta ? `<em>${r.cta}</em>` : ''}${r.list?.length ? `<ul>${r.list.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}</span>`);
+    G.append(b); b.onclick = () => { ui.row = ui.hubRow = i; r.act(); }; b.onpointerenter = () => mark(ui, i); return b;
+  }); mark(ui, ui.row, true); develop(ui, pg.rows.map((r, i) => [ui.tiles[i], r.P]));
+}
+function mark(ui, i, keep) { if (!keep && i !== ui.row && ui.sure) { ui.sure = false; } ui.row = ui.hubRow = i; ui.tiles.forEach((b, k) => b.classList.toggle('on', k === i)); }
+/** Pasa a la baldosa más cercana en una dirección. */
+export function hop(ui, axis, d) {
+  const box = ui.tiles.map(b => b.getBoundingClientRect()), A = box[ui.row], x = r => (r.left + r.right) / 2, y = r => (r.top + r.bottom) / 2, over = (r, a, b) => Math.max(0, Math.max(A[a], r[a]) - Math.min(A[b], r[b])); let best = -1, cost = 1e9;
+  box.forEach((r, i) => { if (i === ui.row) return; const ahead = axis === 'x' ? d > 0 ? r.left - A.right : A.left - r.right : d > 0 ? r.top - A.bottom : A.top - r.bottom; if (ahead < -2) return; const c = ahead + (axis === 'x' ? over(r, 'top', 'bottom') * 6 + Math.abs(y(r) - y(A)) * .3 : over(r, 'left', 'right') * 6 + Math.abs(x(r) - x(A)) * .3); if (c < cost) { cost = c; best = i; } });
+  if (best < 0) return ui.o.ping(null); mark(ui, best); ui.o.ping(false);
+}
+/** Tras una semifinal o una final de la prueba puntuable. */
+export function resultOf(ui, T) {
+  const gp = T.gp, o = ui.o, C = o.cfg.career, me = { f: C.pilot.first, l: C.pilot.last, n: C.pilot.nat, m: C.model }, who = p => p || me, Q = gp.out, cell = p => `${flag(who(p).n)}${W.nameOf(who(p))}`; if (!Q) {
+    const pos = gp.mine.indexOf(0) + 1; $('#stitle').innerHTML = `${pos}.º: estás en la final`; $('#s-won').innerHTML = 'Pasan los cuatro primeros de cada semifinal. La final es en el mismo circuito.'; const L = Math.max(gp.mine.length, gp.other.length);
+    $('#stab').innerHTML = `<tr class="h"><td></td><td>Tu semifinal</td><td>La otra semifinal</td><td></td></tr>` + Array.from({ length: L }, (_, i) => `<tr class="${gp.mine[i] === 0 ? 'me' : ''}${i > 3 ? ' fuera' : ''}"><td>${i + 1}</td><td>${gp.mine[i] === undefined ? '' : cell(gp.mine[i])}</td><td>${gp.other[i] === undefined ? '' : cell(gp.other[i])}</td><td></td></tr>`).join(''); return; }
+  $('#stitle').innerHTML = Q.place === 1 ? '¡Ganas la prueba!' : gp.through ? `${Q.place}.º en la final` : 'Fuera en semifinales'; const d = Q.from - Q.to;
+  $('#s-won').innerHTML = `Sumas <b>${Q.pts}</b> puntos y ganas <b>${eur(Q.money)}</b>.<br>${d > 0 ? `Subes del ${Q.from}.º al <b>${Q.to}.º</b> del mundo.` : d < 0 ? `Bajas del ${Q.from}.º al <b>${Q.to}.º</b> del mundo.` : `Sigues <b>${Q.to}.º</b> del mundo.`}`;
+  $('#stab').innerHTML = `<tr class="h"><td></td><td>Piloto</td><td>Coche</td><td>Puntos</td></tr>` + Q.order.slice(0, 16).map((p, i) => i > 7 && p ? '' : `<tr class="${p ? '' : 'me'}"><td>${i + 1}</td><td>${cell(p)}</td><td>${o.MODELS[who(p).m].name}</td><td><b>${W.pointsFor(gp.cls, i + 1)}</b></td></tr>`).join('');
+}

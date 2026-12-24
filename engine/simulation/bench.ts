@@ -26,3 +26,26 @@ export function topSpeed(p: VehicleParams): number {
   }
   return top * 3.6;
 }
+
+/** Coche solo en una explanada, ya lanzado a `kmh`. */
+function rolling(p: VehicleParams, kmh: number): { world: World; v: Vehicle } {
+  const ground = new FlatGround(materials), world = new World(ground, 2), v = new Vehicle(p, { abs: true, tractionControl: true, autoClutch: true, autoBlip: true, stability: 0, steeringAssist: 0 });
+  v.place(0, 0, 0, ground, kmh / 3.6); world.add(v); return { world, v };
+}
+
+/** Metros que tarda en pararse desde 100 km/h pisando a fondo. */
+export function brakingDistance(p: VehicleParams): number {
+  const { world, v } = rolling(p, 100), input = world.inputs[0], dt = 1 / 240; for (let i = 0; i < 60; i++) world.tick(dt);
+  const at = v.speed, x = v.body.position.x, z = v.body.position.z; input.brake = 1; for (let n = 0; v.speed > 0.4 && n < 240 * 12; n++) world.tick(dt);
+  return Math.hypot(v.body.position.x - x, v.body.position.z - z) * (100 / 3.6 / at) ** 2;
+}
+
+/** Aceleración lateral máxima (g) que aguanta a `kmh`: se gira poco a poco sin dejar que pierda velocidad. */
+export function lateralGrip(p: VehicleParams, kmh = 100): number {
+  const { world, v } = rolling(p, kmh), input = world.inputs[0], dt = 1 / 240, want = kmh / 3.6; let mean = 0, best = 0;
+  for (let i = 0; i < 240 * 5; i++) {
+    input.steerAngle = Math.min(1, i / (240 * 4.5)) * 0.16; input.throttle = Math.min(1, Math.max(0, 0.25 + (want - v.speed) * 0.8)); world.tick(dt);
+    mean += (Math.abs(v.yawRight * v.vx) / GRAVITY - mean) * 0.02; if (v.speed > want * 0.9) best = Math.max(best, mean);
+  }
+  return best;
+}

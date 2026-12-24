@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { pack } from './paint.js';
 import { PART } from './damage.js';
-import { fitWing } from './piezas.js';
+import { fitTips, fitWing, pipesOf } from './piezas.js';
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, STEP = .011;
 
 // ---------- medir la carrocería: cuatro mapas de profundidad (costado, techo, frente y zaga) ----------
@@ -88,7 +88,7 @@ const MAKE = {
     difusor(M, add) {
       rearSkirt(M, add, .47); const s = M.T.spec, y = M.yR, x = M.rear.at(.2, y + .02) + .012, S = new Soup(), n = 10; const at = u => [x + .50 * u, y + .028 - (y + .028 - .150) * u ** .8];
       for (let i = 0; i < n; i++) { const [xa, ya] = at(i / n), [xb, yb] = at((i + 1) / n); S.quad([xa, ya, -.48], [xb, yb, -.48], [xb, yb, .48], [xa, ya, .48], [-.6, -.8, 0]); } S.quad([x, y + .028, -.48], [x, y + .028, .48], [x + .03, y + .055, .48], [x + .03, y + .055, -.48], [-1, .2, 0]); add(S, 'dark', PART.rear);
-      const F = new Soup(), pipes = (s.twin ? [-s.twin, s.twin] : [0]).map(d => s.exhaust[2] + d); for (const z of [-.47, -.31, -.155, 0, .155, .31, .47]) { if (pipes.some(e => Math.abs(e - z) < .055)) continue; plate(F, [[-.014, y + .030], [-.026, y - .040], [.02, y - .058], [.36, .148], [.42, .165], [.20, y - .02]], (a, b, k) => [x + a, b, z + (k - .5) * .007]); } add(F, 'kit', PART.rear); },
+      const F = new Soup(), pipes = pipesOf(s, M.tips); for (const z of [-.47, -.31, -.155, 0, .155, .31, .47]) { if (pipes.some(e => Math.abs(e - z) < .055)) continue; plate(F, [[-.014, y + .030], [-.026, y - .040], [.02, y - .058], [.36, .148], [.42, .165], [.20, y - .02]], (a, b, k) => [x + a, b, z + (k - .5) * .007]); } add(F, 'kit', PART.rear); },
   },
   spoiler: {
     labio(M, add) { const S = new Soup(), P = roof(M); sweep(S, P, t => { const k = 1 - .55 * smooth(.72, 1, t); return [[-.075, .003], [-.02, .013], [.045 * k, .015], [.092 * k, .030 * k], [.098 * k, .024 * k], [.060 * k, .000], [.0, -.012], [-.05, -.008]]; }); add(S.mirror(), 'kit', 0); },
@@ -98,6 +98,7 @@ const MAKE = {
       plate(S, [[.035, base[1] - q[1] - .010], [-.02, .030], [-.12, .062], [-.315, .098], [-.325, .040], [-.20, -.045], [base[0] - .02 - q[0], base[1] - q[1] - .075]], (a, b, k) => [q[0] + a, q[1] + b, q[2] - .004 + k * .011 - Math.max(0, -b) * .10]);
       for (const z of [.20]) { const h = M.top.at(e[0] + .05, z) ?? e[1]; plate(S, [[.030, h - y - .012], [.012, .006], [-.13, .020], [-.055, h - y - .015]], (a, b, k) => [x + a, y + b, z + (k - .5) * .010]); } add(S.mirror(), 'kit', 0); },
     curvo(M, add) { fitWing(M, add, 'curvo'); }, calado(M, add) { fitWing(M, add, 'calado'); }, cuello(M, add) { fitWing(M, add, 'cuello'); }, cisne(M, add) { fitWing(M, add, 'cisne'); },
+    evo(M, add) { fitWing(M, add, 'evo'); }, tramo(M, add) { fitWing(M, add, 'tramo'); }, marco(M, add) { fitWing(M, add, 'marco'); }, cola(M, add) { fitWing(M, add, 'cola'); },
     gt(M, add) {
       const s = M.T.spec, e = M.edge[0], z1 = s.halfWidth * .84, y = e[1] + .135, x = e[0] + .06, S = new Soup(), F = tilt([...foil(.27, .12, .07)], .13), n = 16, W = Array.from({ length: n + 1 }, (_, i) => ({ p: [x, y + .012 * Math.cos(i / n * PI), z1 * i / n], o: [-1, 0, 0], u: [0, 1, 0] })); sweep(S, W, () => F, false);
       sweep(S, W.map(q => ({ ...q, p: [q.p[0] - .262, q.p[1] + .030, q.p[2]] })), () => [[-.002, 0], [-.002, .022], [.004, .022], [.004, 0]]); plate(S, round(-.315, -.075, .025, .062, .020), (a, b, k) => [x + a, y + b, z1 + k * .007]); add(S.mirror(), 'kit', 0);
@@ -124,7 +125,7 @@ const MAKE = {
       } add(S.mirror(), 'kit', 0); add(B.mirror(), 'metal', 0); },
   },
 };
-function rearSkirt(M, add, from) { const s = M.T.spec, y = M.yR + .012, pipes = (s.twin ? [-s.twin, s.twin] : [0]).map(d => s.exhaust[2] + d), P = bumper(M, -1, y); for (const side of [1, -1]) { const S = new Soup(), Q = P.filter(q => q.p[2] >= from - .01); if (Q.length < 4) return; sweep(S, Q, (t, i) => { const z = Q[i].p[2] * side, k = (.35 + .65 * smooth(1, .75, t)) * (from ? smooth(-.2, .12, t) : 1), h = Math.min(1, ...pipes.map(e => smooth(.040, .075, Math.abs(e - z)))), d = Math.abs(Q[i].p[0]) > 1.6 ? .012 + (.044 - .012) * h : .044; return [[-.05, .030], [.002, .030], [.014 * k, .016], [.026 * k, -.4 * d], [.028 * k, -.8 * d], [.020 * k, -d], [-.06, -d - .002]]; }); if (side < 0) { const G = new Soup(); S.mirror(); G.p = S.p.slice(S.p.length / 2); G.n = S.n.slice(S.n.length / 2); add(G, 'kit', PART.rear); } else add(S, 'kit', PART.rear); } }
+function rearSkirt(M, add, from) { const s = M.T.spec, y = M.yR + .012, pipes = pipesOf(s, M.tips), P = bumper(M, -1, y); for (const side of [1, -1]) { const S = new Soup(), Q = P.filter(q => q.p[2] >= from - .01); if (Q.length < 4) return; sweep(S, Q, (t, i) => { const z = Q[i].p[2] * side, k = (.35 + .65 * smooth(1, .75, t)) * (from ? smooth(-.2, .12, t) : 1), h = Math.min(1, ...pipes.map(e => smooth(.040, .075, Math.abs(e - z)))), d = Math.abs(Q[i].p[0]) > 1.6 ? .012 + (.044 - .012) * h : .044; return [[-.05, .030], [.002, .030], [.014 * k, .016], [.026 * k, -.4 * d], [.028 * k, -.8 * d], [.020 * k, -d], [-.06, -d - .002]]; }); if (side < 0) { const G = new Soup(); S.mirror(); G.p = S.p.slice(S.p.length / 2); G.n = S.n.slice(S.n.length / 2); add(G, 'kit', PART.rear); } else add(S, 'kit', PART.rear); } }
 const roof = M => { const n = 26, E = M.edge, L = E.at(-1)[2]; return Array.from({ length: n + 1 }, (_, i) => { const z = L * i / n, k = z / .02, j = Math.min(E.length - 2, Math.floor(k)), t = k - j, p = [0, 1].map(q => E[j][q] + (E[j + 1][q] - E[j][q]) * t), dx = (E[j + 1][0] - E[j][0]) / .02 * smooth(0, .1, z), l = Math.hypot(1, dx); return { p: [p[0], p[1], z], o: [-1 / l, 0, dx / l], u: [0, 1, 0] }; }); };
 const hoodSpan = M => { const c = M.T.P.hoodX[0], h = M.T.P.hood[3]; let f = c + .3; while (f < 1.75) { const y = M.top.at(f, .2); if (y === null || y < h + .03) break; f += .01; } return [c, f]; };
 /** Trozo de superficie levantado `h(x, z, u)` metros sobre el capó; `u` va de 0 (parabrisas) a 1 (morro). */
@@ -136,8 +137,10 @@ function rod(S, a, b, r) { const d = b.map((v, i) => v - a[i]), l = Math.hypot(.
 function disc(S, [x, y, z], r, h, side = false) { const n = 10, at = (q, k, e) => side ? [x + Math.cos(q) * k, y + Math.sin(q) * k, z + e] : [x + Math.cos(q) * k, y + e, z + Math.sin(q) * k]; for (let i = 0; i < n; i++) { const a = i / n * 2 * PI, b = (i + 1) / n * 2 * PI, o = side ? [0, 0, 1] : [0, 1, 0], m = q => side ? [Math.cos(q), Math.sin(q), .4] : [Math.cos(q), .4, Math.sin(q)]; S.tri(at(0, 0, h), at(a, r * .7, h), at(b, r * .7, h), o); S.quad(at(a, r * .7, h), at(b, r * .7, h), at(b, r, 0), at(a, r, 0), m(a), m(b), m(b), m(a)); } }
 
 const FIN = { negro: { color: '#0d0e10', rough: .40 }, color: { paint: 1 }, carbono: { color: '#15171a', rough: .30, carbon: 1 } }, DARK = { color: '#060607', rough: .92 }, METAL = { color: '#c4c8cc', rough: .28, metal: 1 };
+/** Cola de escape `id` a la medida de un modelo, en el sitio del tubo de serie. */
+export const tipsOf = (T, id) => id && id !== 'serie' ? (T.tipGeo ||= {})[id] ||= fitTips(T.measure ||= measure(T), id) : null;
 /** Malla con todas las piezas montadas en un modelo: {geo, range}, o null si va de serie. */
 export function buildKit(T, L) {
-  const K = ['front', 'skirts', 'rear', 'spoiler', 'hood', 'arches'], list = K.filter(k => MAKE[k][L[k]]); if (!list.length) return null; const key = K.map(k => L[k]) + L.kit, C = T.kits ||= new Map(); if (C.has(key)) return C.get(key);
-  const M = T.measure ||= measure(T), out = [], add = (S, m, part) => out.push([S.geo(), { ...(m === 'kit' ? FIN[L.kit] : m === 'paint' ? FIN.color : m === 'dark' ? DARK : METAL), part }]); for (const k of list) MAKE[k][L[k]](M, add); const g = pack(out); g.geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .7, 0), 3); if (C.size > 12) C.delete(C.keys().next().value); C.set(key, g); return g;
+  const K = ['front', 'skirts', 'rear', 'spoiler', 'hood', 'arches'], list = K.filter(k => MAKE[k][L[k]]); if (!list.length) return null; const key = K.map(k => L[k]) + L.kit + L.tips, C = T.kits ||= new Map(); if (C.has(key)) return C.get(key);
+  const M = T.measure ||= measure(T); M.tips = L.tips; const out = [], add = (S, m, part) => out.push([S.geo(), { ...(m === 'kit' ? FIN[L.kit] : m === 'paint' ? FIN.color : m === 'dark' ? DARK : METAL), part }]); for (const k of list) MAKE[k][L[k]](M, add); const g = pack(out); g.geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .7, 0), 3); if (C.size > 40) C.delete(C.keys().next().value); C.set(key, g); return g;
 }

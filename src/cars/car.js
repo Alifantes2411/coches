@@ -7,7 +7,9 @@ import { drawCluster, clusterOf } from './interior.js';
 import { damageUniforms, damageable, PART } from './damage.js';
 import { bucketMaterial, cutDepth, flakeOf, glassMaterial, lively, packMaterial, paintMaterial, paintUniforms, slice } from './paint.js';
 import { calliper, rimMaterial, rimPaint } from './wheel.js';
-import { buildKit } from './tuning.js';
+import { neonLight, NEON } from './neon.js';
+import { stockLook } from '../aspecto.js';
+import { buildKit, tipsOf } from './tuning.js';
 import { fitRim, loadPieces } from './piezas.js';
 import { wrapTexture } from './vinilos.js';
 import { Driver } from './driver.js';
@@ -29,6 +31,8 @@ export function adopt(id, T) { T.spec = MODELS[id]; T.B.maps = T.B.ext ? plain()
 /** Las carrocerías de artista llevan el color en los vértices: sus texturas son un punto. */
 const dot = v => { const t = new THREE.DataTexture(new Uint8Array([v, v, v, 255]), 1, 1); t.needsUpdate = true; return t; }, plain = () => ({ detail: dot(0), aux: dot(255), height: dot(0) }), NONE = { aux: dot(0) };
 const BQ = new THREE.Quaternion(), BX = new THREE.Vector3(1, 0, 0), BY = new THREE.Vector3(0, 1, 0);
+/** Piezas sueltas a la medida de un modelo ya cargado, para enseñarlas en la tienda. */
+export const ownParts = { rim: id => cache[id]?.wheel.near || null, wing: (id, w) => { const T = cache[id], k = T && w !== 'serie' ? buildKit(T, { ...stockLook(), spoiler: w }) : null; return k && k.geo; } };
 export function createCar(id, color) {
   const T = cache[id], { spec, B } = T, root = new THREE.Group(), chassis = new THREE.Group(); root.add(chassis);
   const u = paintUniforms(B.maps), mine = { value: 0 }, paint = paintMaterial(u, color, 0, B.ext), glass = glassMaterial(B.maps, .46, GLOSS), lampGlass = glassMaterial(B.maps, .03, 1.5, 1); u.uRoof.value.fromArray(T.inter.roof); u.uBelt.value = spec.beltY + .10;
@@ -47,7 +51,7 @@ export function createCar(id, color) {
   const tail = mesh(T.tail, kitM), flameM = keep(flameMaterial()), flame = new THREE.Mesh(flameGeo(), flameM); flame.position.set(spec.exhaust[0] - .07, spec.exhaust[1], spec.exhaust[2]); flame.visible = false; flame.frustumCulled = false; flame.renderOrder = 7; flame.userData.near = true; chassis.add(flame); const tailAt = new THREE.Vector3(...spec.exhaust);
   // interior propio (el volante y el cuadro son individuales)
   const inter = T.inter.group.clone(true); chassis.add(inter); let driver = null;
-  const inShadow = []; inter.traverse(o => { if (o.castShadow) { inShadow.push(o); o.castShadow = false; } }); // solo hace falta dentro
+  let neon = null, tipOn = false, worn = [null, 2048]; const inShadow = []; inter.traverse(o => { if (o.castShadow) { inShadow.push(o); o.castShadow = false; } }); // solo hace falta dentro
   let steer = null, idx = []; T.inter.group.traverse(o => idx.push(o)); let i = 0; inter.traverse(o => { if (idx[i] === T.inter.steer) steer = o; i++; });
   const mir = { C: inter.getObjectByName('mirrorC') }, mirPos = { C: [spec.eye[0] - .1, spec.eye[1] + .06, 0] };
   for (const q of T.mirrors) { mir[q.side] = mesh(q.geo, mirrorMat()); mirPos[q.side] = q.pos; }
@@ -74,10 +78,16 @@ export function createCar(id, color) {
     setColor(c) { paint.color.set(c); kitM.color.set(c); split?.forEach(g => g.userData.shell?.color.set(c)); u.uFlake.value = flakeOf(c); },
     /** Aspecto del taller de tuning (src/aspecto.js), o nada para dejarlo de serie. `n`: lado del lienzo del vinilo. */
     setLook(L, n = 2048) {
-      const key = L ? JSON.stringify(L) + n : ''; if (key === look) return; look = key; const f = FINISH[L?.finish] || FINISH.brillo, skin = [SKIN[L?.hoodSkin] || 0, SKIN[L?.roofSkin] || 0], [h0, h1, h2, hy] = T.P.hood; u.uFin.value.set(f[0], f[1], f[2], spec.height - .16); u.uPearl.value = f[3]; paint.clearcoatRoughness = kitM.clearcoatRoughness = f[4]; split?.forEach(g => { if (g.userData.shell) g.userData.shell.clearcoatRoughness = f[4]; }); u.uSkin.value.set(...skin, T.P.hoodX[0]); u.uHd.value.set(h0, h1, h2, hy);
-      const w = JSON.stringify(L && [L.wrap, L.c1, L.c2, L.num, n]); if (w !== this.wrapKey) { this.wrapKey = w; u.tWrap.value?.dispose(); u.tWrap.value = L ? wrapTexture(L, n) : null; u.uWrap.value = u.tWrap.value ? 1 : 0; }
+      if (!this.peek) worn = [L, n];       const key = L ? JSON.stringify(L) + n : ''; if (key === look) return; look = key; const f = FINISH[L?.finish] || FINISH.brillo, skin = [SKIN[L?.hoodSkin] || 0, SKIN[L?.roofSkin] || 0], [h0, h1, h2, hy] = T.P.hood; u.uFin.value.set(f[0], f[1], f[2], spec.height - .16); u.uPearl.value = f[3]; paint.clearcoatRoughness = kitM.clearcoatRoughness = f[4]; split?.forEach(g => { if (g.userData.shell) g.userData.shell.clearcoatRoughness = f[4]; }); u.uSkin.value.set(...skin, T.P.hoodX[0]); u.uHd.value.set(h0, h1, h2, hy);
+      const w = JSON.stringify(L && [L.wrap, L.c1, L.c2, L.num, n]); if (w !== this.wrapKey) { this.wrapKey = w; if (!this.peek) u.tWrap.value?.dispose(); u.tWrap.value = L ? wrapTexture(L, n) : null; u.uWrap.value = u.tWrap.value ? 1 : 0; }
       extra = L ? buildKit(T, L) : null; u.uAla.value = L && L.spoiler !== 'serie' ? 1 : 0; mount(); show(!!this.loose); const wide = L?.arches === 'anchas' ? .022 : 0, rm = RIM[L?.rims] ? rimPaint(...RIM[L.rims]) : rimMaterial(); rimOn = L && fitRim(T, L.design) || RIMS0; for (const q of wheels) { q.face.material = rm; q.face.geometry = rimOn[car.far ? 'far' : 'near']; q.inner.geometry = rimOn.inner; q.blur.geometry = rimOn.veil; q.blur.material.map = rimOn.map; q.blur.material.color.set(RIM[L?.rims]?.[0] || (rimOn !== RIMS0 && GILT[L.design]) || '#ffffff'); q.z = Math.sign(q.z) * (spec.track + wide); q.pivot.position.z = q.z; }
+      { const g = L && tipsOf(T, L.tips); tipOn = !!g; tail.geometry = g || T.tail; flame.position.z = L?.tips === 'central' ? 0 : spec.exhaust[2]; this.shakeExhaust(0, 0, 0); const cal = CAL[L?.calipers] ? rimPaint(...CAL[L.calipers]) : rimMaterial(); for (const q of wheels) q.cal.material = cal; const c = NEON[L?.neon]; if (c && !neon) root.add(neon = neonLight(spec)); if (neon) { neon.visible = !!c; if (c) neon.tone(c); } }
       shadeOf = { claras: .10, oscuras: .86 }[L?.tint] ?? .46; if (!this.inside) glass.userData.u.uTint.value = shadeOf;
+    },
+    /** Viste el coche con otro aspecto y otro color solo mientras dura `draw`: para las fotos pequeñas de la tienda. */
+    glimpse(L, color, draw) {
+      const t = u.tWrap.value, on = u.uWrap.value, k = this.wrapKey, was = '#' + paint.color.getHexString(), W = worn, same = W[0] && ['wrap', 'c1', 'c2', 'num'].every(q => W[0][q] === L[q]); this.peek = true; this.setColor(color); this.setLook(L, same ? W[1] : 512); draw();
+      if (u.tWrap.value !== t) u.tWrap.value?.dispose(); u.tWrap.value = t; u.uWrap.value = on; this.wrapKey = k; this.setLook(...W); this.setColor(was); this.peek = false;
     },
     // giro de una rueda: ángulo acumulado (rad) y velocidad (rad/s). La pantalla solo enseña un giro si los radios avanzan menos de medio hueco por imagen:
     // más deprisa parecerían parados o hacia atrás, así que el giro visible se satura ahí y encima se funde un velo de movimiento que deja ver los radios.
@@ -117,7 +127,7 @@ export function createCar(id, color) {
     /** Disco al rojo: 0 frío .. 1 naranja vivo (admite algo más). */
     setDiscHeat(i, k) { const o = wheels[i].heat; o.visible = k > .004 && !this.far; if (!o.visible) return; const b = k * k; o.material.color.setRGB(.35 * k + 2.3 * b, .07 * b + .42 * b * b, .02 * b * b + .06 * b * b * b); }, // rojo oscuro, cereza y naranja
     /** Escape: desplazamiento de la boca (m) y giro (rad), y tamaño del fogonazo (0 apagado). */
-    shakeExhaust(dy, dz, turn) { const k = this.pipe, q = tail.quaternion.setFromAxisAngle(BX, turn); tail.scale.set(1, k, k); tail.position.copy(tailAt).sub(BP.copy(tailAt).multiply(tail.scale).applyQuaternion(q)); tail.position.y += dy; tail.position.z += dz; },
+    shakeExhaust(dy, dz, turn) { const k = tipOn ? 1 : this.pipe, q = tail.quaternion.setFromAxisAngle(BX, turn); tail.scale.set(1, k, k); tail.position.copy(tailAt).sub(BP.copy(tailAt).multiply(tail.scale).applyQuaternion(q)); tail.position.y += dy; tail.position.z += dz; },
     setFlame(k) { flame.visible = k > .02; if (!flame.visible) return; flameM.uniforms.k.value = Math.min(1.4, k); flameM.uniforms.seed.value = Math.random() * 9; const s = .55 + k * .65; flame.scale.set(s, .7 + k * .5, .7 + k * .5); },
     /** Escape de serie (0) o deportivo (hasta 1): el tubo engorda. */
     setPipe(level) { this.pipe = level ? 1.25 + .25 * level : 1; this.shakeExhaust(0, 0, 0); },
@@ -144,6 +154,7 @@ const flameMaterial = () => new THREE.ShaderMaterial({ transparent: true, depthW
   fragmentShader: `varying vec2 q; uniform float k, seed; float n(float x){ return sin(x * 3.1 + seed * 7.) * .5 + sin(x * 7.7 + seed * 13.) * .3 + sin(x * 15. - seed * 5.) * .2; }
     void main(){ float x = q.x, w = (.30 + .75 * sqrt(x) * (1. - x * .72)) * (1. + .30 * n(x * 2.2)), r = abs(q.y + .16 * n(x * 1.7 + 3.) * x) / max(w, .02), e = pow(max(0., 1. - r), 1.6) * smoothstep(1., .35, x + .22 * n(q.y * 2.)) * smoothstep(0., .03, x);
       vec3 c = mix(vec3(.25, .55, 2.2), vec3(2.6, 1.05, .22), smoothstep(.02, .30, x)); c = mix(c, vec3(1.6, .28, .03), smoothstep(.45, 1., x)); c += vec3(1.4, 1.2, .9) * pow(e, 3.); gl_FragColor = vec4(c * e * k * 7., 1.); }` });
-const GILT = { malla: '#d2b06a', multi: '#d2b06a' }; // llantas que vienen doradas: el velo al girar también
+const CAL = { rojo: ['#b3100c', .30, .05], amarillo: ['#e0a800', .32, .05], azul: ['#1450b8', .30, .1], oro: ['#b88a2c', .30, .7] };
+const GILT = { malla: '#d2b06a', multi: '#d2b06a', brujula: '#d8c08a', cuatro: '#e0cc98', garganta: '#b08a66', seis: '#9a7450', rally: '#f4f4f4', disco: '#f4f4f4', tramo: '#f4f4f4' }; // llantas que vienen doradas: el velo al girar también
 const GLOSS = 1.95; // un cristal refleja por sus dos caras
 const NOPAINT = { uFlake: { value: 0 }, uDirt: { value: 0 } }, BP = new THREE.Vector3();

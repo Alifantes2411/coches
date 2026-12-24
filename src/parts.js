@@ -1,9 +1,9 @@
 // Piezas del garaje: qué hay montado en cada coche, qué cambia y con qué salen los rivales. Sin dependencias gráficas.
-import { CARS, COMPONENTS, adjustments, buildRating, matchBuild, optionsFor, partIds, partSet, topSpeed, vehicleParams, zeroToHundred } from '../engine/index.ts';
+import { CARS, COMPONENTS, adjustments, brakingDistance, buildRating, lateralGrip, matchBuild, optionsFor, partIds, partSet, topSpeed, vehicleParams, zeroToHundred } from '../engine/index.ts';
 import { specOf } from './vehicle.js';
 export const ROWS = [['airFilter', 'Filtro de aire'], ['exhaust', 'Escape'], ['ecu', 'Centralita'], ['turbo', 'Turbo'], ['weight', 'Peso'], ['gearbox', 'Cambio'], ['differential', 'Diferencial'], ['suspension', 'Suspensión'], ['tyres', 'Neumáticos'], ['brakes', 'Frenos']];
 export const SETTINGS = { rideHeightMm: ['Altura de la suspensión', v => `${v < 0 ? '−' : ''}${Math.abs(v)} mm`], frontBias: ['Frenada delante', v => `${Math.round(v * 100)} %`], preloadNm: ['Precarga del diferencial', v => `${v} Nm`] };
-const same = b => !b || !Object.keys(b.parts || {}).length && !Object.keys(b.settings || {}).length;
+const same = b => !b || !b.kit && !Object.keys(b.parts || {}).length && !Object.keys(b.settings || {}).length;
 
 /** Deja solo piezas que existen y son compatibles: lo guardado en el navegador puede venir de otra versión. */
 export function cleanBuild(id, raw) {
@@ -28,6 +28,10 @@ export function sheetOf(id, build) {
   if (!same(build)) { const a = measured[id] ||= measure(id), b = measure(id, build); sprint *= b[0] / a[0]; top *= b[1] / a[1]; }
   const out = { ...s, pr: buildRating(CARS[id], build), sprint, top: Math.round(top), stock: same(build) }; memo.set(key, out); return out;
 }
+const roads = new Map();
+/** Lo que se nota al volante, medido en el banco: metros de 100 a 0 y aceleración lateral (g) que aguanta en curva. Se mide con el motor y el cambio de serie, que no agarran ni frenan: su efecto solo sería ruido del banco. Tarda unos 20 ms la primera vez. */
+const MOTIVE = ['airFilter', 'exhaust', 'ecu', 'turbo', 'gearbox'];
+export function roadOf(id, build) { if (build?.parts) { const parts = Object.fromEntries(Object.entries(build.parts).filter(([k]) => !MOTIVE.includes(k))); build = { ...build, parts }; if (!Object.keys(parts).length && !build.kit && !Object.keys(build.settings || {}).length) build = undefined; } const key = id + JSON.stringify(build || 0); if (!roads.has(key)) { const p = vehicleParams(id, build); roads.set(key, { stop: brakingDistance(p), grip: lateralGrip(p) }); } return roads.get(key); }
 /** ¿Salen los rivales de serie? Sí con un utilitario sin tocar (de 290 a 330 PR). Si lo mejoras, o llevas el Delta o el Mini, montan piezas hasta igualar tus PR. */
 export const stockRivals = (mine, myBuild) => same(myBuild) && buildRating(CARS[mine]) < 340;
 export function rivalBuild(id, order, mine, myBuild) { return stockRivals(mine, myBuild) ? undefined : cleanBuild(id, matchBuild(CARS[id], buildRating(CARS[mine], myBuild), order, myBuild)); }

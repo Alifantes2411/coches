@@ -1,5 +1,6 @@
-// Llantas y alerones de otros autores (créditos en el README). Los prepara tools/piezas.mjs; aquí se ajustan a la medida de cada coche.
+// Llantas, alerones, colas de escape y muestras de mecánica de otros autores (créditos en el README). Los prepara tools/piezas.mjs; aquí se ajustan a la medida de cada coche.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { unpack } from './horno.js';
 import { mat } from './mats.js';
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -18,8 +19,21 @@ export function fitRim(T, id) {
 
 /** Alerón `id` sobre el borde del techo. `M`: medidas de la carrocería (tuning.js); los soportes se estiran hasta tocar la chapa. */
 export function fitWing(M, add, id) {
-  const q = P?.wings[id]; if (!q) return; const w = M.T.spec.halfWidth * .80, E = M.edge, [fx, fz] = q.foot, e = E[Math.min(E.length - 1, Math.round(fz * w / .02))], x0 = e[0] + .030 - fx * w, top = E[0][1] + clamp(q.under * w, .10, .15);
+  const q = P?.wings[id]; if (!q) return; const E = M.edge, w = q.flat ? Math.min(M.T.spec.halfWidth * .80, E.at(-1)[2] + .015) : M.T.spec.halfWidth * .80, [fx, fz] = q.foot, e = E[Math.min(E.length - 1, Math.round(fz * w / .02))], x0 = e[0] + .030 - fx * w, top = E[0][1] + clamp(q.under * w, .10, .15);
   const roof = (x, z) => M.top.at(clamp(x, e[0] + .012, .2), z) ?? e[1]; // por detrás del borde ya no hay chapa: manda el borde
-  const at = (x, y, z) => { const X = x0 + x * w, Z = z * w, free = top + (y - q.under) * w; if (y >= q.under || Math.abs(z) > .80) return [X, free, Z]; const t = y / q.under; return [X, roof(X, Math.abs(Z)) * (1 - t) + top * t - .003 * (1 - t), Z]; };
+  const at = q.flat ? (x, y, z) => { const X = x0 + x * w, Z = z * w, r = roof(X, Math.max(.09, Math.abs(Z))); return [X, r - .006 + y * w, Z]; } : (x, y, z) => { const X = x0 + x * w, Z = z * w, free = top + (y - q.under) * w; if (y >= q.under || Math.abs(z) > .80) return [X, free, Z]; const t = y / q.under; return [X, roof(X, Math.abs(Z)) * (1 - t) + top * t - .003 * (1 - t), Z]; };
   for (const [g, m] of [[q.kit, 'kit'], [q.feet, 'metal']]) if (g) add({ geo: () => { const o = moved(g, at); return o; } }, m, 0);
 }
+
+/** Dónde sale cada tubo, de lado a lado, con la cola de escape elegida o con la de serie. */
+export const pipesOf = (s, tips) => tips === 'central' ? [-.045, .045] : tips === 'cuatro' ? [-.455, -.365, .365, .455] : tips === 'doble' ? [s.exhaust[2] - .045, s.exhaust[2] + .045] : (s.twin ? [-s.twin, s.twin] : [0]).map(d => s.exhaust[2] + d);
+const TIPS = { bote: ['bote', s => [s.exhaust[2]]], doble: ['doble', s => [s.exhaust[2]]], central: ['doble', () => [0]], cuatro: ['doble', () => [-.41, .41]] };
+/** Cola de escape bajo el paragolpes: asoma lo justo y no toca el suelo. */
+export function fitTips(M, id) {
+  const [name, at] = TIPS[id] || [], q = P?.tips[name]; if (!q) return null; const s = M.T.spec, h = name === 'bote' ? .080 : .038, y = Math.max(.125 + h, Math.min(s.exhaust[1], M.yR - h * .35));
+  return mergeGeometries(at(s).map(z => { let x = 9; for (const d of [-.06, 0, .06]) for (const e of [.02, .06]) x = Math.min(x, M.rear.at(Math.abs(z + d), M.yR + e) ?? 9); if (x > 0) x = s.exhaust[0]; return moved(q, (a, b, c) => [x - .030 + a, y + b, z + c]); }));
+}
+/** Muestra suelta de una pieza de mecánica, centrada y de radio 1. */
+export const samplePart = id => P?.parts[id] || null;
+/** Llanta y cola de escape sueltas. */
+export const sampleRim = id => P?.rims[id]?.near || null, sampleTip = id => { const [n] = TIPS[id] || [], q = P?.tips[n]; return !q ? null : id === 'cuatro' ? mergeGeometries([-.10, .10].map(z => q.clone().translate(0, 0, z))) : q; };

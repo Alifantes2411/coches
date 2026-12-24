@@ -13,7 +13,7 @@ export { Damage, PARTS, ZONE, ZONES, ZONE_AT } from './physics/damage/damage.ts'
 export { steerLimit } from './physics/assists/steeringAssist.ts';
 export type * from './physics/types.ts';
 export { Vehicle } from './physics/vehicle.ts';
-export { topSpeed, zeroToHundred } from './simulation/bench.ts';
+export { brakingDistance, lateralGrip, topSpeed, zeroToHundred } from './simulation/bench.ts';
 export type { CollisionStage, Contact } from './simulation/collision/types.ts';
 export { VehicleStage } from './simulation/collision/vehicleStage.ts';
 export { WallStage } from './simulation/collision/wallStage.ts';

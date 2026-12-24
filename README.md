@@ -26,14 +26,18 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 10 coches de calle, 5 c
 ## Qué hay
 
 - **Modo carrera:** eres el mánager. Creas a tu piloto (nombre, apellido, nacionalidad, edad, dorsal y de dónde viene) y empiezas con 6.000 € y sin coche. Desde la oficina se llega a todo: calendario, carreras, mapa, compra, garaje y talleres. Tu partida va aparte: lo que compres no cambia el garaje libre.
-  - **Calendario:** avanza semana a semana, con tres acciones en cada una: entrenar (sales más adelante), trabajar en el taller, actos con aficionados (fama), buscar patrocinador o correr un torneo, que gasta dos. Los patrocinadores pagan cada semana o por victoria.
-  - **Mapa:** un botón más de la oficina. En España y en Italia se entra a sus campeonatos, los mismos que salen en «Carreras disponibles».
+  - **Central:** un mosaico con fotos al que se llega a todo: la próxima prueba, las noticias, la clasificación, el calendario, el garaje, las carreras, los dos talleres, el concesionario y el mapa.
+  - **Clasificación mundial:** funciona como la del tenis. Cada dos semanas hay una prueba puntuable a la que puedes apuntarte o no: 16 inscritos, dos semifinales de ocho y una final. Los puntos valen 48 semanas y luego caducan, así que hay que defenderlos. Se ven los 100 primeros y tu puesto.
+  - **Pilotos:** 143 rivales creados al azar que siguen su vida contigo o sin ti. Entrenan, ganan dinero, mejoran su coche, cambian de modelo y se retiran; cada mes y medio debuta un joven de 16 a 18 años con un coche de serie. Cada uno tiene un carácter (agresivo, fino, constante, temerario, defensivo, nervioso o calculador) que cambia cómo adelanta, frena, falla o corre con lluvia.
+  - **Noticias:** resultados, ascensos, fichajes, debuts, retiradas y lo que hace tu equipo, con su foto.
+  - **Calendario:** avanza semana a semana, con tres acciones en cada una: entrenar (sales más adelante), trabajar en el taller, actos con aficionados (fama), buscar patrocinador o correr. La prueba puntuable y las copas gastan dos acciones; las tres carreras sueltas de cada semana, una. Los patrocinadores pagan cada semana o por victoria.
+  - **Mapa:** en España y en Italia se entra a sus campeonatos, los mismos que salen en «Carreras de la semana».
   - **Comprar:** los coches de segunda mano por marca, con filtros de categoría, tracción y precio, y siempre con sus CV.
-  - **Categorías por potencia:** Utilitarios (hasta 115 CV), GTI (150), Deportivos (200), Gran turismo (260) y Competición. Si mejoras el coche, sube de categoría y los premios también.
-  - **Taller:** cada pieza tiene su precio y enseña los CV que da. Cada motor tiene un tope realista: por ejemplo, un Clio 1.6 no pasa de 160 CV.
-  - **Taller de tuning:** color, seis acabados, doce vinilos con dos tonos y dorsal, capó y techo de otro color, llantas, lunas, y splitters, faldones, difusores, alerones, capós y aletas que se fabrican midiendo la carrocería de cada coche. Se prueba gratis y se paga al montar.
+  - **Tres categorías por potencia:** Promoción (hasta 130 CV), Turismos (de 131 a 190) y Élite (más de 190). Ganar da 250, 500 o 1.000 puntos. Si mejoras el coche, subes de categoría, y los premios también.
+  - **Taller y taller de tuning:** las piezas van en una fila abajo y se ven puestas en el coche al pasar por ellas. A la izquierda gira una muestra y unas barras dicen cuánto cambian la potencia, el peso, el 0-100, la punta, el agarre, la frenada y el estilo. Se prueba gratis y se paga al montar. Cada motor tiene un tope realista: por ejemplo, un Clio 1.6 no pasa de 160 CV.
+  - **Tuning:** 21 llantas, 11 alerones, splitters, faldones, difusores, capós, aletas, colas de escape, pinzas de color, neones, lunas, cinco acabados, doce vinilos con dos tonos y dorsal. Los alerones y los kits también cambian cómo va el coche.
   - **Copa de Aragón:** dos carreras, con premio en cada una y en la general. El **Circuito de Alcañiz** calca el trazado real de MotorLand (5 km y 16 curvas, con sus desniveles medidos), entre olivos, con su muro de piedra y el castillo al fondo. **Mallos de Riglos** es una carretera inventada bajo las paredes rojas, con el pueblo, el Gállego, los buitres y el Pirineo nevado.
-  - **Trofeo de la Toscana:** dos carreras en Italia, en el Autódromo y en el Circuito de la Costa. Sin requisitos y abierto todas las semanas; la Copa de Aragón se corre la primera y la tercera de cada mes.
+  - **Trofeo de la Toscana:** dos carreras en Italia, en el Autódromo y en el Circuito de la Costa. Sin requisitos y abierto todas las semanas; la Copa de Aragón se corre la segunda y la cuarta de cada mes.
 - **Trofeo:** tres carreras de 3 vueltas (Autódromo, Puerto de la Sierra y Circuito de la Costa). Puntos: 10, 8, 6, 5, 4, 3, 2, 1. Sales el último.
 - **Rally:** tres tramos de 2 vueltas que mezclan tierra y asfalto, con saltos: Tierra Roja (viento fuerte), Bosque Norte (lluvia) y Puerto Viejo (empieza en seco y rompe a llover). Se corre con gomas de rally, que se eligen aparte y no cambian las de tu coche.
 - **Carrera suelta:** en cualquiera de los ocho circuitos y con el clima que elijas.
@@ -58,7 +62,13 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 10 coches de calle, 5 c
 
 ![Mapa del modo carrera](capturas/carrera-mapa.jpg)
 
+![Central del modo carrera](capturas/carrera-central.jpg)
+
+![Clasificación mundial](capturas/carrera-clasificacion.jpg)
+
 ![Taller de tuning](capturas/carrera-tuning.jpg)
+
+![Taller de piezas](capturas/carrera-taller.jpg)
 
 ![Carretera de los Mallos de Riglos](capturas/carrera-riglos.jpg)
 
@@ -77,9 +87,9 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 10 coches de calle, 5 c
 | Coche | Motor | CV | PR | 0-100 | Máxima | Ayudas de serie |
 |---|---|--:|--:|--:|--:|---|
 | Citroën C3 (2007) | 1.6i 16v | 109 | 300 | 10,0 s | 192 km/h | ABS |
-| Peugeot 206 (2007) | XS 1.6 16v | 109 | 309 | 9,5 s | 196 km/h | ABS |
+| Peugeot 206 (2001) | XS 1.6 16v | 109 | 309 | 9,5 s | 196 km/h | ABS |
 | Ford Fiesta (2000) | Sport 1.6 16v | 103 | 294 | 10,2 s | 182 km/h | Ninguna |
-| Seat Ibiza (2002) | 1.4 16v 100 | 101 | 293 | 11,2 s | 191 km/h | ABS |
+| Seat Ibiza (1999) | 1.4 16v 100 | 101 | 293 | 11,2 s | 191 km/h | ABS |
 | Renault Clio (2001) | 1.6 16v | 107 | 303 | 9,6 s | 193 km/h | ABS |
 | Opel Corsa (2001) | GSi 1.8 16v | 125 | 327 | 9,0 s | 202 km/h | Ninguna |
 | Volkswagen Polo (2002) | GT 1.4 16v | 101 | 290 | 10,9 s | 188 km/h | ABS |
@@ -123,7 +133,7 @@ Los datos salen de fichas publicadas; cada JSON de `engine/data/cars` enlaza la 
 npm install
 npm run build     # genera dist/coches.html
 npm run hornear   # solo si cambias la forma de un coche: los esculpe y los guarda en src/assets/coches (unos 35 s); build avisa si hace falta
-npm test          # tipos, pruebas del motor, de las sensaciones, del modo carrera y de las actualizaciones
+npm test          # tipos, pruebas del motor, de las sensaciones, del modo carrera, del mundo de pilotos y de las actualizaciones
 npm run instalador  # genera dist/instalador/Coches-Instalador.exe (necesita makensis, unos 5 min)
 npm run fisica    # simulación en consola con telemetría
 ```
@@ -131,6 +141,8 @@ npm run fisica    # simulación en consola con telemetría
 ## Créditos
 
 La carrocería del Citroën C3 es [Citroën C3](https://sketchfab.com/3d-models/45058edec718498b8cf2b041e254ea3b), de klaxoneer, de Sketchfab, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es), adaptada también con `tools/coche3d.mjs`.
+
+La carrocería del Peugeot 206 es [2000 Peugeot 206](https://sketchfab.com/3d-models/2000-peugeot-206-513b76a9909049f49327c0b83bc5b56b), de tonielpro520, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es). La del Seat Ibiza es [1999 Seat Ibiza (Mk2f) 3door](https://sketchfab.com/3d-models/1999-seat-ibiza-mk2f-3door-b8edb5428dc84e5fa227316cee12d306), de BloxBloger, con licencia [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.es): **no se puede usar para ganar dinero**, así que habría que cambiarla antes de vender el juego. Las dos son de Sketchfab y están adaptadas con `tools/coche3d.mjs`.
 
 La carrocería del Lancia Delta es [FREE Lancia Delta HF Integrale evo 2](https://sketchfab.com/3d-models/free-lancia-delta-hf-integrale-evo-2-85614131e0dc4613a948472aaa935fc7), de TARANTULA (begemot.988888), de Sketchfab, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es). Está adaptada con `tools/coche3d.mjs`: escala, materiales, pilotos y piezas que se sueltan; el interior y las ruedas son del juego.
 
@@ -142,5 +154,7 @@ Llantas y alerones del taller de tuning, de Sketchfab, con licencia [CC BY 4.0](
 - [Universal Spoiler 1](https://sketchfab.com/3d-models/universal-spoiler-1-5e118ed64b6b4cdb9b5a2931c06a0bc4) y [Universal Spoiler 2](https://sketchfab.com/3d-models/universal-spoiler-2-d5ba2afc8faa496d95b64cb985b94a69), de the_86_guy: alerón curvado y de circuito.
 - [Big Country Labs Style Spoiler Wing](https://sketchfab.com/3d-models/big-country-labs-style-spoiler-wing-a0e040a6c7aa40babe210e9e7637a846), de Socksthecat: alerón con soportes altos.
 - [Car Spoiler](https://sketchfab.com/3d-models/car-spoiler-c3a59e6c64674a7e98c13e06ab025d3c), de poxzer: alerón de cuello de cisne.
+
+Más llantas, alerones, colas de escape y las muestras de mecánica de los talleres, también con licencia CC BY 4.0 y preparadas igual: [Wheels - Work Emotion Inspired Rim](https://sketchfab.com/3d-models/wheels-work-emotion-inspired-rim-da4ae0485d014d688641f1b94567bc1b), de SheldonJ99; [Work Meister S1 3P Wheel](https://sketchfab.com/3d-models/work-meister-s1-3p-wheel-7205c04f3cb24a7dbdaf6a304fb31f21), de alexanderlyreo; [Mugen M7 Tuner Car Wheel](https://sketchfab.com/3d-models/mugen-m7-tuner-car-wheel-3efc6a0cb9cc44d9adf24e226991a261), de Martin Trafas; [Fifteen52 Inspired rally rim](https://sketchfab.com/3d-models/fifteen52-inspired-rally-rim-a0c9aae9fb5d4a2fbf8c2152ff64b47f), de JPepe; [Enkei Nt03+m Wheels](https://sketchfab.com/3d-models/enkei-nt03m-wheels-6d31c56557b945a5abd4015884461dc4), de flathat3d; [Work Equip 03 Wheel](https://sketchfab.com/3d-models/work-equip-03-wheel-014a2475020b4d44b2fa8461d7a26c1a), de JUFF; [Rotiform Aerodisc WIP.](https://sketchfab.com/3d-models/rotiform-aerodisc-wip-3d988f20f4aa4c9788ef08c9727d116c), de Ivan_T; [Petal Wheel](https://sketchfab.com/3d-models/petal-wheel-226563c2c5ca49bc9fa493d0e9247c22), de kkinnamon; [OZ Rim - Rally Car](https://sketchfab.com/3d-models/oz-rim-rally-car-7f01c0ed691d4b93abb10a5e6d8982ee), de tomkart; [BBS CH-R + Goodyear Eagle F1 Supercar 3](https://sketchfab.com/3d-models/bbs-ch-r-goodyear-eagle-f1-supercar-3-2acc32fc79684a2c8b7df9faaa5a5c35), de MozzarellaARC; [TE37v MarkII](https://sketchfab.com/3d-models/te37v-markii-044c3aaceecc46689daf3b52a6cd0fb1), de Gaby4545; [BBS RS16 Tuner Car Wheel](https://sketchfab.com/3d-models/bbs-rs16-tuner-car-wheel-4e50d45e5ff04d00927a50c150e088c1), de Martin Trafas; [Enkei Riverge](https://sketchfab.com/3d-models/enkei-riverge-e6a0a56973f54bcbad02188ae6fe70f9), de jonver87; [Tuner Car Wheel](https://sketchfab.com/3d-models/tuner-car-wheel-68f53cc291724ccda5d0659824bb273f), de Martin Trafas; [Body kit Mitsubishi Lancer VI Spoiler](https://sketchfab.com/3d-models/body-kit-mitsubishi-lancer-vi-spoiler-d0946ffef98a4f50bb7db2142308dea5), de Oppenheimer; [Sport Muffler](https://sketchfab.com/3d-models/sport-muffler-b37290a812464e728d6098ef44a54040), de Lukz; [Valvetronic Quad Exhaust System](https://sketchfab.com/3d-models/valvetronic-quad-exhaust-system-bb6be6106fce465698548917732c4b13), de Silver10211; [Car muffler exhaust](https://sketchfab.com/3d-models/car-muffler-exhaust-2c859b615d024e968e3196f5c631f91c), de Silver10211; [A'PEXi highflow filter](https://sketchfab.com/3d-models/apexi-highflow-filter-2a6a12f2f6c34a9bae9a73ae11fa7fe8), de Kron_Shtein; [PB178 Wix Air Filter Low](https://sketchfab.com/3d-models/pb178-wix-air-filter-low-529082da8d0a40db9279455602baaf14), de SCANIMAT; [Basic Turbo Charger](https://sketchfab.com/3d-models/basic-turbo-charger-414dd8615bb24b798807fd187cedfe73), de Angus Whitburn; [Recaro Seat](https://sketchfab.com/3d-models/recaro-seat-8383d7c2ca804b4186c2b7a499ff990f), de Anton Suetnoi; [Transmission 3D Scan - Artec Spider](https://sketchfab.com/3d-models/transmission-3d-scan-artec-spider-9e12a9e6275e4380ab5d51d047d5ee18), de CIMtech Inc.; [Differential Gear box](https://sketchfab.com/3d-models/differential-gear-box-1e3b1c25370b467887d982c1011f3b1e), de Anoopbg; [Rear shock absorber rig/model](https://sketchfab.com/3d-models/rear-shock-absorber-rigmodel-14f02e05aa854227aedf854c8ab3e29f), de lauragsr; [Car Tire](https://sketchfab.com/3d-models/car-tire-c00a1015f26242ab919c9942d369822e), de BannedSteak; [Michellin Tire](https://sketchfab.com/3d-models/michellin-tire-c5ab58ea24a244a39acd3ac02f6047d7), de Marx.Romeu; [Tyre](https://sketchfab.com/3d-models/tyre-918f04eb65ec40d19fa8838e79664488), de omkar.jawake; [Car Disc Brake](https://sketchfab.com/3d-models/car-disc-brake-9e2440a2fa624b31abd0963902217407), de Joko_P; [Caliper brake](https://sketchfab.com/3d-models/caliper-brake-433735126aa9425184968a726b798864), de audy.
 
 Cielos, árboles y hierba de [Poly Haven](https://polyhaven.com) y suelos de [ambientCG](https://ambientcg.com), con licencia CC0. Letras Barlow y Barlow Condensed, de Jeremy Tribby, con licencia OFL. Mapas del mundo de [Natural Earth](https://www.naturalearthdata.com) (dominio público). Trazado del Circuito de Alcañiz: © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), con licencia ODbL; alturas de EU-DEM (Copernicus). Las fotos de los circuitos son del propio juego (`tools/fondos.mjs`). La lista de texturas está en [`tools/recursos/LEEME.md`](tools/recursos/LEEME.md).
