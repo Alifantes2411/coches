@@ -24,19 +24,21 @@ const cache = {}, wait = {};
 /** Descomprime la plantilla de un modelo. Hay que esperarla antes de `createCar`. */
 export const loadModel = id => wait[id] ||= Promise.all([unpack(id), loadPieces()]).then(([T]) => adopt(id, T));
 /** Completa una plantilla con lo que no se puede guardar: texturas, cuadro vivo y trozos de la malla de piezas. */
-export function adopt(id, T) { T.spec = MODELS[id]; T.B.maps = atlasMaps(T.B.maps); T.inter.cluster = clusterOf(T.inter.group, id); T.kit.sub = k => slice(T.kit.geo, T.kit.range[k]); return cache[id] = T; }
+export function adopt(id, T) { T.spec = MODELS[id]; T.B.maps = T.B.ext ? plain() : atlasMaps(T.B.maps); T.inter.cluster = clusterOf(T.inter.group, id); T.kit.sub = k => slice(T.kit.geo, T.kit.range[k]); return cache[id] = T; }
 
+/** Las carrocerías de artista llevan el color en los vértices: sus texturas son un punto. */
+const dot = v => { const t = new THREE.DataTexture(new Uint8Array([v, v, v, 255]), 1, 1); t.needsUpdate = true; return t; }, plain = () => ({ detail: dot(0), aux: dot(255), height: dot(0) }), NONE = { aux: dot(0) };
 const BQ = new THREE.Quaternion(), BX = new THREE.Vector3(1, 0, 0), BY = new THREE.Vector3(0, 1, 0);
 export function createCar(id, color) {
   const T = cache[id], { spec, B } = T, root = new THREE.Group(), chassis = new THREE.Group(); root.add(chassis);
-  const u = paintUniforms(B.maps), mine = { value: 0 }, paint = paintMaterial(u, color), glass = glassMaterial(B.maps, .46, GLOSS), lampGlass = glassMaterial(B.maps, .03, 1.5, 1); u.uRoof.value.fromArray(T.inter.roof); u.uBelt.value = spec.beltY + .10;
+  const u = paintUniforms(B.maps), mine = { value: 0 }, paint = paintMaterial(u, color, 0, B.ext), glass = glassMaterial(B.maps, .46, GLOSS), lampGlass = glassMaterial(B.maps, .03, 1.5, 1); u.uRoof.value.fromArray(T.inter.roof); u.uBelt.value = spec.beltY + .10;
   B.body.boundingBox || B.body.computeBoundingBox(); const U = damageUniforms(B.body.boundingBox, spec.axle, spec.wheelR, spec.halfWidth, T.P), mats = [], own = new Map(); const hurt = m => { if (!own.has(m)) own.set(m, damageable(m.clone(), U)); return own.get(m); }, keep = m => { mats.push(m); return m; };
   keep(lively(damageable(paint, U, 'paint'), mine, false)); keep(lively(damageable(glass, U, 'glass'), mine)); keep(lively(damageable(lampGlass, U, 'lens'), mine));
   const mesh = (g, m, to = chassis) => { const o = new THREE.Mesh(g, m); o.receiveShadow = true; to.add(o); return o; };
-  const body = mesh(B.body, paint); body.customDepthMaterial = damageable(cutDepth(B.maps), U, 'depth');
+  const body = mesh(B.body, paint); body.customDepthMaterial = damageable(cutDepth(B.ext ? NONE : B.maps), U, 'depth');
   // la sombra la proyecta la malla sencilla: mismo contorno con doce veces menos triángulos
   const shade = mesh(B.low.body, MeshShade.m ||= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })); shade.customDepthMaterial = body.customDepthMaterial; shade.castShadow = true;
-  mesh(T.bucketGeo, keep(damageable(bucketMaterial(B.maps, spec.lampWall, spec.lampWall ? 0 : 1), U)));
+  if (T.bucketGeo) mesh(T.bucketGeo, keep(damageable(bucketMaterial(B.maps, spec.lampWall, spec.lampWall ? 0 : 1), U)));
   // piezas en relieve: una sola malla mientras todo está en su sitio; por partes cuando algo se suelta
   const kitM = keep(lively(damageable(packMaterial(u), U), mine)); kitM.color.set(color); const kit = mesh(T.kit.geo, kitM), badges = T.rest.map(r => mesh(r.geo, hurt(r.mat))); let split = null, guts = null;
   const bulbM = keep(damageable(new THREE.MeshStandardMaterial({ color: '#dfe8f0', roughness: .1, emissive: '#fff0d8', emissiveIntensity: .3 }), U)), bowlM = keep(lively(damageable(new THREE.MeshStandardMaterial({ color: '#d6dbe0', roughness: .10, metalness: 1, side: THREE.DoubleSide, envMapIntensity: 1.2, emissive: '#ffe9c8', emissiveIntensity: 0 }), U), mine)), thirdM = keep(damageable(new THREE.MeshStandardMaterial({ color: '#5a0406', emissive: '#ff1a10', emissiveIntensity: 0 }), U));
@@ -58,7 +60,7 @@ export function createCar(id, color) {
   // ---------- piezas sueltas: cada una es un grupo que se mueve entero (chapa, plásticos y matrícula) ----------
   const state = [0, 0, 0, 0, 0, 0]; // por pieza: 0 en su sitio, 0..1 colgando, 2 fuera
   function open() {
-    if (split) return; split = [0, 1, 2, 3, 4, 5].map(k => { const g = new THREE.Group(); chassis.add(g); g.userData.home = chassis; const s = T.kit.sub(k); if (s) mesh(s, kitM, g).userData.near = true; if (k > 0 && k < 4) { const m = keep(lively(damageable(paintMaterial(u, paint.color, k), U, 'paint'), mine, false)); m.userData.shell = true; const o = mesh(T.shells[k], m, g); o.userData.near = true; g.userData.shell = m; } return g; });
+    if (split) return; split = [0, 1, 2, 3, 4, 5].map(k => { const g = new THREE.Group(); chassis.add(g); g.userData.home = chassis; const s = T.kit.sub(k); if (s) mesh(s, kitM, g).userData.near = true; if (k > 0 && k < 4) { const m = keep(lively(damageable(paintMaterial(u, paint.color, k, B.ext), U, 'paint'), mine, false)); m.userData.shell = true; const o = mesh(T.shells[k], m, g); o.userData.near = true; g.userData.shell = m; } return g; });
     T.rest.forEach((r, i) => { split[r.part].add(badges[i]); }); T.mirrors.forEach(q => split[q.part].add(mir[q.side])); guts = mesh(T.guts, kitM); guts.userData.near = true; mount();
   }
   // ---------- taller de tuning: piezas añadidas, vinilo, acabado, llantas y lunas ----------
@@ -74,7 +76,7 @@ export function createCar(id, color) {
     setLook(L, n = 2048) {
       const key = L ? JSON.stringify(L) + n : ''; if (key === look) return; look = key; const f = FINISH[L?.finish] || FINISH.brillo, skin = [SKIN[L?.hoodSkin] || 0, SKIN[L?.roofSkin] || 0], [h0, h1, h2, hy] = T.P.hood; u.uFin.value.set(f[0], f[1], f[2], spec.height - .16); u.uPearl.value = f[3]; paint.clearcoatRoughness = kitM.clearcoatRoughness = f[4]; split?.forEach(g => { if (g.userData.shell) g.userData.shell.clearcoatRoughness = f[4]; }); u.uSkin.value.set(...skin, T.P.hoodX[0]); u.uHd.value.set(h0, h1, h2, hy);
       const w = JSON.stringify(L && [L.wrap, L.c1, L.c2, L.num, n]); if (w !== this.wrapKey) { this.wrapKey = w; u.tWrap.value?.dispose(); u.tWrap.value = L ? wrapTexture(L, n) : null; u.uWrap.value = u.tWrap.value ? 1 : 0; }
-      extra = L ? buildKit(T, L) : null; mount(); show(!!this.loose); const wide = L?.arches === 'anchas' ? .022 : 0, rm = RIM[L?.rims] ? rimPaint(...RIM[L.rims]) : rimMaterial(); rimOn = L && fitRim(T, L.design) || RIMS0; for (const q of wheels) { q.face.material = rm; q.face.geometry = rimOn[car.far ? 'far' : 'near']; q.inner.geometry = rimOn.inner; q.blur.geometry = rimOn.veil; q.blur.material.map = rimOn.map; q.blur.material.color.set(RIM[L?.rims]?.[0] || (rimOn !== RIMS0 && GILT[L.design]) || '#ffffff'); q.z = Math.sign(q.z) * (spec.track + wide); q.pivot.position.z = q.z; }
+      extra = L ? buildKit(T, L) : null; u.uAla.value = L && L.spoiler !== 'serie' ? 1 : 0; mount(); show(!!this.loose); const wide = L?.arches === 'anchas' ? .022 : 0, rm = RIM[L?.rims] ? rimPaint(...RIM[L.rims]) : rimMaterial(); rimOn = L && fitRim(T, L.design) || RIMS0; for (const q of wheels) { q.face.material = rm; q.face.geometry = rimOn[car.far ? 'far' : 'near']; q.inner.geometry = rimOn.inner; q.blur.geometry = rimOn.veil; q.blur.material.map = rimOn.map; q.blur.material.color.set(RIM[L?.rims]?.[0] || (rimOn !== RIMS0 && GILT[L.design]) || '#ffffff'); q.z = Math.sign(q.z) * (spec.track + wide); q.pivot.position.z = q.z; }
       shadeOf = { claras: .10, oscuras: .86 }[L?.tint] ?? .46; if (!this.inside) glass.userData.u.uTint.value = shadeOf;
     },
     // giro de una rueda: ángulo acumulado (rad) y velocidad (rad/s). La pantalla solo enseña un giro si los radios avanzan menos de medio hueco por imagen:

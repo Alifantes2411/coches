@@ -43,10 +43,13 @@ export function bucketMaterial(maps, wall = '#d3d8dc', clear = 1) {
 }
 
 /** Uniformes de pintura de un coche: los comparten la carrocería y las piezas que se le sueltan. */
-export const paintUniforms = maps => ({ tDetail: { value: maps.detail }, tAux: { value: maps.aux }, tH: { value: maps.height }, uBrake: { value: 0 }, uRev: { value: 0 }, uPos: { value: 0 }, uFlake: { value: 0 }, uInside: { value: .35 }, uRoof: { value: new THREE.Vector3(.4, .4, .4) }, uBelt: { value: 1 }, uDirt: { value: 0 }, ...dressUniforms() });
+export const paintUniforms = maps => ({ tDetail: { value: maps.detail }, tAux: { value: maps.aux }, tH: { value: maps.height }, uBrake: { value: 0 }, uRev: { value: 0 }, uPos: { value: 0 }, uFlake: { value: 0 }, uInside: { value: .35 }, uRoof: { value: new THREE.Vector3(.4, .4, .4) }, uBelt: { value: 1 }, uDirt: { value: 0 }, uAla: { value: 0 }, ...dressUniforms() });
 // uFin: rugosidad y metal de la pintura (negativo, los suyos), barniz y altura desde la que es techo. uSkin: capó y techo (0 pintura, 1 negro, 2 carbono, 3 blanco) y dónde empieza el capó
 const dressUniforms = () => ({ tWrap: { value: null }, uWrap: { value: 0 }, uPearl: { value: 0 }, uFin: { value: new THREE.Vector4(-1, -1, 1, 1.3) }, uSkin: { value: new THREE.Vector3(0, 0, .9) }, uHd: { value: new THREE.Vector4(.6, .6, .5, .7) } });
-export function paintMaterial(u, color, part = 0) {
+// en las carrocerías de artista cada vértice trae su color, su acabado y su pieza: se leen de ahí y no del atlas, y las piezas se sueltan por sus juntas
+const EXT = [['texture2D(tDetail, vUv)', 'vec4(vC, vM.z)'], ['texture2D(tAux, vUv)', 'vec4(0., vM.x, vM.w, vM.y)'], ['if (gl_FrontFacing) normal = relief(normal, -vViewPosition, vUv, .012);', ''], ['hoodAt(vObj) : 0.', 'step(abs(vP - 3.), .5) : 0.'],
+  ['//GOLPE-CORTE', 'if (uAla > .5 && vP > 5.5) discard; if (uOn > 0.) { if (uPart > .5) { if (abs(vP - uPart) > .5) discard; } else if (vP > .5 && vP < 3.5 && (vP < 1.5 ? uLoose.x : vP < 2.5 ? uLoose.y : uLoose.z) > 0.) discard; }']];
+export function paintMaterial(u, color, part = 0, ext = 0) {
   const m = new THREE.MeshPhysicalMaterial({ color, metalness: 0, roughness: .42, clearcoat: 1, clearcoatRoughness: .02, specularIntensity: .35, side: THREE.DoubleSide, alphaTest: .5, alphaToCoverage: true });
   m.userData.u = u; m.defines = { ...m.defines, USE_UV: '' };
   m.onBeforeCompile = s => {
@@ -81,7 +84,8 @@ export function paintMaterial(u, color, part = 0) {
       .replace('#include <opaque_fragment>', `if (!gl_FrontFacing) outgoingLight = min(outgoingLight * .62, vec3(.75));
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'paint9'; return m;
+  if (ext) { const b = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { b(s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aC; attribute vec4 aM; attribute float aP; varying vec3 vC; varying vec4 vM; varying float vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvC = aC * aC; vM = aM; vP = aP;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC; varying vec4 vM; varying float vP; uniform float uAla;'); for (const [a, c] of EXT) s.fragmentShader = s.fragmentShader.replace(a, c); }; }
+  m.customProgramCacheKey = () => 'paint9' + (ext ? 'x' : ''); return m;
 }
 // sombra con los huecos de los cristales
 // Desde fuera, los cristales dejan pasar la mitad del sol (trama fina que la sombra suaviza); desde dentro, todo.

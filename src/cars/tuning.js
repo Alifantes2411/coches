@@ -17,7 +17,7 @@ class Grid {
   at(a, b) { const x = (a - this.a0) / STEP, y = (b - this.b0) / STEP, i = Math.floor(x), j = Math.floor(y); if (i < 0 || j < 0 || i >= this.w - 1 || j >= this.h - 1) return null; const n = j * this.w + i, fx = x - i, fy = y - j; let s = 0, t = 0; for (const [m, k] of [[n, (1 - fx) * (1 - fy)], [n + 1, fx * (1 - fy)], [n + this.w, (1 - fx) * fy], [n + this.w + 1, fx * fy]]) if (Math.abs(this.d[m]) < 8) { s += this.d[m] * k; t += k; } return t > .2 ? s / t : null; }
 }
 function measure(T) {
-  const g = T.B.body, P = g.attributes.position.array, I = g.index.array, side = new Grid(-2.2, 2.2, 0, 1.7, true), top = new Grid(-2.2, 2.2, 0, 1, true), front = new Grid(0, 1, 0, 1.7, true), rear = new Grid(0, 1, 0, 1.7, false);
+  const g = T.B.skin || T.B.body, P = g.attributes.position.array, I = g.index.array, side = new Grid(-2.2, 2.2, 0, 1.7, true), top = new Grid(-2.2, 2.2, 0, 1, true), front = new Grid(0, 1, 0, 1.7, true), rear = new Grid(0, 1, 0, 1.7, false);
   for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, za = P[a + 2], zb = P[b + 2], zc = P[c + 2]; if (za < 0 && zb < 0 && zc < 0) continue; const xa = P[a], xb = P[b], xc = P[c], ya = P[a + 1], yb = P[b + 1], yc = P[c + 1];
     side.tri(xa, xb, xc, ya, yb, yc, za, zb, zc); if (Math.min(ya, yb, yc) > .6) top.tri(xa, xb, xc, za, zb, zc, ya, yb, yc); if (Math.max(xa, xb, xc) > 1) front.tri(za, zb, zc, ya, yb, yc, xa, xb, xc); if (Math.min(xa, xb, xc) < -1) rear.tri(za, zb, zc, ya, yb, yc, xa, xb, xc); }
   const M = { side, top, front, rear, T }, S = T.spec;

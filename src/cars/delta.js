@@ -80,7 +80,8 @@ export const DELTA = {
     T.slab('rear', rectP(-.062, .578, .062, .598), .006, 'black', { raw: true, single: 1 });
   },
   lamps: { front: [{ p: [1.90, .656, .620], r: .066, back: -.006 }, { p: [1.92, .656, .432], r: .060, back: -.006 }], bucket: .07 }, lampWall: '#4b5157',
-  mirror: [.470, .872, .800], mirrorPaint: true, mirrorShape: [1.05, 1.02, .82, .020, .004], plate: '7204 DHF', panels: [.553, .553, .700, [.76, .74, .70]], plateF: [2.0, .470], plateR: [-1.78, .688], plateRtilt: .06, exhaust: [-1.835, .262, -.46],
+  mirror: [.470, .872, .800], mirrorPaint: true, mirrorShape: [1.05, 1.02, .82, .020, .004], plate: '7204 DHF', panels: [.553, .553, .700, [.76, .74, .70]], plateF: [2.0, .470], plateR: [-1.78, .688], plateRtilt: .06, exhaust: [-1.8207, .309, -.5727],
+  externo: { third: [-1.190, 1.232], plateF: [2.012, .448, -.05, 1], plateR: [-1.832, .752, 0, 0], words: [['#integrale', .150, .042, -1.8365, .612, .46, 0, 0, 'italic 700 92px Arial'], ['#HF', .110, .034, -1.8365, .612, -.46, 0, 0, 'italic 900 108px Arial']] },
   badges: [['delta', 'front', 0, .674, .068, .118, .0225], ['#HF', 'front', .245, .612, .13, .036, .014, 'italic 900 108px Arial'], ['#integrale', 'rear', .400, .580, .17, .042, .003, 'italic 700 92px Arial'], ['delta', 'rear', 0, .815, .050, .064, .004]],
   shelfX: -1.30, cowl: .880, rwiper: [.02, -.36, .945, .985], antenna: [-.95, 1.330, 1.15], third: .905, thirdOut: .006, eye: [-.20, 1.130, -.345], rug: 1.50, dash: { x: .425, y: .885 }, bonnetCam: [.80, 1.120],
 };

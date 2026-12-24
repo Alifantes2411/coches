@@ -12,6 +12,7 @@ import { buildWheel } from './wheel.js';
 import { buildGuts, buildUnder } from './guts.js';
 import { driverTemplate } from './driver.js';
 import { mat } from './mats.js';
+import { dress } from './externo.js';
 
 const PI = Math.PI;
 // acabados de las piezas sueltas (van en cada vértice de una sola malla)
@@ -86,8 +87,8 @@ export function sculpt(id) {
     surf: at, norm,
   };
   if (spec.trim) spec.trim(T3);
-  add(B.floor, 'dark', 0);
-  const pan = new THREE.BoxGeometry(2.8, 0.08, 0.86); pan.translate(0.06, 0.255, 0); add(pan, 'dark', 0); for (const [g, f] of buildUnder(spec, B)) add(g, f, 0);
+  add(B.floor, 'dark', 0); const under0 = pieces.length;
+  const pan = new THREE.BoxGeometry(2.8, 0.08, 0.86); pan.translate(0.06, 0.255, 0); add(pan, 'dark', 0); for (const [g, f] of buildUnder(spec, B)) add(g, f, 0); const under = pieces.slice(under0);
   for (const [g, f] of buildGuts(spec, B)) hidden.push([g, f]);
   // faros: cubeta + parábolas + bombilla
   const bk = B.bucket.clone(), bp = bk.attributes.position, bn = bk.attributes.normal; for (let i = 0; i < bp.count; i++) { const d = spec.lamps.bucket; bp.setXYZ(i, bp.getX(i) - bn.getX(i) * d * 0.7 - d * 0.25, bp.getY(i) - bn.getY(i) * d * 0.6, bp.getZ(i) - bn.getZ(i) * d * 0.7); }
@@ -130,7 +131,7 @@ export function sculpt(id) {
   const I = B.body.index.array, A = B.body.attributes.position.array, shells = {}; for (const k of [1, 2, 3]) { const L = []; for (let i = 0; i < I.length; i += 3) { let m = -9; for (let q = 0; q < 3; q++) { const v = I[i + q] * 3; m = Math.max(m, reg(A[v], A[v + 1], A[v + 2], k)); } if (m > -.03) L.push(I[i], I[i + 1], I[i + 2]); } const g = new THREE.BufferGeometry(); for (const n in B.body.attributes) g.setAttribute(n, B.body.attributes[n]); g.setIndex(L); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3); shells[k] = g; }
   inter.group.updateMatrixWorld(true); const driver = driverTemplate(spec, inter.steer.matrixWorld.clone(), inter.lever);
   const { geo, range } = pack(pieces), P0 = P.hoodX[0] + .02;
-  return { P, B: { body: B.body, glass: B.glass, lamp: B.lamp, low: B.low, maps: B.maps }, hoodY: B.hit('top', P0, 0)?.[1] ?? .95, kit: { geo, range }, kitLow: coarse(geo, .032), guts: pack(hidden).geo, driver, shells, rest, bulbs: mergeGeometries(bulbs), bowls: mergeGeometries(bowls), third, inter, wheel, mirrors, bucketGeo, tail };
+  return dress(id, spec, { P, B: { body: B.body, glass: B.glass, lamp: B.lamp, low: B.low, maps: B.maps }, hoodY: B.hit('top', P0, 0)?.[1] ?? .95, kit: { geo, range }, kitLow: coarse(geo, .032), guts: pack(hidden).geo, driver, shells, rest, bulbs: mergeGeometries(bulbs), bowls: mergeGeometries(bowls), third, inter, wheel, mirrors, bucketGeo, tail }, under);
 }
 /** Por dónde se parte la carrocería: paragolpes (x, altura del corte) y capó (semiancho a tres distancias, borde delantero). */
 function panels(spec, B) { const [yf, yr, hy, h] = spec.panels; return { reg: [1.37, yf, 1.37, yr], hood: [...h, hy], hoodX: [spec.cowl + .10, 0] }; }

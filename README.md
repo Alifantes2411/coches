@@ -127,6 +127,8 @@ npm run fisica    # simulación en consola con telemetría
 
 ## Créditos
 
+La carrocería del Lancia Delta es [FREE Lancia Delta HF Integrale evo 2](https://sketchfab.com/3d-models/free-lancia-delta-hf-integrale-evo-2-85614131e0dc4613a948472aaa935fc7), de TARANTULA (begemot.988888), de Sketchfab, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es). Está adaptada con `tools/coche3d.mjs`: escala, materiales, pilotos y piezas que se sueltan; el interior y las ruedas son del juego.
+
 Llantas y alerones del taller de tuning, de Sketchfab, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es). Están aligerados, repintados y ajustados a cada coche con `tools/piezas.mjs`:
 
 - [Alloy Wheel Rims (Free)](https://sketchfab.com/3d-models/alloy-wheel-rims-free-5e04d32fcb174e3b882857168ddb2059), de Imagigoo: estrella, ocho radios, radio doble, turbina y radios cruzados.

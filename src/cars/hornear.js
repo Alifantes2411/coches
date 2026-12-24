@@ -4,6 +4,7 @@ import { MeshoptEncoder } from 'meshoptimizer';
 import { sculpt } from './plantilla.js';
 import { MODELS } from './modelos.js';
 import { atlasUV } from './body.js';
+export { supply } from './externo.js';
 export const IDS = Object.keys(MODELS);
 
 const FINE = 2047; // normales: 12 bits por eje (0,03 grados)

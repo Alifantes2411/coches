@@ -2,7 +2,7 @@
 // (aplastamiento por zona, 0..1), así que un golpe no reconstruye mallas ni provoca tirones.
 import { ZONES } from '../../engine/index.ts';
 /** Piezas que se pueden soltar. */
-export const PART = { body: 0, front: 1, rear: 2, hood: 3, left: 4, right: 5 };
+export const PART = { body: 0, front: 1, rear: 2, hood: 3, left: 4, right: 5, wing: 6 };
 const NOISE = `
   float dh(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
   float tri(vec3 i, vec3 f) { return mix(mix(mix(dh(i), dh(i + vec3(1,0,0)), f.x), mix(dh(i + vec3(0,1,0)), dh(i + vec3(1,1,0)), f.x), f.y), mix(mix(dh(i + vec3(0,0,1)), dh(i + vec3(1,0,1)), f.x), mix(dh(i + vec3(0,1,1)), dh(i + vec3(1,1,1)), f.x), f.y), f.z); }
