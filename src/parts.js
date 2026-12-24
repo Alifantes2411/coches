@@ -35,10 +35,12 @@ export function roadOf(id, build) { if (build?.parts) { const parts = Object.fro
 /** ¿Salen los rivales de serie? Sí con un utilitario sin tocar (de 290 a 330 PR). Si lo mejoras, o llevas el Delta o el Mini, montan piezas hasta igualar tus PR. */
 export const stockRivals = (mine, myBuild) => same(myBuild) && buildRating(CARS[mine]) < 340;
 export function rivalBuild(id, order, mine, myBuild) { return stockRivals(mine, myBuild) ? undefined : cleanBuild(id, matchBuild(CARS[id], buildRating(CARS[mine], myBuild), order, myBuild)); }
-/** Los modelos que salen contra ti: primero los que no te superan ya de serie, y entre ellos los de PR más parecidos. */
-export function rivalsFor(ids, mine, myBuild, n) {
+let turn = 0; /** La próxima vez salen otros rivales de entre los parecidos. */
+export const shuffle = () => { turn = Math.random() * 1e9 | 0; };
+/** Los modelos que salen contra ti: primero los que no te superan ya de serie, y entre ellos los de PR más parecidos. `among`: si pasa de `n`, se sortean entre esos tantos más parecidos. */
+export function rivalsFor(ids, mine, myBuild, n, among = 0) {
   const me = buildRating(CARS[mine], myBuild), rank = id => { const d = buildRating(CARS[id]) - me; return d > 12 ? 1000 + d : Math.abs(d); }, L = ids.filter(id => id !== mine);
-  const keep = [...L].sort((a, b) => rank(a) - rank(b)).slice(0, n); return L.filter(id => keep.includes(id));
+  let keep = [...L].sort((a, b) => rank(a) - rank(b)).slice(0, Math.max(n, among)); if (among > n) { let s = turn + 7; const r = () => (s = s * 48271 % 2147483647) / 2147483647; r(); keep = keep.map(id => [id, r()]).sort((a, b) => a[1] - b[1]).slice(0, n).map(q => q[0]); } return L.filter(id => keep.includes(id));
 }
 /** El mismo coche con otras gomas, para los tramos de rally: las del garaje no se tocan. */
 export const withTyres = (id, build, tyres) => withPart(id, build, 'tyres', tyres);

@@ -1,8 +1,8 @@
-import { CARS, vehicleAssists } from '../../data/catalog.ts';
+import { vehicleAssists } from '../../data/catalog.ts';
 import { Damage, ZONE, ZONES } from '../../physics/damage/damage.ts';
 import { average, timeBetween } from '../../telemetry/metrics.ts';
 import { near, ok, test } from '../harness.ts';
-import { rig } from '../rig.ts';
+import { SAMPLE, rig } from '../rig.ts';
 
 const KMH = 1 / 3.6, WRECK = Array(ZONES * 5).fill(1);
 test('daños: un roce a 5 km/h raya pero no hunde nada ni quita potencia', () => {
@@ -35,7 +35,7 @@ test('daños: con una rueda delantera torcida el coche tira hacia ese lado', () 
   const a = rig('c3', { speed: 25 }); a.vehicle.damage.hit(1, 0.9, 14, -1, 0); a.run(2, { throttle: 0.3, steerAngle: 0 }); ok(a.vehicle.body.position.z > 1, `desvío ${a.vehicle.body.position.z}`);
 });
 test('daños: destrozado del todo, cada coche sigue andando y girando', () => {
-  for (const id of Object.keys(CARS)) if (CARS[id].real) {
+  for (const { id, real } of SAMPLE) if (real) {
     const a = rig(id, { seconds: 60, assists: vehicleAssists(id) }); a.vehicle.damage.load(WRECK); a.run(40, { throttle: 1 }); ok(a.vehicle.speed * 3.6 > 100, `${id}: solo ${a.vehicle.speed * 3.6} km/h`);
     a.run(2, { throttle: 0.2, brake: 0.4 }); a.run(3, { throttle: 0.4, brake: 0, steerAngle: 0.06 }); ok(average(a.log, 'gLat', 1) > 0.2, `${id}: no gira`);
   }

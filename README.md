@@ -1,6 +1,6 @@
 # Coches
 
-Juego de carreras 3D para PC con mando de PS5 o teclado: 10 coches de calle, 72 circuitos en 24 países, rally con clima, dos torneos y un modo carrera en el que llevas a un piloto por medio mundo, de Promoción a Élite.
+Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas inventadas, 72 circuitos en 24 países, rally con clima, dos torneos y un modo carrera en el que llevas a un piloto por medio mundo, de Promoción a Élite.
 
 ![Frenada en el Circuito de la Costa](capturas/frenada-costa.jpg)
 
@@ -11,7 +11,7 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 10 coches de calle, 72 
 **En el navegador, sin instalar:**
 
 1. Descarga [`dist/coches.html`](dist/coches.html) (botón «Download raw file»).
-2. Ábrelo con Chrome o Edge. No hay que instalar nada ni hace falta internet. Ocupa unos 43 MB: los coches van ya hechos dentro, así que no hay que esculpirlos en cada arranque.
+2. Ábrelo con Chrome o Edge. No hay que instalar nada ni hace falta internet. Ocupa unos 90 MB: los coches van ya hechos dentro, así que no hay que esculpirlos en cada arranque.
 3. Conecta el mando por USB o Bluetooth y pulsa cualquier botón. Para los gatillos adaptativos del DualSense, pulsa con el ratón en Opciones → «Gatillos del mando de PS5» y elígelo. En el programa instalado se activan solos.
 
 | Acción | Mando PS5 | Teclado |
@@ -25,6 +25,34 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 10 coches de calle, 72 
 
 ## Qué hay
 
+- **Quince marcas inventadas** con 103 coches, entre cinco y diez cada una. Cada marca tiene su país, su emblema, su gama y su estilo: las parrillas, los faros y las líneas se repiten en todos sus modelos. Todos están modelados en 3D para este juego, sin descargar ninguno ni copiar un coche real:
+
+| Marca | País | Gama y modelos |
+|---|---|---|
+| Aldori | Italia | Deportivos de motor central: Lucciola, Zenzero, Vespro, Falcata, Ardesia, Rovente |
+| Caipora | Brasil | Utilitarios y camionetas pequeñas: Cuca, Saci, Boitatá, Iara, Curupira, Mapinguari |
+| Clairval | Francia | Urbanos y familiares cómodos: Mirabelle, Brindille, Libellule, Sarriette, Ombrelle, Giboulée, Ritournelle |
+| Colterra | México | Camionetas: Huizache, Biznaga, Nopalera, Mezquite, Sahuaro, Cardón |
+| Ilmari | Finlandia | Compactos de rally 4x4: Hyrske, Louhi, Kaiku, Halla, Routa, Tuisku, Revontuli |
+| Kazeno | Japón | Deportivos para el taller de tuning: Akane, Oboro, Kitsune, Kagero, Tobikage, Akatsuki, Tsumuji, Shirogane |
+| Kronwerk | Alemania | Todas las gamas: Falter, Kante, Kante Sturm, Anker, Speicher, Packer, Winkel, Brocken, Funke, Zirkel |
+| Moravik | Chequia | Berlinas y familiares prácticos: Vrba, Lipka, Dubek, Javor, Smrk, Habr |
+| Nordhem | Suecia | Rancheras y todocaminos seguros: Norrsken, Fura, Vinterled, Holme, Skare, Älva |
+| Redmesa | Estados Unidos | Músculo americano: Drywash, Tumbleweed, Stampeder, Ironwood, Saltflat, Thunderhead |
+| Sorabi | Corea del Sur | Crossovers y eléctricos: Nuri, Byeol, Mireu, Haneul, Sanmaru, Barami |
+| Takumori | Japón | Todas las gamas, a prueba de todo: Komichi, Akebono, Kaede, Minato, Yamaji, Hinata, Hakobu, Itadori, Suzaku, Shizuku |
+| Veldrand | Sudáfrica | Todoterrenos duros: Springhaas, Duiker, Koppie, Sandveld, Kokerboom, Meerkat |
+| Wexcombe | Reino Unido | Clásicos y cupés: Pipit, Linnet, Curlew, Plover, Fieldfare, Dunlin, Whinchat |
+| Zalmora | España | Utilitarios deportivos: Farruca, Zambra, Bulería, Sardana, Petenera, Verdial |
+- **Marcas reales**, en Opciones: apagada de serie. Al encenderla salen los diez coches de antes en lugar de los inventados. Cada catálogo recuerda tu coche, sus piezas y sus colores.
+- **Personalizar**, gratis en el Garaje y pagando en el taller de tuning del modo carrera, en seis apartados. Cada pieza se ajusta a la carrocería de cada coche:
+  - **Carrocería:** 11 alerones, splitters, defensas, faldones, difusores, aletas, capós, barras, cofre y tomas de techo y colas de escape. El color de las piezas se elige aparte.
+  - **Ruedas:** 21 llantas y pinzas, las dos con el color que quieras.
+  - **Luces y neón:** cinco zonas de neón (delante, lados, detrás, ruedas y cabina), cada una con su color, y seis movimientos; faros extra y color de la luz.
+  - **Cristales:** seis láminas, de casi transparente a espejo, con color a elegir, y franja en el parabrisas.
+  - **Pintura:** color y acabado, con el capó y el techo aparte.
+  - **Vinilos:** cada uno tiene de una a cuatro partes y cada parte lleva su color. También el fondo y las cifras del dorsal.
+  - En cada color hay un muestrario y un selector con cualquier tono.
 - **Dos conducciones**, en Opciones:
   - **Realista:** la simulación de siempre. Mandan las gomas, el peso y el freno.
   - **Arcade:** giro inmediato, más agarre, motor y frenos, y derrapes largos. Se entra con un toque de freno de mano o frenando mientras giras; el volante abre o cierra la curva, el contravolante lo enlaza con la contraria y al soltarlo se endereza solo. Los golpes hacen la mitad de daño y no te hacen trompear.
@@ -41,9 +69,9 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 10 coches de calle, 72 
   - **Calendario:** avanza semana a semana, con tres acciones en cada una: entrenar (sales más adelante), trabajar en el taller, actos con aficionados (fama), buscar patrocinador o correr. Los torneos y las copas gastan dos acciones; las tres carreras sueltas de cada semana, una. Los patrocinadores pagan cada semana o por victoria.
   - **Mapa:** los 24 países con torneo, con su fecha, sus tres circuitos y los récords. En España y en Italia hay además una copa.
   - **Concesionario:** se elige la marca y el mapa del mundo vuela al país y la ciudad de donde es, con sus coches, sus CV y su precio. También hay una lista de todos con filtros.
-  - **Tres categorías:** Promoción (hasta 130 CV), Turismos (hasta 190) y Élite (hasta 300). Los coches no tienen categoría: manda la potencia que llevan. Un C3 de serie corre en Promoción y, con piezas, llega a la de Turismos. Cada una paga más que la anterior.
-  - **Taller y taller de tuning:** las piezas van en una fila abajo y se ven puestas en el coche al pasar por ellas. A la izquierda gira una muestra y unas barras dicen cuánto cambian la potencia, el peso, el 0-100, la punta, el agarre, la frenada y el estilo. Se prueba gratis y se paga al montar. Cada motor tiene un tope realista: por ejemplo, un Clio 1.6 no pasa de 160 CV.
-  - **Tuning:** 21 llantas, 11 alerones, splitters, faldones, difusores, capós, aletas, colas de escape, pinzas de color, neones, lunas, cinco acabados, doce vinilos con dos tonos y dorsal. Los alerones y los kits también cambian cómo va el coche.
+  - **Tres categorías:** Promoción (hasta 130 CV), Turismos (hasta 190) y Élite (hasta 300). Los coches no tienen categoría: manda la potencia que llevan. Un utilitario de serie corre en Promoción y, con piezas, llega a la de Turismos. Cada una paga más que la anterior.
+  - **Taller y taller de tuning:** las piezas van en una fila abajo y se ven puestas en el coche al pasar por ellas. A la izquierda gira una muestra y unas barras dicen cuánto cambian la potencia, el peso, el 0-100, la punta, el agarre, la frenada y el estilo. Se prueba gratis y se paga al montar. Cada motor tiene un tope realista: por ejemplo, un utilitario de 75 CV no pasa de 115.
+  - **Tuning:** todo lo de Personalizar, con precio: 21 llantas, 11 alerones, splitters, faldones, difusores, capós, aletas, techo, faros, colas de escape, pinzas, neones por zonas, cristales de color, 21 vinilos y dorsal. Los alerones y los kits también cambian cómo va el coche.
   - **Copa de Aragón:** dos carreras, con premio en cada una y en la general. El **Circuito de Alcañiz** calca el trazado real de MotorLand (5 km y 16 curvas, con sus desniveles medidos), entre olivos, con su muro de piedra y el castillo al fondo. **Mallos de Riglos** es una carretera inventada bajo las paredes rojas, con el pueblo, el Gállego, los buitres y el Pirineo nevado.
   - **Trofeo de la Toscana:** dos carreras en Italia, en el Autódromo y en el Circuito de la Costa. Sin requisitos y abierto todas las semanas; la Copa de Aragón se corre la segunda y la cuarta de cada mes.
 - **Trofeo:** tres carreras de 3 vueltas (Autódromo, Puerto de la Sierra y Circuito de la Costa). Puntos: 10, 8, 6, 5, 4, 3, 2, 1. Sales el último.
@@ -53,18 +81,24 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 10 coches de calle, 72 
 - **Rebufo:** detrás de otro coche hay menos resistencia y corres más, pero el morro pierde apoyo y los frenos respiran peor. El viento cruzado desplaza la estela. El marcador lo enseña en una barra.
 - **Mando de PS5:** el gatillo del freno está duro y se endurece con la velocidad; tiembla con el ABS y se afloja si bloqueas. El del gas da un golpe en cada cambio y tiembla si las ruedas patinan. La dureza y la vibración se ajustan en Sensaciones → Mando y carrocería.
 - **Dificultad:** fácil, normal o difícil, en Trofeo y en Carrera suelta. Solo cambia lo rápido que conducen los rivales: ni ellos tienen más potencia ni tú más ayudas.
-- **Garaje:** ficha, color y piezas de cada coche. Las barras lo comparan con los otros nueve.
+- **Garaje:** ficha, color, piezas y aspecto de cada coche. Las barras lo comparan con los demás.
 - **Pantallas de carga:** foto del circuito al que vas, su longitud, el clima, tu coche y un consejo. El trazado se dibuja a medida que carga.
 - **Neumáticos:** siete tipos, gratis. Se eligen antes de correr, en Piezas y en el taller entre carreras. Cada uno tiene su agarre en seco, en frío, en mojado, en tierra, en hierba y en grava, y su desgaste. En carrera, cuatro indicadores enseñan la temperatura de cada rueda: azul, fría; verde, en su punto; rojo, pasada.
 - **Pilotos:** cada coche lleva el suyo, que gira el volante con las ruedas, cambia de marcha y se inclina en las curvas. El nombre y la bandera de los rivales se sortean en cada trofeo o carrera. Los países son reales; las personas, inventadas.
 - **Sensaciones al volante** (en Opciones y en Pausa): la cámara se queda atrás al acelerar, apenas se acerca al frenar para no taparte la curva y se inclina en las curvas; el motor, los neumáticos, el viento y la gravilla suenan según lo que hace el coche; los discos se ponen al rojo y el mando vibra distinto en un piano que en un bloqueo. Tres perfiles (Realista, Simcade y Arcade) y 35 ajustes sueltos, entre ellos la altura de la cámara.
 - **Mapa:** el trazado del circuito, con un círculo del color de cada coche en su sitio exacto. Arriba, el orden de carrera con bandera, nombre y distancia de cada piloto.
 - **Piezas:** filtro, escape, centralita, turbo, peso, cambio, diferencial, suspensión, neumáticos y frenos, gratis. Cada una cambia la física de verdad, y la pantalla enseña al momento los PR (Puntos de Rendimiento), la potencia, el peso, el 0-100 y la punta. Solo salen las piezas compatibles con ese coche.
-- **Rivales:** de los otros nueve coches salen los siete más parecidos al tuyo. Si tu coche va de serie, los demás también. Si le pones piezas, o llevas el Delta o el Mini, que son más fuertes, ellos montan las suyas hasta igualar tus PR.
+- **Rivales:** salen siete coches parecidos al tuyo. Si tu coche va de serie, los demás también. Si le pones piezas, o llevas el Delta o el Mini, que son más fuertes, ellos montan las suyas hasta igualar tus PR.
 - **Daños:** los golpes arrugan la chapa, saltan la pintura y rompen faros, pilotos y cristales. Los paragolpes y los espejos cuelgan, se sueltan y se quedan en la pista; el capó se abre y deja ver el motor. También quitan potencia, tuercen las ruedas, restan agarre y frenan al aire. Nadie abandona: siempre se puede terminar.
 - **Taller:** en el trofeo los daños pasan de una carrera a otra. Cada piloto, tú y los rivales, tiene 3.000 € para todo el trofeo y no gana más. Entre carreras eliges qué reparar: motor, suspensión, chapa o cristales.
 - **Línea de ayuda** (en Opciones y en Pausa): «No», «Solo frenadas» o «Completa». Verde, acelera; ámbar, levanta; rojo, frena. Depende de la velocidad a la que llegas.
 - **Calidad de imagen** (en Opciones): «Automática», «Ultra», «Alta» o «Media». La automática empieza en Ultra y baja sola si el equipo no mantiene la fluidez.
+
+![Los coches de las quince marcas](capturas/marcas.jpg)
+
+![Color de cada parte del vinilo](capturas/personalizar-vinilo.jpg)
+
+![Neón por zonas y cristales de color](capturas/personalizar-neon.jpg)
 
 ![Derrape en la conducción arcade](capturas/derrape-arcade.jpg)
 
@@ -101,6 +135,8 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 10 coches de calle, 72 
 ![Tormenta en el Autódromo](capturas/tormenta.jpg)
 
 ![Choque en la recta del Autódromo](capturas/golpe.jpg)
+
+Con «Marcas reales» activado:
 
 | Coche | Motor | CV | PR | 0-100 | Máxima | Ayudas de serie |
 |---|---|--:|--:|--:|--:|---|
@@ -150,15 +186,16 @@ Los datos salen de fichas publicadas; cada JSON de `engine/data/cars` enlaza la 
 ```bash
 npm install
 npm run build     # genera dist/coches.html
-npm run hornear   # solo si cambias la forma de un coche: los esculpe y los guarda en src/assets/coches (unos 35 s); build avisa si hace falta
+npm run hornear   # solo si cambias la forma de un coche: los esculpe y los guarda en src/assets/coches (minuto y medio); build avisa si hace falta
 npm test          # tipos, pruebas del motor, de las sensaciones, del modo carrera, del mundo de pilotos, de la conducción arcade y de las actualizaciones
+node tools/carteles.mjs   # fotos de los coches para el concesionario, si cambian de forma
 npm run instalador  # genera dist/instalador/Coches-Instalador.exe (necesita makensis, unos 5 min)
 npm run fisica    # simulación en consola con telemetría
 ```
 
 ## Créditos
 
-La carrocería del Citroën C3 es [Citroën C3](https://sketchfab.com/3d-models/45058edec718498b8cf2b041e254ea3b), de klaxoneer, de Sketchfab, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es), adaptada también con `tools/coche3d.mjs`.
+La carrocería del Citroën C3 es [Citroën C3](https://sketchfab.com/3d-models/45058edec718498b8cf2b041e254ea3b), de klaxoneer, de Sketchfab, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es), adaptada también con `tools/coche3d.mjs`. Los créditos de coches de este apartado son los de las marcas reales, que solo salen si se activan en Opciones; los inventados son propios.
 
 La carrocería del Peugeot 206 es [2000 Peugeot 206](https://sketchfab.com/3d-models/2000-peugeot-206-513b76a9909049f49327c0b83bc5b56b), de tonielpro520, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es). La del Seat Ibiza es [1999 Seat Ibiza (Mk2f) 3door](https://sketchfab.com/3d-models/1999-seat-ibiza-mk2f-3door-b8edb5428dc84e5fa227316cee12d306), de BloxBloger, con licencia [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.es): **no se puede usar para ganar dinero**, así que habría que cambiarla antes de vender el juego. Las dos son de Sketchfab y están adaptadas con `tools/coche3d.mjs`.
 

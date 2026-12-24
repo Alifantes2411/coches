@@ -1,4 +1,5 @@
 /** Montaje común: un coche en una explanada infinita con grabador. */
+import { CARS } from '../data/catalog.ts';
 import { FixedLoop, FlatGround, Recorder, SIMULATION, Vehicle, World, materials, vehicleParams } from '../index.ts';
 import type { AssistParams, Build, DriverInput } from '../index.ts';
 
@@ -19,3 +20,5 @@ export function rig(car: string, o: { assists?: AssistParams; speed?: number; su
   };
   return { world, vehicle, log, run, input, ground };
 }
+/** Los coches con ficha homologada y uno de cada nueve de los inventados, que salen todos de la misma fórmula (tools/fisica.mjs). */
+export const SAMPLE = Object.values(CARS).filter((c, i) => c.sources.length > 0 || c.id === 'rwd300' || i % 9 === 0);

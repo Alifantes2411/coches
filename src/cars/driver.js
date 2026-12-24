@@ -18,7 +18,7 @@ function posture(spec, col, lever) {
 const shoulder = (Q, s) => new THREE.Vector3(Q.sx + .02, Q.sy + .005, Q.ez + s * .185);
 /** Malla del piloto: geometría con huesos y largo de brazo y antebrazo. */
 export function driverTemplate(spec, col, lever) {
-  const Q = posture(spec, col, lever), { sx, sy, ez } = Q, [suit, trim] = SUITS[spec.id] || SUITS.c3, L = [], cl = { color: suit, rough: .84 }, tr = { color: trim, rough: .8 }, add = (bone, g, o) => L.push([g, { ...o, part: bone }]);
+  const Q = posture(spec, col, lever), { sx, sy, ez } = Q, [suit, trim] = spec.suit || SUITS[spec.id] || SUITS.c3, L = [], cl = { color: suit, rough: .84 }, tr = { color: trim, rough: .8 }, add = (bone, g, o) => L.push([g, { ...o, part: bone }]);
   const reach = Math.max(...[-1, 1].map(s => wrist(new THREE.Vector3(), rimPose(new THREE.Matrix4(), Q, 0, s)).distanceTo(shoulder(Q, s)))), A = Math.max(.27, reach * .56), F = Math.max(.245, reach * .51);
   // tronco con pliegues de tela, cuello y arnés
   const wrinkle = (x, y, z, k = 1) => .0028 * k * (Math.sin(y * 78 + z * 31 + x * 20) * Math.sin(z * 46 - y * 23) + .5 * Math.sin(y * 150 + x * 70));

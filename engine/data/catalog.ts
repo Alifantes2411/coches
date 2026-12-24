@@ -8,6 +8,7 @@ import corsa from './cars/corsa.json' with { type: 'json' };
 import delta from './cars/delta.json' with { type: 'json' };
 import fiesta from './cars/fiesta.json' with { type: 'json' };
 import ibiza from './cars/ibiza.json' with { type: 'json' };
+import inventados from './cars/inventados.json' with { type: 'json' };
 import mini from './cars/mini.json' with { type: 'json' };
 import p206 from './cars/p206.json' with { type: 'json' };
 import polo from './cars/polo.json' with { type: 'json' };
@@ -29,7 +30,7 @@ import sierra from './tracks/sierra.json' with { type: 'json' };
 import mundo from './tracks/mundo.json' with { type: 'json' };
 import { validateTrack } from './validate.ts';
 
-export const CARS = { c3, p206, fiesta, ibiza, clio, corsa, polo, punto, delta, mini, rwd300 } as unknown as Record<string, CarData>;
+export const CARS = { c3, p206, fiesta, ibiza, clio, corsa, polo, punto, delta, mini, rwd300, ...inventados } as unknown as Record<string, CarData>;
 export const TRACKS = { autodromo, sierra, costa, roja, bosque, puerto, alcaniz, riglos, ...Object.fromEntries(mundo.map(t => [t.id, t])) } as unknown as Record<string, TrackData>;
 export const SIMULATION: SimulationData = simulation;
 export const materials = toMaterials(surfaces);

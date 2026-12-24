@@ -15,8 +15,8 @@ for (const k of ['Gain', 'BiquadFilter', 'Oscillator', 'BufferSource', 'Dynamics
 const fakeCar = () => ({ root: new THREE.Group(), chassis: new THREE.Group(), spec: { eye: [0, 1.1, -.35], bonnetCam: [.6, 1.05] }, dirt: 0, brake: 0, rev: 0, flame: 0, heat: new Float32Array(4), setBrake(v) { this.brake = v; }, setReverse(v) { this.rev = v; }, setFlame(v) { this.flame = v; }, setDiscHeat(i, v) { this.heat[i] = v; }, setDirt(v) { this.dirt = v; }, shakeExhaust() { } });
 const KIT = { parts: { turbo: 'Turbo_Kit_HighBoost', exhaust: 'Exhaust_Titanium' }, settings: {} };
 /** Un coche de verdad (la física del juego) en la recta del autódromo, con todos los módulos enganchados. */
-function rig(build, profile = 'simcade') {
-  const T = makeTrack('autodromo'), R = new Race(T, [{ model: 'c3', player: true, rank: 0, build }], 3, 'normal'), me = R.cars[0], v = me.v, t = new Tuning({ profile }), hub = new VehicleFeedbackHub(v, traitsOf('c3', build)), cam = new THREE.PerspectiveCamera(60, 1.7, .1, 100), car = fakeCar(), N = {}, pr = {}; R.begin();
+function rig(build, profile = 'simcade', model = 'c3') {
+  const T = makeTrack('autodromo'), R = new Race(T, [{ model, player: true, rank: 0, build }], 3, 'normal'), me = R.cars[0], v = me.v, t = new Tuning({ profile }), hub = new VehicleFeedbackHub(v, traitsOf(model, build)), cam = new THREE.PerspectiveCamera(60, 1.7, .1, 100), car = fakeCar(), N = {}, pr = {}; R.begin();
   car.root.add(car.chassis); for (const e of EVENTS) { N[e] = 0; hub.on(e, () => { N[e]++; }); } const pad = { low: 0, high: 0, left: 0, right: 0, rumble(a, b, now, l, r) { this.low = a; this.high = b; this.left = l; this.right = r; } }, lens = { rush: 0, ca: .0022 };
   const fx = new FX(new THREE.Scene(), {}), chase = new DynamicChaseCamera(cam, t.v, (x, z) => T.project(x, z, v.pr.i, pr).y).attach(hub), sound = new ProceduralVehicleAudio(t.v); sound.start(new FakeAudio()); sound.attach(hub); const haptics = new HapticFeedbackController(pad, t.v).attach(hub), screen = new ScreenFeedback(lens, t.v).attach(hub), life = new BodyLife(car, hub, t.v), c = { hub, car, v, player: true }, vfx = new WheelSurfaceVFX(fx, t.v); vfx.attach(c, 0);
   const rivals = [{ v: { rpm: 3000, thr: 1 }, dist: 8, dx: .2, rel: 1 }]; let now = 0;
@@ -97,4 +97,6 @@ else {
   { const t0 = performance.now(); for (let i = 0; i < 6000; i++) jig(i); const t1 = performance.now(); for (let i = 0; i < 6000; i++) step(i); const us = (performance.now() - t1 - (t1 - t0)) / 6; ok('cuestan menos de 0,4 ms por imagen', us < 400, `${us.toFixed(0)} µs con cuatro ticks de física`); }
   gc(); const m0 = process.memoryUsage().heapUsed; for (let i = 0; i < 20000; i++) step(i); gc(); const kept = (process.memoryUsage().heapUsed - m0) / 1024; ok('tras 20.000 imágenes no queda nada retenido', kept < 64, `${kept.toFixed(0)} KB`);
 }
+console.log('Eléctricos');
+for (const id of ['brindille', 'funke', 'haneul', 'barami']) { const g = rig(undefined, 'simcade', id), odd = () => ['idle', 'rev', 'rpm', 'load', 'nearCut'].some(k => !Number.isFinite(g.hub[k])) || !Number.isFinite(g.cam.position.x + g.pad.low + g.pad.high); let bad0 = odd(), top = 0; g.go(6, U(1), () => { bad0 ||= odd(); top = Math.max(top, g.v.kmh); }); g.go(5, U(0, 1), () => { bad0 ||= odd(); }); const back = g.v.vx; ok(id + ': arranca, frena, da marcha atrás y no tiembla al ralentí', !bad0 && top > 55 && back < -.5 && g.hub.idle === 0, `${top.toFixed(0)} km/h, atrás ${back.toFixed(1)} m/s`); }
 console.log(bad ? `${bad} de ${n} FALLAN` : `${n} pruebas, todas bien`); process.exitCode = bad ? 1 : 0;

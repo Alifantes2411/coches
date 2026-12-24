@@ -6,10 +6,16 @@ import { MODELS } from './modelos.js';
 import { atlasUV } from './body.js';
 export { supply } from './externo.js';
 export const IDS = Object.keys(MODELS);
+import { CARS, byId } from './inventados/datos.js';
+import { makeSpec } from './inventados/fabrica.js';
+import { CABINS } from './inventados/cabinas.js';
+import { bakeCabin, bakeCommon } from './inventados/comun.js';
+/** Todo lo que se guarda: los coches de siempre, los inventados y lo que estos comparten. */
+export const ALL = { real: IDS, inv: CARS.map(c => c.id), cab: Object.keys(CABINS).map(k => 'cab-' + k), com: ['inv-comun'] };
 
 const FINE = 2047; // normales: 12 bits por eje (0,03 grados)
 /** Devuelve los datos sin comprimir de un modelo. */
-export async function bake(id) { await MeshoptEncoder.ready; return write(sculpt(id)); }
+export async function bake(id) { await MeshoptEncoder.ready; return write(byId[id] ? sculpt(id, makeSpec(byId[id])) : id.startsWith('cab-') ? bakeCabin(id.slice(4)) : id === 'inv-comun' ? bakeCommon(bakeCabin('n5u')) : sculpt(id)); }
 export function write(T) {
   const chunks = [], bufs = [], sets = [], geos = [], mats = [], objs = []; let at = 0;
   const buf = (u8, ...more) => { chunks.push([at, u8]); bufs.push([at, u8.byteLength, ...more]); at += u8.byteLength + (-u8.byteLength & 3); return bufs.length - 1; };
@@ -20,7 +26,7 @@ export function write(T) {
     if (A instanceof Uint8Array || A instanceof Int8Array) { const o = new Uint8Array(n * 4); for (let i = 0; i < n; i++) for (let q = 0; q < k; q++) o[i * 4 + q] = A[i * k + q]; return { o, size: 4, info: { t: 'b', n: k, ...(A instanceof Int8Array && { s: 1 }), ...(a.normalized && { f: 1 }) } }; }
     if (!(A instanceof Float32Array)) throw new Error('tipo sin formato: ' + name);
     if (name === 'uv' && n > 4) { // carrocería: el atlas sale de la posición y de la vista (0..3) desde la que se pinta
-      const o = new Uint8Array(n * 4), P = pos.array, e = [0, 0]; let ok = true; for (let i = 0; i < n && ok; i++) { let w = 0; for (; w < 5; w++) { atlasUV(w, P[i * 3], P[i * 3 + 1], P[i * 3 + 2], e); if (Math.abs(e[0] - A[i * 2]) < 1e-5 && Math.abs(e[1] - A[i * 2 + 1]) < 1e-5) break; } o[i * 4] = w; ok = w < 5; } if (ok) return { o, size: 4, info: { t: 'w' } }; }
+      const o = new Uint8Array(n * 4), P = pos.array, e = [0, 0]; let ok = true; for (let i = 0; i < n && ok; i++) { let w = 0; for (; w < 5; w++) { atlasUV(w, P[i * 3], P[i * 3 + 1], P[i * 3 + 2], e, ...(T.atlas || [])); if (Math.abs(e[0] - A[i * 2]) < 1e-5 && Math.abs(e[1] - A[i * 2 + 1]) < 1e-5) break; } o[i * 4] = w; ok = w < 5; } if (ok) return { o, size: 4, info: { t: 'w', ...(T.atlas && { v: T.atlas }) } }; }
     if (name === 'normal') { const o = new Int16Array(n * 2); for (let i = 0; i < n; i++) { let x = A[i * 3], y = A[i * 3 + 1], z = A[i * 3 + 2]; const l = Math.abs(x) + Math.abs(y) + Math.abs(z) || 1; x /= l; y /= l; z /= l; if (z < 0) { const u = (1 - Math.abs(y)) * (x >= 0 ? 1 : -1), v = (1 - Math.abs(x)) * (y >= 0 ? 1 : -1); x = u; y = v; } o[i * 2] = Math.round(x * FINE); o[i * 2 + 1] = Math.round(y * FINE); } return { o: new Uint8Array(o.buffer), size: 4, info: { t: 'o', m: FINE } }; }
     const min = Array(k).fill(Infinity), max = Array(k).fill(-Infinity); for (let i = 0; i < n * k; i++) { if (!Number.isFinite(A[i])) throw new Error('número roto en ' + name); min[i % k] = Math.min(min[i % k], A[i]); max[i % k] = Math.max(max[i % k], A[i]); }
     const step = Math.max((Math.max(...max.map((v, q) => v - min[q])) || 1) / 65535, name === 'position' ? 1e-4 : name === 'color' ? 1 / 4095 : 0), w = k + (k & 1), o = new Uint16Array(n * w); for (let i = 0; i < n; i++) for (let q = 0; q < k; q++) o[i * w + q] = Math.round((A[i * k + q] - min[q]) / step); return { o: new Uint8Array(o.buffer), size: w * 2, info: { t: 'q', n: k, min, step } };

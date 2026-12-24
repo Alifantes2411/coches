@@ -1,5 +1,7 @@
 // Materiales con nombre: la malla horneada guarda solo [nombre, datos] y el juego lo vuelve a crear al cargar.
 import * as THREE from 'three';
+import { drawLogo, LOGO } from './inventados/logos.js';
+import { BRANDS } from './inventados/marcas.js';
 const MAKE = {}, PI = Math.PI;
 export const define = (name, fn) => { MAKE[name] = fn; };
 export function mat(name, ...args) { const m = MAKE[name](...args); m.userData.src = [name, ...args]; return m; }
@@ -7,6 +9,7 @@ export function mat(name, ...args) { const m = MAKE[name](...args); m.userData.s
 export const cv = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 
 const badges = {}; export function badgeTex(id) {
+  if (LOGO[id]) return badges[id] ||= cv(256, 256, c => drawLogo(c, id, 256, { on: BRANDS[id].color }));
   return badges[id] ||= cv(256, 256, (c) => {
     c.scale(2, 2); c.shadowColor = 'rgba(0,0,0,.7)'; c.shadowBlur = 5; c.shadowOffsetY = 2; c.strokeStyle = c.fillStyle = '#f4f6f8'; c.lineWidth = 15; c.lineJoin = 'miter';
     if (id === 'c3') for (const y of [58, 92]) { c.beginPath(); c.moveTo(24, y + 18); c.lineTo(64, y - 20); c.lineTo(104, y + 18); c.stroke(); }
@@ -30,9 +33,9 @@ const badges = {}; export function badgeTex(id) {
     }
   });
 }
-const plateTex = t => cv(512, 112, (c, w, h) => { c.fillStyle = '#f1f2ee'; c.fillRect(0, 0, w, h); c.fillStyle = '#123c9c'; c.fillRect(0, 0, 44, h); c.fillStyle = '#f7d21a'; for (let i = 0; i < 12; i++) { c.beginPath(); c.arc(22 + 13 * Math.cos(i * PI / 6), 36 + 13 * Math.sin(i * PI / 6), 2.2, 0, 7); c.fill(); } c.fillStyle = '#111'; c.font = 'bold 84px Arial Narrow, Arial'; c.textAlign = 'center'; c.fillText(t, 278, 86); c.lineWidth = 5; c.strokeStyle = '#111'; c.strokeRect(2, 2, w - 4, h - 4); });
+const plateTex = t => cv(512, 112, (c, w, h) => { c.fillStyle = '#f1f2ee'; c.fillRect(0, 0, w, h); c.fillStyle = '#123c9c'; c.fillRect(0, 0, 44, h); c.fillStyle = '#f7d21a'; for (let i = 0; i < 12; i++) { c.beginPath(); c.arc(22 + 13 * Math.cos(i * PI / 6), 36 + 13 * Math.sin(i * PI / 6), 2.2, 0, 7); c.fill(); } c.fillStyle = '#111'; c.font = 'bold 84px Arial Narrow, Arial'; c.textAlign = 'center'; { const l = c.measureText(t).width; if (l > 436) { c.save(); c.translate(278, 0); c.scale(436 / l, 1); c.fillText(t, 0, 86); c.restore(); } else c.fillText(t, 278, 86); } c.lineWidth = 5; c.strokeStyle = '#111'; c.strokeRect(2, 2, w - 4, h - 4); });
 
 
-const word = (t, font = '900 italic 92px Arial') => cv(512, 128, (c, w, h) => { c.font = font; c.textAlign = 'center'; c.shadowColor = 'rgba(0,0,0,.75)'; c.shadowBlur = 5; c.shadowOffsetY = 3; c.fillStyle = '#f2f4f6'; c.fillText(t, w / 2, 98); });
+const word = (t, font = '900 italic 92px Arial') => cv(512, 128, (c, w, h) => { c.font = font; c.textAlign = 'center'; c.shadowColor = 'rgba(0,0,0,.75)'; c.shadowBlur = 5; c.shadowOffsetY = 3; c.fillStyle = '#f2f4f6'; const l = c.measureText(t).width; if (l > 490) { c.translate(w / 2, 0); c.scale(490 / l, 1); c.translate(-w / 2, 0); } c.fillText(t, w / 2, 98); });
 define('plate', t => new THREE.MeshPhysicalMaterial({ map: plateTex(t), roughness: .38, clearcoat: .6, clearcoatRoughness: .12 }));
 define('decal', (t, font) => new THREE.MeshStandardMaterial({ map: t[0] === '#' ? word(t.slice(1), font ?? undefined) : badgeTex(t), transparent: true, metalness: .5, roughness: .26, polygonOffset: true, polygonOffsetFactor: -2 }));

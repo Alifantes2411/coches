@@ -45,7 +45,9 @@ define('blur', (tone, cover) => { const tx = cv(256, 256, (c, W) => { const im =
 /** Marca el cuarto canal: `w(x, y, z)` 0..0,33 = polvo, 1 = disco. */
 function mark(g, w) { const P = g.attributes.position, M = g.attributes.aM; for (let i = 0; i < P.count; i++) M.setW(i, w(P.getX(i), P.getY(i), P.getZ(i))); return g; }
 
-export function buildWheel(spec) {
+/** `S`: cara de la llanta ya hecha ({near, far, cover} con radio REF.r y goma REF.w) que se estira a la medida; sin ella se esculpe. */
+export const REF = { r: .210, w: .205 };
+export function buildWheel(spec, S) {
   const R = spec.wheelR, w = spec.tyreW, r = spec.rimR || .196, h = w / 2, near = [], q = spec.rim;
   // perfil con flanco abombado y hombro redondeado; v = longitud de arco
   const side = [[r - .006, .76], [r + .006, .90], [r + .014, .945], [r + .022, .955], [r + .034, 1.00], [r + (R - r) * .45, 1.055], [r + (R - r) * .62, 1.05], [R - .024, 1.00], [R - .013, .95], [R - .0055, .875], [R - .0018, .78], [R - .0004, .60]], prof = [...side.map(([a, b]) => V2(a, -h * b)), V2(R, -h * .3), V2(R, 0), V2(R, h * .3), ...side.map(([a, b]) => V2(a, h * b)).reverse()];
@@ -64,7 +66,8 @@ export function buildWheel(spec) {
     else for (let i = 0; i < 4; i++) g = sM(g, .0085 - Math.hypot(x - Math.cos(i * PI / 2 + .4) * .045, y - Math.sin(i * PI / 2 + .4) * .045), .005); return g;
   };
   const B0 = [-r - .006, -r - .006, z0 - .052, r + .006, r + .006, z0 + .022], met = q.cap || q.paint ? { color: '#b9bdc1', rough: .36, metal: .35 } : { color: '#cdd1d5', rough: .27, metal: .62 };
-  const fg = (c, e) => { const g = pack([[geoOf(face, B0, c, e), met]]).geo; return mark(g, (x, y, z) => { const d = Math.hypot(x, y); return Math.min(.33, .30 * smooth(.004, .020, dish(d) - z) + .05 * smooth(.13, .05, d)); }); }, nearG = fg(.0050, .0020), farG = fg(.014, .006);
+  const fit = g => { const o = new THREE.BufferGeometry(), A = g.attributes.position, p = new Float32Array(A.array), k = (r - .012) / (REF.r - .012), d = (w - REF.w) / 2 * .80; for (let i = 0; i < p.length; i += 3) { p[i] *= k; p[i + 1] *= k; p[i + 2] += d; } for (const n in g.attributes) o.setAttribute(n, g.attributes[n]); o.setAttribute('position', new THREE.BufferAttribute(p, 3)); if (g.index) o.setIndex(g.index); return o; };
+  const fg = (c, e) => { const g = pack([[geoOf(face, B0, c, e), met]]).geo; return mark(g, (x, y, z) => { const d = Math.hypot(x, y); return Math.min(.33, .30 * smooth(.004, .020, dish(d) - z) + .05 * smooth(.13, .05, d)); }); }, nearG = S ? fit(S.near) : fg(.0050, .0020), farG = S ? fit(S.far) : fg(.014, .006);
   // tornillos, buje, disco ventilado (dos coronas con álabes) y campana oxidada
   const bolts = []; for (let i = 0; i < 4; i++) { const g = new THREE.CylinderGeometry(.0065, .0065, .012, 6); g.rotateX(PI / 2); g.translate(Math.cos(i * PI / 2 + .4) * .045, Math.sin(i * PI / 2 + .4) * .045, z0 - .034); bolts.push(g.toNonIndexed()); }
   const D = Math.min(.130, r - .058), lathe = p => { const g = new THREE.LatheGeometry(p.map(e => V2(...e)), 48); g.rotateX(PI / 2); return g; };
@@ -75,9 +78,9 @@ export function buildWheel(spec) {
   const grp = new THREE.Group(), add = (g, m, name) => { const o = new THREE.Mesh(g, m); o.receiveShadow = true; if (name) o.name = name; grp.add(o); return o; };
   add(tyre, mat('tyre')).castShadow = true; add(inner, mat('rim')); add(nearG, mat('rim'), 'cara');
   // girando deprisa los radios se funden: disco con la media de metal a cada radio y un resto de estrías que sigue dando vueltas
-  const cover = []; for (let i = 0; i <= 48; i++) { const d = r * i / 48; let n = 0; for (let k = 0; k < 90; k++) { const a = k / 90 * 2 * PI, x = d * Math.cos(a), y = d * Math.sin(a); if (face(x, y, dish(d) - .010) < 0) n++; } cover.push(n / 90); }
+  const cover = S ? S.cover : []; if (!S) for (let i = 0; i <= 48; i++) { const d = r * i / 48; let n = 0; for (let k = 0; k < 90; k++) { const a = k / 90 * 2 * PI, x = d * Math.cos(a), y = d * Math.sin(a); if (face(x, y, dish(d) - .010) < 0) n++; } cover.push(n / 90); }
   const tone = q.cap || q.paint ? 206 : 198; const seg = new THREE.LatheGeometry(Array.from({ length: 15 }, (_, i) => { const d = Math.max(.0005, (r - .004) * i / 14); return V2(d, dish(d) + .002); }), 40); seg.rotateX(PI / 2); { const P = seg.attributes.position, U = seg.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, .5 + P.getX(i) / r / 2, .5 + P.getY(i) / r / 2); }
-  const bl = add(seg, mat('blur', tone, cover), 'giro'); bl.visible = false; return { group: grp, pitch: 2 * PI / q.n, disc: D, near: nearG, far: farG }; // de lejos, la misma llanta con menos triángulos
+  const bl = add(seg, mat('blur', tone, cover), 'giro'); bl.visible = false; return { group: grp, pitch: 2 * PI / q.n, disc: D, near: nearG, far: farG, cover }; // de lejos, la misma llanta con menos triángulos
 }
 
 // ---------- pinza flotante: abraza el disco por arriba y por detrás ----------

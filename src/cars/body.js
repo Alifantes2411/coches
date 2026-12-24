@@ -1,6 +1,8 @@
 // Carrocería: superficie implícita (siluetas lateral, en planta y frontal fundidas) -> malla lisa
 // + un atlas de detalles (cristales, faros, juntas, molduras) proyectado desde 4 vistas.
 import * as THREE from 'three';
+import { AH, AW, NAMES, S, Sketch, paintAtlas, viewsOf } from './atlas.js';
+export { atlasMaps, atlasUV } from './atlas.js';
 
 export const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -68,7 +70,7 @@ const smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; retu
 // arcos de rueda: elipse propia para cada eje. >0 fuera, en metros aproximados
 export const archD = (spec, x, y) => { let d = 9; for (const A of spec.arch) { const k = Math.hypot((x - A.x) / A.rx, (Math.max(y, A.y) - A.y) / A.ry); d = Math.min(d, (k - 1) * A.rx); } return d; };
 export function makeField(spec) {
-  const sdf = sdfGrid(curve(spec.profile, true, 18), -2.4, -0.1, 400, 145, 0.012, 2);
+  const X0 = spec.big ? spec.box[0] - .28 : -2.4, sdf = sdfGrid(curve(spec.profile, true, 18), X0, -0.1, spec.big ? Math.ceil((spec.box[2] + .28 - X0) / .012) : 400, spec.big ? Math.ceil((spec.box[1] + .28) / .012) : 145, 0.012, 2);
   const Wb = spec.halfWidth;
   // relieves: zonas dibujadas en una vista que salen (d>0) o se hunden (d<0)
   const F = (spec.feat || []).map(o => { const p = o.raw ? o.pts : curve(o.pts, true, 6); let a = 9, b = 9, c = -9, d = -9; for (const q of p) { a = Math.min(a, q[0]); b = Math.min(b, q[1]); c = Math.max(c, q[0]); d = Math.max(d, q[1]); } const m = (o.soft || .012) + .03, g = o.cell || .008; return { ...o, a: a - m, b: b - m, c: c + m, e: d + m, sd: sdfGrid(p, a - m - 3 * g, b - m - 3 * g, Math.ceil((c - a + 2 * m) / g) + 7, Math.ceil((d - b + 2 * m) / g) + 7, g), s: o.soft || .012 }; });
@@ -140,40 +142,30 @@ function refine(m, f, cos, minL) {
     else { while (n === 1 ? e[0] < 0 : e[2] >= 0) { v = [v[1], v[2], v[0]]; e = [e[1], e[2], e[0]]; } if (n === 1) T.push(v[0], e[0], v[2], e[0], v[1], v[2]); else T.push(e[0], v[1], e[1], v[0], e[0], e[1], v[0], e[1], v[2]); }
   } m.T = T;
 }
+/** Deja la mitad derecha, cortada justo en el eje: la otra mitad sale por reflejo al cargar. */
+function half(m, f) {
+  const T = [], P = m.P, N = m.N, moved = new Set(), z = i => P[i * 3 + 2]; for (let t = 0; t < m.T.length; t += 3) { const v = [m.T[t], m.T[t + 1], m.T[t + 2]]; if (v.every(i => z(i) <= 0)) continue; T.push(...v); for (const i of v) if (z(i) <= 0) moved.add(i); }
+  for (const i of moved) { let x = P[i * 3], y = P[i * 3 + 1], g; for (let k = 0; k < 4; k++) { g = m.grad(x, y, 0); const d = f(x, y, 0) / Math.max(.3, g[3]); x -= g[0] * d; y -= g[1] * d; } g = m.grad(x, y, 0); const l = Math.hypot(g[0], g[1]) || 1; P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = 0; N[i * 3] = g[0] / l; N[i * 3 + 1] = g[1] / l; N[i * 3 + 2] = 0; } m.T = T;
+}
 // distancia con signo a un polígono (negativa dentro)
 function polyD(p, x, y) { let best = 1e9, ins = false; for (let a = 0, b = p.length - 1; a < p.length; b = a++) { const ax = p[a][0], ay = p[a][1], ex = p[b][0] - ax, ey = p[b][1] - ay, t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1e-9))); best = Math.min(best, Math.hypot(x - ax - ex * t, y - ay - ey * t)); if ((ay > y) !== (p[b][1] > y) && x < ex * (y - ay) / ey + ax) ins = !ins; } return ins ? -best : best; }
 
-// ---------- atlas de detalles ----------
-const S = 640, VW = 4.1, OX = 2.05, HV = 1.6, HZ = 0.9;
-const AW = Math.round(VW * S), AH = Math.round((HV * 2 + HZ) * S);
-const VIEWS = {
-  side: { r: [0, 0, VW, HV], p: q => [q[0] + OX, HV - q[1]], d: [0, 0, 1] },
-  top: { r: [0, HV, VW, HZ], p: q => [q[0] + OX, HV + q[2]], d: [0, 1, 0] },
-  front: { r: [0, HV + HZ, HZ, HV], p: q => [q[2], HV * 2 + HZ - q[1]], d: [1, 0, 0] },
-  rear: { r: [1, HV + HZ, HZ, HV], p: q => [1 + q[2], HV * 2 + HZ - q[1]], d: [-1, 0, 0] },
-};
-
-/** Punto del atlas que toca a una posición vista desde el lado `w`: costado, arriba, frente o zaga (4: fuera del atlas). */
-export function atlasUV(w, x, y, z, o) { z = Math.abs(z); const [u, v] = w === 0 ? [x + OX, HV - y] : w === 1 ? [x + OX, HV + z] : w === 2 ? [z, HV * 2 + HZ - y] : w === 3 ? [1 + z, HV * 2 + HZ - y] : [0, 0]; o[0] = u * S / AW; o[1] = v * S / AH; }
-/** Texturas del atlas: color y pintura, corte y rugosidad, y relieve. Una vez en la tarjeta, se sueltan los 60 MB de la memoria del juego. */
-export function atlasMaps({ t1, t2, t3 }) {
-  const tex = (d, f, aniso) => { const t = new THREE.DataTexture(d, AW, AH, f); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; t.onUpdate = () => { t.onUpdate = null; t.source.data = { data: null, width: AW, height: AH }; }; t.needsUpdate = true; return t; };
-  const detail = tex(t1, THREE.RGBAFormat, 8), aux = tex(t2, THREE.RGBAFormat, 8), height = tex(t3, THREE.RedFormat, 4); detail.colorSpace = THREE.SRGBColorSpace; height.unpackAlignment = 1; return { detail, aux, height };
-}
+// ---------- escultura ----------
 export function buildBody(spec) {
   const f = makeField(spec);
-  const cell = spec.cell || 0.0195, zn = c => (Math.ceil(.955 / c)) * c; const m = meshField(f, [-2.12, 0.08, -zn(cell), 2.18, 1.62, zn(cell)], cell, true), mLow = meshField(f, [-2.12, 0.08, -zn(.046), 2.18, 1.62, zn(.046)], .046, true); refine(m, f, Math.cos(.045), .009); refine(m, f, Math.cos(.045), .009);
+  // `big`: coche de medidas libres. Su atlas va a la escala que haga falta y solo se guarda la mitad derecha de cada malla
+  const VIEWS = viewsOf(spec.ak, spec.am), fanX = spec.fanX ?? 1, tailX = spec.tailX ?? -.95, box = spec.big ? spec.box : null; // box: [zaga, altura, morro]
+  const cell = spec.cell || 0.0195, zn = c => (Math.ceil((box ? spec.halfWidth + .10 : .955) / c)) * c, lim = c => box ? [box[0] - .11, 0.08, -zn(c), box[2] + .11, box[1] + .11, zn(c)] : [-2.12, 0.08, -zn(c), 2.18, 1.62, zn(c)]; const m = meshField(f, lim(cell), cell, true), mLow = meshField(f, lim(spec.cellLow || .046), spec.cellLow || .046, true); if (box) { half(m, f); half(mLow, f); } { const [a, l] = spec.fine || [.045, .009]; refine(m, f, Math.cos(a), l); refine(m, f, Math.cos(a), l); }
+  const H0 = box ? box[1] + .25 : 1.75, F0 = box ? box[2] + .25 : 2.25, R0 = box ? box[0] - .25 : -2.2;
   const hit = (view, a, b) => {
-    const P = { side: t => [a, b, 1 - t], top: t => [a, 1.75 - t, b], front: t => [2.25 - t, b, a], rear: t => [-2.2 + t, b, a], fan: t => [1.0 + Math.cos(a) * (1.4 - t), b, Math.sin(a) * (1.4 - t)], fanR: t => [-.95 - Math.cos(a) * (1.4 - t), b, Math.sin(a) * (1.4 - t)] }[view];
+    const P = { side: t => [a, b, 1 - t], top: t => [a, H0 - t, b], front: t => [F0 - t, b, a], rear: t => [R0 + t, b, a], fan: t => [fanX + Math.cos(a) * (1.4 - t), b, Math.sin(a) * (1.4 - t)], fanR: t => [tailX - Math.cos(a) * (1.4 - t), b, Math.sin(a) * (1.4 - t)] }[view];
     const max = { side: 1, top: 1.6, front: 2.2, rear: 2.2, fan: 1.35, fanR: 1.35 }[view]; let pt = 0;
     for (let t = 0; t <= max; t += 0.012) {
       const q = P(t); if (f(q[0], q[1], q[2]) < 0) { let lo = pt, hi = t; for (let i = 0; i < 14; i++) { const md = (lo + hi) / 2, r = P(md); f(r[0], r[1], r[2]) < 0 ? hi = md : lo = md; } return P(hi); }
       pt = t;
     } return null;
   };
-  const mk = () => { const c = document.createElement('canvas'); c.width = AW; c.height = AH; return c.getContext('2d', { willReadFrequently: true }); };
-  const C = mk(), Pm = mk(), X = mk(), Hm = mk(); Hm.fillStyle = '#808080'; Hm.fillRect(0, 0, AW, AH); const h8 = v => { const q = Math.max(0, Math.min(255, Math.round(128 + v * 1000 * 21))); return `rgb(${q},${q},${q})`; }; // altura: ±6 mm
-  C.fillStyle = '#000'; C.fillRect(0, 0, AW, AH); Pm.fillStyle = 'rgb(255,0,0)'; Pm.fillRect(0, 0, AW, AH); X.fillStyle = 'rgb(0,80,0)'; X.fillRect(0, 0, AW, AH);
+  const sk = new Sketch(Object.values(VIEWS).map(v => v.r)), [C, Pm, X, Hm] = sk.layers, h8 = v => { const q = Math.max(0, Math.min(255, Math.round(128 + v * 1000 * 21))); return `rgb(${q},${q},${q})`; }; // altura: ±6 mm
   const b255 = v => Math.round(255 * v);
   const rgb = (a, b, c) => `rgb(${b255(a)},${b255(b)},${b255(c)})`;
   // estilo: {color, paint, metal, rough, cut, glow, a}
@@ -189,23 +181,23 @@ export function buildBody(spec) {
   });
   const each = (views, fn) => {
     for (const k of views) for (const ctx of [C, Pm, X, Hm]) {
-      const V = VIEWS[k]; ctx.save(); ctx.beginPath(); ctx.rect(V.r[0] * S, V.r[1] * S, V.r[2] * S, V.r[3] * S); ctx.clip(); fn(ctx, V); ctx.restore();
+      ctx.reset(); ctx.view = NAMES.indexOf(k); fn(ctx, VIEWS[k]);
     }
   };
   const path = (ctx, V, pts, closed) => { ctx.beginPath(); pts.forEach((q, i) => { const [u, v] = V.p(q); i ? ctx.lineTo(u * S, v * S) : ctx.moveTo(u * S, v * S); }); if (closed) ctx.closePath(); };
-  const D = {
-    hit, f,
+  const K = spec.ak || 1, D = {
+    hit, f, spec,
     // relleno: contorno dado en una vista, pintado en todas las que lo ven
     fill(view, pts, st, o = {}) {
       const q = project(view, o.raw ? pts : curve(pts, true, o.n || 8)); if (q.length < 3) return q;
       const ss = styles(st);
-      each(o.only || visible(q), (ctx, V) => { const st1 = ss.find(s => s[0] === ctx); if (!st1) return; path(ctx, V, q, true); ctx.fillStyle = st1[1]; ctx.globalAlpha = st.a ?? 1; ctx.fill(); if (o.grow) { ctx.lineJoin = 'round'; ctx.lineWidth = o.grow * 2 * S; ctx.strokeStyle = ctx.fillStyle; ctx.stroke(); } });
+      each(o.only || visible(q), (ctx, V) => { const st1 = ss.find(s => s[0] === ctx); if (!st1) return; path(ctx, V, q, true); ctx.fillStyle = st1[1]; ctx.globalAlpha = st.a ?? 1; ctx.fill(); if (o.grow) { ctx.lineJoin = 'round'; ctx.lineWidth = o.grow * 2 * S * K; ctx.strokeStyle = ctx.fillStyle; ctx.stroke(); } });
       return q;
     },
     line(view, pts, w, st, o = {}) {
       const q = project(view, o.raw ? pts : curve(pts, !!o.closed, o.n || 10)); if (q.length < 2) return q;
       const ss = styles(st);
-      each(o.only || visible(q), (ctx, V) => { const st1 = ss.find(s => s[0] === ctx); if (!st1) return; path(ctx, V, q, o.closed); ctx.lineCap = o.cap || 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = w * S; ctx.strokeStyle = st1[1]; ctx.globalAlpha = st.a ?? 1; ctx.stroke(); });
+      each(o.only || visible(q), (ctx, V) => { const st1 = ss.find(s => s[0] === ctx); if (!st1) return; path(ctx, V, q, o.closed); ctx.lineCap = o.cap || 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = w * S * K; ctx.strokeStyle = st1[1]; ctx.globalAlpha = st.a ?? 1; ctx.stroke(); });
       return q;
     },
     // junta entre paneles: sombra suave + ranura
@@ -213,32 +205,25 @@ export function buildBody(spec) {
       const q = project(view, curve(pts, !!o.closed, 12)); if (q.length < 2) return;
       each(o.only || visible(q), (ctx, V) => {
         path(ctx, V, q, o.closed); ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
-        if (ctx === Pm) { for (const [w, a] of [[0.022, 0.10], [0.015, 0.20], [0.010, 0.38]]) { ctx.lineWidth = w * S; ctx.strokeStyle = `rgba(0,0,0,${a})`; ctx.stroke(); } }
-        if (ctx === Hm) { for (const [w, h] of [[.0125, -.0009], [.0095, -.002], [.007, -.0036], [.005, -.0055]]) { ctx.lineWidth = w * S; ctx.strokeStyle = h8(h); ctx.stroke(); } return; }
-        ctx.lineWidth = (o.w || 0.0044) * S; ctx.strokeStyle = ctx === C ? '#020202' : ctx === Pm ? 'rgb(8,0,0)' : 'rgb(0,230,0)'; ctx.stroke();
+        if (ctx === Pm) { for (const [w, a] of [[0.022, 0.10], [0.015, 0.20], [0.010, 0.38]]) { ctx.lineWidth = w * S * K; ctx.strokeStyle = `rgba(0,0,0,${a})`; ctx.stroke(); } }
+        if (ctx === Hm) { for (const [w, h] of [[.0125, -.0009], [.0095, -.002], [.007, -.0036], [.005, -.0055]]) { ctx.lineWidth = w * S * K; ctx.strokeStyle = h8(h); ctx.stroke(); } return; }
+        ctx.lineWidth = (o.w || 0.0044) * S * K; ctx.strokeStyle = ctx === C ? '#020202' : ctx === Pm ? 'rgb(8,0,0)' : 'rgb(0,230,0)'; ctx.stroke();
       });
     },
     // nervio o hendidura suave, solo relieve
-    crease(view, pts, w, h, o = {}) { const q = project(view, curve(pts, !!o.closed, 12)); if (q.length < 2) return; each(o.only || visible(q), (ctx, V) => { if (ctx !== Hm) return; path(ctx, V, q, o.closed); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; for (let i = 1; i <= 8; i++) { ctx.lineWidth = w * (1.05 - i / 8) * S; ctx.strokeStyle = h8(h * Math.sin(i / 8 * Math.PI / 2)); ctx.stroke(); } }); },
-    // dibujo libre en una vista (coordenadas en metros de esa vista)
-    raw(view, fn) { each([view], (ctx, V) => { const o = V.p([0, 0, 0]); ctx.translate(o[0] * S, o[1] * S); if (view === 'top') ctx.scale(S, S); else ctx.scale(S, -S); fn(ctx === C ? 'c' : ctx === Pm ? 'p' : ctx === X ? 'x' : 'h', ctx); }); },
+    crease(view, pts, w, h, o = {}) { const q = project(view, curve(pts, !!o.closed, 12)); if (q.length < 2) return; each(o.only || visible(q), (ctx, V) => { if (ctx !== Hm) return; path(ctx, V, q, o.closed); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; for (let i = 1; i <= 8; i++) { ctx.lineWidth = w * (1.05 - i / 8) * S * K; ctx.strokeStyle = h8(h * Math.sin(i / 8 * Math.PI / 2)); ctx.stroke(); } }); },
   };
   spec.draw(D);
-  for (const A of spec.arch) { const q = [[A.x + A.rx, .05]]; for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI; q.push([A.x + A.rx * Math.cos(a), A.y + A.ry * Math.sin(a)]); } q.push([A.x - A.rx, .05]); const V = VIEWS.side; for (const [ctx, col] of [[C, '#000'], [X, 'rgb(255,80,0)'], [Pm, '#000']]) { ctx.beginPath(); q.forEach((e, i) => { const [u, v] = V.p([e[0], e[1], 0]); i ? ctx.lineTo(u * S, v * S) : ctx.moveTo(u * S, v * S); }); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); } }
+  for (const A of spec.arch) { const q = [[A.x + A.rx, .05]]; for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI; q.push([A.x + A.rx * Math.cos(a), A.y + A.ry * Math.sin(a)]); } q.push([A.x - A.rx, .05]); const V = VIEWS.side; for (const [ctx, col] of [[C, '#000'], [X, 'rgb(255,80,0)'], [Pm, '#000']]) { ctx.reset(); ctx.view = 0; ctx.beginPath(); q.forEach((e, i) => { const [u, v] = V.p([e[0], e[1], 0]); i ? ctx.lineTo(u * S, v * S) : ctx.moveTo(u * S, v * S); }); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); } }
 
-  const cd = C.getImageData(0, 0, AW, AH).data, pd = Pm.getImageData(0, 0, AW, AH).data, xd = X.getImageData(0, 0, AW, AH).data, hd = Hm.getImageData(0, 0, AW, AH).data;
-  const t1 = new Uint8Array(AW * AH * 4), t2 = new Uint8Array(AW * AH * 4);
-  for (let i = 0; i < t1.length; i += 4) { t1[i] = cd[i]; t1[i + 1] = cd[i + 1]; t1[i + 2] = cd[i + 2]; t1[i + 3] = pd[i]; t2[i] = xd[i]; t2[i + 1] = xd[i + 1]; t2[i + 2] = xd[i + 2]; t2[i + 3] = pd[i + 1]; }
-  const t3 = new Uint8Array(AW * AH); for (let y = 1; y < AH - 1; y++) for (let x = 1; x < AW - 1; x++) { const i = y * AW + x, g = k => hd[k * 4]; t3[i] = (g(i) * 4 + (g(i - 1) + g(i + 1) + g(i - AW) + g(i + AW)) * 2 + g(i - AW - 1) + g(i - AW + 1) + g(i + AW - 1) + g(i + AW + 1)) / 16; }
-  for (let y = 0; y < AH; y++) { t3[y * AW] = t3[y * AW + 1]; t3[y * AW + AW - 1] = 128; } t3.fill(128, 0, AW); t3.fill(128, (AH - 1) * AW);
-  const maps = { t1, t2, t3 };
+  const trace = sk.data(), maps = paintAtlas(trace), xd = maps.t2;
   const cutAt = (u, v) => { const x = Math.max(0, Math.min(AW - 1, Math.round(u * S))), y = Math.max(0, Math.min(AH - 1, Math.round(v * S))); return xd[(y * AW + x) * 4]; };
 
   // zonas que se pintan siempre desde una misma vista (rehundidos, faros, luneta) para que el dibujo no salte
-  const zones = [...(spec.feat || []).filter(o => o.view !== 'top' && !o.nz).map(o => ({ view: o.view, pts: o.pts, to: o.view, g: (o.soft || .012) + .018, raw: o.raw })), ...(spec.zones || [])].map(o => { const pts = o.raw ? o.pts : curve(o.pts, true, 5), g = o.g ?? .02; return { ...o, pts, g, a: Math.min(...pts.map(p => p[0])) - g, c: Math.max(...pts.map(p => p[0])) + g, b: Math.min(...pts.map(p => p[1])) - g, e: Math.max(...pts.map(p => p[1])) + g }; });
-  const zone = (x, y, az) => { for (const o of zones) { let p; if (o.view === 'side') { if (az < .45) continue; p = x; } else if (o.view === 'front') { if (x < 1.2) continue; p = az; } else if (o.view === 'rear') { if (x > -.95) continue; p = az; } else if (o.view === 'fan') { if (x < 1.2) continue; p = Math.atan2(az, x - 1); } else { if (x > -1.2) continue; p = Math.atan2(az, -.95 - x); } if (p < o.a || p > o.c || y < o.b || y > o.e) continue; if (polyD(o.pts, p, y) < o.g) return o.to; } return null; };
+  const zones = [...(spec.feat || []).filter(o => o.view !== 'top' && !o.nz).map(o => ({ view: o.view, pts: o.pts, to: o.view, g: box ? .010 : (o.soft || .012) + .018, raw: o.raw })), ...(spec.zones || [])].map(o => { const pts = o.raw ? o.pts : curve(o.pts, true, 5), g = o.g ?? .02; return { ...o, pts, g, a: Math.min(...pts.map(p => p[0])) - g, c: Math.max(...pts.map(p => p[0])) + g, b: Math.min(...pts.map(p => p[1])) - g, e: Math.max(...pts.map(p => p[1])) + g }; });
+  const zone = (x, y, az) => { for (const o of zones) { let p; if (o.view === 'side') { if (az < .45) continue; p = x; } else if (o.view === 'front') { if (x < 1.2) continue; p = az; } else if (o.view === 'rear') { if (x > -.95) continue; p = az; } else if (o.view === 'fan') { if (x < fanX + .2) continue; p = Math.atan2(az, x - fanX); } else { if (x > tailX - .25) continue; p = Math.atan2(az, tailX - x); } if (p < o.a || p > o.c || y < o.b || y > o.e) continue; if (polyD(o.pts, p, y) < o.g) return o.to; } return null; };
   // asignar vista a cada triángulo
-  const names = ['side', 'top', 'front', 'rear'];
+  const names = NAMES;
   const split = m => {
   const body = { p: [], n: [], u: [], i: [], map: new Map() }, glass = { ...body, p: [], n: [], u: [], i: [], map: new Map() }, lamp = { p: [], n: [], u: [], i: [], map: new Map() }, floor = { p: [], n: [], u: [], i: [], map: new Map() }, bucket = { p: [], n: [], u: [], i: [], map: new Map() };
   const add = (o, vi, vw) => {
@@ -251,7 +236,7 @@ export function buildBody(spec) {
     for (const a of v) { nx += m.N[a * 3]; ny += m.N[a * 3 + 1]; nz += m.N[a * 3 + 2]; cx += m.P[a * 3] / 3; cy += m.P[a * 3 + 1] / 3; cz += m.P[a * 3 + 2] / 3; }
     nx /= 3; ny /= 3; nz /= 3;
     if (ny < -0.72 && cy < 0.32) { if (archD(spec, cx, .3) < 0.02 && Math.abs(cz) > 0.45) continue; for (const a of v) floor.i.push(add(floor, a, 4)); continue; }
-    const sc = [Math.abs(nz) * 1.1, ny, nx, -nx]; let vw = 0; for (let k = 1; k < 4; k++) if (sc[k] > sc[vw]) vw = k; const zt = ny < .93 && (Math.abs(cx) > .8 || cy < 1) ? zone(cx, cy, Math.abs(cz)) : null; if (zt === 'noTop') { sc[1] = -1; vw = 0; for (let k = 2; k < 4; k++) if (sc[k] > sc[vw]) vw = k; } else if (zt) vw = names.indexOf(zt);
+    const sc = [Math.abs(nz) * 1.1, ny, nx, -nx]; let vw = 0; for (let k = 1; k < 4; k++) if (sc[k] > sc[vw]) vw = k; const zt = ny < .93 && (Math.abs(cx) > .8 || cy < 1) ? zone(cx, cy, Math.abs(cz)) : null; if (zt && box && (ny > .925 || zt === 'rear' && -nx < Math.abs(nz) * .8)) { /* casi plano: lo pinta la vista de arriba */ } else if (zt === 'noTop') { sc[1] = -1; vw = 0; for (let k = 2; k < 4; k++) if (sc[k] > sc[vw]) vw = k; } else if (zt) vw = names.indexOf(zt);
     const V = VIEWS[names[vw]]; let mn = 255, mx = 0; const c0 = V.p([cx, cy, Math.abs(cz)]);
     for (const a of v) { const q = V.p([m.P[a * 3], m.P[a * 3 + 1], Math.abs(m.P[a * 3 + 2])]); for (const e of [1, 1.7]) { const k = cutAt(c0[0] + (q[0] - c0[0]) * e, c0[1] + (q[1] - c0[1]) * e); mn = Math.min(mn, k); mx = Math.max(mx, k); } } const k = cutAt(c0[0], c0[1]); mn = Math.min(mn, k); mx = Math.max(mx, k);
     if (cx > spec.lampX && cy > spec.lampY && cy < spec.lampTop && Math.abs(cz) > 0.16 && archD(spec, cx, cy) > 0.07) for (const a of v) bucket.i.push(add(bucket, a, vw));
@@ -261,5 +246,5 @@ export function buildBody(spec) {
   return { body, glass, lamp, floor, bucket }; };
   const HI = split(m), LO = split(mLow); if (globalThis.STATS) console.log(spec.id, 'carrocería', m.T.length / 3, 'lejos', mLow.T.length / 3);
   const geo = o => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(o.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(o.u, 2)); g.setIndex(o.i); return g; };
-  return { body: geo(HI.body), glass: geo(HI.glass), lamp: geo(HI.lamp), floor: geo(HI.floor), bucket: geo(HI.bucket), low: { body: geo(LO.body), glass: geo(LO.glass) }, maps, hit, f, grad: m.grad };
+  return { body: geo(HI.body), glass: geo(HI.glass), lamp: geo(HI.lamp), floor: geo(HI.floor), bucket: geo(HI.bucket), low: { body: geo(LO.body), glass: geo(LO.glass) }, maps, trace, hit, f, grad: m.grad };
 }

@@ -7,8 +7,8 @@ import { mat } from './mats.js';
 
 const bytes = s => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const b = atob(s), n = b.length, o = new Uint8Array(n); for (let i = 0; i < n; i++) o[i] = b.charCodeAt(i); return o; };
 /** Descomprime la plantilla de un modelo; el trabajo pesado va fuera del hilo del juego. */
-export async function unpack(id) {
-  const tag = document.getElementById('coche-' + id); if (!tag) throw new Error('falta el coche ' + id); const src = bytes(tag.textContent.trim()); tag.remove();
+export async function unpack(id, keep = false) {
+  const tag = document.getElementById('coche-' + id); if (!tag) throw new Error('falta el coche ' + id); const src = bytes(tag.textContent.trim()); if (!keep) tag.remove(); // los que se cargan y se sueltan a ratos se quedan en su etiqueta
   const [buf] = await Promise.all([new Response(new Blob([src]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(), MeshoptDecoder.ready]); return read(buf);
 }
 /** Reconstruye la plantilla a partir de los datos ya descomprimidos: [largo del índice, índice, trozos…]. */
@@ -23,7 +23,7 @@ export function read(buf) {
     // normales: octaedro de 12 bits por eje
     o(a, count) { const v = new Int16Array(vertex(a.b, count, 4).buffer), o = new Float32Array(count * 3); for (let i = 0, q = 0, p = 0; i < count; i++, q += 2, p += 3) { let x = v[q] / a.m, y = v[q + 1] / a.m; const z = 1 - Math.abs(x) - Math.abs(y), t = Math.max(-z, 0); x += x >= 0 ? -t : t; y += y >= 0 ? -t : t; const l = 1 / Math.sqrt(x * x + y * y + z * z); o[p] = x * l; o[p + 1] = y * l; o[p + 2] = z * l; } return new THREE.BufferAttribute(o, 3); },
     // atlas de la carrocería: cada vértice dice desde qué vista se pinta
-    w(a, count, at) { const v = vertex(a.b, count, 4), P = at.position.array, o = new Float32Array(count * 2), e = [0, 0]; for (let i = 0; i < count; i++) { atlasUV(v[i * 4], P[i * 3], P[i * 3 + 1], P[i * 3 + 2], e); o[i * 2] = e[0]; o[i * 2 + 1] = e[1]; } return new THREE.BufferAttribute(o, 2); },
+    w(a, count, at) { const v = vertex(a.b, count, 4), P = at.position.array, o = new Float32Array(count * 2), e = [0, 0], V = a.v || []; for (let i = 0; i < count; i++) { atlasUV(v[i * 4], P[i * 3], P[i * 3 + 1], P[i * 3 + 2], e, ...V); o[i * 2] = e[0]; o[i * 2 + 1] = e[1]; } return new THREE.BufferAttribute(o, 2); },
     // octetos tal cual, a cuatro por vértice
     b(a, count) { const v = vertex(a.b, count, 4), o = a.n === 4 ? v : new (a.s ? Int8Array : Uint8Array)(count * a.n); if (a.n < 4) for (let i = 0; i < count; i++) for (let k = 0; k < a.n; k++) o[i * a.n + k] = v[i * 4 + k]; return new THREE.BufferAttribute(a.s && a.n === 4 ? new Int8Array(o.buffer) : o, a.n, !!a.f); },
   };

@@ -1,19 +1,15 @@
 // Modo carrera: partida con dinero, coches comprados, precios, límites de cada motor, licencias y torneos. Sin dependencias gráficas.
 import { cleanDrive } from './conduccion.js';
 import { CARS, COMPONENTS, engineSpec, partIds, partSet } from '../engine/index.ts';
-import { LOOK, NUMBER, PAINT, SLOTS, cleanLook, option, stockLook, styleOf } from './aspecto.js';
+import { LOOK, NUMBER, PAINT, SLOTS, TONES, cleanLook, option, stockLook, styleOf } from './aspecto.js';
 import * as PARTS from './parts.js';
+import { SHOP, brandOf, brands, carPrice, limitOf } from './catalogo.js';
 import { NATIONS, firstNames, lastNames } from './drivers.js';
 import * as M from './mundo.js';
 import { CLASSES, YEAR, catOf, classOf, classText, nextCat } from './mundo.js';
 export { CLASSES, YEAR, catOf, classOf, classText, nextCat };
 export const START = 6000; // € para empezar: da para un utilitario y algo de taller
-// Precio de segunda mano de cada coche (estimado para el juego) y lo más que aguanta su motor (CV) sin cambiarlo por otro
-const SHOP = {
-  c3: [3200, 165, 'Citroën'], p206: [3000, 165, 'Peugeot'], fiesta: [2100, 155, 'Ford'], ibiza: [2900, 150, 'SEAT'], clio: [2400, 160, 'Renault'],
-  corsa: [3900, 190, 'Opel'], polo: [2800, 150, 'Volkswagen'], punto: [3600, 195, 'Fiat'], delta: [34000, 300, 'Lancia'], mini: [8200, 240, 'MINI'],
-};
-export const carPrice = id => SHOP[id][0], limitOf = id => SHOP[id][1], brandOf = id => SHOP[id][2], BRANDS = Object.values(SHOP).map(s => s[2]).sort((a, b) => a.localeCompare(b, 'es'));
+export { carPrice, limitOf, brandOf, brands };
 M.setShop(limitOf, carPrice);
 const COST = {
   AirFilter_Sport: 90, Exhaust_Sport: 350, Exhaust_Titanium: 1100, ECU_Remap_Stage1: 300, ECU_Standalone_Stage2: 950, Turbo_Kit_LowBoost: 2400, Turbo_Kit_HighBoost: 3900,
@@ -102,11 +98,12 @@ export function nextWeek(C) {
 // ---------- talleres: se prueba sobre un borrador y se paga al montar ----------
 /** Cambios de `draft` {build, look, color} respecto a lo que lleva el coche, con lo que cuesta cada uno (0 si ya es tuyo). */
 export function bill(C, id, draft) {
-  const own = C.owned[id], stock = partIds(CARS[id]), now = partIds(CARS[id], C.builds[id]), next = partIds(CARS[id], draft.build), L0 = C.looks[id] || stockLook(), L1 = draft.look || stockLook(), items = [];
+  const own = C.owned?.[id], stock = partIds(CARS[id]), now = partIds(CARS[id], C.builds[id]), next = partIds(CARS[id], draft.build), L0 = C.looks[id] || stockLook(), L1 = draft.look || stockLook(), items = [];
+  if (C.free) { const same = d => JSON.stringify([d.build || 0, d.look || stockLook(), d.color]); return { items, total: 0, changed: same({ build: C.builds[id], look: { ...stockLook(), ...L0 }, color: C.colors[id] }) !== same({ ...draft, look: L1 }) }; } // garaje libre: todo gratis
   for (const [slot] of PARTS.ROWS) if (now[slot] !== next[slot]) items.push({ key: next[slot], name: COMPONENTS[next[slot]].name, price: next[slot] === stock[slot] || own.includes(next[slot]) ? 0 : COST[next[slot]] || 0 });
   for (const s of SLOTS) if (L0[s] !== L1[s]) { const q = option(s, L1[s]), key = `${s}:${q.id}`; items.push({ key, name: `${LOOK[s].name}: ${q.name[0].toLowerCase() + q.name.slice(1)}`, price: own.includes(key) ? 0 : q.price }); }
   if (draft.color && draft.color !== C.colors[id]) items.push({ key: '', name: 'Pintura', price: PAINT }); if (L0.num !== L1.num && L1.num) items.push({ key: '', name: `Dorsal ${L1.num}`, price: NUMBER });
-  const free = JSON.stringify([C.builds[id]?.settings || {}, L0.c1, L0.c2, L0.num]) !== JSON.stringify([draft.build?.settings || {}, L1.c1, L1.c2, L1.num]); return { items, total: items.reduce((n, q) => n + q.price, 0), changed: items.length > 0 || free };
+  const free = JSON.stringify([C.builds[id]?.settings || {}, L0.num, TONES.map(k => L0[k])]) !== JSON.stringify([draft.build?.settings || {}, L1.num, TONES.map(k => L1[k])]); return { items, total: items.reduce((n, q) => n + q.price, 0), changed: items.length > 0 || free };
 }
 export function pay(C, id, draft) {
   const b = bill(C, id, draft); if (!b.changed || b.total > C.money || powerOf(id, draft.build) > limitOf(id)) return false; C.money -= b.total; for (const q of b.items) if (q.key && q.price && !C.owned[id].includes(q.key)) C.owned[id].push(q.key);
@@ -177,6 +174,8 @@ export const loose = C => M.looseOf(absOf(C)).map(q => ({ id: q.id, loose: true,
 export const looseBlocked = (C, q) => C.ran.includes(q.id) ? 'corrido' : C.acts < SINGLE ? 'acciones' : over(C) ? 'limite' : '';
 /** Los siete rivales de una copa o de una carrera suelta: de tu categoría y con coches parecidos al tuyo. */
 export const rivalsOf = C => { const L = M.opponents(C.world, absOf(C), myClass(C).id, PARTS.sheetOf(C.model, C.builds[C.model]).pr); return L.length > 6 ? L : [...L, ...C.world.ps.filter(p => !L.includes(p)).slice(0, 7 - L.length)]; };
+/** Se ha cambiado entre marcas reales e inventadas: cada piloto pasa al coche que tiene en el otro catálogo. Los tuyos no se tocan. */
+export const switchCars = C => { if (C.world) M.recast(C.world); };
 export { M as WORLD };
 export const HARD = { easy: .8, normal: 1, hard: 1.3 }, RICH = { P: 1, T: 1.9, X: 3.6 };
 /** Premio de un puesto: sube con la dificultad y con la categoría. */
@@ -186,5 +185,5 @@ export const bonus = (C, place) => place === 1 ? C.deals.reduce((n, d) => n + d.
 export function raceDone(C, cup, place, level, cls) { const e = prize(cup.race, place, level, cls); C.money += e; C.races++; fame(C, place === 1 ? 5 : place < 4 ? 3 : 1); if (place === 1) C.wins++; C.money += bonus(C, place); if (cup.loose && C.world && place < 4) M.report(C.world, absOf(C), 'copa', place === 1 ? `Victoria en ${cup.the}` : `Podio en ${cup.the}`, `${C.pilot.first} ${C.pilot.last} acaba ${place}.º y se lleva ${e} €.`, 'tu'); return e; }
 export function cupDone(C, cup, place, level, cls = 'P') { const e = prize(cup.final, place, level, cls), k = cup.id + cls; C.money += e; fame(C, place === 1 ? 8 : place < 4 ? 4 : 0); C.cups[k] = Math.min(C.cups[k] || 9, place); if (C.world && place < 4) M.report(C.world, absOf(C), 'copa', place === 1 ? `${C.pilot.first} ${C.pilot.last} gana ${cup.the}` : `Podio final en ${cup.the}`, `${place}.º en la general de ${cup.name}.`, 'tu'); return e; }
 /** Coches de la tienda que pasan los filtros. */
-export const FILTERS = { brand: '', cls: '', drive: '', max: 0, order: 'precio' }, PRICES = [0, 2500, 3500, 5000, 10000];
+export const FILTERS = { brand: '', cls: '', drive: '', max: 0, order: 'precio' }, PRICES = [0, 2500, 3500, 5000, 10000, 20000, 40000];
 export function browse(ids, f) { const hp = id => powerOf(id); return ids.filter(id => (!f.brand || brandOf(id) === f.brand) && (!f.cls || classOf(hp(id)).id === f.cls) && (!f.drive || CARS[id].drive === f.drive) && (!f.max || carPrice(id) <= f.max)).sort((a, b) => f.order === 'cv' ? hp(b) - hp(a) || carPrice(a) - carPrice(b) : carPrice(a) - carPrice(b)); }

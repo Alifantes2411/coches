@@ -9,11 +9,11 @@ export const RELIEF = `uniform sampler2D tH;
 // pigmento: los colores vivos absorben más de lo que dice la muestra, y de canto la luz atraviesa más capa y sale más hondo
 const PIGMENT = 'vec3 pigment(vec3 c, float nv) { float mx = max(c.r, max(c.g, c.b)), sat = mx > 0. ? 1. - min(c.r, min(c.g, c.b)) / mx : 0.; return c * (1. - .36 * sat * smoothstep(.05, .4, mx)) * mix(.58, 1., smoothstep(0., .85, nv)); }';
 // aspecto del taller de tuning: vinilo proyectado (tres tiras: costados y desarrollo de morro a zaga, medidas en vinilos.js), fibra de carbono, capó y techo de otro tono, y acabado
-const DRESS = `uniform sampler2D tWrap; uniform float uWrap, uPearl; uniform vec4 uFin, uHd; uniform vec3 uSkin;
-  vec4 wrapAt(vec3 p, vec3 n) { if (uWrap < .5) return vec4(0.); vec3 a = abs(n); float s = p.x + sign(p.x) * smoothstep(.9, 1.4, abs(p.x)) * (1. - p.y) * .9; vec2 q = vec2((s + 2.75) / 5.5, (.5 - p.z / 1.8) / 3.), c = vec2((p.x + 2.2) / 4.4, (n.z > 0. ? .6667 : .3333) + clamp(p.y / 1.5, .004, .996) / 3.), k = vec2(p.x / 4.4, p.y / 4.5), g = dFdx(q), h = dFdy(q), i = dFdx(k), j = dFdy(k); return a.z > max(a.x, a.y) * .92 ? textureGrad(tWrap, c, i, j) : textureGrad(tWrap, q, g, h); }
+const DRESS = `uniform sampler2D tWrap; uniform float uWrap, uPearl; uniform vec4 uFin, uHd, uSkin, uFit; uniform vec3 uTonoC, uTonoT;
+  vec4 wrapAt(vec3 p, vec3 n) { if (uWrap < .5) return vec4(0.); p = vec3((p.x - uFit.y) * uFit.x, p.y * uFit.z, p.z * uFit.w); vec3 a = abs(n); float s = p.x + sign(p.x) * smoothstep(.9, 1.4, abs(p.x)) * (1. - p.y) * .9; vec2 q = vec2((s + 2.75) / 5.5, (.5 - p.z / 1.8) / 3.), c = vec2((p.x + 2.2) / 4.4, (n.z > 0. ? .6667 : .3333) + clamp(p.y / 1.5, .004, .996) / 3.), k = vec2(p.x / 4.4, p.y / 4.5), g = dFdx(q), h = dFdy(q), i = dFdx(k), j = dFdy(k); return a.z > max(a.x, a.y) * .92 ? textureGrad(tWrap, c, i, j) : textureGrad(tWrap, q, g, h); }
   // sarga 2x2 de mechones de 6 mm: cada mechón coge la luz según hacia dónde va
   vec3 weave(vec3 p, vec3 n, inout vec3 bend) { vec3 a = abs(n); vec2 q = (a.y > max(a.x, a.z) ? p.xz : a.z > a.x ? p.xy : p.zy) / .0060; vec2 i = floor(q), f = fract(q) - .5; float w = max(fwidth(q.x), fwidth(q.y)), k = 1. - smoothstep(.25, .9, w), o = step(1.5, mod(i.x + i.y, 4.)), c = o > .5 ? f.x : f.y; bend = (o > .5 ? vec3(c, 0., .10) : vec3(.10, 0., c)) * .55 * k; return vec3(.021, .022, .025) * mix(1.25, (.55 + 1.5 * o) * (1.15 - 1.6 * c * c), k); }
-  float hoodAt(vec3 p) { float z = abs(p.z), x0 = uSkin.z, h = p.x < 1.35 ? mix(uHd.x, uHd.y, clamp((p.x - x0) / (1.35 - x0), 0., 1.)) : mix(uHd.y, uHd.z, clamp((p.x - 1.35) / .33, 0., 1.)), e = min(min(h - z, p.x - x0 + .33 * z * z), p.y - uHd.w); return clamp(e / max(fwidth(e), 1e-4) + .5, 0., 1.); }
+  float hoodAt(vec3 p) { float z = abs(p.z), x0 = uSkin.z, xm = uSkin.w, h = p.x < xm ? mix(uHd.x, uHd.y, clamp((p.x - x0) / (xm - x0), 0., 1.)) : mix(uHd.y, uHd.z, clamp((p.x - xm) / .33, 0., 1.)), e = min(min(h - z, p.x - x0 + .33 * z * z), p.y - uHd.w); return clamp(e / max(fwidth(e), 1e-4) + .5, 0., 1.); }
   float roofAt(vec3 p, vec3 n) { return smoothstep(.45, .60, n.y) * step(uFin.w, p.y); }`;
 const H31 = 'float h31(vec3 p){ p = fract(p * vec3(.1031,.1030,.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }';
 
@@ -45,7 +45,7 @@ export function bucketMaterial(maps, wall = '#d3d8dc', clear = 1) {
 /** Uniformes de pintura de un coche: los comparten la carrocería y las piezas que se le sueltan. */
 export const paintUniforms = maps => ({ tDetail: { value: maps.detail }, tAux: { value: maps.aux }, tH: { value: maps.height }, uBrake: { value: 0 }, uRev: { value: 0 }, uPos: { value: 0 }, uFlake: { value: 0 }, uInside: { value: .35 }, uRoof: { value: new THREE.Vector3(.4, .4, .4) }, uBelt: { value: 1 }, uDirt: { value: 0 }, uAla: { value: 0 }, ...dressUniforms() });
 // uFin: rugosidad y metal de la pintura (negativo, los suyos), barniz y altura desde la que es techo. uSkin: capó y techo (0 pintura, 1 negro, 2 carbono, 3 blanco) y dónde empieza el capó
-const dressUniforms = () => ({ tWrap: { value: null }, uWrap: { value: 0 }, uPearl: { value: 0 }, uFin: { value: new THREE.Vector4(-1, -1, 1, 1.3) }, uSkin: { value: new THREE.Vector3(0, 0, .9) }, uHd: { value: new THREE.Vector4(.6, .6, .5, .7) } });
+const dressUniforms = () => ({ tWrap: { value: null }, uWrap: { value: 0 }, uPearl: { value: 0 }, uFin: { value: new THREE.Vector4(-1, -1, 1, 1.3) }, uSkin: { value: new THREE.Vector4(0, 0, .9, 1.35) }, uFit: { value: new THREE.Vector4(1, 0, 1, 1) }, uTonoC: { value: new THREE.Color() }, uTonoT: { value: new THREE.Color() }, uHd: { value: new THREE.Vector4(.6, .6, .5, .7) } });
 // en las carrocerías de artista cada vértice trae su color, su acabado y su pieza: se leen de ahí y no del atlas, y las piezas se sueltan por sus juntas
 const EXT = [['texture2D(tDetail, vUv)', 'vec4(vC, vM.z)'], ['texture2D(tAux, vUv)', 'vec4(0., vM.x, vM.w, vM.y)'], ['if (gl_FrontFacing) normal = relief(normal, -vViewPosition, vUv, .012);', ''], ['hoodAt(vObj) : 0.', 'step(abs(vP - 3.), .5) : 0.'],
   ['//GOLPE-CORTE', 'if (uAla > .5 && vP > 5.5) discard; if (uOn > 0.) { if (uPart > .5) { if (abs(vP - uPart) > .5) discard; } else if (vP > .5 && vP < 3.5 && (vP < 1.5 ? uLoose.x : vP < 2.5 ? uLoose.y : uLoose.z) > 0.) discard; }']];
@@ -63,7 +63,7 @@ export function paintMaterial(u, color, part = 0, ext = 0) {
           float b = .13 + 1.25 * pow(clamp(.50 + f.y * .95 + f.x * .45 * sin(id.x * 2.1 + id.y) + r.y * .35, 0., 1.), 2.4); b *= mix(1., smoothstep(.50, .42, e) * .45 + .55, k); return mix(.46, b, k); }`)
       .replace('#include <map_fragment>', `gDet = texture2D(tDetail, vUv); gAux = texture2D(tAux, vUv); gPaint = gDet.a; if (!gl_FrontFacing) gPaint = 0.;
         gFlake = uFlake; { vec3 n = normalize(vON); float nv = abs(dot(normalize(vEye), n)); vec3 c = pigment(diffuseColor.rgb, nv); if (uPearl > 0.) { c = mix(mix(c, c.gbr, .42) * 1.1 + .02, c, smoothstep(.10, .80, nv)); gFlake = 1.; }
-          if (gPaint > .01) { float h = uSkin.x > .5 ? hoodAt(vObj) : 0., r = uSkin.y > .5 ? roofAt(vObj, n) : 0., k = max(h, r), s = h > r ? uSkin.x : uSkin.y; if (k > 0.) { gCarb = s > 1.5 && s < 2.5 ? k : 0.; c = mix(c, s > 2.5 ? vec3(.80) : s > 1.5 ? weave(vObj, n, gBend) : vec3(.010), k); gFlake *= 1. - k; } vec4 w = wrapAt(vObj, n); c = c * (1. - w.a) + w.rgb; gFlake *= 1. - w.a; gCarb *= 1. - w.a; } diffuseColor.rgb = mix(gDet.rgb, c, gPaint); }
+          if (gPaint > .01) { float h = uSkin.x > .5 ? hoodAt(vObj) : 0., r = uSkin.y > .5 ? roofAt(vObj, n) : 0., k = max(h, r), s = h > r ? uSkin.x : uSkin.y; if (k > 0.) { gCarb = s > 1.5 && s < 2.5 ? k : 0.; c = mix(c, s > 3.5 ? h > r ? uTonoC : uTonoT : s > 2.5 ? vec3(.80) : s > 1.5 ? weave(vObj, n, gBend) : vec3(.010), k); gFlake *= 1. - k; } vec4 w = wrapAt(vObj, n); c = c * (1. - w.a) + w.rgb; gFlake *= 1. - w.a; gCarb *= 1. - w.a; } diffuseColor.rgb = mix(gDet.rgb, c, gPaint); }
         diffuseColor.a = 1. - gAux.r; //GOLPE-CORTE
         if (gl_FrontFacing) { gLens = (1. - gPaint) * (1. - smoothstep(.085, .15, gAux.g)) * (1. - gAux.r) * step(vObj.x, 0.); if (gLens > .01) { gRefl = prism(normalize(vEye), normalize(vON)); diffuseColor.rgb *= mix(1., gRefl * 1.9, gLens); } }
         else diffuseColor.rgb = mix(vec3(.030, .032, .036), uRoof * (.93 + .14 * h31(floor(vObj * 1400.))), smoothstep(uBelt, uBelt + .05, vObj.y)) * mix(.5, 1., uInside);`)
@@ -71,7 +71,7 @@ export function paintMaterial(u, color, part = 0, ext = 0) {
       .replace('#include <metalnessmap_fragment>', `float metalnessFactor = gl_FrontFacing ? mix(gAux.a, uFin.y < 0. ? .78 * gFlake : uFin.y, gPaint) : 0.;
         //GOLPE-PINTURA
         if (gl_FrontFacing && uDirt > 0.) { // polvo: bajos, detrás de las ruedas y la zaga
-          float n = h31(floor(vObj * 700.)) * .12 + .5 * (sin(vObj.x * 9. + 2. * sin(vObj.y * 13.)) * sin(vObj.z * 8. + vObj.y * 17.) * .5 + .5), lo = smoothstep(.74, .16, vObj.y), sp = smoothstep(.34, .0, abs(abs(vObj.x + .10) - 1.22 + .28)) * smoothstep(.80, .30, vObj.y), bk = smoothstep(-1.55, -1.85, vObj.x) * .75;
+          vec3 D = vec3((vObj.x - uFit.y) * uFit.x, vObj.y * uFit.z, vObj.z); float n = h31(floor(vObj * 700.)) * .12 + .5 * (sin(vObj.x * 9. + 2. * sin(vObj.y * 13.)) * sin(vObj.z * 8. + vObj.y * 17.) * .5 + .5), lo = smoothstep(.74, .16, D.y), sp = smoothstep(.34, .0, abs(abs(D.x + .10) - 1.22 + .28)) * smoothstep(.80, .30, D.y), bk = smoothstep(-1.55, -1.85, D.x) * .75;
           gDirt = clamp(uDirt * (.16 + 1.1 * lo + .9 * sp + bk) * (.45 + .8 * n), 0., .86); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.215, .172, .125), gDirt); roughnessFactor = mix(roughnessFactor, .92, gDirt); metalnessFactor *= 1. - gDirt; }`)
       .replace('#include <normal_fragment_maps>', 'if (gl_FrontFacing) normal = relief(normal, -vViewPosition, vUv, .012); //GOLPE-NORMAL')
       .replace('#include <clearcoat_normal_fragment_begin>', `vec3 clearcoatNormal = normal;
@@ -85,30 +85,30 @@ export function paintMaterial(u, color, part = 0, ext = 0) {
         #include <opaque_fragment>`);
   };
   if (ext) { const b = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { b(s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aC; attribute vec4 aM; attribute float aP; varying vec3 vC; varying vec4 vM; varying float vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvC = aC * aC; vM = aM; vP = aP;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC; varying vec4 vM; varying float vP; uniform float uAla;'); for (const [a, c] of EXT) s.fragmentShader = s.fragmentShader.replace(a, c); }; }
-  m.customProgramCacheKey = () => 'paint9' + (ext ? 'x' : ''); return m;
+  m.customProgramCacheKey = () => 'paint11' + (ext ? 'x' : ''); return m;
 }
 // sombra con los huecos de los cristales
 // Desde fuera, los cristales dejan pasar la mitad del sol (trama fina que la sombra suaviza); desde dentro, todo.
 export function cutDepth(maps) { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }), clear = m.userData.clear = { value: 0 }; m.defines = { USE_UV: '' }; m.onBeforeCompile = s => { s.uniforms.tAux = { value: maps.aux }; s.uniforms.uClear = clear; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tAux; uniform float uClear;').replace('#include <map_fragment>', '#include <map_fragment>\n if (texture2D(tAux, vUv).r > .5 && (uClear > .5 || fract(dot(floor(gl_FragCoord.xy), vec2(.5))) < .25)) discard;'); }; m.customProgramCacheKey = () => 'cutdepth'; return m; }
 
 /** Cristal: borde negro cerámico con puntos en parabrisas y luneta, goma en los laterales e hilos térmicos detrás. `lamp`: tulipa del faro. */
-export function glassMaterial(maps, tint, k = 1, lamp = 0) {
+export function glassMaterial(maps, tint, k = 1, lamp = 0, mid = [0, -.9]) { // mid: delante de aquí es parabrisas; detrás de lo segundo, luneta
   const m = new THREE.MeshPhysicalMaterial({ color: '#000', roughness: .02, metalness: 0, specularIntensity: 1, ior: 1.55, alphaTest: .03, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
-  m.userData.u = { tAux: { value: maps.aux }, uTint: { value: tint }, uSpec: { value: k }, uLamp: { value: lamp } }; m.defines = { ...m.defines, USE_UV: '' };
+  m.userData.u = { tAux: { value: maps.aux }, uTint: { value: tint }, uSpec: { value: k }, uLamp: { value: lamp }, uMid: { value: mid }, uCol: { value: new THREE.Color(0, 0, 0) }, uWi: { value: new THREE.Vector4(tint, 0, 9, 0) } }; /* uWi, parabrisas: opacidad, cuánto lleva del tinte, altura de la franja y si las otras lunas van teñidas */ m.defines = { ...m.defines, USE_UV: '' };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, m.userData.u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj, vON;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position; vON = normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tAux; uniform float uTint, uSpec, uLamp; varying vec3 vObj, vON; float gEdge;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tAux; uniform float uTint, uSpec, uLamp; uniform vec4 uWi; uniform vec2 uMid; uniform vec3 uCol; varying vec3 vObj, vON; float gEdge;')
       .replace('#include <map_fragment>', `diffuseColor.a = texture2D(tAux, vUv).r; { vec2 e = vUv * 4.1, o = vec2(.0013); if (e.y > 1.6 && e.y < 2.5) e.y = max(e.y, 1.73); else if (e.y > 2.5) e.x = max(e.x, e.x > 1. ? 1.13 : .13); e /= 4.1; /* el atlas guarda media luna: junto al eje se lee un poco más afuera */ gEdge = .25 * (textureLod(tAux, e + o, 3.4).r + textureLod(tAux, e - o, 3.4).r + textureLod(tAux, e + vec2(o.x, -o.y), 3.4).r + textureLod(tAux, e - vec2(o.x, -o.y), 3.4).r); }`)
       .replace('#include <opaque_fragment>', `float gA = uTint; vec3 gC = vec3(0.);
-        if (uLamp < .5) { vec3 n = normalize(vON); bool fr = vObj.x > 0. && abs(n.z) < .62, rr = vObj.x < -.9 && n.x < -.30; float px = fwidth(vObj.y) + fwidth(vObj.z);
+        if (uLamp < .5) { vec3 n = normalize(vON); bool fr = vObj.x > uMid.x && abs(n.z) < .62, rr = vObj.x < uMid.y && n.x < -.30; float film = fr ? uWi.y : uWi.w; if (fr) { gA = uWi.x; float b = smoothstep(uWi.z - .07, uWi.z, vObj.y); gA = mix(gA, .86, b); film = max(film, b); } gC = uCol * irradiance * .50 * gA * film; float px = fwidth(vObj.y) + fwidth(vObj.z);
           if ((fr || rr) && uSpec < .5) gA = max(gA, 1. - smoothstep(.775, .775 + .05, gEdge)); else if (fr || rr) { vec2 g = vec2(vObj.z, vObj.y * (fr ? 1.75 : 1.15)) / .0046; g.x += .5 * step(.5, fract(g.y * .5)); float far = smoothstep(.0034, .0013, px), r = mix(.62, .12, smoothstep(.80, .985, gEdge)), dot = smoothstep(r + .08, r - .08, length(fract(g) - .5)); gA = max(gA, max(1. - smoothstep(.775, .795, gEdge), mix(1. - smoothstep(.78, .98, gEdge), dot, far) * (1. - smoothstep(.975, .985, gEdge)))); }
           else gA = max(gA, 1. - smoothstep(.60, .68, gEdge));
           if (rr && gEdge > .97) { float y = vObj.y / .031, w = abs(fract(y) - .5) * .031, a = 1. - smoothstep(.0004, .0004 + px * .6 + .0002, w); a *= clamp(.0010 / (px + .0006), 0., 1.); gA = max(gA, a * .75); gC += vec3(.030, .014, .008) * a; } }
         else gA = max(gA, .85 * (1. - smoothstep(.54, .62, gEdge)));
         gl_FragColor = vec4(gC + min(outgoingLight * uSpec, vec3(9.)), gA);`);
   };
-  m.customProgramCacheKey = () => 'glass3'; return m;
+  m.customProgramCacheKey = () => 'glass5'; return m;
 }
 
 // ---------- piezas sueltas de un coche: una sola malla; color, brillo y metal van en cada vértice ----------

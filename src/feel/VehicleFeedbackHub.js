@@ -82,7 +82,7 @@ export class VehicleFeedbackHub {
     this.speed = s.speed; this.kmh = v.kmh; this.reverse = v.rev || s.gearbox.gear < 0; this.held = v.hold; const go = clamp(this.speed / 6, 0, 1);
     this.gLong = clamp(v.ax, -13, 13); this.gLat = clamp(v.ay, -14, 14); this.gVert = near(dt, this.gVert, clamp(B.accel.y - 9.6, -25, 25), .03); this.yaw = s.yawRight; this.steer = s.steer.angle;
     const e = s.engine, E = p.engine, box = s.gearbox; this.rpm = v.rpm; this.rev = e.speed / E.limiter; this.shifting = box.shifting; this.gear = box.gear; this.load = near(dt, this.load, box.shifting || e.cutting ? 0 : s.throttle, s.throttle > this.load ? .035 : .06);
-    this.idle = near(dt, this.idle, (1 - smooth(E.idle * 1.08, E.idle * 2.1, e.speed)) * (1 - s.throttle), .10); this.nearCut = smooth(.90, 1, this.rev) * (box.shifting ? 0 : 1); this.cutting = near(dt, this.cutting, e.cutting ? 1 : 0, e.cutting ? .02 : .09); this.boost = this._spool * this.traits.turbo; if (dt > .2) this._spool = 0;
+    this.idle = E.idle > 1 ? near(dt, this.idle, (1 - smooth(E.idle * 1.08, E.idle * 2.1, e.speed)) * (1 - s.throttle), .10) : 0; /* un eléctrico parado no tiembla */ this.nearCut = smooth(.90, 1, this.rev) * (box.shifting ? 0 : 1); this.cutting = near(dt, this.cutting, e.cutting ? 1 : 0, e.cutting ? .02 : .09); this.boost = this._spool * this.traits.turbo; if (dt > .2) this._spool = 0;
     const d = p.drive === 'RWD' ? 2 : 0; this.whine = (Math.abs(s.wheelSpin[d]) + Math.abs(s.wheelSpin[d + 1])) / 4 / Math.PI * p.gearbox.final;
     // agarre
     let rub = 0, kerb = 0, grass = 0, gravel = 0, dirt = 0, pool = 0, float = 0, lock = 0, spin = 0, abs = 1; for (let i = 0; i < 4; i++) {

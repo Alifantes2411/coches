@@ -1,4 +1,5 @@
 // Central del modo carrera: mosaico con fotos, próxima prueba, noticias y clasificación; y las páginas de la clasificación, los pilotos, los torneos de la temporada y el ascenso.
+import { COLORS, realOn } from './catalogo.js';
 import { driveName } from './conduccion.js';
 import * as CR from './carrera.js';
 import { flag, nationName } from './drivers.js';
@@ -35,8 +36,8 @@ export function hubPages(ui, link, go, tools) {
       tile('car', { P: C.model ? { shot: myShot(ui, true) } : { track: 'autodromo' }, tag: 'Garaje', name: C.model ? o.MODELS[C.model].name : 'Aún no tienes coche', text: C.model ? `${hp} de ${cls.max} CV${hp > cls.max ? ': pasa del límite' : ''}. ${has.length > 1 ? `Tienes ${has.length} coches.` : ''}` : 'Elige el primero en el concesionario.', act: toCar(() => ui.open('c-garaje')) }),
       tile('races', { P: { track: loose[0].rounds[0].track }, tag: 'Carreras de la semana', name: left ? many(left, 'carrera abierta', 'carreras abiertas') : 'Nada más esta semana', text: `Dan dinero y no puntúan. Sueltas y copas.`, act: () => ui.open('c-carreras') }),
       tile('parts', { P: { shot: { solo: 'part:Turbo_Kit_HighBoost' } }, tag: 'Taller', name: 'Piezas', text: C.model ? 'Motor, cambio, frenos y ruedas' : 'Necesitas un coche', act: toCar(() => ui.open('c-taller')) }),
-      tile('tune', { P: { shot: { solo: `rim:seis:${C.model || 'c3'}` } }, tag: 'Taller de tuning', name: 'Aspecto', text: 'Llantas, alerones y vinilos', act: toCar(() => ui.open('c-tuning')) }),
-      tile('buy', { P: { shot: { model: 'delta', car: stockLook(), color: '#b0060d', slot: 'cartel' } }, tag: 'Concesionario', name: 'Comprar coches', text: `${CR.BRANDS.length} marcas de medio mundo`, act: () => ui.open('c-marcas') }),
+      tile('tune', { P: { shot: { solo: 'rim:seis' } }, tag: 'Taller de tuning', name: 'Aspecto', text: 'Llantas, alerones y vinilos', act: toCar(() => ui.open('c-tuning')) }),
+      tile('buy', { P: { shot: (m => ({ model: m, car: stockLook(), color: COLORS[m], slot: 'cartel', stock: true }))(realOn() ? 'delta' : 'rovente') }, tag: 'Concesionario', name: 'Comprar coches', text: `${CR.brands().length} marcas de medio mundo`, act: () => ui.open('c-marcas') }),
       tile('map', { P: { track: 'riglos' }, tag: 'Mapa', name: 'Torneos del mundo', text: `${COUNTRIES.length} países y ${COUNTRIES.length * 3} circuitos`, act: () => ui.show('mapa', 'cont') })] };
   }
   if (on === 'c-noticias') P[on] = { title: 'Noticias', back: 'c-hub', fotos: true, rows: C.world.news.slice(0, 24).map(n => ({ kind: 'link', noticia: true, P: pictureOf(ui, n), text: n.t, sub: `<em>${KIND[n.k] || 'Noticias'}, ${n.w >= abs ? 'esta semana' : n.w === abs - 1 ? 'la semana pasada' : `hace ${abs - n.w} semanas`}</em>${n.x || ''}`, act: () => { if (C.world.ps.some(p => p.i === n.who)) { ui.pick = n.who; ui.rivalFrom = 'c-noticias'; ui.open('c-rival'); } } })), ready: box => develop(ui, [...box.children].map((e, i) => { const r = ui.def.rows[i]; e.classList.add('noticia'); e.querySelector('button').insertAdjacentHTML('afterbegin', frame(r.P)); return [e, r.P]; })) };
