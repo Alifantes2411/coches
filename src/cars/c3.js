@@ -66,6 +66,7 @@ export const C3 = {
   },
   lamps: { front: [{ p: [1.60, .722, .625], r: .061, back: -.024 }, { p: [1.75, .705, .475], r: .050 }], bucket: .07 },
   mirror: [.60, .955, .80], mirrorPaint: false, mirrorShape: [1, 1.1, 1, .05, .012], plate: '4182 VXC', panels: [.60, .725, .80, [.70, .600, .50]], plateF: [1.93, .258], plateR: [-1.78, .836], plateRtilt: .10, exhaust: [-1.75, .272, .377],
+  externo: { third: [-1.18, 1.339], plateF: [1.918, .262, 0, 1], plateR: [-1.782, .738, 0, 0], words: [] },
   badges: [['#CITROËN', 'rear', -.385, .925, .22, .055, .003, '700 84px Arial'], ['#C3', 'rear', .445, .921, .22, .055, .003, '900 100px Arial']],
   cowl: 1.045, rwiper: [.02, .40, 1.072, 1.112], antenna: [.20, 1.46, .95], third: 1.372, thirdOut: .010, eye: [-.10, 1.235, -.36], dash: { x: .62, y: .955 }, bonnetCam: [.98, 1.285],
 };
