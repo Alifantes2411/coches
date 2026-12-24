@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { pack } from './paint.js';
 import { PART } from './damage.js';
+import { fitWing } from './piezas.js';
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, STEP = .011;
 
 // ---------- medir la carrocería: cuatro mapas de profundidad (costado, techo, frente y zaga) ----------
@@ -96,6 +97,7 @@ const MAKE = {
       const n = 24, W = Array.from({ length: n + 1 }, (_, i) => { const z = z1 * i / n; return { p: [x + (E[Math.min(E.length - 1, Math.round(z / .02))][0] - e[0]) * .55, y - .035 * (z / z1) ** 3, z], o: [-1, 0, 0], u: [0, 1, 0] }; }); sweep(S, W, () => flap, false); const q = W.at(-1).p, base = E.at(-1);
       plate(S, [[.035, base[1] - q[1] - .010], [-.02, .030], [-.12, .062], [-.315, .098], [-.325, .040], [-.20, -.045], [base[0] - .02 - q[0], base[1] - q[1] - .075]], (a, b, k) => [q[0] + a, q[1] + b, q[2] - .004 + k * .011 - Math.max(0, -b) * .10]);
       for (const z of [.20]) { const h = M.top.at(e[0] + .05, z) ?? e[1]; plate(S, [[.030, h - y - .012], [.012, .006], [-.13, .020], [-.055, h - y - .015]], (a, b, k) => [x + a, y + b, z + (k - .5) * .010]); } add(S.mirror(), 'kit', 0); },
+    curvo(M, add) { fitWing(M, add, 'curvo'); }, calado(M, add) { fitWing(M, add, 'calado'); }, cuello(M, add) { fitWing(M, add, 'cuello'); }, cisne(M, add) { fitWing(M, add, 'cisne'); },
     gt(M, add) {
       const s = M.T.spec, e = M.edge[0], z1 = s.halfWidth * .84, y = e[1] + .135, x = e[0] + .06, S = new Soup(), F = tilt([...foil(.27, .12, .07)], .13), n = 16, W = Array.from({ length: n + 1 }, (_, i) => ({ p: [x, y + .012 * Math.cos(i / n * PI), z1 * i / n], o: [-1, 0, 0], u: [0, 1, 0] })); sweep(S, W, () => F, false);
       sweep(S, W.map(q => ({ ...q, p: [q.p[0] - .262, q.p[1] + .030, q.p[2]] })), () => [[-.002, 0], [-.002, .022], [.004, .022], [.004, 0]]); plate(S, round(-.315, -.075, .025, .062, .020), (a, b, k) => [x + a, y + b, z1 + k * .007]); add(S.mirror(), 'kit', 0);

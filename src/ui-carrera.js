@@ -7,7 +7,7 @@ import { LEVELS } from './race.js';
 export const eur = v => String(v).replace(/\B(?=(\d{3})+$)/g, '.') + ' €';
 const DRIVE = { FWD: 'Delantera', AWD: 'Total', RWD: 'Trasera' }, turn = (K, now, d) => K[(K.indexOf(now) + d + K.length) % K.length], cap = s => s[0].toUpperCase() + s.slice(1);
 // desde dónde se mira el coche al elegir cada hueco
-const AIM = { front: .45, skirts: 1.25, rear: 2.55, spoiler: 2.45, hood: .30, arches: .95, hoodSkin: .30, roofSkin: .65, rims: 1.35, tint: 1.6 };
+const AIM = { front: .45, skirts: 1.25, rear: 2.55, spoiler: 2.45, hood: .30, arches: .95, design: 1.35, hoodSkin: .30, roofSkin: .65, rims: 1.35, tint: 1.6 };
 export function careerPages(ui, link, go) {
   const o = ui.o, S = o.career, C = o.cfg.career, id = ui.view, has = CR.garage(C), hp = m => CR.powerOf(m, o.view().builds[m]), cls = m => CR.classOf(hp(m)), F = ui.filters ||= { ...CR.FILTERS }, D = ui.draft; if (!S.on()) return {};
   const need = (text, sub, page) => has.length ? link(text, sub, page) : { kind: 'link', text, sub: 'Primero necesitas un coche', act: () => ui.open('c-comprar') }, level = { label: 'Dificultad', kind: 'pick', text: () => LEVELS.find(l => l[0] === o.cfg.level)[1], extra: () => `<p class="note">${{ easy: 'Rivales más lentos. Los premios bajan un 20 %.', normal: 'Rivales de distinto nivel.', hard: 'Rivales cerca del límite. Los premios suben un 30 %.' }[o.cfg.level]}</p>`, move: d => o.setLevel(turn(LEVELS.map(l => l[0]), o.cfg.level, d)) };

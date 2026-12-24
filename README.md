@@ -127,4 +127,13 @@ npm run fisica    # simulación en consola con telemetría
 
 ## Créditos
 
+Llantas y alerones del taller de tuning, de Sketchfab, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es). Están aligerados, repintados y ajustados a cada coche con `tools/piezas.mjs`:
+
+- [Alloy Wheel Rims (Free)](https://sketchfab.com/3d-models/alloy-wheel-rims-free-5e04d32fcb174e3b882857168ddb2059), de Imagigoo: estrella, ocho radios, radio doble, turbina y radios cruzados.
+- [BBS LM](https://sketchfab.com/3d-models/bbs-lm-93fbcf56ebab4be99f00b8b1246b6010), de Lexyc16: malla dorada.
+- [Work VS-XX car rim](https://sketchfab.com/3d-models/work-vs-xx-car-rim-cd28ccf9dc7f4241806ec33525e3cf7e), de LynxCG: multirradio dorada.
+- [Universal Spoiler 1](https://sketchfab.com/3d-models/universal-spoiler-1-5e118ed64b6b4cdb9b5a2931c06a0bc4) y [Universal Spoiler 2](https://sketchfab.com/3d-models/universal-spoiler-2-d5ba2afc8faa496d95b64cb985b94a69), de the_86_guy: alerón curvado y de circuito.
+- [Big Country Labs Style Spoiler Wing](https://sketchfab.com/3d-models/big-country-labs-style-spoiler-wing-a0e040a6c7aa40babe210e9e7637a846), de Socksthecat: alerón con soportes altos.
+- [Car Spoiler](https://sketchfab.com/3d-models/car-spoiler-c3a59e6c64674a7e98c13e06ab025d3c), de poxzer: alerón de cuello de cisne.
+
 Cielos, árboles y hierba de [Poly Haven](https://polyhaven.com) y suelos de [ambientCG](https://ambientcg.com), con licencia CC0. Letras Barlow y Barlow Condensed, de Jeremy Tribby, con licencia OFL. Mapas del mundo de [Natural Earth](https://www.naturalearthdata.com) (dominio público). Trazado del Circuito de Alcañiz: © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), con licencia ODbL; alturas de EU-DEM (Copernicus). Las fotos de los circuitos son del propio juego (`tools/fondos.mjs`). La lista de texturas está en [`tools/recursos/LEEME.md`](tools/recursos/LEEME.md).

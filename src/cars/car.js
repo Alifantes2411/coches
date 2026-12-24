@@ -8,6 +8,7 @@ import { damageUniforms, damageable, PART } from './damage.js';
 import { bucketMaterial, cutDepth, flakeOf, glassMaterial, lively, packMaterial, paintMaterial, paintUniforms, slice } from './paint.js';
 import { calliper, rimMaterial, rimPaint } from './wheel.js';
 import { buildKit } from './tuning.js';
+import { fitRim, loadPieces } from './piezas.js';
 import { wrapTexture } from './vinilos.js';
 import { Driver } from './driver.js';
 import { unpack } from './horno.js';
@@ -21,7 +22,7 @@ let MIR; const mirrorMat = () => MIR ||= new THREE.MeshStandardMaterial({ color:
 // ---------- plantilla por modelo (geometrías compartidas) ----------
 const cache = {}, wait = {};
 /** Descomprime la plantilla de un modelo. Hay que esperarla antes de `createCar`. */
-export const loadModel = id => wait[id] ||= unpack(id).then(T => adopt(id, T));
+export const loadModel = id => wait[id] ||= Promise.all([unpack(id), loadPieces()]).then(([T]) => adopt(id, T));
 /** Completa una plantilla con lo que no se puede guardar: texturas, cuadro vivo y trozos de la malla de piezas. */
 export function adopt(id, T) { T.spec = MODELS[id]; T.B.maps = atlasMaps(T.B.maps); T.inter.cluster = clusterOf(T.inter.group, id); T.kit.sub = k => slice(T.kit.geo, T.kit.range[k]); return cache[id] = T; }
 
@@ -52,7 +53,7 @@ export function createCar(id, color) {
   for (const [sx, sz] of [[1, -1], [1, 1], [-1, -1], [-1, 1]]) {
     const pivot = new THREE.Group(), spin = new THREE.Group(), w = T.wheel.group.clone(); if (sz < 0) w.rotation.y = PI; spin.add(w); pivot.add(spin);
     const bl = w.getObjectByName('giro'); bl.material = bl.material.clone(); mats.push(bl.material); const cal = mesh(calliper(), rimMaterial(), pivot); if (sz < 0) cal.rotation.y = PI; if (sx > 0) cal.scale.x = -1;
-    pivot.position.set(sx * spec.axle, spec.wheelR, sz * spec.track); root.add(pivot); wheels.push({ x: sx * spec.axle, z: sz * spec.track, pivot, spin, wheel: w, face: w.getObjectByName('cara'), blur: bl, cal, front: sx > 0, side: sz, heat: glowRing(T.wheel.disc, w, mats) });
+    pivot.position.set(sx * spec.axle, spec.wheelR, sz * spec.track); root.add(pivot); wheels.push({ x: sx * spec.axle, z: sz * spec.track, pivot, spin, wheel: w, face: w.getObjectByName('cara'), inner: w.children[1], blur: bl, cal, front: sx > 0, side: sz, heat: glowRing(T.wheel.disc, w, mats) });
   }
   // ---------- piezas sueltas: cada una es un grupo que se mueve entero (chapa, plásticos y matrícula) ----------
   const state = [0, 0, 0, 0, 0, 0]; // por pieza: 0 en su sitio, 0..1 colgando, 2 fuera
@@ -61,6 +62,7 @@ export function createCar(id, color) {
     T.rest.forEach((r, i) => { split[r.part].add(badges[i]); }); T.mirrors.forEach(q => split[q.part].add(mir[q.side])); guts = mesh(T.guts, kitM); guts.userData.near = true; mount();
   }
   // ---------- taller de tuning: piezas añadidas, vinilo, acabado, llantas y lunas ----------
+  const RIMS0 = { near: T.wheel.near, far: T.wheel.far, inner: T.wheel.group.children[1].geometry, veil: T.wheel.group.getObjectByName('giro').geometry, map: T.wheel.group.getObjectByName('giro').material.map, pitch: T.wheel.pitch }; let rimOn = RIMS0; // llanta montada: la de serie o una del taller
   let extra = null, look = '', shadeOf = .46; const extras = [], clearKit = () => { for (const o of extras) o.removeFromParent(); extras.length = 0; };
   function mount() { clearKit(); if (!extra) return; const whole = mesh(extra.geo, kitM); whole.castShadow = true; whole.userData.near = true; whole.name = 'tuning'; whole.visible = !split || kit.visible; extras.push(whole); if (split) split.forEach((g, k) => { const s = slice(extra.geo, extra.range[k]); if (!s) return; const o = mesh(s, kitM, g); o.castShadow = o.userData.near = true; o.visible = !kit.visible; extras.push(o); }); }
   const FINISH = { brillo: [-1, -1, 1, 0, .02], satinado: [.40, -1, .30, 0, .42], mate: [.72, .12, .05, 0, .6], perlado: [-1, -1, 1, 1, .02], cromo: [.07, 1, .5, 0, .02] }, SKIN = { color: 0, negro: 1, carbono: 2, blanco: 3 }, RIM = { negro: ['#0c0d0f', .30, .2], blanco: ['#e9ebea', .34, 0], antracita: ['#33363b', .34, .6], oro: ['#b88a2c', .30, .75], bronce: ['#6d4a2a', .34, .75], rojo: ['#a30d10', .32, .1] };
@@ -72,14 +74,14 @@ export function createCar(id, color) {
     setLook(L, n = 2048) {
       const key = L ? JSON.stringify(L) + n : ''; if (key === look) return; look = key; const f = FINISH[L?.finish] || FINISH.brillo, skin = [SKIN[L?.hoodSkin] || 0, SKIN[L?.roofSkin] || 0], [h0, h1, h2, hy] = T.P.hood; u.uFin.value.set(f[0], f[1], f[2], spec.height - .16); u.uPearl.value = f[3]; paint.clearcoatRoughness = kitM.clearcoatRoughness = f[4]; split?.forEach(g => { if (g.userData.shell) g.userData.shell.clearcoatRoughness = f[4]; }); u.uSkin.value.set(...skin, T.P.hoodX[0]); u.uHd.value.set(h0, h1, h2, hy);
       const w = JSON.stringify(L && [L.wrap, L.c1, L.c2, L.num, n]); if (w !== this.wrapKey) { this.wrapKey = w; u.tWrap.value?.dispose(); u.tWrap.value = L ? wrapTexture(L, n) : null; u.uWrap.value = u.tWrap.value ? 1 : 0; }
-      extra = L ? buildKit(T, L) : null; mount(); show(!!this.loose); const wide = L?.arches === 'anchas' ? .022 : 0, rm = RIM[L?.rims] ? rimPaint(...RIM[L.rims]) : rimMaterial(); for (const q of wheels) { q.face.material = rm; q.z = Math.sign(q.z) * (spec.track + wide); q.pivot.position.z = q.z; }
+      extra = L ? buildKit(T, L) : null; mount(); show(!!this.loose); const wide = L?.arches === 'anchas' ? .022 : 0, rm = RIM[L?.rims] ? rimPaint(...RIM[L.rims]) : rimMaterial(); rimOn = L && fitRim(T, L.design) || RIMS0; for (const q of wheels) { q.face.material = rm; q.face.geometry = rimOn[car.far ? 'far' : 'near']; q.inner.geometry = rimOn.inner; q.blur.geometry = rimOn.veil; q.blur.material.map = rimOn.map; q.blur.material.color.set(RIM[L?.rims]?.[0] || (rimOn !== RIMS0 && GILT[L.design]) || '#ffffff'); q.z = Math.sign(q.z) * (spec.track + wide); q.pivot.position.z = q.z; }
       shadeOf = { claras: .10, oscuras: .86 }[L?.tint] ?? .46; if (!this.inside) glass.userData.u.uTint.value = shadeOf;
     },
     // giro de una rueda: ángulo acumulado (rad) y velocidad (rad/s). La pantalla solo enseña un giro si los radios avanzan menos de medio hueco por imagen:
     // más deprisa parecerían parados o hacia atrás, así que el giro visible se satura ahí y encima se funde un velo de movimiento que deja ver los radios.
     spin(i, angle, speed) {
-      const w = wheels[i], cap = T.wheel.pitch * .30, d = angle - (w.last ?? angle); w.last = angle; w.va = (w.va || 0) + (Math.abs(d) < 40 ? cap * Math.tanh(d / cap) : 0);
-      const lim = T.wheel.pitch * 30, k = .84 * Math.max(0, Math.min(1, (Math.abs(speed) - lim * .5) / 80)); w.blur.visible = k > .01; w.blur.material.opacity = k; w.spin.rotation.z = -w.va; w.blur.rotation.z = 0;
+      const w = wheels[i], cap = rimOn.pitch * .30, d = angle - (w.last ?? angle); w.last = angle; w.va = (w.va || 0) + (Math.abs(d) < 40 ? cap * Math.tanh(d / cap) : 0);
+      const lim = rimOn.pitch * 30, k = .84 * Math.max(0, Math.min(1, (Math.abs(speed) - lim * .5) / 80)); w.blur.visible = k > .01; w.blur.material.opacity = k; w.spin.rotation.z = -w.va; w.blur.rotation.z = 0;
     },
     // d: daños del motor de física, o null para un coche nuevo. Devuelve las piezas que acaban de desprenderse
     setDamage(d) {
@@ -105,7 +107,7 @@ export function createCar(id, color) {
     /** Rueda torcida: caída y convergencia. `steered`: la dirección ya lleva la convergencia delantera. */
     bend(i, steered) { const b = this.bent; if (!b) return; const q = wheels[i].pivot.quaternion; if (!steered || i > 1) q.multiply(BQ.setFromAxisAngle(BY, -b.toe[i])); q.multiply(BQ.setFromAxisAngle(BX, (i % 2 ? -1 : 1) * b.camber[i])); },
     // a distancia, malla ligera
-    setFar(v) { if (this.far === v) return; this.far = v; body.geometry = v ? B.low.body : B.body; glassM.geometry = v ? B.low.glass : B.glass; kit.geometry = v ? T.kitLow : T.kit.geo; for (const w of wheels) { w.face.geometry = T.wheel[v ? 'far' : 'near']; w.cal.visible = !v; } },
+    setFar(v) { if (this.far === v) return; this.far = v; body.geometry = v ? B.low.body : B.body; glassM.geometry = v ? B.low.glass : B.glass; kit.geometry = v ? T.kitLow : T.kit.geo; for (const w of wheels) { w.face.geometry = rimOn[v ? 'far' : 'near']; w.cal.visible = !v; } },
     // con texturas: los espejos enseñan lo que hay detrás; sin ellas, reflejan el entorno
     setMirrors(t) { if (this.mt === t) return; this.mt = t; for (const k in mir) mir[k].material = t ? t[k].mat : k === 'C' ? T.inter.mirror : mirrorMat(); },
     setBrake(v) { u.uBrake.value = v; thirdM.emissiveIntensity = v * 5; },
@@ -140,5 +142,6 @@ const flameMaterial = () => new THREE.ShaderMaterial({ transparent: true, depthW
   fragmentShader: `varying vec2 q; uniform float k, seed; float n(float x){ return sin(x * 3.1 + seed * 7.) * .5 + sin(x * 7.7 + seed * 13.) * .3 + sin(x * 15. - seed * 5.) * .2; }
     void main(){ float x = q.x, w = (.30 + .75 * sqrt(x) * (1. - x * .72)) * (1. + .30 * n(x * 2.2)), r = abs(q.y + .16 * n(x * 1.7 + 3.) * x) / max(w, .02), e = pow(max(0., 1. - r), 1.6) * smoothstep(1., .35, x + .22 * n(q.y * 2.)) * smoothstep(0., .03, x);
       vec3 c = mix(vec3(.25, .55, 2.2), vec3(2.6, 1.05, .22), smoothstep(.02, .30, x)); c = mix(c, vec3(1.6, .28, .03), smoothstep(.45, 1., x)); c += vec3(1.4, 1.2, .9) * pow(e, 3.); gl_FragColor = vec4(c * e * k * 7., 1.); }` });
+const GILT = { malla: '#d2b06a', multi: '#d2b06a' }; // llantas que vienen doradas: el velo al girar también
 const GLOSS = 1.95; // un cristal refleja por sus dos caras
 const NOPAINT = { uFlake: { value: 0 }, uDirt: { value: 0 } }, BP = new THREE.Vector3();

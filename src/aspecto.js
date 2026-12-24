@@ -5,14 +5,15 @@ export const LOOK = {
   front: { name: 'Delantera', group: 'kit', list: [o('serie', 'De serie'), o('labio', 'Labio', 140), o('splitter', 'Splitter con tirantes', 420)] },
   skirts: { name: 'Faldones', group: 'kit', list: [o('serie', 'De serie'), o('calle', 'Faldón de calle', 180), o('circuito', 'Faldón de circuito', 460)] },
   rear: { name: 'Trasera', group: 'kit', list: [o('serie', 'De serie'), o('faldon', 'Faldón trasero', 160), o('difusor', 'Difusor con aletas', 480)] },
-  spoiler: { name: 'Alerón', group: 'kit', list: [o('serie', 'De serie'), o('labio', 'Prolongación de techo', 130), o('techo', 'Alerón de rally', 390), o('gt', 'Alerón GT', 890)] },
+  spoiler: { name: 'Alerón', group: 'kit', list: [o('serie', 'De serie'), o('labio', 'Prolongación de techo', 130), o('techo', 'Alerón de rally', 390), o('gt', 'Alerón GT', 890), o('curvo', 'Alerón curvado', 720), o('calado', 'Alerón de circuito', 940), o('cuello', 'Alerón con soportes altos', 1050), o('cisne', 'Alerón de cuello de cisne', 1180)] },
   hood: { name: 'Capó', group: 'kit', list: [o('serie', 'De serie'), o('nervio', 'Con nervios', 260), o('rejillas', 'Con rejillas', 390), o('toma', 'Con toma de aire', 480)] },
   arches: { name: 'Aletas', group: 'kit', list: [o('serie', 'De serie'), o('anchas', 'Ensanchadas', 640)] },
   kit: { name: 'Acabado del kit', group: 'kit', list: [o('negro', 'Negro satinado'), o('color', 'Color del coche', 220), o('carbono', 'Fibra de carbono', 750)] },
   finish: { name: 'Acabado', group: 'color', list: [o('brillo', 'Brillo'), o('satinado', 'Satinado', 420), o('mate', 'Mate', 520), o('perlado', 'Perlado', 780), o('cromo', 'Cromado', 2100)] },
   hoodSkin: { name: 'Pintura del capó', group: 'color', list: [o('color', 'Como el coche'), o('negro', 'Negro', 110), o('carbono', 'Fibra de carbono', 620)] },
   roofSkin: { name: 'Pintura del techo', group: 'color', list: [o('color', 'Como el coche'), o('negro', 'Negro', 110), o('blanco', 'Blanco', 110), o('carbono', 'Fibra de carbono', 580)] },
-  rims: { name: 'Llantas', group: 'color', list: [o('serie', 'De serie'), o('negro', 'Negras', 240), o('blanco', 'Blancas', 240), o('antracita', 'Antracita', 240), o('oro', 'Doradas', 290), o('bronce', 'Bronce', 290), o('rojo', 'Rojas', 240)] },
+  design: { name: 'Modelo de llanta', group: 'color', list: [o('serie', 'De serie'), o('estrella', 'Estrella', 480), o('ocho', 'Ocho radios', 460), o('doble', 'Radio doble', 540), o('turbina', 'Turbina', 520), o('cruzada', 'Radios cruzados', 690), o('malla', 'Malla dorada', 980), o('multi', 'Multirradio dorada', 1040)] },
+  rims: { name: 'Color de llanta', group: 'color', list: [o('serie', 'De serie'), o('negro', 'Negras', 240), o('blanco', 'Blancas', 240), o('antracita', 'Antracita', 240), o('oro', 'Doradas', 290), o('bronce', 'Bronce', 290), o('rojo', 'Rojas', 240)] },
   tint: { name: 'Lunas', group: 'color', list: [o('serie', 'De serie'), o('claras', 'Sin tintar', 60), o('oscuras', 'Tintadas', 150)] },
   wrap: { name: 'Vinilo', group: 'vinilo', list: [o('nada', 'Sin vinilo'), o('bandas', 'Dos bandas', 180), o('banda', 'Banda a un lado', 150), o('lateral', 'Franja lateral', 130), o('bicolor', 'Dos colores', 340), o('cierzo', 'Cierzo', 320), o('barras', 'Barras de Aragón', 290), o('rally', 'Rally', 380), o('cuadros', 'Cuadros', 310), o('picos', 'Picos', 330), o('llamas', 'Llamas', 350), o('tribal', 'Tribal', 330), o('salpicado', 'Salpicado', 300)] },
 };
@@ -32,5 +33,5 @@ export const turnLook = (L, slot, d) => { const K = LOOK[slot].list, i = K.findI
 /** Aspecto de un rival de la carrera: siempre el mismo para el mismo hueco. */
 export function rivalLook(slot) {
   const L = stockLook(), pick = (k, n) => LOOK[k].list[n % LOOK[k].list.length].id; if (slot % 3 === 0) return { ...L, num: 10 + slot * 7 };
-  return { ...L, num: 3 + slot * 11, wrap: pick('wrap', 1 + slot * 5 % 12), c1: ['#f4f4f0', '#111315', '#e02d1b', '#ffc73a'][slot % 4], c2: ['#e02d1b', '#f4f4f0', '#111315', '#1a4fa8'][slot % 4], spoiler: pick('spoiler', slot), front: pick('front', slot), skirts: pick('skirts', slot + 1), rims: pick('rims', slot), hood: pick('hood', slot + 2) };
+  return { ...L, num: 3 + slot * 11, wrap: pick('wrap', 1 + slot * 5 % 12), c1: ['#f4f4f0', '#111315', '#e02d1b', '#ffc73a'][slot % 4], c2: ['#e02d1b', '#f4f4f0', '#111315', '#1a4fa8'][slot % 4], spoiler: pick('spoiler', slot), front: pick('front', slot), skirts: pick('skirts', slot + 1), rims: pick('rims', slot), design: pick('design', slot * 3), hood: pick('hood', slot + 2) };
 }
