@@ -11,7 +11,7 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 10 coches de calle, 72 
 **En el navegador, sin instalar:**
 
 1. Descarga [`dist/coches.html`](dist/coches.html) (botón «Download raw file»).
-2. Ábrelo con Chrome o Edge. No hay que instalar nada ni hace falta internet. Ocupa unos 41 MB: los coches van ya hechos dentro, así que no hay que esculpirlos en cada arranque.
+2. Ábrelo con Chrome o Edge. No hay que instalar nada ni hace falta internet. Ocupa unos 43 MB: los coches van ya hechos dentro, así que no hay que esculpirlos en cada arranque.
 3. Conecta el mando por USB o Bluetooth y pulsa cualquier botón. Para los gatillos adaptativos del DualSense, pulsa con el ratón en Opciones → «Gatillos del mando de PS5» y elígelo. En el programa instalado se activan solos.
 
 | Acción | Mando PS5 | Teclado |
