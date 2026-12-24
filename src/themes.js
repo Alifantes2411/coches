@@ -2,6 +2,8 @@
 // `sunE`: irradiancia del sol medida en el panorama de cada cielo, con la media esfera normalizada a pi·0,33. `sun`: rumbo libre, altura la del panorama.
 const sol = (az, el) => { const a = az * Math.PI / 180, e = el * Math.PI / 180; return [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)]; };
 // Los de rally llevan además: `soil`, color de la tierra (albedo lineal); `barrier`, lo que cierra el camino; `rocks`, peñascos; `tufts`, parte de las matas de hierba.
+import { trackInfo } from './trackdata.js';
+import { NEW } from './paises.js';
 export const THEMES = {
   autodromo: {
     sign: 'AUTÓDROMO', sun: sol(130, 47.88), sunE: [3.24, 3.26, 2.96], fog: .00030, look: {},
@@ -49,6 +51,27 @@ export const THEMES = {
     broad: [[1, 3, 1.3, 2.1], [5, 3, 1.4, 2.2]], conifer: [[3, 3, .45, .8], [2, 3, 1.3, 2.1], [6, 1, .7, 1.1]], bush: [[7, 4, .5, 1.1], [5, 1, .4, .8]], stands: [],
   },
 };
+// ---------- los del campeonato: cada paisaje parte de uno de arriba y cada circuito lo varía un poco, siempre igual ----------
+// `sand`: suelo de arena de ese color en vez de hierba; `snow`: altura (m) desde la que hay nieve; `tint`: color de las matas si no es el del suelo
+const RED = [.33, .14, .066], T0 = { place: undefined, area: undefined, groves: undefined, wall: undefined, bridge: undefined, soil: undefined, barrier: undefined, sea: undefined }, SCENES = {
+  verde: { base: 'autodromo' }, mar: { base: 'costa', sky: 'costa' }, sierra: { base: 'sierra', hills: [58, 860], snow: 330 }, medit: { base: 'costa', sky: 'autodromo', sea: undefined, dry: .8, villages: 6, trees: 1500, hills: [30, 420] },
+  norte: { base: 'autodromo', sky: 'sierra', trees: 4600, wood: [.31, .37], pine: .14, grass: [.78, .92, .78], hills: [40, 430], forest: 10000, woodFar: .36, villages: 1, conifer: [[3, 4, .70, 1.15], [4, 3, .8, 1.3], [6, 3, .8, 1.3]], broad: [[1, 2, 1.7, 2.5], [6, 2, .7, 1.2]] },
+  alpes: { base: 'sierra', hills: [66, 1250], snow: 300, trees: 2900, forest: 9000, pine: .22, villages: 3, grass: [.86, 1.0, .74], look: { exposure: .98 } },
+  seco: { base: 'autodromo', sky: 'costa', grass: [1.40, 1.04, .66], dry: .95, trees: 700, wood: [.53, .58], pine: .75, forest: 2200, woodFar: .56, hills: [24, 420], villages: 3, broad: [[5, 3, 1.0, 1.6], [2, 3, .9, 1.5]], bush: [[7, 5, .4, 1.0]] },
+  rojo: { base: 'roja', sky: 'costa', sand: [.300, .150, .078], trees: 420, rocks: 420, tufts: .30, tint: [1.42, 1.02, .60], hills: [36, 640] },
+  desierto: { base: 'roja', sky: 'autodromo', sand: [.47, .335, .195], trees: 60, wood: [.60, .66], bushes: 420, forest: 120, woodFar: .70, rocks: 130, tufts: .07, tint: [1.6, 1.3, .8], hills: [26, 300], villages: 1, fog: .00052, look: { exposure: .92 } },
+  costadesierto: { base: 'costa', sky: 'autodromo', sand: [.50, .385, .250], trees: 260, wood: [.58, .62], bushes: 260, forest: 100, rocks: 0, tufts: .07, tint: [1.6, 1.3, .8], hills: [10, 60], villages: 9, broad: [[2, 3, 1.1, 1.8]], conifer: [[2, 3, 1.1, 1.8]], fog: .00050, look: { exposure: .92 } },
+  costaseca: { base: 'costa', sky: 'autodromo', grass: [1.34, 1.08, .70], dry: .9, trees: 700, hills: [12, 90], villages: 6 },
+  sabana: { base: 'autodromo', sky: 'costa', grass: [1.52, 1.16, .62], dry: 1.0, trees: 620, wood: [.50, .56], pine: .9, forest: 2600, woodFar: .55, bushes: 900, hills: [18, 460], villages: 1, rocks: 60, broad: [[5, 6, 1.5, 2.6], [1, 1, 1.5, 2.1]], conifer: [[5, 3, 1.2, 2.0]], bush: [[7, 3, .5, 1.1], [5, 2, .5, .9]] },
+  tropico: { base: 'autodromo', sky: 'costa', grass: [.80, 1.12, .66], dry: .1, trees: 4600, wood: [.33, .39], pine: .96, forest: 11000, woodFar: .36, bushes: 2200, hills: [40, 560], villages: 2, fog: .00046, broad: [[1, 5, 1.8, 3.0], [0, 3, .8, 1.3], [2, 2, 1.6, 2.4]], conifer: [[1, 2, 2.2, 3.2]], bush: [[0, 3, .28, .6], [7, 2, .6, 1.3], [1, 3, .5, 1.0]] },
+  costatropico: { base: 'costa', sky: 'costa', grass: [.86, 1.10, .66], dry: .2, trees: 2600, wood: [.40, .46], pine: .95, forest: 6500, woodFar: .42, bushes: 1900, hills: [26, 340], broad: [[1, 5, 1.7, 2.8], [0, 2, .7, 1.1], [2, 2, 1.5, 2.3]], conifer: [[1, 2, 2.0, 3.0]], bush: [[1, 3, .5, 1.0], [0, 2, .25, .5], [7, 2, .5, 1.1]] },
+}, SUNS = { autodromo: [[47.88], [3.24, 3.26, 2.96]], sierra: [[12.85], [7.46, 6.66, 4.30]], costa: [[19.09], [5.67, 4.57, 3.24]] }, SOILS = { desierto: [.44, .30, .17], rojo: RED, seco: [.30, .205, .125], sabana: [.34, .20, .11], tropico: [.25, .115, .060], norte: [.20, .165, .125], medit: [.30, .21, .13] };
+const near = (v, k, d) => v * (1 + (k - .5) * d);
+for (const n of NEW) {
+  const S = SCENES[n.scene], B = THEMES[S.base], { deco = {}, flip } = trackInfo(n.id), road = n.kind !== 'c', r = [3, 7, 11, 17].map(q => ((n.seed >>> q) % 97) / 96), sky = S.sky || S.base, az = (flip ? -1 : 1) * (40 + 120 * r[0]), g = S.grass || B.grass;
+  THEMES[n.id] = { ...B, ...T0, sea: B.sea, ...S, sky, sign: n.name.toUpperCase(), sun: sol(az, SUNS[sky][0][0]), sunE: SUNS[sky][1], grass: S.sand ? [1, 1, 1] : g.map((v, i) => near(v, r[1 + i % 2], .10)), trees: Math.round(near(S.trees || B.trees, r[2], .3)), hills: (S.hills || B.hills).map(v => near(v, r[3], .3)), stands: road ? [] : deco.stands || [], bridge: road ? undefined : deco.bridge, adBridge: deco.ad ?? 0,
+    ...(flip ? { area: [-760, 760, -780, 130], sea: undefined } : {}), ...(road ? { barrier: n.kind === 't' ? ['muro', 'madera', 'acero'][n.scene === 'norte' || n.scene === 'tropico' ? 1 : n.scene === 'desierto' ? 2 : 0] : n.seed % 3 ? 'acero' : 'muro', rocks: S.rocks ?? (n.scene === 'alpes' || n.scene === 'sierra' ? 360 : 120), tufts: S.tufts ?? .8 } : { barrier: undefined, rocks: 0, tufts: S.tufts }), soil: n.kind === 't' ? SOILS[n.scene] || SOILS.norte : undefined };
+}
 for (const id in THEMES) THEMES[id].sky ||= id;
 /** Ambiente de un circuito con un clima: con el cielo cubierto apenas hay sol ni sombras, y la lluvia y la niebla cierran la vista. */
 export function themeFor(id, w) {

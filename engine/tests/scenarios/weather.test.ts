@@ -42,9 +42,9 @@ test('el suelo se empapa cuando rompe a llover y es siempre igual', () => {
 });
 test('los charcos cubren solo una parte del suelo', () => { let n = 0; for (let x = 0; x < 300; x++) for (let z = 0; z < 300; z++) if (puddle(x, z) > 0.3) n++; ok(n / 9e4 > 0.02 && n / 9e4 < 0.25, `${(n / 900).toFixed(1)} %`); });
 test('tramos de rally: mezclan firmes, tienen saltos y el ritmo baja en tierra', () => {
-  const R = Object.values(TRACKS).filter(t => t.rally); ok(R.length === 3, `${R.length}`);
+  const R = Object.values(TRACKS).filter(t => t.rally); ok(R.length >= 3, `${R.length}`);
   for (const d of R) {
-    const T = new Corridor(d), dirt = T.dirt.reduce((s, x) => s + x, 0) / T.N; ok(dirt > 0.3 && dirt < 0.9, `${d.name}: ${dirt}`); ok(T.len > 3000 && (d.crests?.length ?? 0) > 0, d.name);
+    const T = new Corridor(d), dirt = T.dirt.reduce((s, x) => s + x, 0) / T.N; ok(dirt > 0.3 && dirt < 0.9, `${d.name}: ${dirt}`); ok(T.len > (['roja', 'bosque', 'puerto'].includes(d.id) ? 3000 : 2300) && (d.crests?.length ?? 0) > 0, `${d.name}: ${T.len.toFixed(0)} m`); // los del campeonato son más cortos: van tres por torneo
     const tyre = vehicleParams('c3').front.tyre, slow = speedProfile(T, 0.8, 0.6, 75, gripMap(T, tyre, at('tormenta'))), fast = speedProfile(T, 0.8, 0.6, 75); let a = 0, b = 0; for (let i = 0; i < T.N; i++) { a += slow[i]; b += fast[i]; } ok(a < b * 0.97, d.name);
   }
 });

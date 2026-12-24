@@ -44,12 +44,12 @@ export function offer(C, D0, D) {
 export function worn(D) { const kit = kitOf(D.look); return kit ? { ...D.build, kit } : D.build; }
 const BARS = [['hp', 'Potencia', ' CV', 0, 0, 1], ['kg', 'Peso', ' kg', 0, 1500, 720], ['sprint', '0-100 km/h', ' s', 1, 17, 4], ['top', 'Velocidad punta', ' km/h', 0, 130, 250], ['grip', 'Agarre en curva', ' g', 2, .65, 1.45], ['stop', 'Frenada desde 100', ' m', 1, 56, 28], ['style', 'Estilo', '', 0, 0, 100]];
 const sheet = D => { const b = worn(D); return { ...PARTS.sheetOf(D.id, b), ...PARTS.roadOf(D.id, b), hp: CR.powerOf(D.id, D.build), style: styleOf(D.look) }; };
-/** Barras de cómo queda el coche: `a` y `b`, de 0 a 1, antes y después (más larga, mejor); `diff` con el signo de la cifra y `good` si mejora. */
-export function effects(D0, D) {
-  const x = sheet(D0), y = sheet(D), max = CR.limitOf(D.id); return BARS.map(([k, name, unit, dec, lo, hi]) => { if (k === 'hp') hi = max; const t = v => Math.max(.02, Math.min(1, (v - lo) / (hi - lo))), r = v => +v.toFixed(dec), d = r(r(y[k]) - r(x[k])); return { k, name, unit, dec, value: r(y[k]), diff: d, good: d ? (d > 0) === hi > lo : null, a: d ? t(x[k]) : t(y[k]), b: t(y[k]), max: k === 'hp' ? max : null }; });
+/** Barras de cómo queda el coche: `a` y `b`, de 0 a 1, antes y después (más larga, mejor), con la potencia sobre el límite `cap` de tu categoría; `diff` con el signo de la cifra y `good` si mejora. */
+export function effects(D0, D, cap) {
+  const x = sheet(D0), y = sheet(D), max = Math.max(Math.min(CR.limitOf(D.id), cap || 999), y.hp); return BARS.map(([k, name, unit, dec, lo, hi]) => { if (k === 'hp') hi = max; const t = v => Math.max(.02, Math.min(1, (v - lo) / (hi - lo))), r = v => +v.toFixed(dec), d = r(r(y[k]) - r(x[k])); return { k, name, unit, dec, value: r(y[k]), diff: d, good: d ? (d > 0) === hi > lo : null, a: d ? t(x[k]) : t(y[k]), b: t(y[k]), max: k === 'hp' ? Math.min(CR.limitOf(D.id), cap || 999) : null }; });
 }
-/** Categoría en la que se correría, si cambia al montar la pieza. */
-export function classMove(D0, D) { const a = CR.classOf(CR.powerOf(D0.id, D0.build)), b = CR.classOf(CR.powerOf(D.id, D.build)); return a === b ? '' : `Pasarías a la categoría ${b.name}.`; }
+/** Aviso si con la pieza el coche se pasa del límite de tu categoría, o si vuelve a entrar en él. */
+export function classMove(C, D0, D) { const c = CR.catOf(C.cat), a = CR.powerOf(D0.id, D0.build), b = CR.powerOf(D.id, D.build); return b > c.max ? `<b class="ojo">Con ${b} CV pasas de los ${c.max} de ${c.name}: no podrías correr.</b>` : a > c.max ? `Vuelves a cumplir el límite de ${c.name}, ${c.max} CV.` : ''; }
 // ---------- fotos ----------
 const BARE = { spoiler: 'wing', tips: 'tip', design: 'rim', calipers: 'cal' };
 /** Qué se fotografía para la tarjeta de una pieza: {solo: 'tipo:id'} suelta o {car: aspecto, color} puesta en el coche. */

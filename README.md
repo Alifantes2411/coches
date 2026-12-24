@@ -1,6 +1,6 @@
 # Coches
 
-Juego de carreras 3D para PC con mando de PS5 o teclado: 10 coches de calle, 5 circuitos de asfalto, 3 tramos de rally con clima, dos torneos y un modo carrera en el que llevas a un piloto por España e Italia.
+Juego de carreras 3D para PC con mando de PS5 o teclado: 10 coches de calle, 72 circuitos en 24 países, rally con clima, dos torneos y un modo carrera en el que llevas a un piloto por medio mundo, de Promoción a Élite.
 
 ![Frenada en el Circuito de la Costa](capturas/frenada-costa.jpg)
 
@@ -26,21 +26,24 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 10 coches de calle, 5 c
 ## Qué hay
 
 - **Modo carrera:** eres el mánager. Creas a tu piloto (nombre, apellido, nacionalidad, edad, dorsal y de dónde viene) y empiezas con 6.000 € y sin coche. Desde la oficina se llega a todo: calendario, carreras, mapa, compra, garaje y talleres. Tu partida va aparte: lo que compres no cambia el garaje libre.
-  - **Central:** un mosaico con fotos al que se llega a todo: la próxima prueba, las noticias, la clasificación, el calendario, el garaje, las carreras, los dos talleres, el concesionario y el mapa.
-  - **Clasificación mundial:** funciona como la del tenis. Cada dos semanas hay una prueba puntuable a la que puedes apuntarte o no: 16 inscritos, dos semifinales de ocho y una final. Los puntos valen 48 semanas y luego caducan, así que hay que defenderlos. Se ven los 100 primeros y tu puesto.
+  - **Central:** un mosaico con fotos al que se llega a todo: el próximo torneo, las noticias, la clasificación, tu ascenso, el calendario, el garaje, las carreras, los dos talleres, el concesionario y el mapa. Arriba, siempre a la vista, tu categoría, su límite de CV y tu dinero.
+  - **Torneos puntuables:** 24 en una temporada, uno cada dos semanas y cada uno en un país. Son tres carreras en tres circuitos distintos: cada una da 25, 18, 15, 12, 10, 8, 6 o 4 puntos, y el podio de la general, 25, 15 o 10 más. En Turismos valen el doble y en Élite, cuatro veces más. Puedes ir o no. Los puntos duran 48 semanas y luego caducan.
+  - **Clasificación por categoría:** cada una lleva la suya y solo cuentan los puntos ganados en ella. Donde no has corrido tienes 0.
+  - **Ascenso:** para subir hay que completar la temporada entre los 25 primeros, tener la licencia (7.000 € la de Turismos y 24.000 € la de Élite, para siempre) y quedar entre los 10 más rápidos de la fase de ascenso: tres contrarrelojes, a la suma de tu mejor vuelta en cada una. Nunca se baja.
+  - **Récords:** cada circuito tiene uno por categoría, con su tiempo y quién lo tiene. Se ve en el marcador, en la carga y en la lista de los 72. Lo puedes batir tú y también los rivales.
   - **Pilotos:** 143 rivales creados al azar que siguen su vida contigo o sin ti. Entrenan, ganan dinero, mejoran su coche, cambian de modelo y se retiran; cada mes y medio debuta un joven de 16 a 18 años con un coche de serie. Cada uno tiene un carácter (agresivo, fino, constante, temerario, defensivo, nervioso o calculador) que cambia cómo adelanta, frena, falla o corre con lluvia.
   - **Noticias:** resultados, ascensos, fichajes, debuts, retiradas y lo que hace tu equipo, con su foto.
-  - **Calendario:** avanza semana a semana, con tres acciones en cada una: entrenar (sales más adelante), trabajar en el taller, actos con aficionados (fama), buscar patrocinador o correr. La prueba puntuable y las copas gastan dos acciones; las tres carreras sueltas de cada semana, una. Los patrocinadores pagan cada semana o por victoria.
-  - **Mapa:** en España y en Italia se entra a sus campeonatos, los mismos que salen en «Carreras de la semana».
-  - **Comprar:** los coches de segunda mano por marca, con filtros de categoría, tracción y precio, y siempre con sus CV.
-  - **Tres categorías por potencia:** Promoción (hasta 130 CV), Turismos (de 131 a 190) y Élite (más de 190). Ganar da 250, 500 o 1.000 puntos. Si mejoras el coche, subes de categoría, y los premios también.
+  - **Calendario:** avanza semana a semana, con tres acciones en cada una: entrenar (sales más adelante), trabajar en el taller, actos con aficionados (fama), buscar patrocinador o correr. Los torneos y las copas gastan dos acciones; las tres carreras sueltas de cada semana, una. Los patrocinadores pagan cada semana o por victoria.
+  - **Mapa:** los 24 países con torneo, con su fecha, sus tres circuitos y los récords. En España y en Italia hay además una copa.
+  - **Concesionario:** se elige la marca y el mapa del mundo vuela al país y la ciudad de donde es, con sus coches, sus CV y su precio. También hay una lista de todos con filtros.
+  - **Tres categorías:** Promoción (hasta 130 CV), Turismos (hasta 190) y Élite (hasta 300). Los coches no tienen categoría: manda la potencia que llevan. Un C3 de serie corre en Promoción y, con piezas, llega a la de Turismos. Cada una paga más que la anterior.
   - **Taller y taller de tuning:** las piezas van en una fila abajo y se ven puestas en el coche al pasar por ellas. A la izquierda gira una muestra y unas barras dicen cuánto cambian la potencia, el peso, el 0-100, la punta, el agarre, la frenada y el estilo. Se prueba gratis y se paga al montar. Cada motor tiene un tope realista: por ejemplo, un Clio 1.6 no pasa de 160 CV.
   - **Tuning:** 21 llantas, 11 alerones, splitters, faldones, difusores, capós, aletas, colas de escape, pinzas de color, neones, lunas, cinco acabados, doce vinilos con dos tonos y dorsal. Los alerones y los kits también cambian cómo va el coche.
   - **Copa de Aragón:** dos carreras, con premio en cada una y en la general. El **Circuito de Alcañiz** calca el trazado real de MotorLand (5 km y 16 curvas, con sus desniveles medidos), entre olivos, con su muro de piedra y el castillo al fondo. **Mallos de Riglos** es una carretera inventada bajo las paredes rojas, con el pueblo, el Gállego, los buitres y el Pirineo nevado.
   - **Trofeo de la Toscana:** dos carreras en Italia, en el Autódromo y en el Circuito de la Costa. Sin requisitos y abierto todas las semanas; la Copa de Aragón se corre la segunda y la cuarta de cada mes.
 - **Trofeo:** tres carreras de 3 vueltas (Autódromo, Puerto de la Sierra y Circuito de la Costa). Puntos: 10, 8, 6, 5, 4, 3, 2, 1. Sales el último.
 - **Rally:** tres tramos de 2 vueltas que mezclan tierra y asfalto, con saltos: Tierra Roja (viento fuerte), Bosque Norte (lluvia) y Puerto Viejo (empieza en seco y rompe a llover). Se corre con gomas de rally, que se eligen aparte y no cambian las de tu coche.
-- **Carrera suelta:** en cualquiera de los ocho circuitos y con el clima que elijas.
+- **Carrera suelta:** en cualquiera de los 72 circuitos, eligiendo país, y con el clima que quieras.
 - **Clima:** despejado, viento fuerte, niebla, lluvia, tormenta y cambiante. La lluvia empapa el suelo poco a poco: agarra menos, enfría las gomas y forma charcos donde el coche flota si vas deprisa. La tierra se vuelve barro. El viento empuja de lado y cambia la punta. Los rivales también adaptan su ritmo.
 - **Rebufo:** detrás de otro coche hay menos resistencia y corres más, pero el morro pierde apoyo y los frenos respiran peor. El viento cruzado desplaza la estela. El marcador lo enseña en una barra.
 - **Mando de PS5:** el gatillo del freno está duro y se endurece con la velocidad; tiembla con el ABS y se afloja si bloqueas. El del gas da un golpe en cada cambio y tiembla si las ruedas patinan. La dureza y la vibración se ajustan en Sensaciones → Mando y carrocería.
@@ -64,7 +67,13 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 10 coches de calle, 5 c
 
 ![Central del modo carrera](capturas/carrera-central.jpg)
 
-![Clasificación mundial](capturas/carrera-clasificacion.jpg)
+![Clasificación de Promoción](capturas/carrera-clasificacion.jpg)
+
+![Concesionario: cada marca, en su país](capturas/carrera-concesionario.jpg)
+
+![Un torneo de tres carreras](capturas/carrera-torneo.jpg)
+
+![Fase de ascenso](capturas/carrera-ascenso.jpg)
 
 ![Taller de tuning](capturas/carrera-tuning.jpg)
 

@@ -9,7 +9,8 @@ const TIPS = [
   'Hay cuatro cámaras: cercana, lejana, capó e interior. Se cambian con triángulo o con la C.',
   'Si la cámara o la vibración te molestan, en Opciones, Sensaciones al volante, hay tres perfiles y cada ajuste por separado.',
   'Los rivales se igualan a tu coche: si le montas piezas, ellos también.',
-  'En el modo carrera, al subir de CV cambias de categoría y los premios son mayores.',
+  'En el modo carrera cuenta la potencia: cualquier coche vale para una categoría si no pasa de sus CV.',
+  'Cada circuito tiene su récord. Está en el marcador, debajo de tu mejor vuelta.',
 ];
 const RALLY = ['En tierra, un toque de freno de mano ayuda a cruzar el coche en las horquillas.', 'Los neumáticos de rally agarran en tierra y barro, pero en asfalto seco deslizan y se recalientan.', 'En los charcos el coche pierde apoyo: crúzalos recto y sin frenar.'];
 const CUP = ['Los daños pasan de una carrera a otra. Entre carreras eliges en el taller qué reparar con lo que te queda.', 'Sales el último y puntúan los ocho: 10, 8, 6, 5, 4, 3, 2 y 1.'];
@@ -23,9 +24,9 @@ function draw(o) {
 /** Al abrir el juego. */
 export function first(o) { draw(o); $('#l-tip').textContent = pick(TIPS); progress(3); }
 /** Antes de una carrera: circuito, clima, coche y, si toca, por dónde va el torneo. */
-export function card({ id, track, km, laps, dirt, weather, weatherId, outline, car, tyre, cup, rally }) {
+export function card({ id, track, km, laps, dirt, weather, weatherId, outline, car, tyre, cup, rally, record }) {
   $('#l-foto').className = 'foto'; void $('#l-foto').offsetWidth; $('#l-foto').className = 'foto f-' + id; draw(outline); $('#l-sub').textContent = cup || 'Carrera suelta'; $('#l-tit').textContent = track.name; $('#l-desc').textContent = `${track.description}.`;
-  const cell = (n, v) => `<div><small>${n}</small>${v}</div>`; $('#l-dat').innerHTML = cell('Longitud', `${km.toFixed(1).replace('.', ',')} km`) + cell('Vueltas', laps) + (dirt ? cell('Tierra', Math.round(dirt * 100) + ' %') : '') + '<hr>' + cell('Clima', weatherIcon(weatherId) + weather.name) + cell('Tu coche', car) + cell('Neumáticos', tyre);
+  const cell = (n, v) => `<div><small>${n}</small>${v}</div>`; $('#l-dat').innerHTML = cell('Longitud', `${km.toFixed(1).replace('.', ',')} km`) + cell('Vueltas', laps) + (dirt ? cell('Tierra', Math.round(dirt * 100) + ' %') : '') + '<hr>' + cell('Clima', weatherIcon(weatherId) + weather.name) + cell('Tu coche', car) + cell('Neumáticos', tyre) + (record ? '<hr>' + cell('Récord del circuito', record) : '');
   $('#l-tip').textContent = pick(cup ? [...(rally ? RALLY : CUP), ...CUP, ...TIPS] : rally ? [...RALLY, ...RALLY, ...TIPS] : TIPS); $('#bar i').style.transition = 'none'; progress(0); void $('#bar').offsetWidth; $('#bar i').style.transition = '';
 }
 export function progress(p, text) {
