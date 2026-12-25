@@ -37,7 +37,7 @@ export class Vehicle {
   readonly aero: AeroForces = { drag: 0, downFront: 0, downRear: 0 };
   readonly absLevel = new Float64Array([1, 1, 1, 1]);
   /** Multiplicadores externos: rebufo (aire) y potencia. */
-  draft = 1; powerScale = 1;
+  draft = 1; powerScale = 1; brakeScale = 1;
   /** Aire sucio, 0..1: va pegado a otro coche, el morro se aligera y los frenos respiran peor. */
   wake = 0;
   /** Viento en ejes mundo (m/s). Lo comparte todo el mundo y lo cambia el clima. */
@@ -275,7 +275,7 @@ export class Vehicle {
     const arc = this.arcade; // en arcade el freno de mano solo cruza el coche: no lo clava
     if (arc) this.brakes.demand(this.brake * (arc.side ? 0.45 : 1), this.handbrake * (1 - 0.9 * arc.hold), this.brakeDemand); else this.brakes.demand(this.brake, this.handbrake, this.brakeDemand);
     if (arc) for (let i = 0; i < 4; i++) this.brakeDemand[i] *= arc.p.brake;
-    for (let i = 0; i < 4; i++) this.brakeApplied[i] = this.brakeDemand[i] * (i > 1 && this.handbrake > 0.1 ? 1 : this.absLevel[i]);
+    for (let i = 0; i < 4; i++) this.brakeApplied[i] = this.brakeDemand[i] * this.brakeScale * (i > 1 && this.handbrake > 0.1 ? 1 : this.absLevel[i]);
     driveline.step(dt, engine, box, this.wheelSpin, this.roadTorque, this.effInertia, this.brakeApplied, p.clutchCapacity * engage);
     this.brakes.heat(dt, this.brakeApplied, this.wheelSpin, this.speed * (1 - 0.3 * this.wake));
     for (let i = 0; i < 4; i++) this.wheelAngle[i] += this.wheelSpin[i] * dt;

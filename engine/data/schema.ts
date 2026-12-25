@@ -58,6 +58,7 @@ export interface TrackData {
   laps?: number; // vueltas de una carrera
   pit?: 1 | -1; // lado de los boxes: 1 derecha, -1 izquierda
   road?: boolean; // carretera abierta de asfalto: sin boxes, gradas ni pianos
+  street?: boolean; // calle de ciudad: asfalto de muro a muro
   verge?: [number, number]; // m del eje a la barrera en recta, y lo que se ensancha por fuera de las curvas
 }
 export interface SimulationData {

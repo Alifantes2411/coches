@@ -3,7 +3,8 @@
 const sol = (az, el) => { const a = az * Math.PI / 180, e = el * Math.PI / 180; return [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)]; };
 // Los de rally llevan además: `soil`, color de la tierra (albedo lineal); `barrier`, lo que cierra el camino; `rocks`, peñascos; `tufts`, parte de las matas de hierba.
 import { trackInfo } from './trackdata.js';
-import { NEW } from './paises.js';
+import { NEW, URBAN } from './paises.js';
+import { CITIES } from './urbes.js';
 export const THEMES = {
   autodromo: {
     sign: 'AUTÓDROMO', sun: sol(130, 47.88), sunE: [3.24, 3.26, 2.96], fog: .00030, look: {},
@@ -72,10 +73,14 @@ for (const n of NEW) {
   THEMES[n.id] = { ...B, ...T0, sea: B.sea, ...S, sky, sign: n.name.toUpperCase(), sun: sol(az, SUNS[sky][0][0]), sunE: SUNS[sky][1], grass: S.sand ? [1, 1, 1] : g.map((v, i) => near(v, r[1 + i % 2], .10)), trees: Math.round(near(S.trees || B.trees, r[2], .3)), hills: (S.hills || B.hills).map(v => near(v, r[3], .3)), stands: road ? [] : deco.stands || [], bridge: road ? undefined : deco.bridge, adBridge: deco.ad ?? 0,
     ...(flip ? { area: [-760, 760, -780, 130], sea: undefined } : {}), ...(road ? { barrier: n.kind === 't' ? ['muro', 'madera', 'acero'][n.scene === 'norte' || n.scene === 'tropico' ? 1 : n.scene === 'desierto' ? 2 : 0] : n.seed % 3 ? 'acero' : 'muro', rocks: S.rocks ?? (n.scene === 'alpes' || n.scene === 'sierra' ? 360 : 120), tufts: S.tufts ?? .8 } : { barrier: undefined, rocks: 0, tufts: S.tufts }), soil: n.kind === 't' ? SOILS[n.scene] || SOILS.norte : undefined };
 }
+for (const n of URBAN) { // las ciudades: sin campo alrededor; la luz es la de su hora
+  const C = CITIES[n.id], sky = C.sky0 || 'autodromo', E = SUNS[sky][1], N = C.night; THEMES[n.id] = { ...THEMES.autodromo, sky: N ? 'noche' : sky, sign: n.name.toUpperCase(), sun: sol(...C.sun), sunE: N ? [.055, .065, .095] : E, fog: N ? .00055 : .00042, look: N ? { exposure: 1.0, key: .16, ev: .35, sat: 1.06, con: 1.10, vig: .4 } : C.dusk ? { exposure: .98 } : {}, night: N, shade: C.shade || (N ? 1 : 1.18), hills: [0, 150], trees: 0, bushes: 0, tufts: 0, forest: 1500, woodFar: .30, villages: 0, bridge: undefined, adBridge: 0, stands: [], rocks: 0, sea: undefined, barrier: 'bloques', grass: [.9, .98, .85] };
+}
 for (const id in THEMES) THEMES[id].sky ||= id;
 /** Ambiente de un circuito con un clima: con el cielo cubierto apenas hay sol ni sombras, y la lluvia y la niebla cierran la vista. */
 export function themeFor(id, w) {
   const t = THEMES[id], fog = t.fog + .0085 * w.fog ** 2.2; if (w.cloud < .7) return { ...t, fog };
+  if (t.night) return { ...t, fog, sunE: t.sunE.map(v => v * .4), cover: 1 }; // de noche las nubes no cambian la luz: la ponen las farolas
   const rain = Math.max(...w.rain.map(r => r[1])), dark = rain > .9 ? 1 : 0, e = 1.05 - .55 * rain;
   return { ...t, fog, sky: dark ? 'tormenta' : 'nublado', sunE: [e * .97, e, e * 1.05], look: { exposure: dark ? 1.25 : 1.42, sat: .95, con: 1.04, vig: .24, gain: [.985, 1, 1.02], rays: 0 }, cover: 1 };
 }

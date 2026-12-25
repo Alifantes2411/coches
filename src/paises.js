@@ -51,7 +51,29 @@ export const COUNTRIES = [
 ];
 /** Todos los circuitos nuevos: {id, name, note, kind, scene, country, seed} */
 export const NEW = COUNTRIES.flatMap((c, i) => c.tracks.filter(t => t.length > 3).map(([id, name, , , kind, scene, note]) => ({ id, name, note, kind, scene, country: c.id, seed: [...id].reduce((n, q) => Math.imul(n, 31) + q.charCodeAt(0) | 0, 7) >>> 0 })));
-export const PINS = Object.fromEntries(COUNTRIES.flatMap(c => c.tracks.map(t => t.length > 3 ? [t[0], [t[2], t[3]]] : [t[0], [t[1], t[2]]])));
+// Los 15 urbanos: calles cerradas de una ciudad, con un trazado inventado sobre su mapa. Se corren en carrera suelta y en las copas y carreras con premio; no puntúan para la clasificación.
+// [id, nombre, país, lon, lat, descripción]. Su aspecto (arquitectura, luz, arbolado) sale de src/urbes.js
+export const URBAN = [
+  ['urbbarcelona', 'Barcelona', 'ES', 2.165, 41.39, 'Manzanas de esquinas cortadas, balcones de hierro y frenadas en ángulo recto'],
+  ['urblisboa', 'Lisboa', 'PT', -9.14, 38.715, 'Calles en cuesta entre fachadas de colores y tejados de teja'],
+  ['urbcasablanca', 'Casablanca', 'MA', -7.6, 33.58, 'Avenidas blancas y largas, con un quiebro que castiga'],
+  ['urbdubai', 'Dubái', 'AE', 55.27, 25.2, 'De noche entre torres de cristal: rápido y sin escapatorias'],
+  ['urbsidney', 'Sídney', 'AU', 151.21, -33.87, 'Piedra arenisca y rascacielos, con cambios de rasante'],
+  ['urbtokio', 'Tokio', 'JP', 139.7, 35.68, 'De noche, estrecho y lleno de rótulos encendidos'],
+  ['urbestambul', 'Estambul', 'TR', 28.97, 41.01, 'Cuestas y curvas torcidas entre miradores de madera'],
+  ['urbatenas', 'Atenas', 'GR', 23.73, 37.98, 'Barrio de balcones corridos y toldos, con giros muy cerrados'],
+  ['urbnapoles', 'Nápoles', 'IT', 14.25, 40.85, 'Callejones de fachadas viejas que se abren a una avenida'],
+  ['urblyon', 'Lyon', 'FR', 4.83, 45.76, 'Al atardecer, entre buhardillas de pizarra y plátanos'],
+  ['urbviena', 'Viena', 'AT', 16.37, 48.21, 'Palacios claros y calles anchas: el más rápido de los urbanos'],
+  ['urblondres', 'Londres', 'GB', -.12, 51.51, 'Ladrillo amarillo, cielo gris y una chicane en cada barrio'],
+  ['urbberlin', 'Berlín', 'DE', 13.4, 52.52, 'Bloques grandes, rectas largas y esquinas de primera'],
+  ['urbnuevayork', 'Nueva York', 'US', -73.98, 40.74, 'De noche, en cuadrícula, entre ladrillo y escaleras de incendios'],
+  ['urbbuenosaires', 'Buenos Aires', 'AR', -58.4, -34.6, 'Avenida enorme y calles estrechas en la misma vuelta'],
+].map(([id, name, country, lon, lat, note]) => ({ id, name, country, lon, lat, note, kind: 'u', scene: 'ciudad', seed: [...id].reduce((n, q) => Math.imul(n, 31) + q.charCodeAt(0) | 0, 7) >>> 0 }));
+export const URBS = Object.fromEntries(URBAN.map(u => [u.id, u]));
+/** País de un circuito, sea del campeonato o urbano, y todos los de un país. */
+export const landOf = id => URBS[id] ? COUNTRIES.find(c => c.id === URBS[id].country) : homeOf[id], allIn = c => [...c.tracks.map(t => t[0]), ...URBAN.filter(u => u.country === c.id).map(u => u.id)];
+export const PINS = Object.fromEntries([...COUNTRIES.flatMap(c => c.tracks.map(t => t.length > 3 ? [t[0], [t[2], t[3]]] : [t[0], [t[1], t[2]]])), ...URBAN.map(u => [u.id, [u.lon, u.lat]])]);
 export const homeOf = Object.fromEntries(COUNTRIES.flatMap(c => c.tracks.map(t => [t[0], c])));
 export const countryOf = id => COUNTRIES.find(c => c.id === id);
 /** Proyección de Miller, la del mapa del mundo (tools/recursos/mapa.mjs): se lee bien de lejos y al acercarse a un país no lo deforma. */

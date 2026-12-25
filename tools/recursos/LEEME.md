@@ -8,6 +8,8 @@
 | Árboles y arbustos | Poly Haven: `jacaranda_tree`, `tree_small_02`, `island_tree_01`, `island_tree_02`, `fir_tree_01`, `fir_sapling_medium`, `searsia_lucida` |
 | Hierba alta | Poly Haven: `grass_medium_01`, `grass_medium_02` |
 | Suelos | ambientCG: `Asphalt015`, `Asphalt031`, `Asphalt026C` (manchas), `Grass004`, `Ground037`, `Gravel041`, `Rock030`, `Concrete034` (2K) |
+| Ciudades: muros, tejados, pavimentos y edificios lejanos | ambientCG (2K): `PaintedPlaster017`, `Plaster007`, `Concrete048`, `Bricks101`, `Bricks059`, `Bricks105`, `Bricks060`, `Tiles141`, `Tiles143`, `Concrete031`, `Bricks066`, `Marble016`, `RoofingTiles012A`, `RoofingTiles013A`, `PavingStones136`, `PavingStones057`, `PavingStones130`, `PavingStones105`, `Concrete034`, `Bricks113A`, `Facade018A`, `Facade020A`, `Facade006`, `Facade021A`, `Facade001` (en `assets/ciudad/`, con `ciudad.py`) |
+| Ciudades: mobiliario | Poly Haven: `street_lamp_01`, `street_lamp_02`, `fire_hydrant`, `metal_trash_can`, `utility_box_01`, `utility_box_02`, `planter_box_01`, `planter_box_02`, `exterior_aircon_unit`, `rollershutter_door`, `concrete_road_barrier`, `concrete_road_barrier_02`, `covered_car`, `water_manhole_cover`, `outdoor_table_chair_set_01`, `modular_fire_escape`, `modular_street_seating`, `security_camera_01` (con `ciudad.mjs`) |
 | Tierra | Poly Haven: `rocky_trail_02` (1K, en `assets/ph/`) |
 | Público | Propio: 64 figuras dibujadas por `publico.js` |
 | Mapa del modo carrera | Natural Earth (dominio público): países a 1:50 m y provincias a 1:10 m, con `mapa.mjs` |

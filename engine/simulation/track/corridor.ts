@@ -122,7 +122,7 @@ export class Corridor {
   /** Índice de `SURFACE` en la posición proyectada. */
   surface(p: { i: number; lat: number; bL: number; bR: number }): number {
     const a = Math.abs(p.lat), side = p.lat < 0 ? 1 : 2;
-    if (a <= this.half) return this.dirt[p.i] ? SURFACE.dirt : SURFACE.asphalt;
+    if (a <= this.half || this.data.street) return this.dirt[p.i] ? SURFACE.dirt : SURFACE.asphalt;
     if (a <= this.half + KERB_WIDTH && this.kerb[p.i] & side) return SURFACE.kerb;
     const b = side === 1 ? p.bL : p.bR;
     return this.gravel[p.i] === side && a > this.half + 4 && a < b - 1.5 ? SURFACE.gravel : SURFACE.grass;

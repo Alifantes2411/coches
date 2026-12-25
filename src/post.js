@@ -10,8 +10,8 @@ const HALFS = { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.
 export const MOVERS = 8;
 export const QUALITY = { // cada nivel quita primero lo más caro
   ultra: { samples: 4, ao: 3, ssr: 26, blur: 14, dof: 1, rays: 1, live: 1, far: 1, grass: 1, aniso: 16, ratio: 1.5 },
-  alto: { samples: 4, ao: 2, ssr: 14, blur: 9, dof: 1, rays: 1, live: 0, far: 1, grass: .75, aniso: 8, ratio: 1.25 },
-  medio: { samples: 2, ao: 0, ssr: 0, blur: 0, dof: 0, rays: 0, live: 0, far: 1, grass: .45, aniso: 4, ratio: 1 },
+  alto: { samples: 4, ao: 2, ssr: 14, blur: 9, dof: 1, rays: 1, live: 0, far: 1, grass: .75, city: .85, aniso: 8, ratio: 1.25 },
+  medio: { samples: 2, ao: 0, ssr: 0, blur: 0, dof: 0, rays: 0, live: 0, far: 1, grass: .45, city: .65, aniso: 4, ratio: 1 },
 };
 
 const SH = {

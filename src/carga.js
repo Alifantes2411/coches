@@ -2,7 +2,7 @@
 import { weatherIcon } from './iconos.js';
 const $ = s => document.querySelector(s);
 const TIPS = [
-  'Pegado a la trasera de otro coche vas a rebufo: la barra azul del marcador se llena y corres más en recta.',
+  'Pegado a la trasera de otro coche vas a rebufo: el aire dibuja hilos a tu alrededor y corres más en recta.',
   'La línea de ayuda va en verde donde puedes acelerar, en naranja donde toca levantar y en rojo donde hay que frenar.',
   'Los cuatro rectángulos junto al cuentavueltas son tus neumáticos: azul, fríos; verde, en su punto; rojo, pasados.',
   'Frena en línea recta y suelta antes de girar: a un neumático que frena a fondo le queda poco agarre para la curva.',
@@ -11,6 +11,8 @@ const TIPS = [
   'Los rivales se igualan a tu coche: si le montas piezas, ellos también.',
   'En el modo carrera cuenta la potencia: cualquier coche vale para una categoría si no pasa de sus CV.',
   'Cada circuito tiene su récord. Está en el marcador, debajo de tu mejor vuelta.',
+  'En el modo carrera el coche se gasta: cambia el aceite y los frenos a tiempo, en el taller, y no te dejará tirado.',
+  'En la ciudad no hay escapatoria: los bloques de hormigón están a un metro del asfalto. Frena antes de lo que te pida el cuerpo.',
 ];
 const RALLY = ['En tierra, un toque de freno de mano ayuda a cruzar el coche en las horquillas.', 'Los neumáticos de rally agarran en tierra y barro, pero en asfalto seco deslizan y se recalientan.', 'En los charcos el coche pierde apoyo: crúzalos recto y sin frenar.'];
 const CUP = ['Los daños pasan de una carrera a otra. Entre carreras eliges en el taller qué reparar con lo que te queda.', 'Sales el último y puntúan los ocho: 10, 8, 6, 5, 4, 3, 2 y 1.'];

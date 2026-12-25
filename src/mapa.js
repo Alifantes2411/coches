@@ -1,15 +1,15 @@
 // Mapa del modo carrera: mundo → continente → país. Se maneja igual con ratón, teclado y mando. El dibujo sale de tools/recursos/mapa.mjs.
 import M from './assets/mapa.json';
 import { WORLD, cupsIn, weekText } from './carrera.js';
-import { COUNTRIES, PINS, countryOf, mapX, mapY } from './paises.js';
+import { COUNTRIES, PINS, URBS, allIn, countryOf, mapX, mapY } from './paises.js';
 import { origins } from './marcas.js';
 import { trackInfo } from './trackdata.js';
 const $ = s => document.querySelector(s), NAMES = { eu: 'Europa', af: 'África', as: 'Asia', na: 'Norteamérica', sa: 'Sudamérica', oc: 'Oceanía' }, SPOT = { eu: [2020, 690], af: [1990, 1190], as: [2720, 880], na: [800, 800], sa: [1240, 1470], oc: [3134, 1580] }, OPEN = {}, land = id => M.paises.find(p => p.id === id);
 for (const c of COUNTRIES) (OPEN[land(c.id).c] ||= []).push(c.id); // cada país con torneo, en su continente y en el orden de la temporada
-const kind = t => trackInfo(t).rally ? 'Tierra' : trackInfo(t).road ? 'Carretera' : 'Circuito', name = id => countryOf(id)?.name || land(id).n;
+const kind = t => URBS[t] ? 'Urbano' : trackInfo(t).rally ? 'Tierra' : trackInfo(t).road ? 'Carretera' : 'Circuito', name = id => countryOf(id)?.name || land(id).n;
 export const placeName = name;
 /** Chinchetas de un país. La que tiene otra pegada por debajo lleva el nombre arriba, y las del borde derecho, a la izquierda. */
-function pins(id) { const [x, , w] = M.caja[id], L = countryOf(id).tracks.map(([t]) => ({ t, x: mapX(PINS[t][0]), y: mapY(PINS[t][1]) })); return L.map(p => ({ ...p, c: `chincheta${L.some(q => q !== p && Math.abs(q.x - p.x) < w * .28 && q.y >= p.y && q.y - p.y < w * .09) ? ' alta' : ''}${p.x > x + w * .72 ? ' izq' : ''}` })); }
+function pins(id) { const [x, , w] = M.caja[id], L = allIn(countryOf(id)).map(t => ({ t, x: mapX(PINS[t][0]), y: mapY(PINS[t][1]) })); return L.map(p => ({ ...p, c: `chincheta${L.some(q => q !== p && Math.abs(q.x - p.x) < w * .28 && q.y >= p.y && q.y - p.y < w * .09) ? ' alta' : ''}${p.x > x + w * .72 ? ' izq' : ''}` })); }
 const AT = ' transform="translate(124 -4)"'; // el recuadro de Canarias, a la derecha: a la izquierda lo tapa el menú
 const still = matchMedia('(prefers-reduced-motion:reduce)');
 const cap = s => s[0].toUpperCase() + s.slice(1), OFF = { US: [1010, 1000], CA: [950, 790], FR: [1822, 862], GB: [1770, 742], PT: [1696, 905], GR: [2022, 908], BE: [1834, 772], AT: [1945, 806] }; // dónde va el nombre si el centro del dibujo no sirve

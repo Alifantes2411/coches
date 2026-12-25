@@ -28,10 +28,11 @@ import riglos from './tracks/riglos.json' with { type: 'json' };
 import roja from './tracks/roja.json' with { type: 'json' };
 import sierra from './tracks/sierra.json' with { type: 'json' };
 import mundo from './tracks/mundo.json' with { type: 'json' };
+import urbanos from './tracks/urbanos.json' with { type: 'json' };
 import { validateTrack } from './validate.ts';
 
 export const CARS = { c3, p206, fiesta, ibiza, clio, corsa, polo, punto, delta, mini, rwd300, ...inventados } as unknown as Record<string, CarData>;
-export const TRACKS = { autodromo, sierra, costa, roja, bosque, puerto, alcaniz, riglos, ...Object.fromEntries(mundo.map(t => [t.id, t])) } as unknown as Record<string, TrackData>;
+export const TRACKS = { autodromo, sierra, costa, roja, bosque, puerto, alcaniz, riglos, ...Object.fromEntries([...mundo, ...urbanos].map(t => [t.id, t])) } as unknown as Record<string, TrackData>;
 export const SIMULATION: SimulationData = simulation;
 export const materials = toMaterials(surfaces);
 export const SOAKED: SoakTable = surfaces.soaked;
