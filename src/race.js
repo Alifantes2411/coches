@@ -29,9 +29,9 @@ export class Race {
   pace(c) { const { ai, v } = c, M = ai.mood || CALM, k = ai.k * (1 + (M.wet - 1) * Math.min(1, this.weather.wet * 1.5)), dry = v.p.grip * .98 * k, stop = v.p.stop * .80 * k * M.late; ai.wet = this.weather.wet; if (!this.T.data.rally && !this.weather.wet) { ai.prof = speedProfile(this.T, dry, stop, 75); return; } ai.map = gripMap(this.T, v.p, this.weather, ai.map || undefined); ai.prof = speedProfile(this.T, dry * (v.arcade ? .92 : .95), stop * .87, 75, ai.map); }
   /** Rebufo: el hueco que abre cada coche se ensancha y se pierde hacia atrás, y el viento cruzado lo desplaza. Quita resistencia, pero ensucia el aire del que va detrás; y el de detrás empuja un poco al de delante. */
   slipstream(c) {
-    const v = c.v, sp = v.vx, wind = this.weather.wind; let clean = 1, push = 1; if (sp < 8) { v.drag = 1; v.sim.wake = 0; return; }
+    const v = c.v, sp = v.vx, wind = this.weather.wind; let clean = 1, push = 1, most = 0; c.tow = null; if (sp < 8) { v.drag = 1; v.sim.wake = 0; return; }
     const reach = 16 + sp * .62, shift = (-wind.x * v.pr.tz + wind.z * v.pr.tx) / sp, fast = Math.min(1, (sp - 8) / 16);
-    for (const o of this.cars) if (o !== c) { const g = o.v.prog - v.prog; if (g > 3 && g < reach) { const off = Math.abs(v.pr.lat - o.v.pr.lat - shift * g), wide = 1.15 + g * .035; if (off < wide * 1.9) clean *= 1 - fast * Math.min(1, o.v.speed / 20) * (1 - g / reach) ** .7 * Math.min(1, Math.max(0, 1.9 - off / wide) / .9); } else if (g < -3 && g > -7.5 && Math.abs(v.pr.lat - o.v.pr.lat) < 1.3) push = .97; }
+    for (const o of this.cars) if (o !== c) { const g = o.v.prog - v.prog; if (g > 3 && g < reach) { const off = Math.abs(v.pr.lat - o.v.pr.lat - shift * g), wide = 1.15 + g * .035; if (off < wide * 1.9) { const k = fast * Math.min(1, o.v.speed / 20) * (1 - g / reach) ** .7 * Math.min(1, Math.max(0, 1.9 - off / wide) / .9); clean *= 1 - k; if (k > most) { most = k; c.tow = o; } /* quién abre el hueco */ } } else if (g < -3 && g > -7.5 && Math.abs(v.pr.lat - o.v.pr.lat) < 1.3) push = .97; }
     v.sim.wake = 1 - clean; v.drag = push * (1 - .42 * (1 - clean));
   }
   begin() { this.state = 'count'; this.count = 0; }

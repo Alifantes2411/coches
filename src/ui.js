@@ -161,10 +161,10 @@ export class UI {
     const c = this.g, I = v.info, W = 640, m = W / 2, r = 286, a0 = Math.PI * .75, a1 = Math.PI * 2.25, A = k => a0 + (a1 - a0) * Math.max(0, Math.min(1, k / I.max)), at = (a, d) => [m + Math.cos(a) * d, m + Math.sin(a) * d]; c.clearRect(0, 0, W, W); this.rv = (this.rv ?? v.rpm) + (v.rpm - (this.rv ?? v.rpm)) * Math.min(1, dt * 28); const hot = v.rpm > I.red - 60, a = A(this.rv);
     const g = c.createRadialGradient(m, m, 60, m, m, 318); g.addColorStop(0, 'rgba(8,11,13,.80)'); g.addColorStop(.86, 'rgba(8,11,13,.56)'); g.addColorStop(1, 'rgba(8,11,13,0)'); c.fillStyle = g; c.beginPath(); c.arc(m, m, 318, 0, 7); c.fill(); c.textAlign = 'center'; c.textBaseline = 'middle';
     const arc = (p, q, w, col) => { if (q <= p) return; c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.arc(m, m, r, p, q); c.stroke(); }; arc(a0, A(I.red), 20, 'rgba(255,255,255,.20)'); arc(A(I.red), a1, 20, 'rgba(224,45,27,.55)'); arc(a0, Math.min(a, A(I.red)), 20, hot ? '#ff4a2e' : '#f6f6f2'); arc(A(I.red), a, 20, '#ff4a2e'); // la banda se llena con el régimen
-    for (let k = 0; k <= I.max; k += 500) { const q = A(k), b = k % 1000 === 0, red = k >= I.red; c.strokeStyle = red ? '#ff6a55' : b ? '#fff' : 'rgba(255,255,255,.5)'; c.lineWidth = b ? 5 : 3; c.beginPath(); c.moveTo(...at(q, r - 18)); c.lineTo(...at(q, r - (b ? 40 : 30))); c.stroke(); if (b) { c.fillStyle = red ? '#ff7a66' : '#fff'; c.font = '600 46px ' + F; c.fillText(k / 1000, ...at(q, r - 72)); } }
+    for (let k = 0; k <= I.max; k += 500) { const q = A(k), b = k % 1000 === 0, red = k >= I.red; c.strokeStyle = red ? '#ff6a55' : b ? '#fff' : 'rgba(255,255,255,.5)'; c.lineWidth = b ? 5 : 3; c.beginPath(); c.moveTo(...at(q, r - 18)); c.lineTo(...at(q, r - (b ? 40 : 30))); c.stroke(); if (b) { c.fillStyle = red ? '#ff7a66' : '#fff'; c.font = '600 52px ' + F; c.fillText(k / 1000, ...at(q, r - 74)); } }
     c.strokeStyle = '#ff3b22'; c.lineWidth = 9; c.beginPath(); c.moveTo(...at(a, 150)); c.lineTo(...at(a, r + 12)); c.stroke();
     c.fillStyle = hot ? '#ff4a2e' : '#ffc73a'; c.font = 'italic 700 172px ' + F; c.fillText(v.hold ? 'N' : v.gear < 0 ? 'R' : v.gear || 'N', m - 6, m - 22);
-    c.fillStyle = '#fff'; c.font = 'italic 700 118px ' + F; c.fillText(Math.round(v.kmh), m - 4, m + 130); c.font = '600 32px ' + F; c.fillStyle = 'rgba(255,255,255,.75)'; c.fillText('km/h', m, m + 206);
+    c.fillStyle = '#fff'; c.font = 'italic 700 118px ' + F; c.fillText(Math.round(v.kmh), m - 4, m + 130); c.font = '600 42px ' + F; c.fillStyle = 'rgba(255,255,255,.8)'; c.fillText('km/h', m, m + 210);
   }
   // ---------- en carrera: orden de los pilotos, mapa y neumáticos ----------
   grid(R, id, tt) {
@@ -179,7 +179,7 @@ export class UI {
     for (const c of R.cars) if (!c.player) this.dots[c.slot].setAttribute('transform', `translate(${c.v.x.toFixed(1)} ${c.v.z.toFixed(1)})`);
     this.dt += dt; if (this.dt < .2) return; this.dt = 0;
     R.order.forEach((c, i) => { const e = this.rows[c.slot], g = R.gap(c), t = i ? g ? '+' + num(g, 1) : '' : R.cars.length > 1 ? 'Líder' : ''; e.style.transform = `translateY(${i * 100}%)`; e.children[0].textContent = i + 1; if (e.lastChild.textContent !== t) e.lastChild.textContent = t; });
-    const W = R.weather, wind = Math.hypot(W.wind.x, W.wind.z), wake = me.v.wake; this.set('#wx', W.spec.name + (W.wet > .02 ? ', ' + Math.round(W.wet * 100) + '\u00a0%\u00a0mojado' : '')); this.set('#wv', Math.round(wind * 3.6) + ' km/h'); $('#wa').style.transform = `rotate(${(Math.atan2(W.wind.z, W.wind.x) - me.v.th).toFixed(2)}rad)`; $('#wk').style.setProperty('--v', wake.toFixed(2)); $('#wk').classList.toggle('on', wake > .15);
+    const W = R.weather, wind = Math.hypot(W.wind.x, W.wind.z); this.set('#wx', W.spec.name + (W.wet > .02 ? ', ' + Math.round(W.wet * 100) + '\u00a0%\u00a0mojado' : '')); this.set('#wv', Math.round(wind * 3.6) + ' km/h'); $('#wa').style.transform = `rotate(${(Math.atan2(W.wind.z, W.wind.x) - me.v.th).toFixed(2)}rad)`;
     me.v.sim.tyres.forEach((t, i) => { const e = $('#ty').children[i]; e.style.setProperty('--c1', heatColor(t)); e.style.setProperty('--w', (t.wear * 100).toFixed(0) + '%'); });
   }
   who(slot) { const d = this.o.driver(slot); return `<i style="--c1:${this.o.colorOf(slot)}"></i>${d.name}`; }

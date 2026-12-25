@@ -30,6 +30,7 @@ import { BodyLife } from './feel/BodyLife.js';
 import { FX } from './fx.js';
 import { UI, PALETTE, fmt } from './ui.js';
 import { Mirrors } from './mirrors.js';
+import { Slipstream } from './estela.js';
 import { turnTyre, tyreShort } from './tyres.js';
 import { card, first, progress } from './carga.js';
 import { DualSense } from './feel/DualSense.js';
@@ -42,7 +43,7 @@ import { EYE, Showcase } from './escaparate.js';
 const $ = s => document.querySelector(s);
 const wait = () => new Promise(r => setTimeout(r, 20));
 const TEST = location.hash.includes('test');
-let renderer, scene, cam, comp, mirrors, sun, live, track, world, fx, ui, line, tuning, chase, sound, vfx, haptics, lens, rain, showcase; const input = new Input();
+let renderer, scene, cam, comp, mirrors, sun, live, track, world, fx, ui, line, tuning, chase, sound, vfx, haptics, lens, rain, tow, showcase; const input = new Input();
 const _cf = new THREE.Vector3(), _rt = new THREE.Vector3(), _d = new THREE.Vector3();
 const S = { tm: 0, dt: 1 / 60, rivals: [], mode: 'load', race: null, camMode: 0, t: 0, orbit: 0.6, orbitV: 0, focus: '', trophy: null, pr: 1, slow: 0, fast: 0, lastLight: 0, green: 0 };
 // ---------- configuración: un color por modelo; tú llevas uno y los rivales los demás ----------
@@ -107,7 +108,7 @@ async function init() {
 
   scene = new THREE.Scene(); scene.fog = new THREE.FogExp2('#ffffff', 0); cam = new THREE.PerspectiveCamera(60, 1, 0.12, 6500);
   sun = new Sun(scene, SUN, TEST); comp = new Post(renderer, scene, cam); live = new LiveCube(renderer, scene); await ready;
-  await setWorld(cfg.track, cfg.weather, 10, 34); fx = new FX(scene, world.tex); comp.haze = fx.m; fx.light(SUN, world.theme.sunE, world.haze); fx.soil(world.theme.soil); rain = new Rain(scene); rain.light(world.haze); vfx = new WheelSurfaceVFX(fx, tuning.v); chase = new DynamicChaseCamera(cam, tuning.v, groundNear); lens = new ScreenFeedback(comp, tuning.v); line = new GuideLine(scene); line.setTrack(track);
+  await setWorld(cfg.track, cfg.weather, 10, 34); fx = new FX(scene, world.tex); comp.haze = fx.m; fx.light(SUN, world.theme.sunE, world.haze); fx.soil(world.theme.soil); rain = new Rain(scene); rain.light(world.haze); tow = new Slipstream(scene); tow.light(world.theme.sunE, world.haze); vfx = new WheelSurfaceVFX(fx, tuning.v); chase = new DynamicChaseCamera(cam, tuning.v, groundNear); lens = new ScreenFeedback(comp, tuning.v); line = new GuideLine(scene); line.setTrack(track);
   await bar(70, 'Montando tu coche: ' + NAMES[mine].name); await loadModel(mine); S.focus = S.want = mine; refreshCars();
   mirrors = new Mirrors(renderer, scene); showcase = new Showcase(renderer, ownParts);
   addEventListener('resize', resize); setGfx(cfg.gfx);
@@ -155,7 +156,7 @@ function career() {
   };
 }
 /** Se acabó conducir: silencio, mando quieto y lente limpia. */
-function quiet() { sound.setMaster(0); haptics.stop(performance.now()); lens.off(); }
+function quiet() { sound.setMaster(0); haptics.stop(performance.now()); lens.off(); tow.off(); }
 function toMenu() { S.guest = null; S.mode = 'menu'; S.race = S.trophy = null; S.ended = 0; S.podium = null; fx.clear(); line.hide(); rain.off(); refreshCars(); look(V().model); tidy(); Object.values(pool).forEach(c => { c.setCockpit(false); c.setMirrors(null); c.setDamage(null); c.setLights(0); c.setDirt(0); c.setDriver(false); calm(c); }); world.lights.forEach(l => l.emissiveIntensity = 0); quiet(); ui.show('menu', S.career ? 'c-hub' : 'home'); }
 // lo que se cuenta en la pantalla de carga de una carrera
 /** Récord de un circuito: en el modo carrera, el de tu categoría; fuera, el de los CV de tu coche. */
@@ -228,7 +229,7 @@ function podium(dt) { // final del trofeo: los tres primeros aparcados en la rec
   for (const k in pool) pool[k].root.visible = false; S.podium.forEach((s, i) => park(cars[s], q, [0, -2.7, 2.7][i], [0, 2.6, 3.4][i], [0, .16, -.16][i])); S.orbit += dt * .07 - input.rx * dt * 2; const a = .15 + Math.sin(S.orbit) * .75; cam.near = .12; cam.fov = 38; cam.up.set(0, 1, 0); cam.position.set(q.x + F * Math.cos(a) * 11.5, q.y + 2.3, q.z + F * Math.sin(a) * 11.5); cam.lookAt(q.x - 1.2 * F, q.y - 2.25, q.z); cam.updateProjectionMatrix(); sun.range(30); sun.place(q.x, q.y, q.z); comp.focus = { d: 11.5, range: 5.5, k: 1.2 }; reflect(cars[S.podium[0]], q.x, q.y + .7, q.z);
 }
 // el coche enfocado refleja lo que tiene alrededor en este momento
-function reflect(car, x, y, z) { const on = comp.q.live; LIVE.uLiveK.value = on ? 1 : 0; for (const k in pool) pool[k].mine.value = pool[k] === car ? 1 : 0; if (on) pre.push(() => live.update(x, y, z, [car.root, fx.m, fx.chips, ...world.fine, ...cars.filter(c => c !== car && c.root.position.distanceToSquared(car.root.position) > 900).map(c => c.root)])); }
+function reflect(car, x, y, z) { const on = comp.q.live; LIVE.uLiveK.value = on ? 1 : 0; for (const k in pool) pool[k].mine.value = pool[k] === car ? 1 : 0; if (on) pre.push(() => live.update(x, y, z, [car.root, fx.m, fx.chips, tow.m, ...world.fine, ...cars.filter(c => c !== car && c.root.position.distanceToSquared(car.root.position) > 900).map(c => c.root)])); }
 const pre = []; // dibujos previos al fotograma: reflejos en vivo y retrovisores
 let lastT = 0;
 // los atlas de los demás coches suben a la tarjeta de uno en uno mientras se mira el menú: así la primera salida no da un tirón
@@ -254,6 +255,7 @@ function frame(dt, now) {
     else { chase.update(dt, S.camMode, me.car, me.th, cfg.line !== 'off'); if (me.done) { lapRecords(); S.ended = .001; ui.show('results'); ui.results(R, S.trophy); line.hide(); sound.beep(880, .15); } }
     if (S.mode !== 'race') return; const inC = S.camMode === 2 && !S.ended; me.car.setCockpit(inC); me.car.setDriver(true); $('#hud').classList.toggle('in', inC); R.cars.forEach(c => { const d = c.car.root.position.distanceTo(cam.position); c.car.interior.visible = c.player || d < 11; c.car.setFar(!c.player && d > 15); }); if (!S.ended) line.update(me.v, cfg.line); if (!inC) me.car.setMirrors(null); if (inC) drawCluster(me.car.cluster, me.v.kmh, me.v.rpm, me.v.gear < 0 ? 'R' : String(me.v.gear), me.v.info);
     const cf = cam.getWorldDirection(_cf); const sr = inC ? 30 : 62, sf = inC ? 24 : 42; sun.range(sr); sun.place(cam.position.x + cf.x * sf, me.car.root.position.y, cam.position.z + cf.z * sf); fx.update(dt, groundY); { const P = me.car.root.position; if (inC) LIVE.uLiveK.value = 0; else reflect(me.car, P.x, P.y + .7, P.z); }
+    tow.update(dt, me.car, S.ended ? null : me.tow?.car, me.hub.wake, me.v.speed, S.camMode === 1 || S.camMode === 2); // hilos de aire del rebufo
     _rt.crossVectors(cf, cam.up); for (let i = 0; i < S.rivals.length; i++) { const o = S.rivals[i]; _d.copy(o.c.car.root.position).sub(cam.position); o.dist = _d.length(); _d.normalize(); const w = o.v.sim.body.velocity, m = me.v.sim.body.velocity; o.dx = _d.dot(_rt) * .8; o.rel = (w.x - m.x) * _d.x + (w.z - m.z) * _d.z; } // lado, distancia y velocidad con que se acerca cada rival
     sound.update(dt, S.rivals, S.ended ? 0 : S.camMode); if (!S.ended) { haptics.update(dt, now); lens.update(dt); } else if (S.ended < .1) { haptics.stop(now); lens.off(); }
     ui.hud(R, me, S.green > 0, dt, S.trophy?.tt);

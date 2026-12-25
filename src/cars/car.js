@@ -84,7 +84,7 @@ export function createCar(id, color) {
   const FINISH = { brillo: [-1, -1, 1, 0, .02], satinado: [.40, -1, .30, 0, .42], mate: [.72, .12, .05, 0, .6], perlado: [-1, -1, 1, 1, .02], cromo: [.07, 1, .5, 0, .02] }, SKIN = { color: 0, negro: 1, carbono: 2, blanco: 3, propio: 4 }, RIM = { negro: ['#0c0d0f', .30, .2], blanco: ['#e9ebea', .34, 0], antracita: ['#33363b', .34, .6], oro: ['#b88a2c', .30, .75], bronce: ['#6d4a2a', .34, .75], rojo: ['#a30d10', .32, .1] };
   const show = on => { kit.visible = !on; if (extras[0]) extras[0].visible = !on; if (guts) guts.visible = on; split?.forEach((g, k) => { g.visible = on && state[k] < 2 || g.parent !== chassis; for (const o of g.children) if (o.userData.near && !o.userData.own && !T.rest.some((r, i) => badges[i] === o)) o.visible = on; }); if (!on) split?.forEach(g => { g.visible = true; }); };
   const seatOf = () => { if (!T.seat) return chassis; const g = new THREE.Group(); g.position.set(...T.seat); chassis.add(g); return g; };
-  const car = {
+  const BB = B.body.boundingBox, car = { size: new THREE.Vector3(BB.max.x, BB.max.y, BB.max.z),
     id, spec, root, chassis, body, mirPos, wheels, steer, interior: inter, cluster: T.inter.cluster, paint, state, mine, dirt: 0, pipe: 1,
     setColor(c) { paint.color.set(c); kitM.color.set(c); split?.forEach(g => g.userData.shell?.color.set(c)); u.uFlake.value = flakeOf(c); },
     /** Aspecto del taller de tuning (src/aspecto.js), o nada para dejarlo de serie. `n`: lado del lienzo del vinilo. */

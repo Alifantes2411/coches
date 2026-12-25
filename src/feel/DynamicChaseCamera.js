@@ -57,7 +57,7 @@ export class DynamicChaseCamera {
     // vibraciones: desplazamiento y giro en los ejes de la propia cámara
     cam.quaternion.multiply(_q.setFromEuler(_e.set(this.sp + this.nod.x, this.sy, this.sr + this.twist.x))); _a.set(this.sx, this.sv + this.jolt.x * (chase ? 1 : .32), 0).applyQuaternion(cam.quaternion); cam.position.add(_a);
     // campo de visión: quieto hasta `fovStart`, se abre deprisa al principio y se va frenando; los golpes van encima. Al frenar se cierra despacio: si no, la curva se echa encima
-    const u = clamp((h.kmh - t.fovStart) / (205 - t.fovStart), 0, 1), want = rig.fov + rig.open * t.fovGain * (1 - (1 - u) ** 1.7) + (push > 0 ? Math.min(push, 5) * .16 * G : 0); this.fov = this.fresh ? want : this.fov + (want - this.fov) * (1 - Math.exp(-dt * (want > this.fov ? 5 : push < -2 ? .35 : 1.6))); this.fresh = false; cam.fov = clamp(this.fov + this.zoom.step(dt), 30, 105); cam.updateProjectionMatrix();
+    const u = clamp((h.kmh - t.fovStart) / (205 - t.fovStart), 0, 1), want = rig.fov + rig.open * t.fovGain * (1 - (1 - u) ** 1.7) + (push > 0 ? Math.min(push, 5) * .16 * G : 0) + (h.wake || 0) * smooth(50, 110, h.kmh) * 3.5 * t.fovGain; /* en el rebufo la vista se abre un poco más */ this.fov = this.fresh ? want : this.fov + (want - this.fov) * (1 - Math.exp(-dt * (want > this.fov ? 5 : push < -2 ? .35 : 1.6))); this.fresh = false; cam.fov = clamp(this.fov + this.zoom.step(dt), 30, 105); cam.updateProjectionMatrix();
   }
 
   /** Vibración por capas; cada una con su frecuencia y su causa. Deja el resultado en sx, sv (m) y sp, sy, sr (rad). */

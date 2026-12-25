@@ -78,7 +78,7 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas
 - **Rally:** tres tramos de 2 vueltas que mezclan tierra y asfalto, con saltos: Tierra Roja (viento fuerte), Bosque Norte (lluvia) y Puerto Viejo (empieza en seco y rompe a llover). Se corre con gomas de rally, que se eligen aparte y no cambian las de tu coche.
 - **Carrera suelta:** en cualquiera de los 72 circuitos, eligiendo país, y con el clima que quieras.
 - **Clima:** despejado, viento fuerte, niebla, lluvia, tormenta y cambiante. La lluvia empapa el suelo poco a poco: agarra menos, enfría las gomas y forma charcos donde el coche flota si vas deprisa. La tierra se vuelve barro. El viento empuja de lado y cambia la punta. Los rivales también adaptan su ritmo.
-- **Rebufo:** detrás de otro coche hay menos resistencia y corres más, pero el morro pierde apoyo y los frenos respiran peor. El viento cruzado desplaza la estela. El marcador lo enseña en una barra.
+- **Rebufo:** detrás de otro coche hay menos resistencia y corres más, pero el morro pierde apoyo y los frenos respiran peor. El viento cruzado desplaza la estela. Se ve en la pista: del coche de delante se sueltan hilos de aire que pasan pegados al tuyo, más cuanto más metido vas, y la vista se abre un poco.
 - **Mando de PS5:** el gatillo del freno está duro y se endurece con la velocidad; tiembla con el ABS y se afloja si bloqueas. El del gas da un golpe en cada cambio y tiembla si las ruedas patinan. La dureza y la vibración se ajustan en Sensaciones → Mando y carrocería.
 - **Dificultad:** fácil, normal o difícil, en Trofeo y en Carrera suelta. Solo cambia lo rápido que conducen los rivales: ni ellos tienen más potencia ni tú más ayudas.
 - **Garaje:** ficha, color, piezas y aspecto de cada coche. Las barras lo comparan con los demás.
@@ -99,6 +99,8 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas
 ![Color de cada parte del vinilo](capturas/personalizar-vinilo.jpg)
 
 ![Neón por zonas y cristales de color](capturas/personalizar-neon.jpg)
+
+![El rebufo: hilos de aire del coche de delante](capturas/rebufo.jpg)
 
 ![Derrape en la conducción arcade](capturas/derrape-arcade.jpg)
 
