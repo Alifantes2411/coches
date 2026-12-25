@@ -3,25 +3,26 @@ import { cleanDrive } from './conduccion.js';
 import { CARS, COMPONENTS, engineSpec, partIds, partSet } from '../engine/index.ts';
 import { LOOK, NUMBER, PAINT, SLOTS, TONES, cleanLook, option, stockLook, styleOf } from './aspecto.js';
 import * as PARTS from './parts.js';
-import { SHOP, brandOf, brands, carPrice, limitOf } from './catalogo.js';
+import { SHOP, brandOf, brands, carPrice, limitOf, listPrice } from './catalogo.js';
 import { NATIONS, firstNames, lastNames } from './drivers.js';
 import * as M from './mundo.js';
 import * as FOE from './enemigo.js';
 import * as CARE from './mantenimiento.js';
 import { CLASSES, YEAR, catOf, classOf, classText, nextCat } from './mundo.js';
 export { CARE, CLASSES, YEAR, catOf, classOf, classText, nextCat };
-export const START = 6000; // € para empezar: da para un utilitario y algo de taller
+export const START = 6000; // € para empezar: da para un utilitario y poco más
 export { carPrice, limitOf, brandOf, brands };
-M.setShop(limitOf, carPrice);
+M.setShop(limitOf, listPrice); // la economía de los rivales va aparte de la tuya
+// cada pieza cuesta según los PR que da: unos 25-55 € por punto las primeras y 60-110 las de competición
 const COST = {
-  AirFilter_Sport: 90, Exhaust_Sport: 350, Exhaust_Titanium: 1100, ECU_Remap_Stage1: 300, ECU_Standalone_Stage2: 950, Turbo_Kit_LowBoost: 2400, Turbo_Kit_HighBoost: 3900,
-  Weight_Reduction_Stage1: 350, Weight_Reduction_Stage2: 1100, Weight_Reduction_Stage3: 2700, Gearbox_5MT_Stock: 300, Gearbox_6MT_Stock: 450, Gearbox_6MT_CloseRatio: 1400, Gearbox_DCT_Sport: 5200,
+  AirFilter_Sport: 250, Exhaust_Sport: 600, Exhaust_Titanium: 1900, ECU_Remap_Stage1: 750, ECU_Standalone_Stage2: 2200, Turbo_Kit_LowBoost: 4200, Turbo_Kit_HighBoost: 7500,
+  Weight_Reduction_Stage1: 800, Weight_Reduction_Stage2: 2400, Weight_Reduction_Stage3: 5200, Gearbox_5MT_Stock: 300, Gearbox_6MT_Stock: 500, Gearbox_6MT_CloseRatio: 1600, Gearbox_DCT_Sport: 5200,
   Diff_Open_Stock: 150, Diff_Helical_Torsen: 750, Diff_Clutch_1_5Way: 1100, Diff_Clutch_2Way: 1500, Diff_Active_AWD_Rally: 3800, Susp_Comfort_Soft: 180, Susp_OEM_Sport: 250, Susp_Street_Lowering: 320, Susp_Coilover_Track: 1300, Susp_Rally_Gravel: 1600,
-  Tire_Eco_Hard: 180, Tire_AllSeason: 260, Tire_Comfort_Standard: 220, Tire_Sport_Street: 380, Tire_SemiSlick_Track: 640, Tire_Slick_Race: 980, Tire_Rally_Gravel: 720, Brakes_DrumRear_Stock: 90, Brakes_Disc_OEM: 160, Brakes_Sport_Slotted: 290, Brakes_BigBrake_4Piston: 1350,
+  Tire_Eco_Hard: 180, Tire_AllSeason: 260, Tire_Comfort_Standard: 220, Tire_Sport_Street: 1900, Tire_SemiSlick_Track: 4600, Tire_Slick_Race: 8500, Tire_Rally_Gravel: 1200, Brakes_DrumRear_Stock: 90, Brakes_Disc_OEM: 160, Brakes_Sport_Slotted: 290, Brakes_BigBrake_4Piston: 1350,
 };
 export const partPrice = p => COST[p] || 0;
 /** Licencia que hay que comprar para poder subir a cada categoría. Es para siempre. */
-export const LICENSE = { T: 7000, X: 24000 };
+export const LICENSE = { T: 12000, X: 45000 };
 // ---------- potencia ----------
 export const powerOf = (id, build) => Math.round(engineSpec(CARS[id], partSet(partIds(CARS[id], build))).hp);
 /** Piezas que admite un hueco sin pasar del límite del motor, y las que se quedan fuera por él. */
@@ -33,7 +34,7 @@ const legal = (id, b) => { const q = PARTS.cleanBuild(id, b); return q && powerO
 
 // ---------- partida ----------
 export const arcadeIn = C => C.drive === 'arcade';
-export const newCareer = () => ({ money: START, model: null, owned: {}, builds: {}, colors: {}, looks: {}, cups: {}, races: 0, wins: 0, pilot: null, season: 1, week: 0, acts: ACTS, ran: [], pace: 0, fame: 0, deals: [], offers: [], pts: [], best: 0, cat: 'P', lic: [], end: null, world: null, drive: 'real', care: {}, foe: null });
+export const newCareer = () => ({ money: START, model: null, owned: {}, builds: {}, colors: {}, looks: {}, cups: {}, races: 0, wins: 0, pilot: null, season: 1, week: 0, acts: ACTS, ran: [], pace: 0, fame: 0, deals: [], offers: [], pts: [], best: 0, cat: 'P', lic: [], end: null, world: null, drive: 'real', care: {}, paid: {}, foe: null });
 export function cleanCareer(raw) {
   const C = newCareer(); if (!raw || typeof raw !== 'object') return C; const n = (v, d = 0) => Number.isFinite(v) && v >= 0 ? Math.min(1e9, Math.round(v)) : d; C.money = n(raw.money, START); C.races = n(raw.races); C.wins = n(raw.wins);
   C.drive = cleanDrive(raw.drive); C.pilot = cleanPilot(raw.pilot); C.season = n(raw.season, 1) || 1; C.week = n(raw.week) % YEAR; C.acts = Math.min(ACTS, n(raw.acts, ACTS)); C.pace = Math.min(100, n(raw.pace)); C.fame = Math.min(100, n(raw.fame)); C.ran = (Array.isArray(raw.ran) ? raw.ran : []).filter(k => CUPS[k] || /^(gp|tt|s\d+-\d|[kdq]\d+)$/.test(k));
@@ -41,7 +42,7 @@ export function cleanCareer(raw) {
   for (const id in SHOP) if (Array.isArray(raw.owned?.[id])) {
     C.owned[id] = [...new Set(raw.owned[id].filter(p => typeof p === 'string' && (COST[p] || SLOTS.some(s => LOOK[s].list.some(q => p === `${s}:${q.id}`)))))]; const b = legal(id, raw.builds?.[id]), l = cleanLook(raw.looks?.[id]); if (b) C.builds[id] = b; if (l) C.looks[id] = l; if (/^#[0-9a-f]{6}$/i.test(raw.colors?.[id])) C.colors[id] = raw.colors[id];
   }
-  C.best = n(raw.best); C.care = CARE.cleanCare(raw.care, C.owned);
+  C.best = n(raw.best); C.care = CARE.cleanCare(raw.care, C.owned); for (const id in C.owned) if (n(raw.paid?.[id])) C.paid[id] = Math.min(n(raw.paid[id]), carPrice(id));
   C.model = C.owned[raw.model] ? raw.model : Object.keys(C.owned)[0] || null; const known = !!catOf(raw.cat); C.cat = known ? raw.cat : C.model ? classOf(powerOf(C.model, C.builds[C.model])).id : 'P'; // una partida de antes de las licencias entra en la categoría de su coche
   C.lic = ['T', 'X'].filter(k => raw.lic?.includes?.(k) || C.cat === k || C.cat === 'X'); C.pts = (Array.isArray(raw.pts) ? raw.pts : []).filter(q => Array.isArray(q) && n(q[0]) === q[0] && n(q[1]) === q[1]).slice(-60).map(q => known ? [q[0], q[1], catOf(q[2]) ? q[2] : C.cat, Math.min(8, n(q[3], 8))] : [q[0], Math.round(q[1] * .4), C.cat, 8]);
   const e = raw.end; C.end = e && catOf(e.cls) && n(e.place) ? { abs: n(e.abs), cls: e.cls, place: Math.min(25, n(e.place)), up: !!e.up } : null; if (C.pilot) { C.world = M.cleanWorld(raw.world, absOf(C), arcadeIn(C)); C.foe = FOE.cleanFoe(raw.foe); if (!C.world.ps.some(p => p.i === C.foe?.i)) FOE.choose(C, absOf(C), M.ranking(C.world, absOf(C), meIn(C), C.cat)); } const old = { E: 'P', D: 'T', C: 'T', B: 'X', A: 'X' };
@@ -61,10 +62,12 @@ export function pickSave(cfg, i) { if (i === cfg.slot || !(i in cfg.saves)) retu
 export function dropSave(cfg, i) { if (i === cfg.slot) { cfg.career = newCareer(); settle(cfg); } else if (i in cfg.saves) cfg.saves[i] = null; }
 /** No deja elegido un hueco libre si hay alguna partida empezada. */
 export function settle(cfg) { if (inUse(cfg.career)) return; const k = cfg.saves.findIndex(inUse); if (k >= 0) pickSave(cfg, k); }
-export function buyCar(C, id, color) { const p = carPrice(id); if (C.owned[id] || p > C.money) return false; C.money -= p; C.owned[id] = []; C.colors[id] = color; C.model = id; if (C.pilot?.num) C.looks[id] = { ...stockLook(), num: C.pilot.num }; return true; }
+export function buyCar(C, id, color) { const p = carPrice(id); if (C.owned[id] || p > C.money) return false; C.money -= p; C.paid[id] = p; C.owned[id] = []; C.colors[id] = color; C.model = id; if (C.pilot?.num) C.looks[id] = { ...stockLook(), num: C.pilot.num }; return true; }
 /** Lo que dan por un coche: el 60 % de su precio y el 35 % de lo que se le ha puesto. */
-export const resale = (C, id) => Math.round((carPrice(id) * .6 + C.owned[id].reduce((n, p) => n + (COST[p] || lookCost(p)), 0) * .35) / 10) * 10;
-export function sellCar(C, id) { if (!C.owned[id] || garage(C).length < 2) return false; C.money += resale(C, id); for (const k of ['owned', 'builds', 'colors', 'looks', 'care']) delete C[k][id]; if (C.model === id) C.model = garage(C)[0]; return true; }
+/** Lo que costó: al vender se recupera una parte de eso. Los comprados antes de subir los precios costaron el precio de segunda mano. */
+const paidFor = (C, id) => C.paid?.[id] ?? listPrice(id);
+export const resale = (C, id) => Math.round((paidFor(C, id) * .6 + C.owned[id].reduce((n, p) => n + (COST[p] || lookCost(p)), 0) * .35) / 10) * 10;
+export function sellCar(C, id) { if (!C.owned[id] || garage(C).length < 2) return false; C.money += resale(C, id); for (const k of ['owned', 'builds', 'colors', 'looks', 'care', 'paid']) delete C[k][id]; if (C.model === id) C.model = garage(C)[0]; return true; }
 const lookCost = key => { const [s, i] = key.split(':'); return LOOK[s] ? option(s, i).price : 0; };
 
 // ---------- piloto ----------
@@ -199,17 +202,17 @@ export const rivalsOf = (C, cup) => { const q = level0(C), n = (cup?.n || 8) - 1
 /** Los coches con los que vienen esos rivales: cada uno monta lo que más se parece al tuyo. */
 export const buildsOf = (C, L) => { const pr = level0(C).pr; return L.map(p => M.matched(p, pr, C.cat)); };
 // ---------- retos de la semana ----------
-const BETS = [100, 250, 500, 1000, 2500, 5000, 10000], MOST = { P: 1000, T: 2500, X: 10000 };
+const BETS = [100, 250, 500, 1000, 2500, 5000]; export const MOST = { P: 250, T: 1000, X: 5000 };
 /** Lo que se puede apostar: según la categoría y lo que haya en la cuenta. */
 export const stakes = C => BETS.filter(v => v <= MOST[C.cat] && v <= C.money);
 /** Lo que cobras de una apuesta, con lo tuyo dentro. Contra uno, el doble; contra tres, todo el bote, y el segundo recupera lo suyo. La dificultad cambia la parte que ganas. */
 export const winnings = (cup, stake, place, level) => place === 1 ? stake + Math.round(stake * (cup.n - 1) * { easy: .5, normal: 1, hard: 1.3 }[level] / 10) * 10 : cup.n > 2 && place === 2 ? stake : 0;
 /** Una eliminación, un duelo y una carrera de cuatro cada semana, con la forma de una carrera suelta. */
-export const challenges = C => M.challengesOf(absOf(C)).map(q => { const l = M.placeOf(q.track), base = { id: q.id, loose: true, kind: q.kind, rounds: [on(q.track, q.weather)], race: [], final: [] }, foe = FOE.foeOf(C), T = { elim: { name: `Eliminación en ${l}`, the: `la eliminación de ${l}`, race: [560, 380, 270, 190, 130, 90, 60, 40] }, duelo: { name: foe && foe.k === C.cat ? `Duelo con ${foe.l}` : `Duelo en ${l}`, the: `el duelo de ${l}`, bet: true, n: 2 }, cuatro: { name: `Todo al ganador en ${l}`, the: `el todo al ganador de ${l}`, bet: true, n: 4 } }[q.kind]; return { ...base, ...T }; });
+export const challenges = C => M.challengesOf(absOf(C)).map(q => { const l = M.placeOf(q.track), base = { id: q.id, loose: true, kind: q.kind, rounds: [on(q.track, q.weather)], race: [], final: [] }, foe = FOE.foeOf(C), T = { elim: { name: `Eliminación en ${l}`, the: `la eliminación de ${l}`, race: [400, 290, 215, 155, 110, 80, 55, 40] }, duelo: { name: foe && foe.k === C.cat ? `Duelo con ${foe.l}` : `Duelo en ${l}`, the: `el duelo de ${l}`, bet: true, n: 2 }, cuatro: { name: `Todo al ganador en ${l}`, the: `el todo al ganador de ${l}`, bet: true, n: 4 } }[q.kind]; return { ...base, ...T }; });
 /** Se ha cambiado entre marcas reales e inventadas: cada piloto pasa al coche que tiene en el otro catálogo. Los tuyos no se tocan. */
 export const switchCars = C => { if (C.world) M.recast(C.world); };
 export { M as WORLD, FOE };
-export const HARD = { easy: .8, normal: 1, hard: 1.3 }, RICH = { P: 1, T: 1.9, X: 3.6 };
+export const HARD = { easy: .8, normal: 1, hard: 1.3 }, RICH = { P: 1, T: 1.9, X: 3 };
 /** Premio de un puesto: sube con la dificultad y con la categoría. */
 export const prize = (table, place, level, cls = 'P', pay = 1) => Math.round((table[place - 1] || 0) * HARD[level] * RICH[cls] * pay / 10) * 10; // `pay`: las carreras largas pagan más (race.js, LENGTHS)
 /** Lo que añaden los patrocinadores por ganar una carrera. */

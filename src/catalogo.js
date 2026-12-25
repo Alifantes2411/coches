@@ -1,5 +1,5 @@
 // Los coches del juego: los diez de marcas reales y los de las quince marcas inventadas. Opciones, «Marcas reales», decide cuáles salen. Sin dependencias gráficas.
-import { CARS } from '../engine/index.ts';
+import { CARS, engineSpec, partSet, partIds, buildRating } from '../engine/index.ts';
 import { CARS as MADE } from './cars/inventados/datos.js';
 import { BRANDS as INVENTED } from './cars/inventados/marcas.js';
 // Precio de segunda mano de cada coche (estimado para el juego) y lo más que aguanta su motor (CV) sin cambiarlo por otro
@@ -20,7 +20,9 @@ let real = false;
 export const useReal = on => { real = !!on; }, realOn = () => real, isReal = id => !!GENUINE[id];
 /** Coches que se venden y salen a correr ahora. */
 export const ids = () => real ? REAL_IDS : MADE_IDS;
-export const known = id => !!SHOP[id], carPrice = id => SHOP[id][0], limitOf = id => SHOP[id][1], brandOf = id => SHOP[id][2];
+/** Lo que cuesta un coche en el modo carrera sale de lo que corre de serie (sus PR) y, en menor parte, de su precio de segunda mano (`listPrice`). Uno de más de 130 CV nunca baja de 9.000 €, más de lo que hay al empezar; uno de más de 190, de 26.000. */
+const cost = {}, worth = id => { const hp = engineSpec(CARS[id], partSet(partIds(CARS[id]))).hp, list = SHOP[id][0], perf = (hp > 190.5 ? 4500 : 3000) * Math.exp((buildRating(CARS[id]) - 250) / 95), floor = hp > 190.5 ? 26000 + (hp - 190) * 90 : hp > 130.5 ? 9000 + (hp - 130) * 90 : 0, v = Math.max(floor, perf * .7 + list * .3, list * .8), step = v < 20000 ? 100 : 500; return Math.round(v / step) * step; };
+export const known = id => !!SHOP[id], listPrice = id => SHOP[id][0], carPrice = id => cost[id] ||= worth(id), limitOf = id => SHOP[id][1], brandOf = id => SHOP[id][2];
 const sorted = L => [...new Set(L.map(brandOf))].sort((a, b) => a.localeCompare(b, 'es')), LISTS = { true: sorted(REAL_IDS), false: sorted(MADE_IDS) };
 /** Marcas a la venta, por orden alfabético, y los coches de cada una. */
 export const brands = () => LISTS[real], carsOf = brand => ids().filter(id => brandOf(id) === brand);
