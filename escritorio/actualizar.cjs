@@ -11,7 +11,8 @@ class Actualizador {
     try { const r = await this.fetch(url, { headers, signal: c.signal, cache: 'no-store' }); return { r, vivo, fin: () => clearTimeout(t) }; } catch { clearTimeout(t); throw Error('No hay conexión con el servidor. Prueba más tarde'); }
   }
   async ultima() {
-    const { r, vivo, fin } = await this.pide(this.api, { accept: 'application/vnd.github+json', 'user-agent': 'coches' }, 20000); if (r.status === 404) { fin(); throw Object.assign(Error('Todavía no hay versiones publicadas'), { fija: true }); }
+    const { r, vivo, fin } = await this.pide(this.api, { accept: 'application/vnd.github+json', 'user-agent': 'coches' }, 45000); // con el equipo muy cargado la respuesta puede tardar más de 20 s en atenderse; sin red de verdad falla al momento
+    if (r.status === 404) { fin(); throw Object.assign(Error('Todavía no hay versiones publicadas'), { fija: true }); }
     vivo(); try { if (!r.ok) throw 0; return await r.json(); } catch { throw Error('El servidor no responde bien. Prueba más tarde'); } finally { fin(); }
   }
   /** Mira la última versión publicada. Devuelve { actual, nueva, mb }; `nueva` vacía si ya tienes la última. */
