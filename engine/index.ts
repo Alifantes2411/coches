@@ -6,6 +6,7 @@ export { CARS, SIMULATION, SOAKED, TRACKS, WEATHER, materials, vehicleAssists, v
 export { assemble, engineSpec, gearRatios } from './data/assembly.ts';
 export { COMPONENTS, RULES, SLOTS, adjustments, conflicts, optionsFor, partIds, partSet } from './data/components.ts';
 export type { Build, PartIds, Setting, Slot } from './data/components.ts';
+export { buildCentreline } from './simulation/track/centreline.ts';
 export { buildRating, matchBuild, ratingFactors, ratingOf } from './data/rating.ts';
 export { toMaterials } from './data/loader.ts';
 export type * from './data/schema.ts';

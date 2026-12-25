@@ -38,7 +38,7 @@ export class DynamicChaseCamera {
     const G = t.camInertia, W = t.camBrake, push = clamp(h.gLong, -11, 7), side = clamp(h.gLat, -11, 11);
     // rumbo: la cámara tarda en seguir el giro, mirando un poco hacia donde va el coche y no solo hacia donde apunta
     if (chase) {
-      const slip = h.speed > 4 && h.sim.vx > 0 ? clamp(Math.atan2(h.sim.vy, Math.max(4, h.sim.vx)), h.sim.arcade ? -.9 : -.5, h.sim.arcade ? .9 : .5) * (h.sim.arcade ? .62 : .22) : 0, /* en arcade el coche va cruzado mucho rato: la cámara se queda mirando la curva */ want = heading + slip; if (this.heading === null) this.heading = want;
+      const slip = h.speed > 4 && h.sim.vx > 0 ? clamp(Math.atan2(h.sim.vy, Math.max(4, h.sim.vx)), h.sim.arcade ? -.9 : -.5, h.sim.arcade ? .9 : .5) * (h.sim.arcade ? .62 : .22) : 0, /* en arcade el coche va cruzado mucho rato: la cámara se queda mirando la curva */ tum = h.sim.tumbling && this.heading !== null, bv = h.sim.body.velocity, want = tum ? h.speed > 4 ? Math.atan2(bv.z, bv.x) : this.heading : heading + slip; /* dando vueltas de campana, la cámara mira hacia donde va el coche y no gira con él */ if (this.heading === null) this.heading = want;
       let d = want - this.heading; d = Math.atan2(Math.sin(d), Math.cos(d)); this.turn.hz = 4.5 / t.camLag; this.turn.x = -d; this.turn.step(dt, 0); this.heading = want + this.turn.x;
     }
     const pull = this.back.step(dt, push > 0 ? push * .165 * G : push * .010 * W), dive = this.dive.step(dt, push > 0 ? push * .009 * G : push * .004 * W), sway = this.sway.step(dt, -side * .008 * t.camRoll), roll = this.roll.step(dt, side * .0021 * t.camRoll), head = this.head.step(dt, -push * .0088 * (push > 0 ? G : .5 * W)), lean = this.lean.step(dt, -side * .0032 * t.camRoll), bob = this.bob.step(dt, clamp(h.gVert, -9, 9) * -.0030);
@@ -51,7 +51,7 @@ export class DynamicChaseCamera {
       const inside = view === VIEW.cockpit, eye = inside ? car.spec.eye : car.spec.bonnetCam, k = inside ? 1 : .25; car.root.updateMatrixWorld(true);
       _o.set(eye[0] + head * k, eye[1] + bob * (inside ? 1 : .5) - Math.abs(head) * .12 * k, inside ? eye[2] + lean : 0); _t.set(eye[0] + 10, eye[1] - (inside ? 1.62 : 1.55) + head * k * -3.2, _o.z + h.steer * (inside ? 3.2 : .8) + clamp(h.yaw, -1, 1) * (inside ? 1.4 : .5));
       if (back) { const e = car.spec.eye; _o.set(-car.spec.axle - .95, e[1] - .06, 0); _t.set(_o.x - 10, _o.y - 1.1, 0); } // desde la luneta, sin nada del coche delante
-      car.chassis.localToWorld(_o); car.chassis.localToWorld(_t); cam.position.copy(_o); _a.set(0, 1, 0).applyQuaternion(car.root.quaternion); _b.set(0, 1, 0).applyQuaternion(car.chassis.getWorldQuaternion(_q)); cam.up.copy(_a).lerp(_b, .5); // el cuello compensa la mitad del balanceo
+      car.chassis.localToWorld(_o); car.chassis.localToWorld(_t); cam.position.copy(_o); _a.set(0, 1, 0).applyQuaternion(car.root.quaternion); _b.set(0, 1, 0).applyQuaternion(car.chassis.getWorldQuaternion(_q)); cam.up.copy(_a).lerp(_b, h.sim.tumbling ? 1 : .5); // el cuello compensa la mitad del balanceo
       cam.lookAt(_t); cam.near = .06;
       cam.rotateZ(roll * (inside ? .30 : .15)); // y aun así la cabeza se vence hacia fuera
     }

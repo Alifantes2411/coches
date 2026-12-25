@@ -1,7 +1,7 @@
 // Carrera: parrilla, semáforo, vueltas, posiciones e IA.
 import { gripMap, makeWeather, speedProfile } from './trackdata.js';
 import { Vehicle } from './vehicle.js';
-import { RIVAL } from './conduccion.js';
+import { PUSH, RIVAL } from './conduccion.js';
 import { SIMULATION, TRACKS, TrackGround, VehicleStage, WallStage, World } from '../engine/index.ts';
 /** Vueltas de cada circuito: los tramos de rally son más largos. */
 export const lapsOf = id => TRACKS[id].laps ?? (TRACKS[id].rally ? 2 : 3);
@@ -12,14 +12,14 @@ export const cleanLength = v => LENGTHS[v] ? v : 'corta', lapsFor = (id, len) =>
 export const KNOCK = { corta: [50, 25], media: [70, 45], larga: [90, 80] };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // ritmo de los 7 rivales, del mejor al peor: qué parte del agarre usan. En difícil todos ruedan cerca del límite y el primero, en él
-export const SKILL = { easy: [.70, .68, .66, .64, .62, .60, .58], normal: [.88, .86, .84, .82, .80, .78, .76], hard: [.995, .985, .975, .965, .955, .945, .935] };
+export const SKILL = { easy: [.70, .68, .66, .64, .62, .60, .58], normal: [.88, .86, .84, .82, .80, .78, .76], hard: [.995, .99, .985, .98, .972, .964, .955] };
 const TRAIL = 48, STEP = 2, REACH = 72, smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }; // estela: un punto cada dos metros, y hasta dónde llega
 /** Carácter neutro, el de los rivales fuera del modo carrera. Los demás están en mundo.js. */
 const CALM = { near: 1, room: 1, late: 1, err: 0, wet: 1, block: 0, nerve: 0, fold: 0, rage: 0, late2: 0 };
 export const LEVELS = [['easy', 'Fácil'], ['normal', 'Normal'], ['hard', 'Difícil']];
 export class Race {
   constructor(track, entries, laps = lapsOf(track.data.id), level = 'normal', weather, arcade = null, rules = null) { // rules: {knock: [primera, cada]} en las de eliminación; arcade: ajustes del jugador en esa conducción, o nada en la realista; entries: [{model, player}]; level: dificultad; weather: id del clima
-    this.T = track; this.laps = laps; this.t = 0; this.state = 'grid'; this.count = -1; this.lights = 0; this.finished = 0; this.weather = makeWeather(weather); this.weatherId = weather || 'despejado'; this.knock = rules?.knock ? { at: rules.knock[0], each: rules.knock[1] } : null; if (this.knock) this.laps = 99; this.endless = !!rules?.endless; if (this.endless) this.laps = 999;
+    this.T = track; this.laps = laps; this.level = level; this.t = 0; this.state = 'grid'; this.count = -1; this.lights = 0; this.finished = 0; this.weather = makeWeather(weather); this.weatherId = weather || 'despejado'; this.knock = rules?.knock ? { at: rules.knock[0], each: rules.knock[1] } : null; if (this.knock) this.laps = 99; this.endless = !!rules?.endless; if (this.endless) this.laps = 999;
     const ground = new TrackGround(track, this.weather.materials, this.weather); this.world = new World(ground, SIMULATION.substeps, [new VehicleStage(), new WallStage(track)]);
     this.world.onContact = c => { const A = this.cars[c.vehicle].v, B = c.other >= 0 ? this.cars[c.other].v : null, h = Math.min(1, c.impactSpeed / (B ? 7 : 9)); A.hit = Math.max(A.hit, h); A.hitSide = c.side; if (B) { B.hit = Math.max(B.hit, h); if (c.impactSpeed > 1.8) { const a = this.cars[c.vehicle], b = this.cars[c.other]; for (const [p, q] of [[a, b], [b, a]]) if (this.t - (p.touchAt[q.idx] ?? -9) > 1.5) { p.touch[q.idx] = (p.touch[q.idx] || 0) + 1; p.touchAt[q.idx] = this.t; } } } }; // `touch`: golpes de cada uno con cada uno
     this.cars = entries.map((e, i) => {
@@ -32,7 +32,7 @@ export class Race {
   /** Segundos que lleva perdidos `c` respecto al primero, medidos en el mismo punto de la pista. */
   gap(c) { const a = this.order[0]; if (a === c) return 0; if (c.done && a.done) return c.total - a.total; const t = a.trace[Math.floor(c.v.prog / 10)]; return t === undefined ? 0 : Math.max(0, this.t - t); }
   /** Ritmo de un rival con sus gomas y el suelo como está: se rehace cuando el agua cambia lo bastante. */
-  pace(c) { const { ai, v } = c, M = ai.mood || CALM, k = ai.k * (1 + (M.wet - 1) * Math.min(1, this.weather.wet * 1.5)), dry = v.p.grip * .98 * k, stop = v.p.stop * .80 * k * M.late; ai.wet = this.weather.wet; if (!this.T.data.rally && !this.weather.wet) { ai.prof = speedProfile(this.T, dry, stop, 75); return; } ai.map = gripMap(this.T, v.p, this.weather, ai.map || undefined); ai.prof = speedProfile(this.T, dry * (v.arcade ? .92 : .95), stop * .87, 75, ai.map); }
+  pace(c) { const { ai, v } = c, M = ai.mood || CALM, k = ai.k * (v.arcade && this.level === 'hard' ? PUSH : 1) * (1 + (M.wet - 1) * Math.min(1, this.weather.wet * 1.5)), dry = v.p.grip * .98 * k, stop = v.p.stop * .80 * k * M.late; ai.wet = this.weather.wet; if (!this.T.data.rally && !this.weather.wet) { ai.prof = speedProfile(this.T, dry, stop, 75); return; } ai.map = gripMap(this.T, v.p, this.weather, ai.map || undefined); ai.prof = speedProfile(this.T, dry * (v.arcade ? .92 : .95), stop * .87, 75, ai.map); }
   /** Cada coche deja su hueco en el aire por donde pasa: se apunta cada dos metros por dónde iba y cuándo. */
   leave(c) { const v = c.v, n = Math.floor(v.prog / STEP), j = (n % TRAIL + TRAIL) % TRAIL * 3, L = c.trail; if (L[j] === n) return; L[j] = n; L[j + 1] = v.pr.lat; L[j + 2] = this.t; }
   /** Rebufo. Lo que encuentra un coche no es el sitio donde está ahora el de delante, sino el aire que dejó al pasar por aquí: ensanchado, medio deshecho y corrido por el viento. Quita resistencia, pero llega revuelto, sobre todo en el borde. */
@@ -61,7 +61,7 @@ export class Race {
     }
     this.world.tick(dt);
     for (const c of this.cars) {
-      c.v.sync(dt); const s = c.v.pr.s, L = this.T.len; let d = s - c.lastS; if (d > L / 2) d -= L; else if (d < -L / 2) d += L; c.lastS = s; c.v.prog += d;
+      c.v.sync(dt); if (run && c.v.sim.tumbling) this.righten(c, dt); else c.over = 0; const s = c.v.pr.s, L = this.T.len; let d = s - c.lastS; if (d > L / 2) d -= L; else if (d < -L / 2) d += L; c.lastS = s; c.v.prog += d;
       if (run && !c.done) {
         const q = Math.floor(c.v.prog / 10); if (q >= 0 && c.trace[q] === undefined) c.trace[q] = this.t; // cuándo pasó por cada punto, para las diferencias
         c.lapT = this.t - c.lapStart; const n = Math.floor(c.v.prog / L);
@@ -70,6 +70,12 @@ export class Race {
     }
     if (this.knock && this.state === 'race' && this.t >= this.knock.at) this.eliminate();
     const o = [...this.cars].sort((a, b) => a.out || b.out ? (a.out ? a.place : 0) - (b.out ? b.place : 0) : a.done && b.done ? a.place - b.place : a.done ? -1 : b.done ? 1 : b.v.prog - a.v.prog); o.forEach((c, i) => c.pos = i + 1); this.order = o;
+  }
+  /** Volcado y ya casi parado: al poco lo ponen sobre sus ruedas en la trazada, sin perder lo recorrido y con los golpes puestos. Espera a que haya hueco. */
+  righten(c, dt) {
+    const v = c.v; if (!v.sim.overturned) { c.over = 0; return; } c.rolled = this.t; c.over = (c.over || 0) + (v.speed < 2.5 ? dt : dt * .25); if (c.over < (v.arcade ? 1.1 : 2)) return;
+    const S = v.pr.s, L = this.T.len, lim = this.T.half - 1.2, near = o => { const g = ((o.v.pr.s - S + L * 1.5) % L) - L / 2; return o !== c && !o.out && g < 7 && g > -7 - Math.max(0, o.v.vx) * .9; }; if (c.over < 6 && this.cars.some(near)) return;
+    v.place(S, clamp(v.pr.lat, -lim, lim), 0); c.over = 0; c.righted = (c.righted || 0) + 1; if (c.ai) { c.ai.off = v.pr.lat; c.ai.rev = c.ai.stuck = 0; c.ai.mp = v.prog; c.ai.mt = this.t; }
   }
   /** Se acaba el plazo: el último que quede en pista se va fuera. Si solo queda uno, ha ganado. */
   eliminate() {
@@ -91,7 +97,7 @@ export class Race {
     // tráfico
     let want = line, avoiding = false; const HALF = T.half, lim = HALF - 1.05, turnIn = this.bend(idx, sp);
     for (const o of this.cars) if (o !== c && !o.out) {
-      const g = o.v.prog - v.prog, gap = ((g + L * 1.5) % L) - L / 2, dl = o.v.pr.lat - v.pr.lat, rel = v.vx - o.v.vx;
+      const g = o.v.prog - v.prog, raw = ((g + L * 1.5) % L) - L / 2, long = Math.max(0, p.half + o.v.p.half - 3.9), gap = Math.sign(raw) * Math.max(0, Math.abs(raw) - long) /* entre dos coches largos hay menos sitio */, dl = o.v.pr.lat - v.pr.lat, rel = v.vx - o.v.vx;
       if (Math.abs(gap) < 4.8) { if (Math.abs(dl) < 2.6) { want = clamp(v.pr.lat - Math.sign(dl || 1) * (2.7 - Math.abs(dl)), -lim, lim); avoiding = true; } else if (Math.sign(want - v.pr.lat) === Math.sign(dl) && Math.abs(want - o.v.pr.lat) < 2.4) { want = clamp(o.v.pr.lat - Math.sign(dl) * 2.4, -lim, lim); avoiding = true; } }
       else if (gap < 0 && gap > -Math.max(13, sp * .45) && o.v.vx > v.vx - 3) {
         if (gap > -13 && o.v.vx > v.vx - 1.5) chased = true; tail = !tail || gap > tail ? gap : tail;

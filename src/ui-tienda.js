@@ -10,7 +10,7 @@ const wrap = { a: 1.0, d: 6.2, h: 1.7, y: .62, x: 0 }, FAR = { a: .62, d: 6.3, h
   'part:exhaust': { a: 2.75, d: 3.4, h: .55, y: .38, x: -1 }, 'part:suspension': { a: 1.25, d: 4.8, h: .6, y: .45, x: 0 }, 'knob:rideHeightMm': { a: 1.4, d: 5.0, h: .6, y: .45, x: 0 }, 'part:tyres': { a: .95, d: 3.4, h: .5, y: .35, x: .9 }, 'part:brakes': { a: 1.15, d: 2.8, h: .45, y: .34, x: 1 }, 'knob:frontBias': { a: 1.15, d: 2.8, h: .45, y: .34, x: 1 }, 'part:weight': { a: 1.45, d: 4.4, h: 1.2, y: .85, x: -.1 },
 };
 for (const k of ['airFilter', 'ecu', 'turbo', 'gearbox']) VIEW['part:' + k] = { a: .42, d: 4.8, h: 1.5, y: .62, x: .7 };
-for (const [k, v] of Object.entries({ glow: 'neon', nx: 'neon', cb: 'beam', ck: 'kit', cw: 'rims', cc: 'calipers', ch: 'hoodSkin', cr: 'roofSkin', cd: 'num', cn: 'num', ct: 'tint' })) VIEW[k] = VIEW[v];
+for (const [k, v] of Object.entries({ glow: 'neon', nx: 'neon', cb: 'beam', ck: 'kit', cw: 'rims', cc: 'calipers', ch: 'hoodSkin', cr: 'roofSkin', cd: 'num', cn: 'num', ct: 'tint', tspoiler: 'spoiler', tfront: 'front', tskirts: 'skirts', trear: 'rear', thood: 'hood', tarches: 'arches', troof: 'roof', tlights: 'lights' })) VIEW[k] = VIEW[v];
 /** De quién es lo que se toca: en el modo carrera, tus coches y tu dinero; fuera de él, el garaje libre, donde todo es gratis. */
 const bench = ui => { const o = ui.o; return o.career.on() ? { S: o.career, C: o.cfg.career, L: 'c-' } : { S: o.libre, C: o.libre.wallet(), L: 'l-' }; };
 /** Primera tarjeta del taller: aceite, frenos y demás revisiones. */

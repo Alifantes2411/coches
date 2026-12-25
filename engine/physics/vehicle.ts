@@ -6,6 +6,7 @@
 import { type AeroForces, aeroForces } from './aero/aero.ts';
 import { Arcade, type ArcadeInput } from './assists/arcade.ts';
 import { AutoShift } from './assists/autoShift.ts';
+import { Hull } from './chassis/hull.ts';
 import { type SteerState, assistSteering, stabilityMoment } from './assists/steeringAssist.ts';
 import { absFactor, tractionFactor } from './assists/tractionBrake.ts';
 import { Brakes } from './brakes/brakes.ts';
@@ -20,10 +21,13 @@ import { type Vec3, addScaled, copy, cross, dot, normalize, set, vec3 } from './
 import { wheelAngles } from './steering/ackermann.ts';
 import { CornerState, integrateCorner, solveAxle, solveLinks } from './suspension/axle.ts';
 import { Tyre } from './tyres/tyre.ts';
-import type { ArcadeParams, AssistParams, AxleParams, DriverInput, GroundQuery, GroundSample, VehicleParams } from './types.ts';
+import type { ArcadeParams, AssistParams, AxleParams, CrashParams, DriverInput, GroundQuery, GroundSample, VehicleParams } from './types.ts';
 
 const SIDE_AREA = 3.4, SIDE_AHEAD = 0.28, SIDE_ABOVE = 0.12; // m² de costado por su coeficiente, y m del empuje delante y encima del CdG
-const MAX_TILT = Math.cos(35 * Math.PI / 180); // guarda antivuelco: ver notas de estabilidad
+const MAX_TILT = Math.cos(35 * Math.PI / 180); // guarda antivuelco: un bache no tumba el coche; un golpe fuerte o clavarse de lado, sí
+/** Realista: los golpes mandan. Arcade: giran menos y hace falta uno más fuerte para volcar. */
+const CRASH: { real: CrashParams; arcade: CrashParams } = { real: { lift: 1, spin: [1, 1], dig: 1 }, arcade: { lift: 0.8, spin: [0.25, 0.7], dig: 0.6 } };
+const DIG = [0, 0.15, 0.55, 1.05, 0]; // fuerza de costado de más, en veces el peso, al clavarse: asfalto, piano, hierba, grava, tierra
 
 export class Vehicle {
   /** Fuera de la carrera: sigue en su sitio, pero nadie choca con él. */
@@ -50,6 +54,15 @@ export class Vehicle {
   // velocidades en ejes del coche
   vx = 0; vy = 0; yawRight = 0; // m/s, m/s (+ derecha), rad/s (+ derecha)
 
+  /** Dando vueltas de campana: mandan los golpes contra el suelo y no hay ayudas. Acaba al quedar asentado sobre las ruedas. */
+  tumbling = false;
+  /** Aturdido por un golpe, 1 .. 0: las ayudas no lo sujetan. */
+  stun = 0;
+  /** m/s del último golpe de la chapa contra el suelo; quien lo usa lo pone a cero. */
+  thump = 0;
+  readonly crash: CrashParams;
+  private readonly hull: Hull; private tripped = 0; private settled = 0;
+
   /** Conducción arcade; `null` en la realista, que no pasa por ella. */
   readonly arcade: Arcade | null;
   private readonly ask: ArcadeInput = { stick: 0, angle: null, throttle: 0, brake: 0, handbrake: 0 };
@@ -66,7 +79,7 @@ export class Vehicle {
   private readonly plane = vec3(); private readonly moment = vec3();
 
   constructor(readonly params: VehicleParams, readonly assists: AssistParams, arcade: ArcadeParams | null = null) {
-    this.arcade = arcade && new Arcade(arcade);
+    this.arcade = arcade && new Arcade(arcade); this.crash = arcade ? CRASH.arcade : CRASH.real; this.hull = new Hull(params);
     const p = params, b = p.wheelbase - p.cgToFront, unsprung = 2 * (p.front.unsprungMass + p.rear.unsprungMass);
     const sprung = p.mass - unsprung;
     this.body = new RigidBody(p.mass, sprung, p.inertia);
@@ -107,16 +120,17 @@ export class Vehicle {
     const at = (g: number): number => Math.abs(this.driveline.inputSpeed(this.wheelSpin, this.gearbox.ratioOf(g)));
     while (gear < this.gearbox.count && at(gear) > this.params.engine.redline * 0.8) gear++;
     this.gearbox.force(gear); this.engine.speed = Math.max(this.params.engine.idle, at(gear)); this.engine.cutting = false; this.engine.fill = 0; this.brakes.reset();
-    this.autoShift.reset(); this.arcade?.reset(); this.steer.angle = 0; this.tcLevel = 1;
+    this.tumbling = false; this.stun = this.tripped = this.settled = 0; this.autoShift.reset(); this.arcade?.reset(); this.steer.angle = 0; this.tcLevel = 1;
     this.updateLocalVelocity();
   }
 
   /** Un tick del simulador, dividido en `substeps` pasos de integración. */
   tick(dt: number, input: DriverInput, ground: GroundQuery, substeps: number): void {
-    this.applyDamage();
+    this.applyDamage(); this.stun = Math.max(0, this.stun - dt / 1.1); this.tripped = Math.max(0, this.tripped - dt);
     this.applyInput(dt, input);
     const h = dt / substeps;
     for (let i = 0; i < substeps; i++) this.substep(h, input.clutch, ground);
+    if (this.tumbling) this.settle(dt);
     if (!(Math.abs(this.body.position.x) < 1e7)) throw new Error(`Física inestable en ${this.params.id}`);
   }
 
@@ -131,18 +145,29 @@ export class Vehicle {
   takeHit(j: Vec3, r: Vec3, angularScale = 1): void {
     const { body, params: p } = this, { fwd, right } = body, middle = p.cgToFront - p.wheelbase / 2;
     const soft = this.arcade ? this.arcade.p.damage : 1;
-    body.applyImpulse(j, r, this.arcade ? angularScale * 0.25 : angularScale);
-    this.arcade?.jolt(Math.sqrt(dot(j, j)) / p.mass);
+    const dv = Math.sqrt(dot(j, j)) / p.mass, S = this.crash.spin;
+    body.applyImpulse(j, r, angularScale * (S[0] + (S[1] - S[0]) * smoothstep(2, 7, dv)));
+    this.stun = Math.max(this.stun, clamp((dv - 1.5) / 5, 0, 1)); if (dv > 2.5) this.tripped = Math.max(this.tripped, 1.2);
+    if (j.y > 0) this.tumbling = true;
     this.damage.collect(clamp((dot(r, fwd) - middle) / p.halfLength, -1, 1), clamp(dot(r, right) / p.halfWidth, -1, 1), dot(j, fwd) / p.mass * soft, dot(j, right) / p.mass * soft);
-    this.updateLocalVelocity();
+    this.updateLocalVelocity(); this.arcade?.jolt(dv, this.yawRight, this.vx);
   }
+
+  /** Vuelve a mandar el conductor cuando el coche lleva un momento asentado sobre sus ruedas. */
+  private settle(dt: number): void {
+    const { body } = this, w = body.angular; let load = 0; for (const c of this.corners) if (c.load > 0) load++;
+    this.settled = load > 2 && dot(body.up, this.contacts[0].normal) > 0.93 && dot(w, w) - dot(w, body.up) ** 2 < 0.5 ? this.settled + dt : 0;
+    if (this.settled > 0.25) { this.tumbling = false; this.settled = 0; }
+  }
+  /** Volcado: ni sobre las ruedas ni a punto de caer sobre ellas. */
+  get overturned(): boolean { return this.tumbling && dot(this.body.up, this.contacts[0].normal) < 0.55; }
 
   // ---------------------------------------------------------------- 1. entrada y ayudas
   private applyInput(dt: number, input: DriverInput): void {
     const { params: p, assists: a, gearbox: box } = this;
     if (this.arcade) this.steerArcade(dt, input, this.arcade);
     else if (input.steerAngle !== null) this.steer.angle = approach(this.steer.angle, clamp(input.steerAngle, -p.steering.lock, p.steering.lock), 5 * dt);
-    else if (a.steeringAssist > 0) assistSteering(p, this.steer, input.steer, this.vx, this.vy, this.yawRight, dt);
+    else if (a.steeringAssist > 0) assistSteering(p, this.steer, input.steer, this.vx, this.vy, this.yawRight, dt, 1 - 0.8 * this.stun);
     else this.steer.angle = approach(this.steer.angle, clamp(input.steer, -1, 1) * p.steering.lock, 3 * dt);
     wheelAngles(this.steer.angle, p.wheelbase, p.front.track, p.steering.ackermann, this.steerAngles);
     this.steerAngles[0] += this.damage.toe[0]; this.steerAngles[1] += this.damage.toe[1];
@@ -194,7 +219,8 @@ export class Vehicle {
       ground.sample(body.position.x + h.x, body.position.z + h.z, g.hint, g);
       const deflection = a.wheelRadius - (body.position.y + h.y - g.height) * g.normal.y;
       const rate = clamp((deflection - c.tyreDeflection) / dt, -8, 8);
-      c.load = deflection > 0 ? Math.max(0, a.tyre.verticalStiffness * deflection + a.tyre.verticalDamping * rate) : 0;
+      const stands = this.tumbling ? smoothstep(0.2, 0.5, dot(body.up, g.normal)) : 1; // de lado o boca arriba apoya la chapa, no las ruedas
+      c.load = deflection > 0 && stands > 0 ? stands * Math.max(0, a.tyre.verticalStiffness * deflection + a.tyre.verticalDamping * rate) : 0;
       c.tyreDeflection = Math.max(-0.2, deflection);
     }
   }
@@ -229,6 +255,8 @@ export class Vehicle {
         tyre.slip = Math.sqrt(sx * sx + sy * sy); tyre.slipAngle = Math.atan2(vLat, Math.max(1, Math.abs(vLong))); tyre.slipPower += tyre.mu * c.load * Math.abs(vLat) * held * Math.min(1, sy); tyre.wear = 0;
         tyre.surfaceTemp = Math.min(tyre.surfaceTemp, a.tyre.thermal.optimal + a.tyre.thermal.range * 0.3);
       }
+      const dig = DIG[g.surface] * this.crash.dig * smoothstep(8, 15, Math.abs(vLat)); // de costado y deprisa, la rueda hace zanja y frena de golpe: así vuelcan los coches
+      if (dig > 0) { addScaled(F, side, -Math.sign(vLat) * dig * c.load); if (dig > 0.2) this.tripped = Math.max(this.tripped, 0.3); }
       this.roadTorque[i] = tyre.fx * rolling;
       this.effInertia[i] = a.wheelInertia + dt * rolling * tyre.stiffness;
     }
@@ -242,6 +270,7 @@ export class Vehicle {
       const L = this.corners[i].load, t = this.tyres[i]; load += L; grip += t.mu / t.condition() / 4;
       loose += clamp((ground.materials[this.contacts[i].surface].slipScale - 1) * 1.6, 0, 1) / 4;
     }
+    if (this.tumbling) { arc.hold = arc.lateral = arc.yaw = arc.scrub = arc.press = 0; return; }
     arc.solve(dt, p, this.vx, this.vy, this.yawRight, grip * GRAVITY, load / weight, loose, this.throttle);
     if (arc.hold <= 0) return;
     const v = Math.max(0.5, Math.sqrt(this.vx * this.vx + this.vy * this.vy)), cos = this.vx / v, sin = this.vy / v;
@@ -318,7 +347,7 @@ export class Vehicle {
     if (arc && arc.hold > 0) { addScaled(plane, this.course, arc.lateral * (1 - arc.through) * p.mass); const v1 = Math.max(0.5, Math.sqrt(this.vx * this.vx + this.vy * this.vy)), k = -arc.scrub * (1 - arc.through) * p.mass / v1; addScaled(plane, fwd, this.vx * k); addScaled(plane, right, this.vy * k); }
     if (arc) lift -= arc.press * p.mass * GRAVITY;
     const lateral = dot(plane, right) / p.mass;
-    const yawAid = arc ? -arc.yaw * p.inertia.y - (arc.hold > 0 ? dot(moment, up) * arc.hold : 0) : -stabilityMoment(p, this.vx, this.vy, this.yawRight, lateral, this.assists.stability, this.handbrake > 0.1);
+    const yawAid = arc ? -arc.yaw * p.inertia.y - (arc.hold > 0 ? dot(moment, up) * arc.hold : 0) : -stabilityMoment(p, this.vx, this.vy, this.yawRight, lateral, this.tumbling ? 0 : this.assists.stability * (1 - this.stun), this.handbrake > 0.1);
     body.computeAccel(plane, lift, dot(moment, fwd), dot(moment, up) + yawAid, dot(moment, right) + pitch, GRAVITY);
     const al = body.linearAccel, w = body.angularAccel;
     for (let i = 0; i < 4; i++) {
@@ -327,12 +356,13 @@ export class Vehicle {
       integrateCorner(ax, this.corners[i], net / ax.unsprungMass - GRAVITY * up.y - chassis, dt);
     }
     body.integrate(dt);
-    this.guardTilt();
+    if (this.tumbling) this.hull.solve(this, dt); else this.guardTilt();
     this.updateLocalVelocity();
   }
 
   private guardTilt(): void {
     const { body } = this, n = this.contacts[0].normal, tilt = dot(body.up, n);
+    if (this.tripped > 0 && tilt < 0.94) { this.tumbling = true; return; }
     if (tilt >= MAX_TILT) return;
     // frena el vuelco sin tocar la guiñada
     const w = body.angular, spin = dot(w, n);

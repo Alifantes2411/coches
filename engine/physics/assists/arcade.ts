@@ -50,7 +50,10 @@ export class Arcade {
   reset(): void { this.drift = this.side = this.delta = this.wheel = this.rest = this.flick = this.thrown = this.spun = this.lateral = this.yaw = this.scrub = this.over = this.whirl = this.save = this.lift = 0; this.press = 0; this.footing = 1; }
   get active(): boolean { return this.side !== 0; }
   /** Un choque: por un momento el coche se mueve por el golpe y no por el volante. */
-  jolt(speed: number): void { this.spun = Math.max(this.spun, clamp((speed - 1.5) / 7, 0, 1)); if (this.spun > 0.4) this.side = 0; }
+  jolt(speed: number, yawRight = 0, vx = 0): void {
+    this.spun = Math.max(this.spun, clamp((speed - 1.5) / 7, 0, 1)); if (this.spun > 0.4) this.side = 0;
+    if (speed > 3.2 && Math.abs(yawRight) > 1.5 && vx > 11 && !this.whirl) { this.whirl = Math.sign(yawRight); this.save = 0; } // le han dado en la zaga y el golpe ya lo lleva girando
+  }
 
   /** Una vez por tick: volante y entrada o salida del derrape. */
   steer(dt: number, car: VehicleParams, i: ArcadeInput, vx: number, vy: number): void {

@@ -1,6 +1,7 @@
 // Programa de escritorio: una ventana a pantalla completa con el juego, sin navegador. Internet solo se usa para buscar actualizaciones, desde Opciones
 const { app, BrowserWindow, Menu, ipcMain, net, powerSaveBlocker, session } = require('electron'), path = require('path'), { Actualizador } = require('./actualizar.cjs');
 if (!app.requestSingleInstanceLock()) app.quit(); else {
+  app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required'); // la música empieza sin esperar a la primera pulsación
   app.commandLine.appendSwitch('force_high_performance_gpu'); // en portátiles con dos gráficas, la potente
   let win; Menu.setApplicationMenu(null);
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
@@ -12,7 +13,7 @@ if (!app.requestSingleInstanceLock()) app.quit(); else {
   ipcMain.handle('actualizar', async (e, que) => { try { return { v: await hacer[que]() }; } catch (x) { return { error: x.message }; } });
   app.whenReady().then(() => {
     A.limpiar();
-    win = new BrowserWindow({ width: 1280, height: 720, minWidth: 800, minHeight: 450, fullscreen: true, backgroundColor: '#000000', title: 'Coches', icon: path.join(__dirname, 'icono.png'), webPreferences: { preload: path.join(__dirname, 'puente.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, autoplayPolicy: 'no-user-gesture-required' } });
+    win = new BrowserWindow({ width: 1280, height: 720, minWidth: 800, minHeight: 450, fullscreen: true, backgroundColor: '#000000', title: 'The Last Tenth', icon: path.join(__dirname, 'icono.png'), webPreferences: { preload: path.join(__dirname, 'puente.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, autoplayPolicy: 'no-user-gesture-required' } });
     win.webContents.on('before-input-event', (e, k) => { if (k.type === 'keyDown' && !k.isAutoRepeat && (k.key === 'F11' || (k.alt && k.key === 'Enter'))) { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); } });
     win.webContents.on('will-navigate', e => e.preventDefault()); win.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); // solo el juego
     // del equipo, lo único que puede tocar el juego es el mando de PS5: dureza de los gatillos y vibración

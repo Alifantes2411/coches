@@ -27,7 +27,7 @@ function draw(o) {
 export function first(o) { draw(o); $('#l-tip').textContent = pick(TIPS); progress(3); }
 /** Antes de una carrera: circuito, clima, coche y, si toca, por dónde va el torneo. */
 export function card({ id, track, km, laps, dirt, weather, weatherId, outline, car, tyre, cup, rally, record }) {
-  $('#l-foto').className = 'foto'; void $('#l-foto').offsetWidth; $('#l-foto').className = 'foto f-' + id; draw(outline); $('#l-sub').textContent = cup || 'Carrera suelta'; $('#l-tit').textContent = track.name; $('#l-desc').textContent = `${track.description}.`;
+  $('#l-foto').className = 'foto'; void $('#l-foto').offsetWidth; $('#l-foto').className = 'foto f-' + id; draw(outline); $('#l-sub').textContent = cup || 'Carrera suelta'; $('#l-tit').className = ''; $('#l-tit').textContent = track.name; $('#l-desc').textContent = `${track.description}.`;
   const cell = (n, v) => `<div><small>${n}</small>${v}</div>`; $('#l-dat').innerHTML = cell('Longitud', `${km.toFixed(1).replace('.', ',')} km`) + cell('Vueltas', laps > 0 ? laps : laps ? 'Hasta que quede uno' : 'Las que quieras') + (dirt ? cell('Tierra', Math.round(dirt * 100) + ' %') : '') + '<hr>' + cell('Clima', weatherIcon(weatherId) + weather.name) + cell('Tu coche', car) + cell('Neumáticos', tyre) + (record ? '<hr>' + cell('Récord del circuito', record) : '');
   $('#l-tip').textContent = pick(cup ? [...(rally ? RALLY : CUP), ...CUP, ...TIPS] : rally ? [...RALLY, ...RALLY, ...TIPS] : TIPS); $('#bar i').style.transition = 'none'; progress(0); void $('#bar').offsetWidth; $('#bar i').style.transition = '';
 }

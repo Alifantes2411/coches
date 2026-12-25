@@ -166,7 +166,7 @@ render.draw(i, out);
 - **Espiral de la muerte.** 24 ticks por fotograma como máximo; lo que sobra se descarta y se apunta en `dropped`.
 - **Memoria.** Vectores y muestras se crean al construir el coche y se reutilizan. La telemetría es un `Float32Array` circular.
 - **Determinismo.** Mismas entradas, mismo resultado; ni reloj ni azar dentro del motor.
-- **Guarda antivuelco.** A más de 35° de inclinación se frena el balanceo. Es una decisión de juego: los coches no vuelcan.
+- **Vuelcos.** A más de 35° de inclinación se frena el balanceo, así que un bache no tumba el coche. Un golpe fuerte o clavarse de lado en la grava sí: `Vehicle.tumbling` pasa el mando a `chassis/hull.ts`, ocho esquinas de chapa contra el suelo, hasta que el coche queda asentado. Cuánto gira y se levanta con los golpes cada conducción está en `CRASH`, en `vehicle.ts`. Lo comprueba `node tools/run.mjs choques`.
 - **Aviso.** Si la posición deja de ser un número razonable, `Vehicle.tick` lanza un error con el coche.
 
 ## Piezas

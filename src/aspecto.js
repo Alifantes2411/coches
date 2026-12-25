@@ -33,6 +33,8 @@ export const WRAP_PARTS = {
   rally: ['Zaga', 'Cintas', 'Morro', 'Letras'], cuadros: ['Cuadros', 'Contraste de la zaga', 'Bandera del techo'], picos: ['Esquirlas', 'Contraste', 'Puntas pequeñas'], llamas: ['Llama de dentro', 'Llama de fuera', 'Brasas'], tribal: ['Trazo grande', 'Trazo de contraste', 'Filos'], salpicado: ['Gotas', 'Contraste', 'Gotas grandes'],
   triple: ['Franja de arriba', 'Franja del centro', 'Franja de abajo'], olas: ['Ola grande', 'Ola media', 'Ola pequeña', 'Espuma'], camuflaje: ['Manchas grandes', 'Manchas medias', 'Manchas pequeñas', 'Motas'], hexagonos: ['Celdas', 'Contraste', 'Celdas vacías'], rayo: ['Rayo', 'Borde', 'Chispas'], circuito: ['Pistas', 'Nodos', 'Chips'], mitades: ['Mitad de atrás', 'Línea', 'Triángulos'], retro: ['Banda exterior', 'Banda del medio', 'Banda interior', 'Aro de la puerta'], puntos: ['Puntos', 'Contraste'],
 };
+/** Color propio de cada accesorio: estante, hueco y nombre. Vacío, como el resto del kit. */
+export const OWN_TONE = { tspoiler: ['spoiler', 'Color del alerón'], tfront: ['front', 'Color de la delantera'], tskirts: ['skirts', 'Color de los faldones'], trear: ['rear', 'Color de la trasera'], thood: ['hood', 'Color de las piezas del capó'], tarches: ['arches', 'Color de las aletas'], troof: ['roof', 'Color de lo del techo'], tlights: ['lights', 'Color de los faros extra'] };
 /** Colores que se eligen sueltos. `on(L)`: si con ese aspecto pintan algo. */
 export const TONE = {
   c1: { def: '#f4f4f0', on: L => L.wrap !== 'nada' }, c2: { def: '#111315', on: L => (WRAP_PARTS[L.wrap] || []).length > 1 }, c3: { def: '#c8102e', on: L => (WRAP_PARTS[L.wrap] || []).length > 2 }, c4: { def: '#ffc73a', on: L => (WRAP_PARTS[L.wrap] || []).length > 3 },
@@ -40,6 +42,7 @@ export const TONE = {
   ck: { def: '#c8102e', name: 'Color del kit', on: L => L.kit === 'propio' }, cw: { def: '#1a4fa8', name: 'Tono de las llantas', on: L => L.rims === 'propio' }, cc: { def: '#0f7a3c', name: 'Tono de las pinzas', on: L => L.calipers === 'propio' }, ch: { def: '#f4f4f0', name: 'Tono del capó', on: L => L.hoodSkin === 'propio' }, cr: { def: '#f4f4f0', name: 'Tono del techo', on: L => L.roofSkin === 'propio' },
   n1: { def: '#1f6bff', name: 'Neón delantero', on: L => ['bajos', 'ruedas', 'completo'].includes(L.neon) && L.glow !== 'arco' }, n2: { def: '#1f6bff', name: 'Neón de los lados', on: L => L.neon !== 'serie' && L.glow !== 'arco' }, n3: { def: '#1f6bff', name: 'Neón trasero', on: L => ['bajos', 'ruedas', 'completo'].includes(L.neon) && L.glow !== 'arco' }, n4: { def: '#a12bff', name: 'Neón de las ruedas', on: L => ['ruedas', 'completo'].includes(L.neon) && L.glow !== 'arco' }, n5: { def: '#22ff5a', name: 'Neón de la cabina', on: L => L.neon === 'completo' && L.glow !== 'arco' },
   ct: { def: '#101418', name: 'Color de los cristales', on: L => !['serie', 'claras'].includes(L.tint) || L.wind === 'franja' }, cb: { def: '#8fd0ff', name: 'Tono de los faros', on: L => L.beam === 'propio' },
+  ...Object.fromEntries(Object.entries(OWN_TONE).map(([k, [slot, name]]) => [k, { def: '', name, on: L => L[slot] !== 'serie' }])),
 };
 export const TONES = Object.keys(TONE), toneName = (L, k) => /^c[1-4]$/.test(k) ? `Vinilo: ${(WRAP_PARTS[L.wrap]?.[k[1] - 1] || '').toLowerCase()}` : TONE[k].name;
 /** Aspecto de fábrica: huecos, colores sueltos y dorsal (0, sin él). */

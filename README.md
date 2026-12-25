@@ -1,4 +1,4 @@
-# Coches
+<h1><img src="escritorio/icono.png" width="56" alt=""> The Last Tenth</h1>
 
 Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas inventadas, 87 circuitos en 24 países, 15 de ellos por las calles de una ciudad, rally con clima, 43 torneos para elegir y un modo carrera en el que llevas a un piloto por medio mundo, de Promoción a Élite.
 
@@ -10,7 +10,7 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas
 
 **En el navegador, sin instalar:**
 
-1. Descarga [`dist/coches.html`](dist/coches.html) , [`dist/ciudad.js`](dist/ciudad.js) y [`dist/zonas.js`](dist/zonas.js) (botón «Download raw file») y déjalos en la misma carpeta. El segundo lleva las texturas de las ciudades: sin él se juega a todo menos a los circuitos urbanos. El tercero lleva los paisajes de cada país: sin él, los circuitos salen con el paisaje común.
+1. Descarga [`dist/coches.html`](dist/coches.html), [`dist/ciudad.js`](dist/ciudad.js) y [`dist/zonas.js`](dist/zonas.js) (botón «Download raw file») y déjalos en la misma carpeta. Para tener música, crea al lado una carpeta `musica` con los archivos de [`dist/musica`](dist/musica). El segundo lleva las texturas de las ciudades: sin él se juega a todo menos a los circuitos urbanos. El tercero lleva los paisajes de cada país: sin él, los circuitos salen con el paisaje común.
 2. Abre `coches.html` con Chrome o Edge. No hay que instalar nada ni hace falta internet. Ocupan unos 140 MB: los coches van ya hechos dentro, así que no hay que esculpirlos en cada arranque.
 3. Conecta el mando por USB o Bluetooth y pulsa cualquier botón. Para los gatillos adaptativos del DualSense, pulsa con el ratón en Opciones → Mando y teclas → «Gatillos del mando de PS5» y elígelo. En el programa instalado se activan solos.
 
@@ -57,6 +57,8 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas
 - **Menú de imágenes:** cada modo es una ficha con la foto de lo que hay dentro, como en el modo carrera. Se maneja con mando, teclado o ratón; L1 y R1 (Q y E) cambian de pestaña.
 - **Carreras por pasos:** todas se preparan igual, una cosa por pantalla: 1, circuito o torneo; 2, coche; 3, ajustes (dificultad, duración, clima o apuesta); 4, resumen con los récords, los datos del coche, los rivales y los premios antes de salir. Arriba se ve por qué paso vas y se puede volver a cualquiera.
 - **Opciones por apartados:** Juego, Imagen, Sonido, Mando y teclas, Tacto al volante, Actualizar y Créditos. Cada ficha dice cómo lo tienes puesto.
+- **Diez canciones de estilo años 2000** que van cambiando en los menús y en la pista, y sonidos en toda la interfaz. El volumen de cada cosa se ajusta en Opciones → Sonido.
+- **Choques con consecuencias:** cada coche ocupa su largo y su ancho de verdad. Un roce solo raspa; un golpe en la esquina de atrás hace trompear, y uno fuerte de costado o entrar cruzado en la grava puede acabar en vuelco. Si te quedas volcado, al momento vuelves a estar sobre las ruedas. En realista los golpes mandan más; en arcade se controla antes.
 - **Dos conducciones**, en Opciones → Juego:
   - **Realista:** la simulación de siempre. Mandan las gomas, el peso y el freno.
   - **Arcade:** giro inmediato, más agarre, motor y frenos, y derrapes largos. Se entra con un toque de freno de mano o frenando mientras giras; el volante abre o cierra la curva, el contravolante lo enlaza con la contraria y al soltarlo se endereza solo. Como en los juegos de rally, hay que dosificar: con volante y gas a tope, o tirando de más del freno de mano, el coche se cruza cada vez más y acaba en trompo. Se salva con contravolante y soltando gas. En tierra va más suelto, y levantar el pie girando también lo cruza. Los golpes hacen la mitad de daño y no te hacen trompear.
@@ -96,7 +98,7 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas
 - **Clima:** despejado, viento fuerte, niebla, lluvia, tormenta y cambiante. La lluvia empapa el suelo poco a poco: agarra menos, enfría las gomas y forma charcos donde el coche flota si vas deprisa. La tierra se vuelve barro. El viento empuja de lado y cambia la punta: llega en rachas irregulares, que suben deprisa y se van despacio. El humo, el polvo y el agua se los lleva el viento y también los arrastran los coches al pasar. Los rivales también adaptan su ritmo.
 - **Rebufo:** detrás de otro coche hay menos resistencia y corres más, pero el morro pierde apoyo y los frenos respiran peor. El hueco se queda en el aire por donde pasó el coche, así que si se aparta tarda un momento en cerrarse; se ensancha, se deshace y el viento se lo lleva. Al asomarte para adelantar, el borde te zarandea antes de salir a aire limpio. No hay nada dibujado encima: el viento se oye más bajo y sordo, y el aire tiembla un pelo detrás del otro coche.
 - **Mando de PS5:** el gatillo del freno está duro y se endurece con la velocidad; tiembla con el ABS y se afloja si bloqueas. El del gas da un golpe en cada cambio y tiembla si las ruedas patinan. La dureza y la vibración se ajustan en Opciones → Mando y teclas → Vibración.
-- **Dificultad:** fácil, normal o difícil, en Torneos y en Carrera suelta. Solo cambia lo rápido que conducen los rivales: ni ellos tienen más potencia ni tú más ayudas, y nadie acelera de forma artificial para alcanzarte. Con presión detrás algunos fallan, otros cierran la puerta y otros guardan el ataque para el final: cada uno tiene su carácter, también fuera del modo carrera.
+- **Dificultad:** fácil, normal o difícil, en Torneos y en Carrera suelta. Cambia lo rápido que conducen los rivales. En difícil, además, llevan el coche algo mejor preparado que el tuyo y, en arcade, exprimen más el agarre. Nadie se teletransporta ni acelera de forma artificial para alcanzarte. Con presión detrás algunos fallan, otros cierran la puerta y otros guardan el ataque para el final: cada uno tiene su carácter, también fuera del modo carrera.
 - **Garaje:** ficha, color, piezas y aspecto de cada coche. Las barras lo comparan con los demás.
 - **Pantallas de carga:** foto del circuito al que vas (en cada una, un coche inventado distinto), su longitud, el clima, tu coche y un consejo. El trazado se dibuja a medida que carga.
 - **Neumáticos:** siete tipos, gratis. Se eligen antes de correr, en Piezas y en el taller entre carreras. Cada uno tiene su agarre en seco, en frío, en mojado, en tierra, en hierba y en grava, y su desgaste. En carrera, cuatro indicadores enseñan la temperatura de cada rueda: azul, fría; verde, en su punto; rojo, pasada.
@@ -104,7 +106,7 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas
 - **Tacto al volante** (en Opciones y en Pausa): la cámara se queda atrás al acelerar, apenas se acerca al frenar para no taparte la curva y se inclina en las curvas; el motor, los neumáticos, el viento y la gravilla suenan según lo que hace el coche; los discos se ponen al rojo y el mando vibra distinto en un piano que en un bloqueo. Tres perfiles (Realista, Simcade y Arcade) y 35 ajustes sueltos, entre ellos la altura de la cámara.
 - **Mapa:** el trazado del circuito, con un círculo del color de cada coche en su sitio exacto. Arriba, el orden de carrera con bandera, nombre y distancia de cada piloto.
 - **Piezas:** filtro, escape, centralita, turbo, peso, cambio, diferencial, suspensión, neumáticos y frenos, gratis. Cada una cambia la física de verdad, y la pantalla enseña al momento los PR (Puntos de Rendimiento), la potencia, el peso, el 0-100 y la punta. Solo salen las piezas compatibles con ese coche.
-- **Rivales:** salen siete coches parecidos al tuyo. Si tu coche va de serie, los demás también. Si le pones piezas, o llevas el Delta o el Mini, que son más fuertes, ellos montan las suyas hasta igualar tus PR.
+- **Rivales:** salen siete coches parecidos al tuyo. Si tu coche va de serie, los demás también. Si le pones piezas, o llevas el Delta o el Mini, que son más fuertes, ellos montan las suyas hasta igualar tus PR; en difícil, un poco por encima.
 - **Daños:** los golpes arrugan la chapa, saltan la pintura y rompen faros, pilotos y cristales. Los paragolpes y los espejos cuelgan, se sueltan y se quedan en la pista; el capó se abre y deja ver el motor. También quitan potencia, tuercen las ruedas, restan agarre y frenan al aire. Nadie abandona: siempre se puede terminar.
 - **Taller:** en los torneos los daños pasan de una carrera a otra. Cada piloto, tú y los rivales, tiene 3.000 € para todo el torneo y no gana más. Entre carreras eliges qué reparar: motor, suspensión, chapa o cristales.
 - **Línea de ayuda** (en Opciones → Juego y en Pausa): «No», «Solo frenadas» o «Completa». Verde, acelera; ámbar, levanta; rojo, frena. Depende de la velocidad a la que llegas.
@@ -239,15 +241,17 @@ Los datos salen de fichas publicadas; cada JSON de `engine/data/cars` enlaza la 
 
 ```bash
 npm install
-npm run build     # genera dist/coches.html, dist/ciudad.js y dist/zonas.js
+npm run build     # genera dist/coches.html, dist/ciudad.js, dist/zonas.js y dist/musica
 npm run hornear   # solo si cambias la forma de un coche: los esculpe y los guarda en src/assets/coches (minuto y medio); build avisa si hace falta
-npm test          # tipos, pruebas del motor, de las sensaciones, del modo carrera, del mundo de pilotos, de los retos y las estadísticas, de la pelea en pista, de la conducción arcade y de las actualizaciones
+npm test          # tipos, pruebas del motor, de las sensaciones, del modo carrera, del mundo de pilotos, de los retos y las estadísticas, de la pelea en pista, de los choques, de todos los circuitos, de la conducción arcade y de las actualizaciones
 node tools/carteles.mjs   # fotos de los coches para el concesionario, si cambian de forma
 npm run instalador  # genera dist/instalador/Coches-Instalador.exe (necesita makensis, unos 5 min)
 npm run fisica    # simulación en consola con telemetría
 ```
 
 ## Créditos
+
+Canciones, de [OpenGameArt](https://opengameart.org), todas con licencia [CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.es) (dominio público): [Technomania 101](https://opengameart.org/content/technomania101-2000s-europop-electronic-dance-music), de Fupi; [Fever Stadium](https://opengameart.org/content/fever-stadium), de MintoDog; [Ascend](https://opengameart.org/content/free-rhythm-game-music-pack-1), de Tricks & Traps; [Starting Over](https://opengameart.org/content/free-rhythm-game-music-pack-1), de Tricks & Traps; [Glory Days](https://opengameart.org/content/free-rhythm-game-music-pack-1), de Tricks & Traps; [Fast Cheerful Punk Rock](https://opengameart.org/content/fast-cheerful-punk-rock-lo-fi), de annandistance; [Barriers](https://opengameart.org/content/barriers), de Zane Little Music; [Funky House](https://opengameart.org/content/funky-house), de Of Far Different Nature; [Metal Song (Energetic)](https://opengameart.org/content/metal-song-energetic), de Real Monoton; [Doomed](https://opengameart.org/content/free-music-pack), de Alexander Ehlers.
 
 La carrocería del Citroën C3 es [Citroën C3](https://sketchfab.com/3d-models/45058edec718498b8cf2b041e254ea3b), de klaxoneer, de Sketchfab, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es), adaptada también con `tools/coche3d.mjs`. Los créditos de coches de este apartado son los de las marcas reales, que solo salen si se activan en Opciones; los inventados son propios.
 

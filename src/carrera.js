@@ -1,4 +1,5 @@
 // Modo carrera: partida con dinero, coches comprados, precios, límites de cada motor, licencias y torneos. Sin dependencias gráficas.
+import { PREP } from './conduccion.js';
 import { cleanDrive } from './conduccion.js';
 import { CARS, COMPONENTS, engineSpec, partIds, partSet } from '../engine/index.ts';
 import { LOOK, NUMBER, PAINT, SLOTS, TONES, cleanLook, option, stockLook, styleOf } from './aspecto.js';
@@ -200,7 +201,7 @@ export const looseBlocked = (C, q) => C.ran.includes(q.id) ? 'corrido' : C.acts 
 /** Los siete rivales de una copa o de una carrera suelta: de tu categoría y con coches parecidos al tuyo. */
 export const rivalsOf = (C, cup) => { const q = level0(C), n = (cup?.n || 8) - 1, foe = !cup?.kind || cup.kind !== 'cuatro' ? q.foe : undefined, L = M.opponents(C.world, absOf(C), myClass(C).id, q.pr, n, { pos: q.pos, foe, salt: cup?.kind ? cup.kind.length : 0 }); return L.length >= n ? L : [...L, ...C.world.ps.filter(p => !L.includes(p)).slice(0, n - L.length)]; };
 /** Los coches con los que vienen esos rivales: cada uno monta lo que más se parece al tuyo. */
-export const buildsOf = (C, L) => { const pr = level0(C).pr; return L.map(p => M.matched(p, pr, C.cat)); };
+export const buildsOf = (C, L, level) => { const pr = level0(C).pr * (level === 'hard' ? PREP : 1); return L.map(p => M.matched(p, pr, C.cat)); };
 // ---------- retos de la semana ----------
 const BETS = [100, 250, 500, 1000, 2500, 5000]; export const MOST = { P: 250, T: 1000, X: 5000 };
 /** Lo que se puede apostar: según la categoría y lo que haya en la cuenta. */

@@ -15,7 +15,7 @@ export const neutral = () => ({ throttle: 0, brake: 0, steer: 0, steerAngle: nul
 export class Vehicle {
   constructor(id, track, ground, build, arcade = null) { // arcade: ajustes de esa conducción (conduccion.js), o nada en la realista
     this.id = id; this.T = track; this.ground = ground || new TrackGround(track, materials); this.sim = new Sim(vehicleParams(id, build), arcade ? { ...vehicleAssists(id), abs: true, stability: 0 } : vehicleAssists(id), arcade); this.in = neutral(); this.build = build; this.info = build ? specOf(id, build) : SPECS[id];
-    const q = this.sim.params; this.p = { a: q.cgToFront, L: q.wheelbase, tw: q.front.track, twR: q.rear.track, R: q.front.wheelRadius, m: q.mass, h: q.cgHeight, drop: q.rideDrop, grip: warm(q.front.tyre) * q.front.tyre.muY / REF.muY, surfaceGrip: q.front.tyre.surfaceGrip, wetGrip: q.front.tyre.wetGrip, tread: q.front.tyre.tread, stop: 1 + STOP * (Math.min(warm(q.front.tyre) * q.front.tyre.muX, q.brakes.torque / (q.mass * G * q.front.wheelRadius)) / REF.muX - 1) }; // agarre y frenada respecto a la goma de calle: con esto calculan su ritmo la IA y la línea de ayuda
+    const q = this.sim.params; this.p = { a: q.cgToFront, L: q.wheelbase, tw: q.front.track, twR: q.rear.track, R: q.front.wheelRadius, m: q.mass, h: q.cgHeight, half: q.halfLength, drop: q.rideDrop, grip: warm(q.front.tyre) * q.front.tyre.muY / REF.muY, surfaceGrip: q.front.tyre.surfaceGrip, wetGrip: q.front.tyre.wetGrip, tread: q.front.tyre.tread, stop: 1 + STOP * (Math.min(warm(q.front.tyre) * q.front.tyre.muX, q.brakes.torque / (q.mass * G * q.front.wheelRadius)) / REF.muX - 1) }; // agarre y frenada respecto a la goma de calle: con esto calculan su ritmo la IA y la línea de ayuda
     if (arcade) { this.p.grip *= arcade.grip; this.p.stop *= arcade.brake; } this.arcade = this.sim.arcade;
     this.warm = warm(q.front.tyre); this.pr = null; this.prog = 0; this.hold = false; this.mul = 1; this.hit = 0; this.hitSide = 0; this.ax = this.ay = 0; this.thr = this.brk = 0; this.shifted = 0; this.abs = 0; this.off = false; this.rev = false; this.surf = [0, 0, 0, 0]; this.onPlace = null;
   }
@@ -50,6 +50,7 @@ export class Vehicle {
     const s = this.sim, k = Math.min(1, dt * 14), g = s.gearbox.gear; this.pr = this.T.project(this.x, this.z, this.pr ? this.pr.i : -1, this.pr || undefined); this.ax += (s.body.accel.x - this.ax) * k; this.ay += (s.body.accel.z - this.ay) * k;
     this.off = true; for (let i = 0; i < 4; i++) { const f = this.surf[i] = s.contacts[i].surface; if (f < SURFACE.grass || f === SURFACE.dirt) this.off = false; }
     if (g !== this.lg) { if (this.lg > 0 && g > 0) this.shifted = .25; this.lg = g; } else this.shifted = Math.max(0, this.shifted - dt);
+    if (s.thump > 0) { this.hit = Math.max(this.hit, Math.min(1, s.thump / 5)); this.hitSide = 0; s.thump = 0; } // el techo contra el suelo suena y sacude como cualquier golpe
     const abs = this.brk > .3 && !this.hold && this.speed > 2.5 && Math.min(...s.absLevel) < .75 ? 1 : 0; this.abs += (abs - this.abs) * Math.min(1, dt * 20); this.hit *= Math.exp(-dt * 7);
   }
   step(dt, c) { s1(this, dt, c); } // suelto, sin mundo: pruebas

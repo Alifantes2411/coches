@@ -5,15 +5,15 @@ SetCompressorDictSize 64
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
 !define CLAVE "Software\Microsoft\Windows\CurrentVersion\Uninstall\Coches"
-Name "Coches"
+Name "The Last Tenth"
 OutFile "${SALIDA}"
 RequestExecutionLevel user ; se instala solo para ti: no pide permisos de administrador
 InstallDir "$LOCALAPPDATA\Programs\Coches"
 InstallDirRegKey HKCU "Software\Coches" "Carpeta"
-BrandingText "Coches ${VERSION}"
+BrandingText "The Last Tenth ${VERSION}"
 VIProductVersion "${VERSION}.0"
-VIAddVersionKey "ProductName" "Coches"
-VIAddVersionKey "FileDescription" "Instalador de Coches"
+VIAddVersionKey "ProductName" "The Last Tenth"
+VIAddVersionKey "FileDescription" "Instalador de The Last Tenth"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" ""
 !define MUI_ICON "${ICONO}"
@@ -60,7 +60,7 @@ Function ${un}cerrado
   ClearErrors
   FileOpen $0 "$INSTDIR\Coches.exe" a
   IfErrors 0 cerrar
-  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Coches está abierto. Ciérralo y pulsa Reintentar." /SD IDCANCEL IDRETRY otra
+  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "The Last Tenth está abierto. Ciérralo y pulsa Reintentar." /SD IDCANCEL IDRETRY otra
   SetErrorLevel 2
   Quit
   cerrar:
@@ -89,10 +89,13 @@ Section
   !include "${LISTA}"
   SetOutPath "$INSTDIR"
   WriteUninstaller "$INSTDIR\Desinstalar.exe"
-  CreateShortCut "$DESKTOP\Coches.lnk" "$INSTDIR\Coches.exe"
-  CreateShortCut "$SMPROGRAMS\Coches.lnk" "$INSTDIR\Coches.exe"
+  ; el juego se llamaba Coches: fuera los accesos con el nombre antiguo
+  Delete "$DESKTOP\Coches.lnk"
+  Delete "$SMPROGRAMS\Coches.lnk"
+  CreateShortCut "$DESKTOP\The Last Tenth.lnk" "$INSTDIR\Coches.exe"
+  CreateShortCut "$SMPROGRAMS\The Last Tenth.lnk" "$INSTDIR\Coches.exe"
   WriteRegStr HKCU "Software\Coches" "Carpeta" "$INSTDIR"
-  WriteRegStr HKCU "${CLAVE}" "DisplayName" "Coches"
+  WriteRegStr HKCU "${CLAVE}" "DisplayName" "The Last Tenth"
   WriteRegStr HKCU "${CLAVE}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${CLAVE}" "DisplayIcon" "$INSTDIR\Coches.exe"
   WriteRegStr HKCU "${CLAVE}" "InstallLocation" "$INSTDIR"
@@ -107,6 +110,8 @@ Section "Uninstall"
   Call un.cerrado
   ; solo lo que puso el instalador, uno a uno: si elegiste una carpeta con más cosas, no se tocan
   !include "${LISTA_BORRAR}"
+  Delete "$DESKTOP\The Last Tenth.lnk"
+  Delete "$SMPROGRAMS\The Last Tenth.lnk"
   Delete "$DESKTOP\Coches.lnk"
   Delete "$SMPROGRAMS\Coches.lnk"
   DeleteRegKey HKCU "${CLAVE}"

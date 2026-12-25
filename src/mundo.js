@@ -1,5 +1,6 @@
 // El mundo de los pilotos: más de cien, creados al azar, con su edad, su carácter y su coche. Entrenan, ganan dinero, mejoran el coche, se retiran y dejan sitio a los jóvenes.
 // Cada dos semanas hay un torneo de tres carreras en un país. La clasificación funciona como la del tenis: suman los puntos de las últimas 48 semanas y los de hace un año caducan. Sin dependencias gráficas.
+import { PUSH } from './conduccion.js';
 import { CARS, TRACKS, buildRating, engineSpec, partIds, partSet } from '../engine/index.ts';
 import * as PARTS from './parts.js';
 import { MADE_IDS, bodyOf, isReal, realOn } from './catalogo.js';
@@ -142,7 +143,7 @@ export const finalists = (W, abs, cls, me) => ranking(W, abs, me?.k === cls ? me
 /** Tiempos de un piloto en los tres circuitos: siempre los mismos para una temporada y una dificultad. */
 /** Las vueltas de la fase de ascenso también valen como récord. */
 export function trialRecords(W, ev, cls, L) { ev.rounds.forEach((q, i) => { for (const e of L) if (e.p && setRecord(W.rec, q.track, cls, holder(e.p, e.times[i]), W.arc)) H.logRecord(W.h, ev.abs, q.track, cls, e.p, e.times[i]); }); }
-export function trialTimes(ev, p, level = 'normal', arc) { const r = seq(ev.abs * 131 + p.i * 7919); return ev.rounds.map(q => +(lapOf(q.track, carOf(p).pr, handsOf(p, level, r).k, arc) * (1 + (r() < .05 * TEMPERS[p.t].err ? .012 + r() * .015 : 0))).toFixed(3)); }
+export function trialTimes(ev, p, level = 'normal', arc) { const r = seq(ev.abs * 131 + p.i * 7919); return ev.rounds.map(q => +(lapOf(q.track, carOf(p).pr, handsOf(p, level, r).k * (arc && level === 'hard' ? PUSH : 1), arc) * (1 + (r() < .05 * TEMPERS[p.t].err ? .012 + r() * .015 : 0))).toFixed(3)); }
 /** Cierra el año: los 10 más rápidos de cada fase suben y bajan los últimos de arriba, para que cada categoría siga con su gente. `mine`: {cls, times} si has corrido. Devuelve la tabla de la tuya. */
 export function promote(W, abs, me, mine, level) {
   const ev = trialOf(abs), r = dice(W), up = [], tables = {}; W.asc = abs; for (const c of CLASSES) H.logSeason(W.h, abs, c.id, ranking(W, abs, me, c.id)); H.trim(W.h, abs, new Set(W.ps.map(p => p.i)));
@@ -186,7 +187,7 @@ export const matched = (p, pr, cls) => ladder(p.m, cls).reduce((a, b) => Math.ab
 /** Rivales para una carrera suelta, una copa o un reto: los que tienen un coche como el tuyo y van cerca de ti en la clasificación. Si en tu categoría no hay bastantes con un coche así, vienen de otra. `o`: {pos, foe, salt}. */
 export function opponents(W, abs, cls, pr, n = GRID - 1, o = {}) { const r = seq(abs * 97 + (o.salt || 0) * 7919 + pr | 0), at = new Map(ranking(W, abs, null, cls).map(q => [q.p, q.pos])); return W.ps.filter(p => hpOf(p.m) <= catOf(cls).max).map(p => [p, p.i === o.foe ? -1 : Math.abs(matched(p, pr, cls).pr - pr) * 1.4 + (p.k === cls ? Math.abs((at.get(p) || 30) - (o.pos || 30)) * .7 : 26) + r() * 12]).sort((a, b) => a[1] - b[1]).slice(0, n).map(q => q[0]); }
 /** Con qué manos sale a la pista: parte del agarre que usa, según lo bueno que es, su día y la dificultad. */
-export function handsOf(p, level, rnd = Math.random) { const T = TEMPERS[p.t], day = (rnd() + rnd() - 1) * T.form * .0022; return { k: Math.max(.5, Math.min(level === 'hard' ? .995 : .955, { easy: .56, normal: .72, hard: .87 }[level] + p.s / 100 * { easy: .16, normal: .19, hard: .13 }[level] + day)), temper: T }; }
+export function handsOf(p, level, rnd = Math.random) { const T = TEMPERS[p.t], day = (rnd() + rnd() - 1) * T.form * .0022; return { k: Math.max(.5, Math.min(level === 'hard' ? .995 : .955, { easy: .56, normal: .72, hard: .92 }[level] + p.s / 100 * { easy: .16, normal: .19, hard: .075 }[level] + day)), temper: T }; }
 // ---------- retos de la semana: una eliminación, un duelo y una carrera de cuatro, los dos últimos con dinero encima de la mesa ----------
 export function challengesOf(abs) { const r = seq(abs * 1597334677 + 31), T = VENUES.filter(id => !TRACKS[id].rally), take = () => T.splice(Math.floor(r() * T.length), 1)[0], one = kind => { const track = r() < .22 ? STREETS[Math.floor(r() * STREETS.length)] : take(); return { kind, track, weather: some(skiesOf(track), r) }; }; return [{ id: 'k' + abs, ...one('elim') }, { id: 'd' + abs, ...one('duelo') }, { id: 'q' + abs, ...one('cuatro') }]; }
 export { H as BOOK };

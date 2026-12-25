@@ -105,6 +105,8 @@ export interface VehicleParams {
 }
 
 /** Conducción arcade (assists/arcade.ts). Se lee en cada tick: se puede ajustar en marcha. */
+/** Cómo encaja los golpes cada conducción. `lift`: cuánto lo levantan. `spin`: cuánto lo hacen girar, de un roce a un golpe fuerte. `dig`: cuánto se clava de lado en grava y hierba. */
+export interface CrashParams { lift: number; spin: readonly [number, number]; dig: number }
 export interface ArcadeParams {
   grip: number; power: number; brake: number; // × agarre, par del motor y frenos
   damage: number; // × daño de los golpes

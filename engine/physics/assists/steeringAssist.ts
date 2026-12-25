@@ -14,16 +14,17 @@ export function steerLimit(p: VehicleParams, speed: number): number {
   return Math.min(p.steering.lock, Math.atan(p.wheelbase * 1.05 * GRAVITY / (v * v)) + p.front.tyre.peakSlipAngle * 0.54);
 }
 
-/** @param vx,vy velocidad en ejes del coche (vy + derecha)  @param yawRight guiñada hacia la derecha (rad/s) */
-export function assistSteering(p: VehicleParams, s: SteerState, stick: number, vx: number, vy: number, yawRight: number, dt: number): void {
+/** @param help 1 .. 0: cuánto contravolantea solo; tras un golpe, casi nada.
+ *  @param vx,vy velocidad en ejes del coche (vy + derecha)  @param yawRight guiñada hacia la derecha (rad/s) */
+export function assistSteering(p: VehicleParams, s: SteerState, stick: number, vx: number, vy: number, yawRight: number, dt: number, help = 1): void {
   const beta = Math.abs(vx) > 3 ? Math.atan2(vy, Math.abs(vx)) : 0, peak = p.front.tyre.peakSlipAngle;
   let target = clamp(stick, -1, 1) * steerLimit(p, vx);
   const drift = Math.abs(beta) - 0.05;
-  if (drift > 0 && vx > 5) target += Math.sign(beta) * Math.min(drift, 0.35) * 0.65;
+  if (drift > 0 && vx > 5) target += Math.sign(beta) * Math.min(drift, 0.35) * 0.40 * help;
   target = clamp(target, -p.steering.lock, p.steering.lock);
   if (vx > 6) { // nunca más ángulo del que da agarre, y afloja si el coche ya gira más deprisa de lo que las gomas van a sostener
     const spin = target * yawRight > 0 ? clamp(Math.abs(yawRight) * vx / (p.front.tyre.muY * GRAVITY) - 0.85, 0, 1) : 0;
-    const free = Math.atan2(vy + p.cgToFront * yawRight, vx), m = peak * (0.92 - 0.75 * spin);
+    const free = Math.atan2(vy + p.cgToFront * yawRight, vx), m = peak * (0.98 - 0.45 * spin);
     target = clamp(target, free - m, free + m);
   }
   const back = Math.abs(target) < Math.abs(s.angle) || target * s.angle < 0, catching = Math.abs(beta) > 0.10;
