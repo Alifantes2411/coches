@@ -170,7 +170,7 @@ function career() {
 }
 /** Se acabó conducir: silencio, mando quieto y lente limpia. */
 function quiet() { sound.setMaster(0); haptics.stop(performance.now()); lens.off(); tow.off(); }
-function toMenu() { const solo = S.solo; S.guest = null; S.mode = 'menu'; if (S.race) unghost(); S.race = S.trophy = S.solo = null; S.ended = 0; S.podium = null; fx.clear(); line.hide(); rain.off(); refreshCars(); look(V().model); tidy(); Object.values(pool).forEach(c => { c.setCockpit(false); c.setMirrors(null); c.setDamage(null); c.setLights(0); c.setDirt(0); c.setWet(0); c.setDriver(false); calm(c); }); world.lights.forEach(l => l.emissiveIntensity = 0); quiet(); ui.show('menu', solo ? S.career ? 'c-crono' : 'crono' : S.career ? 'c-hub' : 'home'); }
+function toMenu() { const solo = S.solo; ui.hubTab = ''; S.guest = null; S.mode = 'menu'; if (S.race) unghost(); S.race = S.trophy = S.solo = null; S.ended = 0; S.podium = null; fx.clear(); line.hide(); rain.off(); refreshCars(); look(V().model); tidy(); Object.values(pool).forEach(c => { c.setCockpit(false); c.setMirrors(null); c.setDamage(null); c.setLights(0); c.setDirt(0); c.setWet(0); c.setDriver(false); calm(c); }); world.lights.forEach(l => l.emissiveIntensity = 0); quiet(); ui.show('menu', solo ? S.career ? 'c-crono-fin' : 'crono-fin' : S.career ? 'c-hub' : 'home'); }
 // lo que se cuenta en la pantalla de carga de una carrera
 /** Récord de un circuito: en el modo carrera, el de tu categoría; fuera, el de los CV de tu coche. */
 /** Categoría que le toca al coche por sus CV: la que cuenta en la prueba contra el fantasma. */

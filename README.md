@@ -55,6 +55,7 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas
   - **Vinilos:** cada uno tiene de una a cuatro partes y cada parte lleva su color. También el fondo y las cifras del dorsal.
   - En cada color hay un muestrario y un selector con cualquier tono.
 - **Menú de imágenes:** cada modo es una ficha con la foto de lo que hay dentro, como en el modo carrera. Se maneja con mando, teclado o ratón; L1 y R1 (Q y E) cambian de pestaña.
+- **Carreras por pasos:** todas se preparan igual, una cosa por pantalla: 1, circuito o torneo; 2, coche; 3, ajustes (dificultad, duración, clima o apuesta); 4, resumen con los récords, los datos del coche, los rivales y los premios antes de salir. Arriba se ve por qué paso vas y se puede volver a cualquiera.
 - **Opciones por apartados:** Juego, Imagen, Sonido, Mando y teclas, Tacto al volante, Actualizar y Créditos. Cada ficha dice cómo lo tienes puesto.
 - **Dos conducciones**, en Opciones → Juego:
   - **Realista:** la simulación de siempre. Mandan las gomas, el peso y el freno.
@@ -62,8 +63,8 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas
   - Las dos tienen los mismos perfiles (Realista, Simcade, Arcade y a tu gusto) y cada una recuerda el suyo. En arcade hay además una página de giro y derrapes. Los rivales llevan siempre la misma física que tú, y los récords van aparte.
   - En el modo carrera se elige al crear el piloto y ya no se puede cambiar.
 - **Tres partidas del modo carrera:** cada hueco guarda una carrera distinta, con su piloto, su dinero, sus coches y su forma de conducir. Se cambia de una a otra desde *Tus partidas* y se pueden borrar; antes pregunta, porque no se puede deshacer. La carrera que ya tenías está en la partida 1.
-- **Modo carrera:** eres el mánager. Creas a tu piloto (nombre, apellido, nacionalidad, edad, dorsal y de dónde viene) y empiezas con 6.000 € y sin coche. Desde la oficina se llega a todo: calendario, carreras, mapa, compra, garaje y talleres. Tu partida va aparte: lo que compres no cambia el garaje libre.
-  - **Central:** un mosaico con fotos al que se llega a todo: el próximo torneo, las noticias, la clasificación, tu ascenso, el calendario, el garaje, las carreras, los dos talleres, el concesionario y el mapa. Arriba, siempre a la vista, tu categoría, su límite de CV y tu dinero.
+- **Modo carrera:** eres el mánager. Creas a tu piloto (nombre, apellido, nacionalidad, edad, dorsal y de dónde viene) y empiezas con 6.000 € y sin coche. Desde la oficina se llega a todo. Tu partida va aparte: lo que compres no cambia el garaje libre.
+  - **Oficina:** cuatro apartados, con L1 y R1 (Q y E). «Esta semana»: el torneo, las carreras por dinero, entrenar y trabajar, el calendario y pasar de semana. «Garaje»: tu coche, mantenimiento, los dos talleres y el concesionario. «Competición»: la clasificación, tu ascenso, tu rival y las vueltas contra tu fantasma. «Mundo»: noticias, mapa, estadísticas y récords. Arriba, siempre a la vista, tu puesto, la semana, las acciones, tu dinero y una línea que dice qué toca ahora.
   - **Torneos puntuables:** 24 en una temporada, uno cada dos semanas y cada uno en un país. Son tres carreras en tres circuitos distintos: cada una da 25, 18, 15, 12, 10, 8, 6 o 4 puntos, y el podio de la general, 25, 15 o 10 más. En Turismos valen el doble y en Élite, cuatro veces más. Puedes ir o no. Los puntos duran 48 semanas y luego caducan.
   - **Clasificación por categoría:** cada una lleva la suya y solo cuentan los puntos ganados en ella. Donde no has corrido tienes 0.
   - **Ascenso:** para subir hay que completar la temporada entre los 25 primeros, tener la licencia (12.000 € la de Turismos y 45.000 € la de Élite, para siempre) y quedar entre los 10 más rápidos de la fase de ascenso: tres contrarrelojes, a la suma de tu mejor vuelta en cada una. Nunca se baja.
@@ -147,7 +148,11 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas
 
 ![Mapa del modo carrera](capturas/carrera-mapa.jpg)
 
-![Central del modo carrera](capturas/carrera-central.jpg)
+![Elegir coche, el segundo de los cuatro pasos](capturas/paso-coche.jpg)
+
+![Resumen de una carrera antes de salir](capturas/carrera.jpg)
+
+![Oficina del modo carrera](capturas/carrera-central.jpg)
 
 ![Clasificación de Promoción](capturas/carrera-clasificacion.jpg)
 
