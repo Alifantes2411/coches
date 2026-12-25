@@ -6,7 +6,7 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas
 
 ## Jugar
 
-**Instalado en Windows (10 u 11, 64 bits):** descarga `Coches-Instalador.exe`, ábrelo y sigue los pasos. Ocupa unos 380 MB, no pide permisos de administrador y no necesita internet para jugar. Se abre a pantalla completa: F11 la quita y pone, y se sale desde «Salir del juego» en el menú. **Para actualizar,** Opciones → «Actualizar el juego»: si hay una versión posterior, la descarga, comprueba que es la original, la instala encima y vuelve a abrir el juego con tus ajustes, colores y piezas. Desde la 1.1.0 o anterior no existe ese botón: abre el instalador nuevo una vez.
+**Instalado en Windows (10 u 11, 64 bits):** descarga `Coches-Instalador.exe`, ábrelo y sigue los pasos. Ocupa unos 380 MB, no pide permisos de administrador y no necesita internet para jugar. Se abre a pantalla completa: F11 la quita y pone, y se sale desde «Salir», en el menú. **Para actualizar,** Opciones → «Actualizar el juego»: si hay una versión posterior, la descarga, comprueba que es la original, la instala encima y vuelve a abrir el juego con tus ajustes, colores y piezas. Desde la 1.1.0 o anterior no existe ese botón: abre el instalador nuevo una vez.
 
 **En el navegador, sin instalar:**
 
@@ -112,7 +112,19 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas
 
 ![La conducción se elige al crear el piloto](capturas/carrera-piloto.jpg)
 
-![Menú principal](capturas/menu.jpg)
+![Menú principal: cada modo, con su foto](capturas/menu.jpg)
+
+![Torneos: se elige el que se quiera](capturas/torneos.jpg)
+
+![Galería de circuitos por zonas del mundo](capturas/circuitos.jpg)
+
+![Opciones, por apartados](capturas/opciones.jpg)
+
+![Kioto, con cerezos y rótulos en japonés](capturas/paisaje-kioto.jpg)
+
+![Laponia, nevada](capturas/paisaje-laponia.jpg)
+
+![Un podio con los tres pilotos](capturas/podio.jpg)
 
 ![Mapa del modo carrera](capturas/carrera-mapa.jpg)
 

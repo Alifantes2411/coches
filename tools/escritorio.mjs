@@ -2,14 +2,14 @@
 import fs from 'fs'; import path from 'path'; import { createHash } from 'crypto'; import { execFileSync as run } from 'child_process';
 const V = '45.8.2', SUM = { win32: '995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3', linux: 'fac4e412c83c71d4fe78c098aba46486db84e76e7511bce28dfe914ee2c737a3' }; // sumas del paquete oficial electron@45.8.2 (checksums.json)
 const so = process.argv[2] === 'linux' ? 'linux' : 'win32', OUT = path.resolve('dist/instalador'), APP = `${OUT}/${so}`, zip = `${OUT}/electron-${V}-${so}-x64.zip`, version = JSON.parse(fs.readFileSync('escritorio/package.json')).version;
-for (const f of ['coches.html', 'ciudad.js']) if (!fs.existsSync('dist/' + f)) throw Error(`Falta dist/${f}. Ejecuta antes: npm run build`); fs.mkdirSync(OUT, { recursive: true });
+for (const f of ['coches.html', 'ciudad.js', 'zonas.js']) if (!fs.existsSync('dist/' + f)) throw Error(`Falta dist/${f}. Ejecuta antes: npm run build`); fs.mkdirSync(OUT, { recursive: true });
 const sum = f => createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 if (!fs.existsSync(zip) || sum(zip) !== SUM[so]) { // primero el sitio oficial y, si no se llega, el espejo que recoge la documentación de Electron; la suma decide si vale
   for (const base of ['https://github.com/electron/electron/releases/download/v', 'https://registry.npmmirror.com/-/binary/electron/v']) { try { run('curl', ['-fsSL', '-o', zip, `${base}${V}/electron-v${V}-${so}-x64.zip`], { stdio: 'pipe' }); break; } catch { } }
   if (!fs.existsSync(zip) || sum(zip) !== SUM[so]) throw Error('No se ha podido descargar Electron o el archivo no es el original'); }
 fs.rmSync(APP, { recursive: true, force: true }); fs.mkdirSync(APP); run('unzip', ['-q', zip, '-d', APP]);
 fs.rmSync(APP + '/resources/default_app.asar', { force: true }); fs.rmSync(APP + '/version', { force: true }); for (const f of fs.readdirSync(APP + '/locales')) if (!/^(es|en-US)\.pak$/.test(f)) fs.rmSync(`${APP}/locales/${f}`);
-const to = APP + '/resources/app'; fs.mkdirSync(to); for (const f of ['package.json', 'principal.cjs', 'puente.cjs', 'actualizar.cjs', 'icono.png']) fs.copyFileSync('escritorio/' + f, `${to}/${f}`); for (const f of ['coches.html', 'ciudad.js']) fs.copyFileSync('dist/' + f, `${to}/${f}`); // el juego y las texturas de las ciudades
+const to = APP + '/resources/app'; fs.mkdirSync(to); for (const f of ['package.json', 'principal.cjs', 'puente.cjs', 'actualizar.cjs', 'icono.png']) fs.copyFileSync('escritorio/' + f, `${to}/${f}`); for (const f of ['coches.html', 'ciudad.js', 'zonas.js']) fs.copyFileSync('dist/' + f, `${to}/${f}`); // el juego y las texturas de las ciudades y de los países
 if (so === 'linux') { fs.renameSync(APP + '/electron', APP + '/coches'); console.log(APP); process.exit(); }
 // nombre, versión e icono del ejecutable
 const R = await import('resedit'), P = R.NtExecutable.from(fs.readFileSync(APP + '/electron.exe')), res = R.NtExecutableResource.from(P), ico = R.Data.IconFile.from(fs.readFileSync('escritorio/icono.ico'));
