@@ -21,6 +21,7 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas
 | Girar | Stick izquierdo | ← → / A D |
 | Freno de mano | Cuadrado | Espacio |
 | Cámara (cercana, lejana, capó, interior) | Triángulo | C |
+| Mirar atrás (mientras se pulsa) | Flecha ↓ | V, o ↓ si llevas WASD |
 | Pausa | Options | Esc |
 
 ## Qué hay
