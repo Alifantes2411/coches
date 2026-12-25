@@ -20,7 +20,7 @@ C.fog_pars_fragment = `#ifdef USE_FOG
   uniform vec3 fogColor; uniform float fogDensity; varying vec3 vFogV;
   vec3 aerial( vec3 c ) { float D = length( vFogV ), rho = fract( fogDensity ) * .01, az = floor( fogDensity ) * .00613592, s = max( dot( normalize( vFogV.xz + 1e-5 ), vec2( cos( az ), sin( az ) ) ), 0. ); vec3 v = vFogV / max( D, 1e-3 );
     // con el día claro el aire dispersa más el azul: los montes se van a azul antes que a gris; con niebla o lluvia, todo por igual
-    float cl = 1. - smoothstep( .0006, .0016, rho ); vec3 f = 1. - exp( - pow( D * rho * mix( vec3( 1. ), vec3( .60, .76, 1.02 ), cl ), vec3( 1.3 ) ) ); s = pow( s, 5. ) * ( 1. - .6 * abs( v.y ) ); vec3 k = fogColor * mix( vec3( 1. ), vec3( 1.55, 1.38, 1.18 ), s ); return mix( c, k, f ); }
+    float cl = 1. - smoothstep( .0006, .0016, rho ); vec3 f = 1. - exp( - pow( D * rho * mix( vec3( 1. ), vec3( .60, .76, 1.02 ), cl ), vec3( 1.3 ) ) ); s = pow( s, 5. ) * ( 1. - .6 * abs( v.y ) ); vec3 k = fogColor * mix( vec3( 1. ), mix( vec3( 1.10 ), vec3( 1.55, 1.38, 1.18 ), cl ), s ); return mix( c, k, f ); }
 #endif`;
 C.fog_fragment = '#ifdef USE_FOG\n gl_FragColor.rgb = aerial( gl_FragColor.rgb );\n#endif';
 export const fogCode = (density, sun) => { const a = (Math.atan2(sun.z, sun.x) / (2 * Math.PI) + 1) % 1; return Math.min(1023, Math.floor(a * 1024)) + Math.min(.999, density * 100); };

@@ -1,6 +1,7 @@
 // Suelos y obra: materiales fotográficos sin repetición visible, proyectados en coordenadas del mundo.
 import * as THREE from 'three';
 import { TEX } from './assets.js';
+import { WATER } from './agua.js';
 export const NOISE = `float h2(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
   // dos muestras giradas entre sí, mezcladas según el relieve: rompe la repetición. nh = normal (x, y) y altura
@@ -8,7 +9,7 @@ export const NOISE = `float h2(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q +
 /** Tono medio del césped en un punto: lo comparten el suelo y las matas. */
 export const SOIL = `uniform vec3 uDryC; vec3 soil(vec2 P, float sec){ float dry = smoothstep(.42, .78, n2(P * .021 + 40.) * .75 + n2(P * .13) * .35 + sec); vec3 c = mix(vec3(.127, .164, .032), uDryC, dry) * (.72 + .56 * (n2(P * .035) * .55 + n2(P * .11 + 5.) * .45)); return mix(vec3(dot(c, vec3(.3, .6, .1))), c, .86) * vec3(.90, .98, .95) * uTint; }`;
 /** Agua, igual para todos los suelos: mojado 0..1, hondura de los charcos 0..1, lluvia 0..1 y reloj. Lo pone el juego según el clima. */
-export const WATER = { uWet: { value: 0 }, uFilm: { value: 0 }, uRain: { value: 0 }, uTm: { value: 0 } };
+export { WATER };
 // la misma cuenta que usa la física (engine/simulation/weather.ts): donde se ve un charco, resbala
 const WETS = `uniform float uWet, uFilm, uRain, uTm; float puddle(vec2 p){ return smoothstep(.62, .92, sin(p.x * .31 + 1.9 * sin(p.y * .17)) * sin(p.y * .29 + 1.7 * sin(p.x * .13))); }
   vec2 ring(vec2 p){ vec2 i = floor(p), f = fract(p) - .5; float h = h2(i), t = uTm * 1.5 + h * 7., q = fract(t); f -= (vec2(h2(i + 3. + floor(t)), h2(i + 7. + floor(t))) - .5) * .5; float d = length(f), w = sin((d - q * .5) * 60.) * smoothstep(.08, 0., abs(d - q * .5)) * (1. - q); return f / max(d, .02) * w; }`;

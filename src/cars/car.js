@@ -149,6 +149,8 @@ export function createCar(id, color) {
     /** Mueve la luz del neón. `t`: segundos; `rev`: vueltas del motor, de 0 a 1. */
     glowNeon(t, rev = 0) { neon?.move(t, rev); },
     setDirt(v) { this.dirt = v; u.uDirt.value = v; },
+    /** 1: el coche está a la intemperie y, si llueve, lleva gotas en la chapa. */
+    setWet(v) { u.uMojado.value = v; },
     /** Equipación del piloto que va dentro, por país. */
     setKit(nat) { if (nat === garb) return; garb = nat; if (driver) { driver.T = dressSeat(T.driver, nat); driver.inside = !!this.inside; } },
     setDriver(v) { if (v && !driver) this.driver = driver = new Driver(dressSeat(T.driver, garb), keep(lively(packMaterial(NOPAINT), mine)), seatOf()); if (driver) driver.visible = v; },

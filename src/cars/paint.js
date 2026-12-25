@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { LIVE } from '../light.js';
 import { PART } from './damage.js';
+import { WATER } from '../agua.js';
 
 // relieve a partir de un mapa de alturas; `s` = metros entre negro y blanco
 export const RELIEF = `uniform sampler2D tH;
@@ -43,7 +44,7 @@ export function bucketMaterial(maps, wall = '#d3d8dc', clear = 1) {
 }
 
 /** Uniformes de pintura de un coche: los comparten la carrocería y las piezas que se le sueltan. */
-export const paintUniforms = maps => ({ tDetail: { value: maps.detail }, tAux: { value: maps.aux }, tH: { value: maps.height }, uBrake: { value: 0 }, uRev: { value: 0 }, uPos: { value: 0 }, uFlake: { value: 0 }, uInside: { value: .35 }, uRoof: { value: new THREE.Vector3(.4, .4, .4) }, uBelt: { value: 1 }, uDirt: { value: 0 }, uAla: { value: 0 }, ...dressUniforms() });
+export const paintUniforms = maps => ({ tDetail: { value: maps.detail }, tAux: { value: maps.aux }, tH: { value: maps.height }, uBrake: { value: 0 }, uRev: { value: 0 }, uPos: { value: 0 }, uFlake: { value: 0 }, uInside: { value: .35 }, uRoof: { value: new THREE.Vector3(.4, .4, .4) }, uBelt: { value: 1 }, uDirt: { value: 0 }, uMojado: { value: 0 }, uAla: { value: 0 }, ...dressUniforms() });
 // uFin: rugosidad y metal de la pintura (negativo, los suyos), barniz y altura desde la que es techo. uSkin: capó y techo (0 pintura, 1 negro, 2 carbono, 3 blanco) y dónde empieza el capó
 const dressUniforms = () => ({ tWrap: { value: null }, uWrap: { value: 0 }, uPearl: { value: 0 }, uFin: { value: new THREE.Vector4(-1, -1, 1, 1.3) }, uSkin: { value: new THREE.Vector4(0, 0, .9, 1.35) }, uFit: { value: new THREE.Vector4(1, 0, 1, 1) }, uTonoC: { value: new THREE.Color() }, uTonoT: { value: new THREE.Color() }, uHd: { value: new THREE.Vector4(.6, .6, .5, .7) } });
 // en las carrocerías de artista cada vértice trae su color, su acabado y su pieza: se leen de ahí y no del atlas, y las piezas se sueltan por sus juntas
@@ -53,11 +54,15 @@ export function paintMaterial(u, color, part = 0, ext = 0) {
   const m = new THREE.MeshPhysicalMaterial({ color, metalness: 0, roughness: .42, clearcoat: 1, clearcoatRoughness: .02, specularIntensity: .35, side: THREE.DoubleSide, alphaTest: .5, alphaToCoverage: true });
   m.userData.u = u; m.defines = { ...m.defines, USE_UV: '' };
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, u, { uPart: { value: part } });
+    Object.assign(s.uniforms, u, { uPart: { value: part }, uWet: WATER.uWet, uTm: WATER.uTm });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj, vON, vEye;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position; vON = normal;').replace('#include <project_vertex>', '#include <project_vertex>\nvEye = - mvPosition.xyz * mat3( modelViewMatrix );');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform sampler2D tDetail, tAux; uniform float uBrake, uRev, uPos, uFlake, uInside, uBelt, uDirt, uPart; uniform vec3 uRoof; varying vec3 vObj, vON, vEye; vec4 gDet, gAux; float gPaint, gLens = 0., gRefl = 0., gDirt = 0., gFlake, gCarb = 0.; vec3 gBend = vec3(0.); ${H31} ${PIGMENT} ${DRESS} ${RELIEF}
+        uniform sampler2D tDetail, tAux; uniform float uBrake, uRev, uPos, uFlake, uInside, uBelt, uDirt, uPart; uniform vec3 uRoof; uniform float uWet, uTm, uMojado; varying vec3 vObj, vON, vEye; vec4 gDet, gAux; float gPaint, gLens = 0., gRefl = 0., gDirt = 0., gFlake, gCarb = 0.; vec3 gBend = vec3(0.); ${H31} ${PIGMENT} ${DRESS} ${RELIEF}
+        // gotas sobre el barniz: perlas en lo alto, regueros que bajan en los costados; devuelve la inclinación de la superficie en ejes del coche
+        vec3 beads(float px) { vec3 n = normalize(vON), a = abs(n); bool top = a.y > .62; float cell = top ? .017 : .024, near = 1. - smoothstep(.10, .42, px / cell); if (near <= 0.) return vec3(0.);
+          vec3 e1 = a.y > max(a.x, a.z) || a.z > a.x ? vec3(1., 0., 0.) : vec3(0., 0., 1.), e2 = top ? vec3(0., 0., 1.) : vec3(0., 1., 0.); if (top) e1 = vec3(1., 0., 0.); vec2 q = vec2(dot(vObj, e1), dot(vObj, e2)) / cell; if (!top) { float c = floor(q.x); q.y = q.y * .42 + uTm * (.25 + .9 * h31(vec3(c, 3., 1.))) * step(.62, h31(vec3(c, 9., 2.))); }
+          vec2 id = floor(q), f = fract(q) - .5; float r = h31(vec3(id, 5.)); if (r < .34) return vec3(0.); vec2 j = (vec2(h31(vec3(id, 11.)), h31(vec3(id, 17.))) - .5) * .42; float R = .13 + .24 * fract(r * 7.3), d = length(f - j) / R; if (d > 1.) return vec3(0.); vec2 g = (f - j) / R * smoothstep(1., .72, d); return (e1 * g.x + e2 * g.y) * near; }
         // fondo del piloto visto a través de la tulipa: rejilla de prismas a 3 cm de profundidad, con el paralaje de la refracción
         float prism(vec3 V, vec3 n) { vec3 r = refract(-V, n, .67); vec3 q = vObj + r * (.028 / max(.38, -dot(r, n))); vec2 u = vec2(q.z * 1.0 - sign(vObj.z) * q.x * .85, q.y) / .0082, f = fract(u) - .5; vec2 id = floor(u); float e = max(abs(f.x), abs(f.y)), w = max(fwidth(u.x), fwidth(u.y)), k = 1. - smoothstep(.25, .7, w);
           float b = .13 + 1.25 * pow(clamp(.50 + f.y * .95 + f.x * .45 * sin(id.x * 2.1 + id.y) + r.y * .35, 0., 1.), 2.4); b *= mix(1., smoothstep(.50, .42, e) * .45 + .55, k); return mix(.46, b, k); }`)
@@ -77,15 +82,17 @@ export function paintMaterial(u, color, part = 0, ext = 0) {
       .replace('#include <clearcoat_normal_fragment_begin>', `vec3 clearcoatNormal = normal;
         { vec3 fw = fwidth(vObj); float px = max(fw.x, max(fw.y, fw.z)); float op = clamp(1.5 - px * 900., 0., 1.) * gPaint; // piel de naranja del barniz
           if (op > 0.) clearcoatNormal = normalize(clearcoatNormal + (viewMatrix * vec4(sin(vObj.yzx * 640. + 2.6 * sin(vObj.zxy * 230.)), 0.)).xyz * .0020 * op);
+          if (uWet > .3 && uMojado > .5 && gl_FrontFacing) clearcoatNormal = normalize(clearcoatNormal + (viewMatrix * vec4(beads(px), 0.)).xyz * 1.05 * smoothstep(.3, .7, uWet) * (1. - gDirt));
           if (gCarb > .01) normal = normalize(normal + (viewMatrix * vec4(gBend, 0.)).xyz * gCarb); if (gPaint * gFlake > .02 && uFin.y < .5 && gl_FrontFacing) { float lod = max(0., ceil(log2(px * 1.25 / .0004))), c = .0004 * exp2(lod); vec3 id = floor(vObj / c); normal = normalize(normal + (vec3(h31(id), h31(id + 7.1), h31(id + 13.7)) - .5) * .46 * exp2(-lod * .72) * gFlake * gPaint); } }`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
-        material.clearcoatF0 = vec3(.066); material.clearcoat *= gl_FrontFacing ? max(gPaint * uFin.z, 1. - smoothstep(.10, .16, gAux.g)) * (1. - gDirt * .92) : 0.; //GOLPE-BARNIZ`)
-      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += gDet.rgb * gAux.b * (uBrake * 5.2 + uPos * .40 + .02) * (.10 + 2.1 * gRefl * gRefl) * (gl_FrontFacing ? 1. : 0.) + vec3(1., .95, .86) * uRev * 4.5 * gLens * smoothstep(.30, .55, min(gDet.r, min(gDet.g, gDet.b))) * (.35 + gRefl * 1.7); /* la luz de marcha atrás es la tulipa blanca */ //GOLPE-LUZ`)
+        material.clearcoatF0 = vec3(.066); material.clearcoat *= gl_FrontFacing ? max(gPaint * uFin.z, 1. - smoothstep(.10, .16, gAux.g)) * (1. - gDirt * .92) : 0.;
+        { float v = sin(vObj.x * 5.3 + 2.1 * sin(vObj.z * 4.1 + vObj.y * 3.)) * sin(vObj.y * 7.7 + 1.7 * sin(vObj.x * 3.3)) * .5 + .5; material.clearcoatRoughness = clamp(material.clearcoatRoughness + .045 * v * v * (1. - .8 * uWet * uMojado), .02, 1.); } /* el barniz no brilla igual en toda la chapa: lavados y ceras */ //GOLPE-BARNIZ`)
+      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += gDet.rgb * gAux.b * (uBrake * 5.2 + uPos * .85 + .02) * (.10 + 2.1 * gRefl * gRefl) * (gl_FrontFacing ? 1. : 0.) + vec3(1., .95, .86) * uRev * 4.5 * gLens * smoothstep(.30, .55, min(gDet.r, min(gDet.g, gDet.b))) * (.35 + gRefl * 1.7); /* la luz de marcha atrás es la tulipa blanca */ //GOLPE-LUZ`)
       .replace('#include <opaque_fragment>', `if (!gl_FrontFacing) outgoingLight = min(outgoingLight * .62, vec3(.75));
         #include <opaque_fragment>`);
   };
   if (ext) { const b = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { b(s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aC; attribute vec4 aM; attribute float aP; varying vec3 vC; varying vec4 vM; varying float vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvC = aC * aC; vM = aM; vP = aP;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC; varying vec4 vM; varying float vP; uniform float uAla;'); for (const [a, c] of EXT) s.fragmentShader = s.fragmentShader.replace(a, c); }; }
-  m.customProgramCacheKey = () => 'paint11' + (ext ? 'x' : ''); return m;
+  m.customProgramCacheKey = () => 'paint12' + (ext ? 'x' : ''); return m;
 }
 // sombra con los huecos de los cristales
 // Desde fuera, los cristales dejan pasar la mitad del sol (trama fina que la sombra suaviza); desde dentro, todo.
