@@ -14,7 +14,7 @@ export const QUALITY = { // cada nivel quita primero lo más caro
   ultra: { samples: 4, taa: 1, ao: 3, ssr: 26, blur: 14, dof: 1, rays: 1, live: 1, far: 1, grass: 1, aniso: 16, ratio: 1.5 },
   alto: { samples: 2, ao: 2, ssr: 14, blur: 9, dof: 1, rays: 1, live: 0, far: 1, grass: .75, city: .85, aniso: 8, ratio: 1.25, taa: 1 },
   medio: { samples: 2, ao: 0, ssr: 0, blur: 0, dof: 0, rays: 0, live: 0, far: 1, grass: .45, city: .65, aniso: 4, ratio: 1 },
-  bajo: { samples: 0, ao: 0, ssr: 0, blur: 0, dof: 0, rays: 0, live: 0, far: 0, grass: .18, city: .45, aniso: 2, ratio: .8 },
+  bajo: { samples: 0, ao: 0, ssr: 0, blur: 0, dof: 0, rays: 0, live: 0, far: 0, grass: .18, city: .45, aniso: 2, ratio: .8, shadow: 2048, lean: 1 },
 };
 /** Efectos que se pueden quitar o poner uno a uno; el nivel de calidad manda si no llega. `blur`: parte del fotograma que el obturador está abierto (0,5 = 180°). */
 export const EFFECTS = { taa: 1, blur: .32, ao: 1, ssr: 1, dof: 1, bloom: 1, rays: 1, flare: 1, adapt: 1, grain: 0 };

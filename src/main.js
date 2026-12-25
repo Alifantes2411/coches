@@ -136,7 +136,7 @@ function resize() { const w = innerWidth, h = innerHeight; const out = Math.min(
 const CAMS = [0, 3, 1, 2]; // orden al pulsar el botón: cercana, lejana, capó e interior
 const TIERS = ['ultra', 'alto', 'medio', 'bajo'], LOOK = { exposure: 1.12, key: .3, ev: .6, sat: 1.0, con: 1.13, lift: [0, 0, 0], gain: [1, 1, 1], rays: .2 };
 function setGfx(v) { cfg.gfx = v; save(); S.pr = 1; S.slow = S.fast = 0; tier(v === 'auto' ? 'ultra' : v); }
-function tier(k) { comp.setQuality(k); world?.setQuality?.(QUALITY[k]); sharpness(QUALITY[k].aniso); rain?.setQuality(k); resize(); }
+function tier(k) { comp.setQuality(k); if (!TEST) sun?.size(QUALITY[k].shadow || 4096); world?.setQuality?.(QUALITY[k]); sharpness(QUALITY[k].aniso); rain?.setQuality(k); resize(); }
 function sharpness(n) { // nitidez del suelo a lo lejos: cambia el filtrado sin volver a subir las texturas
   const gl = renderer.getContext(), x = gl.getExtension('EXT_texture_filter_anisotropic'); if (!x) return; const top = renderer.capabilities.getMaxAnisotropy();
   for (const t of Object.values(TEX)) { if (!t?.isTexture) continue; const a = t.userData.aniso ??= t.anisotropy, v = Math.min(a, n, top), h = renderer.properties.get(t).__webglTexture; if (t.anisotropy === v) continue; t.anisotropy = v; if (h) { renderer.state.bindTexture(gl.TEXTURE_2D, h); gl.texParameterf(gl.TEXTURE_2D, x.TEXTURE_MAX_ANISOTROPY_EXT, v); } }

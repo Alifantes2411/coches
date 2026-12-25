@@ -16,6 +16,9 @@
 | Países: palmera, ciprés, acacia, cactus, pino, abedul, cerezo y platanera | Propias: esculpidas por `plantas.js` y montadas con `atlas.py … zonas` |
 | Países: casas, monumentos y rótulos | Propios, levantados por el juego (`src/zonas.js`) a partir de los datos de `src/paisaje.js` |
 | Tierra | Poly Haven: `rocky_trail_02` (1K, en `assets/ph/`) |
+| Suelos finos (2K, calidades Alta y Ultra) | ambientCG: `Grass004`, `Ground037`, `Rock030`, `Gravel041`; Poly Haven: `asphalt_pit_lane`, `rocky_trail_02`, con `finos.py` |
+| Material de boxes, asistencia y acampadas | Poly Haven: `portable_generator`, `tool_cart`, `metal_tool_chest`, `hand_truck`, `metal_jerrycan`, `old_tyre`, `plastic_crate_02`, `portable_welding_cart`, `industrial_storage_cart`, `old_military_compressor`, `barrel_03`, `metal_toolbox`, `wooden_picnic_table`. Se bajan con `bajar.py` y se preparan con `ciudad.mjs <carpeta> pista` y `zonas.py <carpeta> <salida> pista` |
+| Camiones, garajes, pantallas, noria, globos, torres, tiendas y demás | Propios, levantados por el juego en `src/circo.js`; equipos y marcas inventados |
 | Público | Propio: 64 figuras dibujadas por `publico.js` |
 | Mapa del modo carrera | Natural Earth (dominio público): países a 1:50 m y provincias a 1:10 m, con `mapa.mjs` |
 | Trazado de Alcañiz | © colaboradores de OpenStreetMap (ODbL) y alturas EU-DEM de Copernicus, con `trazado.py` |

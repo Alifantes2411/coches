@@ -1,11 +1,12 @@
 // Programa de escritorio: una ventana a pantalla completa con el juego, sin navegador. Internet solo se usa para buscar actualizaciones, desde Opciones
-const { app, BrowserWindow, Menu, ipcMain, net, powerSaveBlocker } = require('electron'), path = require('path'), { Actualizador } = require('./actualizar.cjs');
+const { app, BrowserWindow, Menu, ipcMain, net, powerSaveBlocker, session } = require('electron'), path = require('path'), { Actualizador } = require('./actualizar.cjs');
 if (!app.requestSingleInstanceLock()) app.quit(); else {
   app.commandLine.appendSwitch('force_high_performance_gpu'); // en portátiles con dos gráficas, la potente
   let win; Menu.setApplicationMenu(null);
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.on('window-all-closed', () => app.quit());
-  const salir = () => { app.quit(); setTimeout(() => app.exit(0), 3000); }; ipcMain.on('salir', salir); // si el juego está atascado dibujando, se cierra igual
+  const guardar = () => { try { session.defaultSession.flushStorageData(); } catch { } }; app.on('before-quit', guardar); // Chromium escribe lo guardado con segundos de retraso: al cerrar se fuerza
+  const salir = () => { guardar(); app.quit(); setTimeout(() => app.exit(0), 3000); }; ipcMain.on('salir', salir); // si el juego está atascado dibujando, se cierra igual
   const prueba = process.argv.includes('--prueba'), A = new Actualizador({ version: app.getVersion(), dir: path.join(app.getPath('temp'), 'coches-actualizacion'), fetch: (u, o) => net.fetch(u, o), api: (prueba && process.argv.find(a => a.startsWith('--versiones='))?.slice(12)) || undefined });
   const hacer = { buscar: () => A.buscar(), descargar: () => A.descargar(p => win?.webContents.send('avance', p)), instalar: () => A.instalar().then(() => { setTimeout(salir, 700); }) };
   ipcMain.handle('actualizar', async (e, que) => { try { return { v: await hacer[que]() }; } catch (x) { return { error: x.message }; } });

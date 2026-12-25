@@ -46,6 +46,8 @@ export class Sun {
     this.near = mk(test ? 2048 : 4096, 10, 420); this.far = mk(test ? 2048 : 4096, 10, 1300); this.near.shadow.bias = -.00025; this.near.shadow.radius = 1.6; const s = this.far.shadow; s.autoUpdate = false; s.bias = -.0006; s.normalBias = .12; s.radius = 1.2; this.setFar(260); this.at = new THREE.Vector3(1e9);
     s.getFrustum().intersectsObject = function (o) { return !o.userData.near && F0.call(this, o); }; this.range(62); // lo que se mueve no entra en el mapa lejano
   }
+  /** Lado de los mapas de sombra: la calidad Baja los hace a la mitad. */
+  size(n) { for (const l of [this.near, this.far]) if (l.shadow.mapSize.x !== n) { l.shadow.mapSize.set(n, n); l.shadow.map?.dispose(); l.shadow.map = null; } this.far.shadow.needsUpdate = true; }
   setFar(R) { this.farR = R; Object.assign(this.far.shadow.camera, { left: -R, right: R, top: R, bottom: -R }); this.far.shadow.camera.updateProjectionMatrix(); }
   range(R) { if (this.R === R) return; this.R = R; const s = this.near.shadow; Object.assign(s.camera, { left: -R, right: R, top: R, bottom: -R }); s.camera.updateProjectionMatrix(); s.normalBias = R < 50 ? .012 : .035; }
   light(irr) { const m = Math.max(...irr); this.near.color.setRGB(irr[0] / m, irr[1] / m, irr[2] / m, THREE.LinearSRGBColorSpace); this.near.intensity = m; }

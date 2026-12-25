@@ -82,5 +82,5 @@ export function themeFor(id, w) {
   const t = THEMES[id], fog = t.fog + .0085 * w.fog ** 2.2; if (w.cloud < .7) return { ...t, fog };
   if (t.night) return { ...t, fog, sunE: t.sunE.map(v => v * .4), cover: 1 }; // de noche las nubes no cambian la luz: la ponen las farolas
   const rain = Math.max(...w.rain.map(r => r[1])), dark = rain > .9 ? 1 : 0, e = 1.05 - .55 * rain;
-  return { ...t, fog, sky: dark ? 'tormenta' : 'nublado', sunE: [e * .97, e, e * 1.05], look: { exposure: dark ? 1.25 : 1.42, sat: .95, con: 1.04, vig: .24, gain: [.985, 1, 1.02], rays: 0 }, cover: 1 };
+  return { ...t, fog, sky: dark ? 'tormenta' : 'nublado', sunE: [e * .97, e, e * 1.05], look: { exposure: dark ? 1.25 : 1.42, sat: .97, con: 1.14, vig: .20, gain: [.985, 1, 1.02], rays: 0 }, cover: 1 };
 }

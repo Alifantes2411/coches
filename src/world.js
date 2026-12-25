@@ -220,6 +220,6 @@ export function buildWorld(T, renderer, skyTex, TH, kit) { const Z = TH.zone;
   // ---------- cielo ----------
   const sky = makeSky(renderer, skyTex, SUN);
   let beam; if (TH.night) { beam = new THREE.SpotLight('#fff0d8', 0, 90, .36, 1, .8); G.add(beam, beam.target); } // faros del coche del jugador
-  return { group: G, sky: sky.cube, skyMat: sky.mat, skyScene: sky.scene, haze, lights, mats: M, tex: X, height, theme: TH, fine, city, beam, circus, board: circo.board, update(cam, back) { VEG.uTime.value = performance.now() * .001 % 3600; for (const f of upd) f(cam, back); }, setQuality(q) { city?.quality(q.city ?? 1); VEG.uGrass.value = 40 + 55 * q.grass; G.userData.grass.density(.35 + .65 * q.grass); },
+  return { group: G, sky: sky.cube, skyMat: sky.mat, skyScene: sky.scene, haze, lights, mats: M, tex: X, height, theme: TH, fine, city, beam, circus, board: circo.board, update(cam, back) { VEG.uTime.value = performance.now() * .001 % 3600; for (const f of upd) f(cam, back); }, setQuality(q) { circo?.lean(!!q.lean); city?.quality(q.city ?? 1); VEG.uGrass.value = 40 + 55 * q.grass; G.userData.grass.density(.35 + .65 * q.grass); },
     dispose() { G.removeFromParent(); city?.dispose(); const keep = new Set([...Object.values(X), ...Object.values(TEX)]); G.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m) { for (const k of ['map', 'normalMap']) if (m[k] && !keep.has(m[k]) && !m[k].userData.hold) m[k].dispose(); m.dispose(); } if (o.isInstancedMesh) o.dispose(); }); G.userData.boardTex?.dispose(); sky.dispose(); } };
 }
