@@ -47,6 +47,19 @@ export function cleanCareer(raw) {
   for (const c in CUPS) for (const { id } of CLASSES) { const k = c + id, v = raw.cups?.[k] ?? raw.cups?.[c + Object.keys(old).find(q => old[q] === id)]; if (Number.isInteger(v) && v > 0 && v < 9) C.cups[k] = v; } return C;
 }
 export const garage = C => Object.keys(C.owned);
+// ---------- tres partidas ----------
+// La que se juega está en `cfg.career`; las otras dos esperan en `cfg.saves`, donde el hueco de la que se juega (`cfg.slot`) va vacío.
+export const SAVES = 3;
+export const inUse = C => !!C && !!(C.pilot || C.races || garage(C).length);
+/** Lee las partidas guardadas. Quien solo tenía una la encuentra en el primer hueco. */
+export function cleanSaves(raw) { const slot = [0, 1, 2].includes(raw?.slot) ? raw.slot : 0; const S = { slot, career: cleanCareer(raw?.career), saves: Array.from({ length: SAVES }, (_, i) => { const q = i !== slot && raw?.saves?.[i], C = q ? cleanCareer(q) : null; return inUse(C) ? C : null; }) }; settle(S); return S; }
+/** Las tres partidas en orden, con null en los huecos libres. */
+export const listSaves = cfg => Array.from({ length: SAVES }, (_, i) => { const C = i === cfg.slot ? cfg.career : cfg.saves[i]; return inUse(C) ? C : null; });
+export function pickSave(cfg, i) { if (i === cfg.slot || !(i in cfg.saves)) return; cfg.saves[cfg.slot] = inUse(cfg.career) ? cfg.career : null; cfg.career = cfg.saves[i] || newCareer(); cfg.saves[i] = null; cfg.slot = i; }
+/** Borra una partida. Si era la que se jugaba, pasa a otra que haya. */
+export function dropSave(cfg, i) { if (i === cfg.slot) { cfg.career = newCareer(); settle(cfg); } else if (i in cfg.saves) cfg.saves[i] = null; }
+/** No deja elegido un hueco libre si hay alguna partida empezada. */
+export function settle(cfg) { if (inUse(cfg.career)) return; const k = cfg.saves.findIndex(inUse); if (k >= 0) pickSave(cfg, k); }
 export function buyCar(C, id, color) { const p = carPrice(id); if (C.owned[id] || p > C.money) return false; C.money -= p; C.owned[id] = []; C.colors[id] = color; C.model = id; if (C.pilot?.num) C.looks[id] = { ...stockLook(), num: C.pilot.num }; return true; }
 /** Lo que dan por un coche: el 60 % de su precio y el 35 % de lo que se le ha puesto. */
 export const resale = (C, id) => Math.round((carPrice(id) * .6 + C.owned[id].reduce((n, p) => n + (COST[p] || lookCost(p)), 0) * .35) / 10) * 10;
