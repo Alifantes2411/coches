@@ -57,7 +57,7 @@ export class DynamicChaseCamera {
     // vibraciones: desplazamiento y giro en los ejes de la propia cámara
     cam.quaternion.multiply(_q.setFromEuler(_e.set(this.sp + this.nod.x, this.sy, this.sr + this.twist.x))); _a.set(this.sx, this.sv + this.jolt.x * (chase ? 1 : .32), 0).applyQuaternion(cam.quaternion); cam.position.add(_a);
     // campo de visión: quieto hasta `fovStart`, se abre deprisa al principio y se va frenando; los golpes van encima. Al frenar se cierra despacio: si no, la curva se echa encima
-    const u = clamp((h.kmh - t.fovStart) / (205 - t.fovStart), 0, 1), want = rig.fov + rig.open * t.fovGain * (1 - (1 - u) ** 1.7) + (push > 0 ? Math.min(push, 5) * .16 * G : 0) + (h.wake || 0) * smooth(50, 110, h.kmh) * 3.5 * t.fovGain; /* en el rebufo la vista se abre un poco más */ this.fov = this.fresh ? want : this.fov + (want - this.fov) * (1 - Math.exp(-dt * (want > this.fov ? 5 : push < -2 ? .35 : 1.6))); this.fresh = false; cam.fov = clamp(this.fov + this.zoom.step(dt), 30, 105); cam.updateProjectionMatrix();
+    const u = clamp((h.kmh - t.fovStart) / (205 - t.fovStart), 0, 1), want = rig.fov + rig.open * t.fovGain * (1 - (1 - u) ** 1.7) + (push > 0 ? Math.min(push, 5) * .16 * G : 0);  this.fov = this.fresh ? want : this.fov + (want - this.fov) * (1 - Math.exp(-dt * (want > this.fov ? 5 : push < -2 ? .35 : 1.6))); this.fresh = false; cam.fov = clamp(this.fov + this.zoom.step(dt), 30, 105); cam.updateProjectionMatrix();
   }
 
   /** Vibración por capas; cada una con su frecuencia y su causa. Deja el resultado en sx, sv (m) y sp, sy, sr (rad). */
@@ -67,7 +67,7 @@ export class DynamicChaseCamera {
     // motor: rápida y corta. Al ralentí va a trompicones; cerca del corte, aprieta
     const lump = .55 + .45 * noise(T * 3.1, 11), eng = t.shakeEngine * (h.idle * lump * .75 + h.nearCut * 1.0 + h.cutting * .9 + h.load * h.rev * h.rev * .28), fe = 2 * Math.PI * (13 + 12 * h.rev), ex = Math.sin(T * fe) * .7 + Math.sin(T * fe * 1.37 + 1.3) * .3, ey = Math.sin(T * fe * 1.13 + 2.1) * .6 + Math.sin(T * fe * .71) * .4;
     // firme: piano a golpes con su paso, tierra a tumbos, asfalto un cosquilleo
-    const go = clamp(h.speed / 12, 0, 1), road = t.shakeRoad, kerb = h.kerb * go * road, tooth = Math.sin(T * 2 * Math.PI * clamp(h.speed / .75, 6, 24)), loose = (h.grass * .85 + h.gravel + h.dirt * .34) * go * (.45 + .55 * fast) * road, tex = clamp((h.rough - .035) * 3, 0, .5) * go * road + fast * fast * .16 * road + (h.wake * .30 + clamp(Math.abs(h.windSide) / 14, 0, 1) * .22) * fast * road; // el aire sucio de la estela y las rachas también sacuden
+    const go = clamp(h.speed / 12, 0, 1), road = t.shakeRoad, kerb = h.kerb * go * road, tooth = Math.sin(T * 2 * Math.PI * clamp(h.speed / .75, 6, 24)), loose = (h.grass * .85 + h.gravel + h.dirt * .34) * go * (.45 + .55 * fast) * road, tex = clamp((h.rough - .035) * 3, 0, .5) * go * road + fast * fast * .16 * road + ((h.turb || 0) * .13 + clamp(Math.abs(h.windSide) / 14, 0, 1) * .22) * fast * road; // el aire sucio de la estela y las rachas también sacuden
     // límite de agarre: crece de forma progresiva y cambia según quién se vaya, el morro (seca, arriba y abajo) o la zaga (ancha, de lado)
     const lim = t.shakeLimit * h.limit ** 1.6 * go, nose = lim * (.55 + .45 * h.under), tail = lim * h.over + h.lock * go * t.shakeLimit * .5;
     const n1 = noise(T * 9, 1), n2 = noise(T * 8.3, 2), n3 = noise(T * 21, 3), n4 = noise(T * 19, 4), n5 = noise(T * 6.5, 5);

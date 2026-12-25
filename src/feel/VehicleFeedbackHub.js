@@ -41,7 +41,7 @@ export class VehicleFeedbackHub {
     this.brake = 0; this.disc = new Float32Array(4).fill(AIR);
     this.impact = 0; this.draft = 0; this.rub = 0; /* de qué lado pisa piano o tierra: -1 izquierda, +1 derecha */ this.broken = 0; this.sick = 0; /* chapa suelta y motor tocado, 0..1 */
     // aire y agua: lluvia y suelo mojado 0..1, agua bajo cada rueda (mm), ruedas flotando 0..1, estela del de delante 0..1 y viento de costado en m/s (+ empuja a la derecha)
-    this.rain = 0; this.wet = 0; this.water = new Float32Array(4); this.puddle = 0; this.floating = 0; this.wake = 0; this.windSide = 0; this.windHead = 0;
+    this.rain = 0; this.wet = 0; this.water = new Float32Array(4); this.puddle = 0; this.floating = 0; this.wake = 0; this.turb = 0; this.windSide = 0; this.windHead = 0;
     this._load = new Float32Array(4); this._vel = new Float32Array(4); this._cool = new Float32Array(4); this._bottom = 0; this._armed = 0; this._thr = 0; this._shifting = false; this._cut = false; this._spool = 0; this._rich = false; this._air = 0; this._pops = 0; this._popT = 0; this._hit = 0; this._kerbT = 0; this._surfT = 0;
     const p = this.sim.params, w = p.mass * 9.81, r = p.cgToFront / p.wheelbase; this._load.set([w * (1 - r) / 2, w * (1 - r) / 2, w * r / 2, w * r / 2]);
     for (let i = 0; i < 4; i++) this.surface[i] = this.sim.contacts[i].surface;
@@ -92,7 +92,7 @@ export class VehicleFeedbackHub {
       if (sf > 0) rub += i % 2 ? .5 : -.5; const mm = s.contacts[i].water; this.water[i] = mm; pool += mm / 12; float = Math.max(float, w < .06 ? 0 : t.floating);
     }
     this.kerb = near(dt, this.kerb, kerb, .03); this.grass = near(dt, this.grass, grass, .05); this.gravel = near(dt, this.gravel, gravel, .05); this.dirt = near(dt, this.dirt, dirt, .05); this.puddle = near(dt, this.puddle, pool * go, .04); this.floating = near(dt, this.floating, float, .04);
-    if (this.weather) { this.rain = this.weather.rain; this.wet = this.weather.wet; const W = s.wind, F = B.fwd; this.windHead = near(dt, this.windHead, -(W.x * F.x + W.z * F.z), .2); this.windSide = near(dt, this.windSide, W.z * F.x - W.x * F.z, .15); } this.wake = near(dt, this.wake, v.wake || 0, .15);
+    if (this.weather) { this.rain = this.weather.rain; this.wet = this.weather.wet; const W = s.wind, F = B.fwd; this.windHead = near(dt, this.windHead, -(W.x * F.x + W.z * F.z), .2); this.windSide = near(dt, this.windSide, W.z * F.x - W.x * F.z, .15); } this.wake = near(dt, this.wake, v.wake || 0, .15); this.turb = near(dt, this.turb, v.turb || 0, .12);
     this.rub = near(dt, this.rub, clamp(rub, -1, 1), .06); const D = s.damage; this.broken = D ? D.level : 0; this.sick = D ? D.partLevel('engine') : 0;
     this.lock = near(dt, this.lock, lock, .04); this.spin = near(dt, this.spin, spin, .04);
     this.slipFront = near(dt, this.slipFront, Math.max(this.slip[0], this.slip[1]), .035); this.slipRear = near(dt, this.slipRear, Math.max(this.slip[2], this.slip[3]), .035);

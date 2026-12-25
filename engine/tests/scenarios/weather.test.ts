@@ -48,3 +48,8 @@ test('tramos de rally: mezclan firmes, tienen saltos y el ritmo baja en tierra',
     const tyre = vehicleParams('c3').front.tyre, slow = speedProfile(T, 0.8, 0.6, 75, gripMap(T, tyre, at('tormenta'))), fast = speedProfile(T, 0.8, 0.6, 75); let a = 0, b = 0; for (let i = 0; i < T.N; i++) { a += slow[i]; b += fast[i]; } ok(a < b * 0.97, d.name);
   }
 });
+test('viento: rachas irregulares, que suben deprisa y se van despacio, sin pasarse', () => {
+  const w = new Weather(WEATHER.viento, materials, SOAKED), V: number[] = []; for (let i = 0; i < 240 * 60; i++) { w.update(1 / 60); if (i % 6 === 0) V.push(Math.hypot(w.wind.x, w.wind.z)); }
+  const mean = V.reduce((a, b) => a + b) / V.length, top = Math.max(...V), up = Math.max(...V.map((v, i) => v - (V[i - 5] ?? v))), down = Math.max(...V.map((v, i) => (V[i - 5] ?? v) - v)), peaks: number[] = []; V.forEach((v, i) => { if (v > mean * 1.25 && v === Math.max(...V.slice(Math.max(0, i - 15), i + 16))) peaks.push(i / 10); });
+  const gaps = peaks.slice(1).map((p, i) => p - peaks[i]); near(mean, 12, 1.8); ok(top > 15 && top < 24, `pico ${top.toFixed(1)} m/s`); ok(up > down * 1.2, `sube ${up.toFixed(1)}, baja ${down.toFixed(1)}`); ok(Math.max(...gaps) > Math.min(...gaps) * 1.8, `entre rachas ${gaps.map(g => g.toFixed(0)).join()}`);
+});

@@ -131,8 +131,8 @@ export class ProceduralVehicleAudio {
   }
   /** Rodadura, tierra, piedras, pianos y, desde 100 km/h, el viento. */
   ground(h, t, go, kmh, inside, T) {
-    const W = t.volWind, I = t.volImpact, over = clamp((kmh - 100) / 110, 0, 1.4), lull = 1 - .40 * h.wake, blow = clamp(Math.hypot(h.windSide, h.windHead) / 14, 0, 1), gust = .85 + (.15 + .25 * h.wake + .25 * blow) * noise(T * 1.7, 5) + (.10 + .35 * h.wake) * noise(T * 4.3, 6);
-    this.set(this.gust.g.gain, (.045 * clamp(kmh / 100, 0, 1) ** 2 + .30 * over ** 1.25 + .10 * blow) * W * gust * lull * (inside ? .9 : 1), .10); this.set(this.gust.b.frequency, 240 + kmh * 2.6, .1); this.set(this.air.g.gain, (.010 * clamp(kmh / 100, 0, 1) ** 2 + .10 * over ** 1.5) * W * gust * lull, .10); this.set(this.air.b.frequency, 1300 + kmh * 7, .1);
+    const W = t.volWind, I = t.volImpact, over = clamp((kmh - 100) / 110, 0, 1.4), lull = 1 - .38 * h.wake, turb = h.turb || 0, blow = clamp(Math.hypot(h.windSide, h.windHead) / 14, 0, 1), gust = .85 + (.15 + .22 * blow) * noise(T * 1.7, 5) + (.08 + .14 * turb) * noise(T * 5.7, 6); // tapado por otro coche el viento baja y se vuelve sordo; en el borde del hueco, golpea
+    this.set(this.gust.g.gain, (.045 * clamp(kmh / 100, 0, 1) ** 2 + .30 * over ** 1.25 + .10 * blow) * W * gust * lull * (inside ? .9 : 1), .10); this.set(this.gust.b.frequency, (240 + kmh * 2.6) * (1 - .30 * h.wake), .1); this.set(this.air.g.gain, (.010 * clamp(kmh / 100, 0, 1) ** 2 + .10 * over ** 1.5) * W * gust * lull * (1 - .35 * h.wake), .10); this.set(this.air.b.frequency, (1300 + kmh * 7) * (1 - .25 * h.wake), .1);
     this.set(this.road.g.gain, (clamp(h.speed / 40, 0, 1) * (inside ? .34 : .20) + clamp(h.rough * .8, 0, .25) * go) * W * (1 - .5 * (h.grass + h.gravel + h.dirt)), .05); this.set(this.road.b.frequency, 180 + kmh * .8, .08);
     this.set(this.grass.g.gain, h.grass * clamp(h.speed / 14, 0, 1) * .46 * I, .06); this.set(this.sand.g.gain, (h.gravel * .85 + h.dirt * (.42 + .10 * h.wet)) * clamp(h.speed / 9, 0, 1) * I, .06);
     // agua: el chaparrón, su repiqueteo en el techo, la cortina que levantan las ruedas y el golpe de los charcos

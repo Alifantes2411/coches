@@ -26,7 +26,7 @@ export class Vehicle {
   get delta() { return this.sim.steer.angle; } get w() { return this.sim.wheelSpin; } get rot() { return this.sim.wheelAngle; }
   get slip() { return this.sim.tyres.map(t => t.slip); } get sr() { return this.sim.tyres.map(t => t.slipRatio); } get sa() { return this.sim.tyres.map(t => Math.tan(t.slipAngle)); }
   get speed() { return this.sim.speed; } get kmh() { return (this.arcade ? this.sim.speed : Math.abs(this.sim.vx)) * 3.6; } // en un derrape arcade el marcador no baja
-  get drag() { return this.sim.draft; } set drag(v) { this.sim.draft = v; } get wake() { return this.sim.wake; } set power(v) { this.sim.powerScale = v; } set stopping(v) { this.sim.brakeScale = v; }
+  get drag() { return this.sim.draft; } set drag(v) { this.sim.draft = v; } get wake() { return this.sim.wake; } get turb() { return this.sim.turbulence; } set power(v) { this.sim.powerScale = v; } set stopping(v) { this.sim.brakeScale = v; }
   /** Agarre de las gomas ahora mismo respecto al que dan en temperatura y nuevas. */
   get tyreState() { const t = this.sim.tyres; return (t[0].condition() + t[1].condition() + t[2].condition() + t[3].condition()) / 4 / this.warm; }
   steerLimit() { return this.arcade ? arcadeLimit(this.sim.params, this.vx, this.arcade.accel) : steerLimit(this.sim.params, this.vx); }

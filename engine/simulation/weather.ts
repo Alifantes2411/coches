@@ -10,6 +10,16 @@ const PUDDLE = 3; // mm en lo hondo de un charco con el suelo empapado y aguacer
 /** Hondura relativa del charco en un punto, 0..1. El render usa la misma fórmula (src/ground.js), así que se ve donde se nota. */
 export const puddle = (x: number, z: number): number => smoothstep(0.62, 0.92, Math.sin(x * 0.31 + 1.9 * Math.sin(z * 0.17)) * Math.sin(z * 0.29 + 1.7 * Math.sin(x * 0.13)));
 
+/** Ruido suave y repetible entre -1 y 1, con un valor nuevo por unidad. */
+const drift = (t: number): number => { const i = Math.floor(t), f = t - i, v = (n: number): number => { const q = Math.sin(n * 127.1 + 311.7) * 43758.5453; return (q - Math.floor(q)) * 2 - 1; }; return lerp(v(i), v(i + 1), f * f * f * (f * (f * 6 - 15) + 10)); };
+const GUST = 5.5; // s entre rachas, de media
+/** Rachas, 0..1 y pico: ninguna igual ni a compás; llegan en medio segundo y tardan unos cuantos en irse. */
+function gusts(t: number): number {
+  let s = 0;
+  for (let i = Math.floor(t / GUST) - 2; i <= Math.floor(t / GUST); i++) { const age = t - (i + 0.5 + 0.45 * drift(i + 500)) * GUST; if (age > 0) s += (0.5 + 0.5 * drift(i + 900)) ** 1.5 * 1.35 * (1 - Math.exp(-age / 0.35)) * Math.exp(-age / 2.4); }
+  return s;
+}
+
 export class Weather {
   t = 0; rain: number; wet: number; water: number; // s, 0..1, 0..1, mm en los charcos
   readonly wind: Vec3 = vec3(); // m/s en ejes mundo
@@ -34,7 +44,7 @@ export class Weather {
   private apply(): void {
     const { spec, wet, t, wind } = this;
     this.water = PUDDLE * smoothstep(0.35, 1, wet) * (0.45 + 0.55 * this.rain);
-    const g = spec.gust, blow = spec.wind * Math.max(0, 1 + g * (0.6 * Math.sin(t * 0.43) + 0.4 * Math.sin(t * 1.31 + 1) + 0.25 * Math.sin(t * 2.9 + 2.2))), a = spec.heading + 0.22 * g * Math.sin(t * 0.17);
+    const g = spec.gust, blow = spec.wind * Math.max(0, 1 + g * (1.35 * gusts(t) - 0.26 + 0.38 * drift(t / 7.3 + 40) + 0.13 * drift(t / 0.9 + 80))), a = spec.heading + g * (0.34 * drift(t / 8.1 + 120) + 0.12 * drift(t / 1.6 + 160));
     wind.x = Math.cos(a) * blow; wind.z = Math.sin(a) * blow;
     for (let i = 0; i < this.materials.length; i++) {
       const m = this.materials[i], d = this.dry[i], s = this.soaked[d.id];

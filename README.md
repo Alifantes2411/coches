@@ -80,12 +80,12 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas
 - **Rally:** tres tramos de 2 vueltas que mezclan tierra y asfalto, con saltos: Tierra Roja (viento fuerte), Bosque Norte (lluvia) y Puerto Viejo (empieza en seco y rompe a llover). Se corre con gomas de rally, que se eligen aparte y no cambian las de tu coche.
 - **Carrera suelta:** en cualquiera de los 87 circuitos, eligiendo país o ciudad, y con el clima que quieras.
 - **Quince circuitos urbanos:** Barcelona, Lisboa, Casablanca, Dubái, Sídney, Tokio, Estambul, Atenas, Nápoles, Lyon, Viena, Londres, Berlín, Nueva York y Buenos Aires. Se corre entre bloques de hormigón y vallas, con giros de esquina. Los trazados son inventados: no siguen ninguna calle ni ningún circuito real. Cada ciudad tiene su arquitectura, levantada ventana a ventana, con balcones, contraventanas, miradores, escaleras de incendios, toldos, tiendas con su letrero, terrazas, farolas, árboles o palmeras y gente. Dubái, Tokio y Nueva York se corren de noche, con las ventanas encendidas y los faros puestos.
-- **Clima:** despejado, viento fuerte, niebla, lluvia, tormenta y cambiante. La lluvia empapa el suelo poco a poco: agarra menos, enfría las gomas y forma charcos donde el coche flota si vas deprisa. La tierra se vuelve barro. El viento empuja de lado y cambia la punta. Los rivales también adaptan su ritmo.
-- **Rebufo:** detrás de otro coche hay menos resistencia y corres más, pero el morro pierde apoyo y los frenos respiran peor. El viento cruzado desplaza la estela. Se ve en la pista: del coche de delante se sueltan hilos de aire que pasan pegados al tuyo, más cuanto más metido vas, y la vista se abre un poco.
+- **Clima:** despejado, viento fuerte, niebla, lluvia, tormenta y cambiante. La lluvia empapa el suelo poco a poco: agarra menos, enfría las gomas y forma charcos donde el coche flota si vas deprisa. La tierra se vuelve barro. El viento empuja de lado y cambia la punta: llega en rachas irregulares, que suben deprisa y se van despacio. El humo, el polvo y el agua se los lleva el viento y también los arrastran los coches al pasar. Los rivales también adaptan su ritmo.
+- **Rebufo:** detrás de otro coche hay menos resistencia y corres más, pero el morro pierde apoyo y los frenos respiran peor. El hueco se queda en el aire por donde pasó el coche, así que si se aparta tarda un momento en cerrarse; se ensancha, se deshace y el viento se lo lleva. Al asomarte para adelantar, el borde te zarandea antes de salir a aire limpio. No hay nada dibujado encima: el viento se oye más bajo y sordo, y el aire tiembla un pelo detrás del otro coche.
 - **Mando de PS5:** el gatillo del freno está duro y se endurece con la velocidad; tiembla con el ABS y se afloja si bloqueas. El del gas da un golpe en cada cambio y tiembla si las ruedas patinan. La dureza y la vibración se ajustan en Sensaciones → Mando y carrocería.
 - **Dificultad:** fácil, normal o difícil, en Trofeo y en Carrera suelta. Solo cambia lo rápido que conducen los rivales: ni ellos tienen más potencia ni tú más ayudas.
 - **Garaje:** ficha, color, piezas y aspecto de cada coche. Las barras lo comparan con los demás.
-- **Pantallas de carga:** foto del circuito al que vas, su longitud, el clima, tu coche y un consejo. El trazado se dibuja a medida que carga.
+- **Pantallas de carga:** foto del circuito al que vas (en cada una, un coche inventado distinto), su longitud, el clima, tu coche y un consejo. El trazado se dibuja a medida que carga.
 - **Neumáticos:** siete tipos, gratis. Se eligen antes de correr, en Piezas y en el taller entre carreras. Cada uno tiene su agarre en seco, en frío, en mojado, en tierra, en hierba y en grava, y su desgaste. En carrera, cuatro indicadores enseñan la temperatura de cada rueda: azul, fría; verde, en su punto; rojo, pasada.
 - **Pilotos:** cada coche lleva el suyo, que gira el volante con las ruedas, cambia de marcha y se inclina en las curvas. El nombre y la bandera de los rivales se sortean en cada trofeo o carrera. Los países son reales; las personas, inventadas.
 - **Sensaciones al volante** (en Opciones y en Pausa): la cámara se queda atrás al acelerar, apenas se acerca al frenar para no taparte la curva y se inclina en las curvas; el motor, los neumáticos, el viento y la gravilla suenan según lo que hace el coche; los discos se ponen al rojo y el mando vibra distinto en un piano que en un bloqueo. Tres perfiles (Realista, Simcade y Arcade) y 35 ajustes sueltos, entre ellos la altura de la cámara.
@@ -103,7 +103,7 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas
 
 ![Neón por zonas y cristales de color](capturas/personalizar-neon.jpg)
 
-![El rebufo: hilos de aire del coche de delante](capturas/rebufo.jpg)
+![A rebufo con tormenta: el agua se arremolina detrás de cada coche](capturas/rebufo.jpg)
 
 ![Derrape en la conducción arcade](capturas/derrape-arcade.jpg)
 

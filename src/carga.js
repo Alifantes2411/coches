@@ -2,7 +2,7 @@
 import { weatherIcon } from './iconos.js';
 const $ = s => document.querySelector(s);
 const TIPS = [
-  'Pegado a la trasera de otro coche vas a rebufo: el aire dibuja hilos a tu alrededor y corres más en recta.',
+  'Pegado a la trasera de otro coche vas a rebufo: el viento se calla y corres más en recta. Si se aparta, el hueco tarda un momento en cerrarse.',
   'La línea de ayuda va en verde donde puedes acelerar, en naranja donde toca levantar y en rojo donde hay que frenar.',
   'Los cuatro rectángulos junto al cuentavueltas son tus neumáticos: azul, fríos; verde, en su punto; rojo, pasados.',
   'Frena en línea recta y suelta antes de girar: a un neumático que frena a fondo le queda poco agarre para la curva.',

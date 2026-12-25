@@ -40,6 +40,8 @@ export class Vehicle {
   draft = 1; powerScale = 1; brakeScale = 1;
   /** Aire sucio, 0..1: va pegado a otro coche, el morro se aligera y los frenos respiran peor. */
   wake = 0;
+  /** Aire revuelto, 0..1, y el que llega de costado ahora mismo dentro de la estela (m/s, + derecha). */
+  turbulence = 0; eddy = 0;
   /** Viento en ejes mundo (m/s). Lo comparte todo el mundo y lo cambia el clima. */
   wind: Readonly<Vec3> = vec3();
   throttle = 0; brake = 0; handbrake = 0; tcLevel = 1; // valores aplicados tras las ayudas
@@ -307,7 +309,7 @@ export class Vehicle {
       set(r, 0, 0, 0); addScaled(r, up, p.aero.dragHeight - p.cgHeight);
       addScaled(moment, cross(this.dir, r, t), 1);
       // el costado hace de vela: el viento cruzado empuja algo por delante del centro de gravedad, y el aire revuelto de otro coche zarandea
-      const gust = this.wake * 1.5 * Math.sin((body.position.x + body.position.z) * 0.35), cross0 = w0.x * right.x + w0.z * right.z + gust;
+      const cross0 = w0.x * right.x + w0.z * right.z + this.eddy;
       if (cross0 !== 0) { const push = 0.5 * AIR_DENSITY * air * cross0 * SIDE_AREA; addScaled(plane, right, push); addScaled(moment, up, -push * SIDE_AHEAD); addScaled(moment, fwd, push * SIDE_ABOVE); }
     }
     const arc = this.arcade;
