@@ -26,6 +26,8 @@ const SIDE_AREA = 3.4, SIDE_AHEAD = 0.28, SIDE_ABOVE = 0.12; // m² de costado p
 const MAX_TILT = Math.cos(35 * Math.PI / 180); // guarda antivuelco: ver notas de estabilidad
 
 export class Vehicle {
+  /** Fuera de la carrera: sigue en su sitio, pero nadie choca con él. */
+  absent = false;
   readonly body: RigidBody;
   readonly tyres: Tyre[]; readonly corners: CornerState[]; readonly contacts: GroundSample[];
   readonly engine: Engine; readonly gearbox: Gearbox; readonly driveline: Driveline; readonly brakes: Brakes;

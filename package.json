@@ -1,10 +1,10 @@
 {
   "name": "coches",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "tsc -p engine && node engine/tests/run.mjs tests && node --expose-gc --max-semi-space-size=64 tools/run.mjs feel && node tools/run.mjs carrera && node tools/run.mjs mundo && node tools/run.mjs arcade && node tools/actualizar.mjs",
+    "test": "tsc -p engine && node engine/tests/run.mjs tests && node --expose-gc --max-semi-space-size=64 tools/run.mjs feel && node tools/run.mjs carrera && node tools/run.mjs mundo && node tools/run.mjs retos && node tools/run.mjs pelea && node tools/run.mjs arcade && node tools/actualizar.mjs",
     "build": "node build.mjs",
     "hornear": "node tools/hornear.mjs",
     "instalador": "node tools/escritorio.mjs",

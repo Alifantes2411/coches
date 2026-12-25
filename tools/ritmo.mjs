@@ -1,0 +1,4 @@
+// Ritmo de la IA según las manos que se le dan: node tools/run.mjs ritmo [arcade]. Sirve para saber hasta dónde se puede apretar sin que se salgan.
+import { Race } from '../src/race.js'; import { makeTrack } from '../src/trackdata.js'; import { arcadeFrom } from '../src/conduccion.js'; import { Tuning } from '../src/feel/tuning.js';
+const arc = process.argv[2] === 'arcade' ? arcadeFrom(new Tuning({ profile: 'simcade' }, 'arcade').v) : null;
+for (const t of ['autodromo', 'sierra', 'urblisboa', 'bosque']) for (const k of [.88, .94, .97, .99, 1.02]) { const T = makeTrack(t), R = new Race(T, [{ model: 'clio', hands: { k } }], 2, 'normal', undefined, arc); R.begin(); let off = 0, hits = 0; R.world.onContact = () => hits++; for (let i = 0; i < 240 * 600 && !R.cars[0].done; i++) { R.step(1 / 240); if (Math.abs(R.cars[0].v.pr.lat) > T.half + .6) off++; } console.log(t.padEnd(10), k, R.cars[0].best.toFixed(2), 'fuera', (off / 240).toFixed(1), 'muro', hits); }

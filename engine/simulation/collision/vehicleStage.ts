@@ -11,7 +11,7 @@ export class VehicleStage implements CollisionStage {
   private readonly contact: Contact = { vehicle: 0, other: 0, impactSpeed: 0, side: 0 };
 
   solve(vehicles: ReadonlyArray<Vehicle>, _dt: number, report: (c: Contact) => void): void {
-    for (let i = 0; i < vehicles.length; i++) for (let k = i + 1; k < vehicles.length; k++) this.pair(vehicles, i, k, report);
+    for (let i = 0; i < vehicles.length; i++) for (let k = i + 1; k < vehicles.length; k++) if (!vehicles[i].absent && !vehicles[k].absent) this.pair(vehicles, i, k, report);
   }
 
   private pair(all: ReadonlyArray<Vehicle>, i: number, k: number, report: (c: Contact) => void): void {

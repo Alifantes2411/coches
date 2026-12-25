@@ -6,6 +6,7 @@ import { MADE_IDS, bodyOf, isReal, realOn } from './catalogo.js';
 import { NATIONS, firstNames, lastNames } from './drivers.js';
 import { LOOK, stockLook } from './aspecto.js';
 import { COUNTRIES, NEW, URBAN, homeOf } from './paises.js';
+import * as H from './historia.js';
 import REAL from './assets/tiempos.json';
 import ARCADE from './assets/tiempos-arcade.json';
 export const YEAR = 48, PEOPLE = 143, GRID = 8; // semanas por temporada, pilotos además de ti y coches por grupo
@@ -21,15 +22,15 @@ export const RACE = [25, 18, 15, 12, 10, 8, 6, 4], EXTRA = [25, 15, 10], MAX = 3
 export const pointsFor = (cls, place) => (RACE[place - 1] || 0) * catOf(cls).k, extraFor = (cls, place) => (EXTRA[place - 1] || 0) * catOf(cls).k;
 const PURSE = { P: 1100, T: 2600, X: 6500 }, SHARE = [1, .65, .45, .32, .24, .18, .13, .1]; // lo que ganan los rivales por torneo
 // ---------- carácter: cambia de verdad cómo conducen los rivales (race.js) ----------
-/** near: a qué distancia se pega y ataca; room: hueco que deja al adelantar; late: apura la frenada; err: fallos; wet: ritmo con agua; block: cierra la puerta; nerve: lo que pierde con alguien detrás; form: cuánto varía de un día a otro */
+/** near: a qué distancia se pega y ataca; room: hueco que deja al adelantar; late: apura la frenada; err: fallos; wet: ritmo con agua; block: cierra la puerta; nerve: lo que pierde con alguien detrás; form: cuánto varía de un día a otro; fold: cuánto le pesa la presión; rage: cuánto le dura el enfado si le pasan; late2: lo que se guarda para el final */
 export const TEMPERS = {
-  agresivo: { name: 'Agresivo', note: 'Se pega, frena tarde y busca hueco donde no lo hay.', near: .72, room: .88, late: 1.10, err: 1.5, wet: .97, block: .5, nerve: 0, form: 7 },
-  fino: { name: 'Fino', note: 'Conduce suave y deja sitio. Con lluvia es de los mejores.', near: 1.15, room: 1.08, late: .96, err: .5, wet: 1.06, block: 0, nerve: .01, form: 5 },
-  constante: { name: 'Constante', note: 'Nunca falla y nunca sorprende. Todas las vueltas iguales.', near: 1.05, room: 1, late: .98, err: .25, wet: 1, block: .2, nerve: 0, form: 2.5 },
-  temerario: { name: 'Temerario', note: 'Rapidísimo hasta que se sale. O gana o acaba fuera.', near: .80, room: .92, late: 1.14, err: 2.6, wet: .92, block: .2, nerve: 0, form: 12 },
-  defensivo: { name: 'Defensivo', note: 'Pasarle cuesta mucho: tapa el interior en cada recta.', near: 1.1, room: 1, late: 1, err: .8, wet: 1, block: 1, nerve: 0, form: 5 },
-  nervioso: { name: 'Nervioso', note: 'Solo va muy rápido. Con alguien detrás empieza a fallar.', near: 1.05, room: 1.05, late: 1.02, err: 1.1, wet: .96, block: 0, nerve: .035, form: 9 },
-  calculador: { name: 'Calculador', note: 'Espera a que fallen los demás y ataca al final.', near: 1.2, room: 1, late: 1.02, err: .4, wet: 1.02, block: .4, nerve: 0, form: 4 },
+  agresivo: { name: 'Agresivo', note: 'Se pega, frena tarde y busca hueco donde no lo hay.', near: .72, room: .88, late: 1.10, err: 1.5, wet: .97, block: .5, nerve: 0, form: 7, fold: .35, rage: 1, late2: .5 },
+  fino: { name: 'Fino', note: 'Conduce suave y deja sitio. Con lluvia es de los mejores.', near: 1.15, room: 1.08, late: .96, err: .5, wet: 1.06, block: .1, nerve: .01, form: 5, fold: .6, rage: .2, late2: 0 },
+  constante: { name: 'Constante', note: 'Nunca falla y nunca sorprende. Todas las vueltas iguales.', near: 1.05, room: 1, late: .98, err: .25, wet: 1, block: .3, nerve: 0, form: 2.5, fold: .3, rage: .3, late2: 0 },
+  temerario: { name: 'Temerario', note: 'Rapidísimo hasta que se sale. O gana o acaba fuera.', near: .80, room: .92, late: 1.14, err: 2.6, wet: .92, block: .2, nerve: 0, form: 12, fold: .7, rage: .9, late2: 1 },
+  defensivo: { name: 'Defensivo', note: 'Pasarle cuesta mucho: tapa el interior en cada recta.', near: 1.1, room: 1, late: 1, err: .8, wet: 1, block: 1, nerve: 0, form: 5, fold: .5, rage: .3, late2: .3 },
+  nervioso: { name: 'Nervioso', note: 'Solo va muy rápido. Con alguien detrás empieza a fallar.', near: 1.05, room: 1.05, late: 1.02, err: 1.1, wet: .96, block: .1, nerve: .035, form: 9, fold: 1.4, rage: .1, late2: 0 },
+  calculador: { name: 'Calculador', note: 'Espera a que fallen los demás y ataca al final.', near: 1.2, room: 1, late: 1.02, err: .4, wet: 1.02, block: .4, nerve: 0, form: 4, fold: .2, rage: .5, late2: 1 },
 };
 const KINDS = Object.keys(TEMPERS);
 /** Nombre corto de un circuito para las noticias. */
@@ -108,13 +109,15 @@ const power = (p, r, wet) => p.s * .55 + (carOf(p).pr - 280) * .16 + bell(r) * T
 /** Orden de llegada de unos pilotos. */
 export const simulate = (W, L, wet, r = dice(W)) => L.map(p => [p, power(p, r, wet)]).sort((a, b) => b[1] - a[1]).map(q => q[0]);
 const wetOf = w => ['lluvia', 'tormenta', 'cambiante'].includes(w);
-/** Inscritos de una categoría en un torneo, repartidos al azar en grupos de ocho como mucho. Con `me`, tú (0) estás en el primero. */
-export function groups(W, abs, cls, me) {
-  const r = seq(abs * 31 + cls.charCodeAt(0) * 977 + 5), L = W.ps.filter(p => p.k === cls).map(p => [p, r(), r()]).filter(q => q[1] < .84).sort((a, b) => a[2] - b[2]).map(q => q[0]), out = []; if (me) { while (L.length < GRID - 1) L.push(W.ps.find(p => !L.includes(p))); out.push([0, ...L.splice(0, GRID - 1)]); }
+/** Inscritos de una categoría en un torneo, repartidos al azar en grupos de ocho como mucho. Con `me`, tú (0) estás en el primero. `near`: {pos, pr, foe}: te tocan los que van a tu altura en la clasificación y con un coche parecido, y siempre tu rival. */
+export function groups(W, abs, cls, me, near) {
+  const r = seq(abs * 31 + cls.charCodeAt(0) * 977 + 5), L = W.ps.filter(p => p.k === cls).map(p => [p, r(), r()]).filter(q => q[1] < .84).sort((a, b) => a[2] - b[2]).map(q => q[0]), out = []; if (me) { while (L.length < GRID - 1) L.push(W.ps.find(p => !L.includes(p)));
+    if (near) { const at = new Map(ranking(W, abs, null, cls).map(q => [q.p, q.pos])), far = p => p.i === near.foe ? -1 : Math.abs((at.get(p) || 99) - near.pos) + Math.abs(carOf(p).pr - near.pr) / 12; const foe = W.ps.find(p => p.i === near.foe && p.k === cls); if (foe && !L.includes(foe)) L.push(foe); const mine = [...L].sort((a, b) => far(a) - far(b)).slice(0, GRID - 1); mine.forEach(p => L.splice(L.indexOf(p), 1)); out.push([0, ...mine]); }
+    else out.push([0, ...L.splice(0, GRID - 1)]); }
   const n = Math.ceil(L.length / GRID); for (let i = 0; i < n; i++) out.push(L.filter((_, j) => j % n === i)); return out;
 }
 /** Tres carreras de un grupo sin ti: [{p, pts, places}] ordenado por puntos. */
-export function playGroup(W, L, ev, cls) { const T = L.map(p => ({ p, pts: 0, places: [] })), r = dice(W); for (const q of ev.rounds) simulate(W, L, wetOf(q.weather), r).forEach((p, i) => { const e = T.find(t => t.p === p); e.pts += pointsFor(cls, i + 1); e.places.push(i + 1); if (i < 2 && !wetOf(q.weather) && r() < .25) { const t = lapOf(q.track, carOf(p).pr, handsOf(p, 'normal', r).k, W.arc); if (setRecord(W.rec, q.track, cls, holder(p, t), W.arc)) (W.fell ||= []).push([q.track, p, t, cls]); } }); return T.sort((a, b) => b.pts - a.pts || Math.min(...a.places) - Math.min(...b.places) || a.places.at(-1) - b.places.at(-1)); }
+export function playGroup(W, L, ev, cls) { const T = L.map(p => ({ p, pts: 0, places: [] })), r = dice(W); for (const q of ev.rounds) simulate(W, L, wetOf(q.weather), r).forEach((p, i) => { const e = T.find(t => t.p === p); e.pts += pointsFor(cls, i + 1); e.places.push(i + 1); if (i < 2 && !wetOf(q.weather) && r() < .25) { const t = lapOf(q.track, carOf(p).pr, handsOf(p, 'normal', r).k, W.arc); if (setRecord(W.rec, q.track, cls, holder(p, t), W.arc)) { (W.fell ||= []).push([q.track, p, t, cls]); H.logRecord(W.h, ev.abs, q.track, cls, p, t); } } }); return T.sort((a, b) => b.pts - a.pts || Math.min(...a.places) - Math.min(...b.places) || a.places.at(-1) - b.places.at(-1)); }
 /** Reparte los puntos y el dinero de un grupo ya ordenado. Lo tuyo (p = 0) lo lleva carrera.js. */
 function award(W, abs, cls, T) { T.forEach((e, i) => { e.extra = extraFor(cls, i + 1); e.total = e.pts + e.extra; if (!e.p) return; e.p.r.push([abs, e.total, cls]); e.p.e += Math.round(PURSE[cls] * (SHARE[i] || 0) / 10) * 10; if (!i) e.p.w++; e.p.s = Math.min(99, e.p.s + (i < 3 ? .3 : .12)); }); return T; }
 /** Torneo entero de una categoría. `mine`: tu grupo ya corrido, si has ido. Devuelve los grupos, cada uno con su clasificación. */
@@ -138,11 +141,11 @@ const HANDS = .33; // medido: el tiempo baja con la raíz cúbica del agarre que
 export const finalists = (W, abs, cls, me) => ranking(W, abs, me?.k === cls ? me : null, cls).slice(0, CUT).filter(q => q.pts > 0).map(q => q.p.i ? q.p : 0);
 /** Tiempos de un piloto en los tres circuitos: siempre los mismos para una temporada y una dificultad. */
 /** Las vueltas de la fase de ascenso también valen como récord. */
-export function trialRecords(W, ev, cls, L) { ev.rounds.forEach((q, i) => { for (const e of L) if (e.p) setRecord(W.rec, q.track, cls, holder(e.p, e.times[i]), W.arc); }); }
+export function trialRecords(W, ev, cls, L) { ev.rounds.forEach((q, i) => { for (const e of L) if (e.p && setRecord(W.rec, q.track, cls, holder(e.p, e.times[i]), W.arc)) H.logRecord(W.h, ev.abs, q.track, cls, e.p, e.times[i]); }); }
 export function trialTimes(ev, p, level = 'normal', arc) { const r = seq(ev.abs * 131 + p.i * 7919); return ev.rounds.map(q => +(lapOf(q.track, carOf(p).pr, handsOf(p, level, r).k, arc) * (1 + (r() < .05 * TEMPERS[p.t].err ? .012 + r() * .015 : 0))).toFixed(3)); }
 /** Cierra el año: los 10 más rápidos de cada fase suben y bajan los últimos de arriba, para que cada categoría siga con su gente. `mine`: {cls, times} si has corrido. Devuelve la tabla de la tuya. */
 export function promote(W, abs, me, mine, level) {
-  const ev = trialOf(abs), r = dice(W), up = [], tables = {}; W.asc = abs;
+  const ev = trialOf(abs), r = dice(W), up = [], tables = {}; W.asc = abs; for (const c of CLASSES) H.logSeason(W.h, abs, c.id, ranking(W, abs, me, c.id)); H.trim(W.h, abs, new Set(W.ps.map(p => p.i)));
   for (const cls of ['P', 'T']) { const T = finalists(W, abs, cls, me).filter(p => p || mine?.cls === cls).map(p => { const times = p ? trialTimes(ev, p, mine ? level : 'normal', W.arc) : mine.times; return { p, times, sum: times.reduce((n, t) => n + t, 0) }; }).sort((a, b) => a.sum - b.sum); tables[cls] = T; trialRecords(W, ev, cls, T); up.push(...T.slice(0, UP).map(e => [e.p, nextCat(cls).id])); }
   const last = Object.fromEntries(['T', 'X'].map(c => [c, ranking(W, abs, null, c).map(q => q.p).reverse()]));
   for (const [p, k] of up) if (p) { p.k = k; p.v = Math.max(1, p.v - 2); suit(p, r); } const moved = new Set(up.map(q => q[0]));
@@ -155,7 +158,7 @@ const WINS = [(n, c, t) => [`${n} gana ${t}`, `Se lleva la general de ${c} con a
 /** Una semana de vida de todos. `abs`: la semana que termina; `quiet`: sin noticias (al crear el mundo); `me`: tu fila, para la fase de ascenso. */
 export function live(W, abs, quiet, me) {
   const r = dice(W), tell = (...a) => quiet || say(W, abs, ...a), ev = eventOf(abs);  for (const c of CLASSES) ranking(W, abs, me, c.id).forEach(q => { if (q.p.i) q.p.o = q.pos; });
-  if (ev) for (const c of CLASSES) { if (W.done === ev.abs && W.did === c.id) continue; const best = playEvent(W, ev, c.id, groups(W, abs, c.id)).map(T => T[0]).sort((a, b) => b.total - a.total)[0]; if (!best) continue; const [t, x] = some(WINS, r)(nameOf(best.p), c.name, ev.the); if (c.id !== 'P' || r() < .5) tell('gp', t, `${x} Suma ${best.total} puntos.`, r() < .5 ? 'car' : 'pista:' + ev.rounds[2].track, best.p.i); }
+  if (ev) for (const c of CLASSES) { if (W.done === ev.abs && W.did === c.id) continue; const best = playEvent(W, ev, c.id, groups(W, abs, c.id)).map(T => T[0]).sort((a, b) => b.total - a.total)[0]; if (!best) continue; H.logWin(W.h, abs, c.id, best.p, best.total); const [t, x] = some(WINS, r)(nameOf(best.p), c.name, ev.the); if (c.id !== 'P' || r() < .5) tell('gp', t, `${x} Suma ${best.total} puntos.`, r() < .5 ? 'car' : 'pista:' + ev.rounds[2].track, best.p.i); }
   const fell = W.fell?.sort((a, b) => 'XTP'.indexOf(a[3]) - 'XTP'.indexOf(b[3]))[0]; delete W.fell; if (fell && r() < .6) tell('rec', `${nameOf(fell[1])} bate el récord de ${placeOf(fell[0])}`, `${clock(fell[2])} con su ${CARS[fell[1].m].name}, en ${catOf(fell[3]).name}.`, 'pista:' + fell[0], fell[1].i);
   const best = new Set(ranking(W, abs).slice(0, 40).map(q => q.p.i)); let told = 0;
   for (const p of W.ps) {
@@ -166,7 +169,7 @@ export function live(W, abs, quiet, me) {
   if (abs % YEAR === YEAR - 1 && W.asc !== abs) promote(W, abs, me);
   if (abs % 6 === 3) fresh(W, r, abs, tell); // cada mes y medio asoma alguien nuevo
   if ((abs + 1) % YEAR === 0) { for (const p of [...W.ps]) { p.a++; if (p.a > 41 || p.a > 35 && r() < (p.a - 34) * .07) { retire(W, p, abs, tell, best.has(p.i)); fresh(W, r, abs, tell, true); } } }
-  const first = ['tu', 'copa', 'gp', 'rec', 'coche', 'sube', 'joven', 'pieza', 'adios'], mine = W.news.filter(n => n.w === abs).sort((a, b) => first.indexOf(a.k) - first.indexOf(b.k)); W.news = [...mine, ...W.news.filter(n => n.w !== abs)]; return W; // lo más sonado de la semana, arriba
+  const first = ['tu', 'foe', 'copa', 'gp', 'rec', 'coche', 'sube', 'joven', 'pieza', 'adios'], mine = W.news.filter(n => n.w === abs).sort((a, b) => first.indexOf(a.k) - first.indexOf(b.k)); W.news = [...mine, ...W.news.filter(n => n.w !== abs)]; return W; // lo más sonado de la semana, arriba
 }
 function retire(W, p, abs, tell, known) { W.ps.splice(W.ps.indexOf(p), 1); if (known || p.w > 2) tell('adios', `${nameOf(p)} se retira`, `Lo deja a los ${p.a} años${p.w ? ` con ${p.w} ${p.w === 1 ? 'victoria' : 'victorias'}` : ''}.`, 'pista:' + VENUES[p.i % VENUES.length]); }
 /** Entra un chaval con su primer coche. Si no hay hueco, le deja el sitio el veterano con menos puntos. */
@@ -174,11 +177,16 @@ function fresh(W, r, abs, tell, silent) { const p = born(W, r, true); if (W.ps.l
 /** Reparte a los pilotos en categorías según lo buenos que son, con coches acordes. */
 function sortOut(W, r) { W.ps.map(p => [p, p.s + r() * 14]).sort((a, b) => b[1] - a[1]).forEach(([p], i) => { p.k = i < CLASSES[2].size ? 'X' : i < CLASSES[2].size + CLASSES[1].size ? 'T' : 'P'; const m = p.m; suit(p, r); if (m !== p.m) p.v = Math.max(1, Math.min(TOP, 1 + Math.floor(r() * 5))); }); return W; }
 /** Mundo nuevo con un año ya corrido, para que la clasificación empiece llena. Acaba justo antes de la semana `abs`. */
-export function newWorld(seed = Math.floor(Math.random() * 4e9), abs = YEAR, arc = false) { const W = { arc, seed: seed >>> 0 || 1, next: 1, ps: [], news: [], done: -1, did: '', asc: -1, rec: {} }, r = dice(W); while (W.ps.length < PEOPLE) W.ps.push(born(W, r, r() < .12)); sortOut(W, r); W.rec = firstRecords(W); for (let w = abs - YEAR; w < abs; w++) live(W, w, w < abs - 3); return W; }
+export function newWorld(seed = Math.floor(Math.random() * 4e9), abs = YEAR, arc = false) { const W = { arc, seed: seed >>> 0 || 1, next: 1, ps: [], news: [], done: -1, did: '', asc: -1, rec: {}, h: H.newBook() }, r = dice(W); while (W.ps.length < PEOPLE) W.ps.push(born(W, r, r() < .12)); sortOut(W, r); W.rec = firstRecords(W); for (let w = abs - YEAR; w < abs; w++) live(W, w, w < abs - 3); return W; }
 /** Guardado de otra sesión: si algo no cuadra, se empieza un mundo nuevo. A uno de antes de las licencias se le reparten las categorías. */
 export function cleanWorld(W, abs, arc = false) { const n = Number.isFinite; if (!W || !Array.isArray(W.ps) || W.ps.length < 60 || !n(W.seed) || !n(W.next) || !W.ps.every(p => n(p.i) && typeof p.f === 'string' && typeof p.l === 'string' && NATIONS.includes(p.n) && CARS[p.m] && TEMPERS[p.t] && p.v >= 0 && p.v <= TOP && n(p.s) && n(p.e) && Array.isArray(p.r))) return newWorld(undefined, abs, arc); W.arc = arc; W.news = Array.isArray(W.news) ? W.news.filter(q => typeof q?.t === 'string').slice(0, 40) : [];
-  if (!W.ps.every(p => catOf(p.k) && fits(p))) { sortOut(W, dice(W)); for (const p of W.ps) p.r = p.r.map(([w, q]) => [w, Math.round(q * .4), p.k]); } W.asc ??= -1; delete W.fell; const R = cleanRecords(W.rec); W.rec = Object.keys(R).length === EVERY.length && EVERY.every(t => CLASSES.every(c => R[t][c.id])) ? R : { ...firstRecords(W), ...R }; return recast(W); }
-/** Rivales para una carrera suelta o una copa: de tu categoría y con un coche parecido al tuyo. */
-export function opponents(W, abs, cls, pr, n = GRID - 1) { const r = seq(abs * 97 + pr | 0); return W.ps.filter(p => p.k === cls).map(p => [p, Math.abs(carOf(p).pr - pr) + r() * 24]).sort((a, b) => a[1] - b[1]).slice(0, n).map(q => q[0]); }
+  if (!W.ps.every(p => catOf(p.k) && fits(p))) { sortOut(W, dice(W)); for (const p of W.ps) p.r = p.r.map(([w, q]) => [w, Math.round(q * .4), p.k]); } W.asc ??= -1; delete W.fell; W.h = H.cleanBook(W.h, TRACKS, CARS, NATIONS); const R = cleanRecords(W.rec); W.rec = Object.keys(R).length === EVERY.length && EVERY.every(t => CLASSES.every(c => R[t][c.id])) ? R : { ...firstRecords(W), ...R }; return recast(W); }
+/** Montaje con el que un piloto se acerca más al nivel `pr`, sin pasar de los CV de la categoría `cls`. */
+export const matched = (p, pr, cls) => ladder(p.m, cls).reduce((a, b) => Math.abs(b.pr - pr) < Math.abs(a.pr - pr) ? b : a);
+/** Rivales para una carrera suelta, una copa o un reto: los que tienen un coche como el tuyo y van cerca de ti en la clasificación. Si en tu categoría no hay bastantes con un coche así, vienen de otra. `o`: {pos, foe, salt}. */
+export function opponents(W, abs, cls, pr, n = GRID - 1, o = {}) { const r = seq(abs * 97 + (o.salt || 0) * 7919 + pr | 0), at = new Map(ranking(W, abs, null, cls).map(q => [q.p, q.pos])); return W.ps.filter(p => hpOf(p.m) <= catOf(cls).max).map(p => [p, p.i === o.foe ? -1 : Math.abs(matched(p, pr, cls).pr - pr) * 1.4 + (p.k === cls ? Math.abs((at.get(p) || 30) - (o.pos || 30)) * .7 : 26) + r() * 12]).sort((a, b) => a[1] - b[1]).slice(0, n).map(q => q[0]); }
 /** Con qué manos sale a la pista: parte del agarre que usa, según lo bueno que es, su día y la dificultad. */
-export function handsOf(p, level, rnd = Math.random) { const T = TEMPERS[p.t], day = (rnd() + rnd() - 1) * T.form * .0022; return { k: Math.max(.5, Math.min(.955, { easy: .56, normal: .72, hard: .80 }[level] + p.s / 100 * { easy: .16, normal: .19, hard: .155 }[level] + day)), temper: T }; }
+export function handsOf(p, level, rnd = Math.random) { const T = TEMPERS[p.t], day = (rnd() + rnd() - 1) * T.form * .0022; return { k: Math.max(.5, Math.min(level === 'hard' ? .995 : .955, { easy: .56, normal: .72, hard: .87 }[level] + p.s / 100 * { easy: .16, normal: .19, hard: .13 }[level] + day)), temper: T }; }
+// ---------- retos de la semana: una eliminación, un duelo y una carrera de cuatro, los dos últimos con dinero encima de la mesa ----------
+export function challengesOf(abs) { const r = seq(abs * 1597334677 + 31), T = VENUES.filter(id => !TRACKS[id].rally), take = () => T.splice(Math.floor(r() * T.length), 1)[0], one = kind => { const track = r() < .22 ? STREETS[Math.floor(r() * STREETS.length)] : take(); return { kind, track, weather: some(skiesOf(track), r) }; }; return [{ id: 'k' + abs, ...one('elim') }, { id: 'd' + abs, ...one('duelo') }, { id: 'q' + abs, ...one('cuatro') }]; }
+export { H as BOOK };

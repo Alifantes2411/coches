@@ -6,6 +6,7 @@ import * as PARTS from './parts.js';
 import { SHOP, brandOf, brands, carPrice, limitOf } from './catalogo.js';
 import { NATIONS, firstNames, lastNames } from './drivers.js';
 import * as M from './mundo.js';
+import * as FOE from './enemigo.js';
 import * as CARE from './mantenimiento.js';
 import { CLASSES, YEAR, catOf, classOf, classText, nextCat } from './mundo.js';
 export { CARE, CLASSES, YEAR, catOf, classOf, classText, nextCat };
@@ -32,10 +33,10 @@ const legal = (id, b) => { const q = PARTS.cleanBuild(id, b); return q && powerO
 
 // ---------- partida ----------
 export const arcadeIn = C => C.drive === 'arcade';
-export const newCareer = () => ({ money: START, model: null, owned: {}, builds: {}, colors: {}, looks: {}, cups: {}, races: 0, wins: 0, pilot: null, season: 1, week: 0, acts: ACTS, ran: [], pace: 0, fame: 0, deals: [], offers: [], pts: [], best: 0, cat: 'P', lic: [], end: null, world: null, drive: 'real', care: {} });
+export const newCareer = () => ({ money: START, model: null, owned: {}, builds: {}, colors: {}, looks: {}, cups: {}, races: 0, wins: 0, pilot: null, season: 1, week: 0, acts: ACTS, ran: [], pace: 0, fame: 0, deals: [], offers: [], pts: [], best: 0, cat: 'P', lic: [], end: null, world: null, drive: 'real', care: {}, foe: null });
 export function cleanCareer(raw) {
   const C = newCareer(); if (!raw || typeof raw !== 'object') return C; const n = (v, d = 0) => Number.isFinite(v) && v >= 0 ? Math.min(1e9, Math.round(v)) : d; C.money = n(raw.money, START); C.races = n(raw.races); C.wins = n(raw.wins);
-  C.drive = cleanDrive(raw.drive); C.pilot = cleanPilot(raw.pilot); C.season = n(raw.season, 1) || 1; C.week = n(raw.week) % YEAR; C.acts = Math.min(ACTS, n(raw.acts, ACTS)); C.pace = Math.min(100, n(raw.pace)); C.fame = Math.min(100, n(raw.fame)); C.ran = (Array.isArray(raw.ran) ? raw.ran : []).filter(k => CUPS[k] || /^(gp|tt|s\d+-\d)$/.test(k));
+  C.drive = cleanDrive(raw.drive); C.pilot = cleanPilot(raw.pilot); C.season = n(raw.season, 1) || 1; C.week = n(raw.week) % YEAR; C.acts = Math.min(ACTS, n(raw.acts, ACTS)); C.pace = Math.min(100, n(raw.pace)); C.fame = Math.min(100, n(raw.fame)); C.ran = (Array.isArray(raw.ran) ? raw.ran : []).filter(k => CUPS[k] || /^(gp|tt|s\d+-\d|[kdq]\d+)$/.test(k));
   const deals = (L, max) => (Array.isArray(L) ? L : []).filter(d => SPONSORS.includes(d?.name) && n(d.weeks)).slice(0, max).map(d => ({ name: d.name, weeks: Math.min(16, n(d.weeks)), pay: Math.min(1000, n(d.pay)), win: Math.min(3000, n(d.win)) })); C.deals = deals(raw.deals, 2); C.offers = deals(raw.offers, 2);
   for (const id in SHOP) if (Array.isArray(raw.owned?.[id])) {
     C.owned[id] = [...new Set(raw.owned[id].filter(p => typeof p === 'string' && (COST[p] || SLOTS.some(s => LOOK[s].list.some(q => p === `${s}:${q.id}`)))))]; const b = legal(id, raw.builds?.[id]), l = cleanLook(raw.looks?.[id]); if (b) C.builds[id] = b; if (l) C.looks[id] = l; if (/^#[0-9a-f]{6}$/i.test(raw.colors?.[id])) C.colors[id] = raw.colors[id];
@@ -43,7 +44,7 @@ export function cleanCareer(raw) {
   C.best = n(raw.best); C.care = CARE.cleanCare(raw.care, C.owned);
   C.model = C.owned[raw.model] ? raw.model : Object.keys(C.owned)[0] || null; const known = !!catOf(raw.cat); C.cat = known ? raw.cat : C.model ? classOf(powerOf(C.model, C.builds[C.model])).id : 'P'; // una partida de antes de las licencias entra en la categoría de su coche
   C.lic = ['T', 'X'].filter(k => raw.lic?.includes?.(k) || C.cat === k || C.cat === 'X'); C.pts = (Array.isArray(raw.pts) ? raw.pts : []).filter(q => Array.isArray(q) && n(q[0]) === q[0] && n(q[1]) === q[1]).slice(-60).map(q => known ? [q[0], q[1], catOf(q[2]) ? q[2] : C.cat, Math.min(8, n(q[3], 8))] : [q[0], Math.round(q[1] * .4), C.cat, 8]);
-  const e = raw.end; C.end = e && catOf(e.cls) && n(e.place) ? { abs: n(e.abs), cls: e.cls, place: Math.min(25, n(e.place)), up: !!e.up } : null; if (C.pilot) C.world = M.cleanWorld(raw.world, absOf(C), arcadeIn(C)); const old = { E: 'P', D: 'T', C: 'T', B: 'X', A: 'X' };
+  const e = raw.end; C.end = e && catOf(e.cls) && n(e.place) ? { abs: n(e.abs), cls: e.cls, place: Math.min(25, n(e.place)), up: !!e.up } : null; if (C.pilot) { C.world = M.cleanWorld(raw.world, absOf(C), arcadeIn(C)); C.foe = FOE.cleanFoe(raw.foe); if (!C.world.ps.some(p => p.i === C.foe?.i)) FOE.choose(C, absOf(C), M.ranking(C.world, absOf(C), meIn(C), C.cat)); } const old = { E: 'P', D: 'T', C: 'T', B: 'X', A: 'X' };
   for (const c in CUPS) for (const { id } of CLASSES) { const k = c + id, v = raw.cups?.[k] ?? raw.cups?.[c + Object.keys(old).find(q => old[q] === id)]; if (Number.isInteger(v) && v > 0 && v < 9) C.cups[k] = v; } return C;
 }
 export const garage = C => Object.keys(C.owned);
@@ -78,7 +79,7 @@ export function cleanPilot(p) { const first = cleanName(p?.first).trim(), last =
 /** Piloto de partida para la pantalla de creación. */
 export function draftPilot(nat, rnd = Math.random) { const pick = L => L[Math.floor(rnd() * L.length)]; return { first: pick(firstNames(nat)), last: pick(lastNames(nat)), nat, age: 20, num: 0, from: 'karting' }; }
 /** Ficha al piloto y fija para siempre la conducción de la partida, `raw.drive`. Una partida anterior a los pilotos conserva dinero y coches, y no vuelve a cobrar la ayuda inicial. */
-export function signPilot(C, raw, seed) { const p = cleanPilot(raw); if (!p || C.pilot) return false; const fresh = !C.races && !garage(C).length; C.pilot = p; if (p.from === 'karting') C.pace = Math.max(C.pace, 30); if (p.from === 'redes') C.fame = Math.max(C.fame, 30); if (p.from === 'ahorros' && fresh) C.money += 1500; C.drive = cleanDrive(raw.drive); C.world = M.newWorld(seed, absOf(C), arcadeIn(C)); return true; }
+export function signPilot(C, raw, seed) { const p = cleanPilot(raw); if (!p || C.pilot) return false; const fresh = !C.races && !garage(C).length; C.pilot = p; if (p.from === 'karting') C.pace = Math.max(C.pace, 30); if (p.from === 'redes') C.fame = Math.max(C.fame, 30); if (p.from === 'ahorros' && fresh) C.money += 1500; C.drive = cleanDrive(raw.drive); C.world = M.newWorld(seed, absOf(C), arcadeIn(C)); FOE.choose(C, absOf(C), standing(C)); return true; }
 
 // ---------- calendario: se pasa semana a semana y en cada una caben unas pocas acciones ----------
 export const ACTS = 3, RACING = 2, SINGLE = 1; // acciones por semana y las que gastan un torneo y una carrera suelta
@@ -104,7 +105,7 @@ export function act(C, id) { const t = TASKS[id]; if (!t || C.acts < 1 || t.can(
 export function signDeal(C, i) { const d = C.offers[i]; if (!d || C.deals.length > 1) return false; C.deals.push({ ...d }); C.offers = []; return true; }
 /** Pasa a la semana siguiente: cobran los contratos, caducan los que acaban y vuelven las acciones. */
 export function nextWeek(C) {
-  if (C.world) { M.live(C.world, absOf(C), false, meIn(C)); C.pts = C.pts.filter(q => q[0] > absOf(C) + 1 - YEAR); }
+  if (C.world) { M.live(C.world, absOf(C), false, meIn(C)); FOE.week(C, absOf(C), standing(C)); C.pts = C.pts.filter(q => q[0] > absOf(C) + 1 - YEAR); }
   CARE.age(C); const out = { pay: 0, ended: [], season: false }; for (const d of C.deals) { out.pay += d.pay; if (--d.weeks < 1) out.ended.push(d.name); } C.money += out.pay; C.deals = C.deals.filter(d => d.weeks > 0); C.offers = []; C.ran = []; C.acts = ACTS; C.pace = Math.max(C.pilot?.from === 'karting' ? 30 : 0, C.pace - 2); C.fame = Math.max(0, C.fame - 1);
   if (++C.week >= YEAR) { C.week = 0; C.season++; out.season = true; if (C.pilot) C.pilot.age = Math.min(99, C.pilot.age + 1); } return out;
 }
@@ -140,7 +141,8 @@ export function nextDate(C, cup) { for (let i = C.ran.includes(cup.id) ? 1 : 0; 
 export const over = (C, id = C.model) => !!id && powerOf(id, C.builds[id]) > catOf(C.cat).max;
 /** Por qué no se puede correr ahora una copa: '' si se puede, 'corrido', 'fecha', 'acciones' o 'limite'. */
 export const blocked = (C, cup) => C.ran.includes(cup.id) ? 'corrido' : !runs(cup, C.week) ? 'fecha' : C.acts < RACING ? 'acciones' : over(C) ? 'limite' : '';
-export function enterCup(C, cup) { if (cup.loose ? looseBlocked(C, cup) : blocked(C, cup)) return false; C.acts -= cup.loose ? SINGLE : RACING; C.ran.push(cup.id); return true; }
+/** `stake`: lo que se pone encima de la mesa en una carrera con apuesta; se paga al salir. */
+export function enterCup(C, cup, stake = 0) { if (cup.loose ? looseBlocked(C, cup) : blocked(C, cup)) return false; if (cup.bet) { if (!stakes(C).includes(stake)) return false; C.money -= stake; } C.acts -= cup.loose ? SINGLE : RACING; C.ran.push(cup.id); return true; }
 // ---------- clasificación y torneos puntuables ----------
 /** Semana contada desde el principio de los tiempos: la que usan los puntos, que caducan al año. */
 export const absOf = C => C.season * YEAR + C.week, meIn = C => ({ i: 0, f: C.pilot.first, l: C.pilot.last, n: C.pilot.nat, a: C.pilot.age, m: C.model, k: C.cat, s: 0, r: C.pts, w: C.wins, o: C.best });
@@ -153,20 +155,23 @@ export const eventBlocked = C => !event(C) ? 'fecha' : C.ran.includes('gp') ? 'c
 export const TOUR = { race: [180, 135, 105, 80, 65, 50, 40, 35], final: [500, 340, 240, 160, 110, 80, 60, 40] };
 /** Un torneo puntuable con la forma de una copa, para correrlo. */
 export const TOURNAMENT = ev => ({ id: 'gp', gp: true, name: ev.name, the: ev.the, rounds: ev.rounds, ...TOUR });
-/** Tu grupo de la semana: siete rivales de tu categoría. En las listas, 0 eres tú. */
-export const field = C => M.groups(C.world, absOf(C), C.cat, true);
-export function enterEvent(C) { if (eventBlocked(C)) return null; const gp = { ev: event(C), cls: C.cat, G: field(C) }; C.acts -= RACING; C.ran.push('gp'); return gp; }
+/** Lo que sirve para buscarte rivales de tu nivel: puesto en tu categoría, nota del coche y tu rival personal. */
+const level0 = C => ({ pos: myRank(C).pos, pr: C.model ? PARTS.sheetOf(C.model, C.builds[C.model]).pr : 0, foe: C.foe?.i });
+/** Tu grupo de la semana: siete rivales de tu categoría. En normal y difícil, los que van pegados a ti en la clasificación. En las listas, 0 eres tú. */
+export const field = (C, level = 'normal') => M.groups(C.world, absOf(C), C.cat, true, level === 'easy' ? null : level0(C));
+export function enterEvent(C, level) { if (eventBlocked(C)) return null; const gp = { ev: event(C), cls: C.cat, G: field(C, level) }; C.acts -= RACING; C.ran.push('gp'); return gp; }
 const fullName = C => `${C.pilot.first} ${C.pilot.last}`;
 /** Acaba el torneo: reparte los puntos de tu grupo, corre los demás y te paga la general. `T`: la clasificación, [{p, pts, places}], con p = 0 para ti. Devuelve lo que has ganado y cómo quedas en tu categoría y en el mundo. */
-export function eventDone(C, gp, T, level) {
-  const was = myRank(C, C.cat).pos, mine = M.playEvent(C.world, gp.ev, gp.cls, gp.G, T)[0], place = mine.findIndex(e => !e.p) + 1, me = mine[place - 1], money = prize(TOUR.final, place, level, gp.cls); C.pts.push([absOf(C), me.total, gp.cls, place]); C.money += money; fame(C, place === 1 ? 8 : place < 4 ? 5 : 1);
+export function eventDone(C, gp, T, level, pay = 1) {
+  const was = myRank(C, C.cat).pos, all = M.playEvent(C.world, gp.ev, gp.cls, gp.G, T), mine = all[0], place = mine.findIndex(e => !e.p) + 1, me = mine[place - 1], money = prize(TOUR.final, place, level, gp.cls, pay), top = all.map(q => q[0]).reduce((a, b) => b.total > a.total ? b : a); M.BOOK.logWin(C.world.h, gp.ev.abs, gp.cls, top.p || meIn(C), top.total); C.pts.push([absOf(C), me.total, gp.cls, place]); C.money += money; fame(C, place === 1 ? 8 : place < 4 ? 5 : 1);
+  { const q = mine.findIndex(e => e.p && e.p.i === C.foe?.i) + 1; if (q) FOE.speak(C, absOf(C), place < q ? 'pierde' : 'gana', gp.ev.the.replace(/^el Torneo (de la|del|de) /, (_, a) => a === 'de la' ? 'la ' : a === 'del' ? 'el ' : '')); }
   const now = myRank(C, C.cat).pos, name = fullName(C), cat = catOf(gp.cls).name; C.best = Math.min(C.best || 999, now); M.report(C.world, absOf(C), 'tu', place === 1 ? `¡${name} gana ${gp.ev.the}!` : place < 4 ? `${name}, al podio en ${gp.ev.the}` : `${name} acaba ${place}.º en ${gp.ev.the}`, `${me.total} puntos. ${now < was ? `Sube del ${was}.º al ${now}.º de ${cat}.` : now > was ? `Baja al ${now}.º de ${cat}.` : `Sigue ${now}.º de ${cat}.`}`, 'tu');
   return { place, races: me.pts, extra: me.extra, pts: me.total, money, from: was, to: now, table: mine };
 }
 // ---------- récords de los circuitos ----------
 export const recordOf = (C, track, cls = C.cat) => M.recordOf(C.world?.rec, track, cls, arcadeIn(C));
 /** Apunta las vueltas de una carrera, [{p, t}] con p = 0 para ti, y cuenta en las noticias si cae el récord. */
-export function setLaps(C, track, L) { const b = L.filter(q => q.t > 0).sort((x, y) => x.t - y.t)[0]; if (!b || !C.world) return false; const p = b.p || meIn(C); if (!M.setRecord(C.world.rec, track, C.cat, M.holder(p, b.t), arcadeIn(C))) return false; const N = C.world.news, k = N.findIndex(q => q.k === 'rec' && q.w === absOf(C) && q.img === 'pista:' + track); if (k >= 0) N.splice(k, 1); M.report(C.world, absOf(C), 'rec', `${M.nameOf(p)} bate el récord de ${M.placeOf(track)}`, `${M.clock(b.t)} con su ${CARS[p.m].name}, en ${catOf(C.cat).name}.`, 'pista:' + track, p.i || undefined); return true; }
+export function setLaps(C, track, L) { const b = L.filter(q => q.t > 0).sort((x, y) => x.t - y.t)[0]; if (!b || !C.world) return false; const p = b.p || meIn(C); if (!M.setRecord(C.world.rec, track, C.cat, M.holder(p, b.t), arcadeIn(C))) return false; M.BOOK.logRecord(C.world.h, absOf(C), track, C.cat, p, b.t); const N = C.world.news, k = N.findIndex(q => q.k === 'rec' && q.w === absOf(C) && q.img === 'pista:' + track); if (k >= 0) N.splice(k, 1); M.report(C.world, absOf(C), 'rec', `${M.nameOf(p)} bate el récord de ${M.placeOf(track)}`, `${M.clock(b.t)} con su ${CARS[p.m].name}, en ${catOf(C.cat).name}.`, 'pista:' + track, p.i || undefined); return true; }
 // ---------- licencias y fase de ascenso ----------
 export function buyLicense(C, k) { const p = LICENSE[k]; if (!p || C.lic.includes(k) || p > C.money || nextCat(C.cat)?.id !== k) return false; C.money -= p; C.lic.push(k); return true; }
 /** Semana en que se corre la próxima fase de ascenso. */
@@ -188,19 +193,30 @@ export function trialDone(C, tt, level) { const T = M.promote(C.world, absOf(C),
 const CITY_PRIZE = [360, 260, 195, 145, 110, 85, 65, 50]; // una carrera urbana paga más: entre muros, cualquier fallo se paga en el taller
 /** Carreras sueltas de la semana, con la misma forma que un torneo de una carrera. */
 export const loose = C => M.looseOf(absOf(C)).map(q => ({ id: q.id, loose: true, city: q.city, name: M.looseName(q), the: q.city ? `el ${M.looseName(q)}`.replace('el Vuelta', 'la Vuelta') : `«${M.looseName(q)}»`, rounds: [on(q.track, q.weather)], race: q.city ? CITY_PRIZE : [280, 205, 155, 115, 90, 70, 55, 45], final: [] }));
-export const looseBlocked = (C, q) => C.ran.includes(q.id) ? 'corrido' : C.acts < SINGLE ? 'acciones' : over(C) ? 'limite' : '';
+export const looseBlocked = (C, q) => C.ran.includes(q.id) ? 'corrido' : C.acts < SINGLE ? 'acciones' : !C.model ? 'coche' : over(C) ? 'limite' : q.bet && !stakes(C).length ? 'dinero' : '';
 /** Los siete rivales de una copa o de una carrera suelta: de tu categoría y con coches parecidos al tuyo. */
-export const rivalsOf = C => { const L = M.opponents(C.world, absOf(C), myClass(C).id, PARTS.sheetOf(C.model, C.builds[C.model]).pr); return L.length > 6 ? L : [...L, ...C.world.ps.filter(p => !L.includes(p)).slice(0, 7 - L.length)]; };
+export const rivalsOf = (C, cup) => { const q = level0(C), n = (cup?.n || 8) - 1, foe = !cup?.kind || cup.kind !== 'cuatro' ? q.foe : undefined, L = M.opponents(C.world, absOf(C), myClass(C).id, q.pr, n, { pos: q.pos, foe, salt: cup?.kind ? cup.kind.length : 0 }); return L.length >= n ? L : [...L, ...C.world.ps.filter(p => !L.includes(p)).slice(0, n - L.length)]; };
+/** Los coches con los que vienen esos rivales: cada uno monta lo que más se parece al tuyo. */
+export const buildsOf = (C, L) => { const pr = level0(C).pr; return L.map(p => M.matched(p, pr, C.cat)); };
+// ---------- retos de la semana ----------
+const BETS = [100, 250, 500, 1000, 2500, 5000, 10000], MOST = { P: 1000, T: 2500, X: 10000 };
+/** Lo que se puede apostar: según la categoría y lo que haya en la cuenta. */
+export const stakes = C => BETS.filter(v => v <= MOST[C.cat] && v <= C.money);
+/** Lo que cobras de una apuesta, con lo tuyo dentro. Contra uno, el doble; contra tres, todo el bote, y el segundo recupera lo suyo. La dificultad cambia la parte que ganas. */
+export const winnings = (cup, stake, place, level) => place === 1 ? stake + Math.round(stake * (cup.n - 1) * { easy: .5, normal: 1, hard: 1.3 }[level] / 10) * 10 : cup.n > 2 && place === 2 ? stake : 0;
+/** Una eliminación, un duelo y una carrera de cuatro cada semana, con la forma de una carrera suelta. */
+export const challenges = C => M.challengesOf(absOf(C)).map(q => { const l = M.placeOf(q.track), base = { id: q.id, loose: true, kind: q.kind, rounds: [on(q.track, q.weather)], race: [], final: [] }, foe = FOE.foeOf(C), T = { elim: { name: `Eliminación en ${l}`, the: `la eliminación de ${l}`, race: [560, 380, 270, 190, 130, 90, 60, 40] }, duelo: { name: foe && foe.k === C.cat ? `Duelo con ${foe.l}` : `Duelo en ${l}`, the: `el duelo de ${l}`, bet: true, n: 2 }, cuatro: { name: `Todo al ganador en ${l}`, the: `el todo al ganador de ${l}`, bet: true, n: 4 } }[q.kind]; return { ...base, ...T }; });
 /** Se ha cambiado entre marcas reales e inventadas: cada piloto pasa al coche que tiene en el otro catálogo. Los tuyos no se tocan. */
 export const switchCars = C => { if (C.world) M.recast(C.world); };
-export { M as WORLD };
+export { M as WORLD, FOE };
 export const HARD = { easy: .8, normal: 1, hard: 1.3 }, RICH = { P: 1, T: 1.9, X: 3.6 };
 /** Premio de un puesto: sube con la dificultad y con la categoría. */
-export const prize = (table, place, level, cls = 'P') => Math.round((table[place - 1] || 0) * HARD[level] * RICH[cls] / 10) * 10;
+export const prize = (table, place, level, cls = 'P', pay = 1) => Math.round((table[place - 1] || 0) * HARD[level] * RICH[cls] * pay / 10) * 10; // `pay`: las carreras largas pagan más (race.js, LENGTHS)
 /** Lo que añaden los patrocinadores por ganar una carrera. */
 export const bonus = (C, place) => place === 1 ? C.deals.reduce((n, d) => n + d.win, 0) : 0;
-export function raceDone(C, cup, place, level, cls) { const e = prize(cup.race, place, level, cls); C.money += e; C.races++; fame(C, place === 1 ? 5 : place < 4 ? 3 : 1); if (place === 1) C.wins++; C.money += bonus(C, place); if (cup.loose && C.world && place < 4) M.report(C.world, absOf(C), 'copa', place === 1 ? `Victoria en ${cup.the}` : `Podio en ${cup.the}`, `${C.pilot.first} ${C.pilot.last} acaba ${place}.º y se lleva ${e} €.`, 'tu'); return e; }
-export function cupDone(C, cup, place, level, cls = 'P') { const e = prize(cup.final, place, level, cls), k = cup.id + cls; C.money += e; fame(C, place === 1 ? 8 : place < 4 ? 4 : 0); C.cups[k] = Math.min(C.cups[k] || 9, place); if (C.world && place < 4) M.report(C.world, absOf(C), 'copa', place === 1 ? `${C.pilot.first} ${C.pilot.last} gana ${cup.the}` : `Podio final en ${cup.the}`, `${place}.º en la general de ${cup.name}.`, 'tu'); return e; }
+/** `r`: {pay, stake, foe, hits}: lo largo de la carrera, la apuesta, el puesto de tu rival y los golpes que os habéis dado. */
+export function raceDone(C, cup, place, level, cls, r = {}) { const e = cup.bet ? winnings(cup, r.stake || 0, place, level) : prize(cup.race, place, level, cls, r.pay); C.money += e; if (r.foe) FOE.met(C, absOf(C), place, r.foe, r.hits || 0, M.placeOf(r.track || cup.rounds[0].track), !!cup.gp); C.races++; fame(C, place === 1 ? 5 : place < 4 ? 3 : 1); if (place === 1) C.wins++; C.money += bonus(C, place); if (cup.bet && C.world) M.report(C.world, absOf(C), 'copa', place === 1 ? `${fullName(C)} se lleva ${cup.the}` : `${fullName(C)} pierde la apuesta en ${cup.the}`, place === 1 ? `Cobra ${e} €, con los ${r.stake} € que había puesto.` : e ? `Acaba 2.º y recupera sus ${e} €.` : `Se quedan por el camino ${r.stake} €.`, 'tu'); else if (cup.loose && C.world && place < 4) M.report(C.world, absOf(C), 'copa', place === 1 ? `Victoria en ${cup.the}` : `Podio en ${cup.the}`, `${C.pilot.first} ${C.pilot.last} acaba ${place}.º y se lleva ${e} €.`, 'tu'); return e; }
+export function cupDone(C, cup, place, level, cls = 'P', pay = 1) { const e = prize(cup.final, place, level, cls, pay), k = cup.id + cls; C.money += e; fame(C, place === 1 ? 8 : place < 4 ? 4 : 0); C.cups[k] = Math.min(C.cups[k] || 9, place); if (C.world && place < 4) M.report(C.world, absOf(C), 'copa', place === 1 ? `${C.pilot.first} ${C.pilot.last} gana ${cup.the}` : `Podio final en ${cup.the}`, `${place}.º en la general de ${cup.name}.`, 'tu'); return e; }
 /** Coches de la tienda que pasan los filtros. */
 export const FILTERS = { brand: '', cls: '', drive: '', max: 0, order: 'precio' }, PRICES = [0, 2500, 3500, 5000, 10000, 20000, 40000];
 export function browse(ids, f) { const hp = id => powerOf(id); return ids.filter(id => (!f.brand || brandOf(id) === f.brand) && (!f.cls || classOf(hp(id)).id === f.cls) && (!f.drive || CARS[id].drive === f.drive) && (!f.max || carPrice(id) <= f.max)).sort((a, b) => f.order === 'cv' ? hp(b) - hp(a) || carPrice(a) - carPrice(b) : carPrice(a) - carPrice(b)); }
