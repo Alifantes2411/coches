@@ -1,6 +1,6 @@
 // Lluvia: gotas estiradas alrededor de la cámara. Todo se mueve en la tarjeta gráfica; aquí solo se acumula lo que han caído y hacia dónde van.
 import * as THREE from 'three';
-const BOX = new THREE.Vector3(34, 20, 34), FALL = 9.5, MANY = { ultra: 5200, alto: 3800, medio: 2200 }; // m, m/s y gotas con aguacero
+const BOX = new THREE.Vector3(34, 20, 34), FALL = 9.5, MANY = { ultra: 5200, alto: 3800, medio: 2200, bajo: 1200 }; // m, m/s y gotas con aguacero
 export class Rain {
   constructor(scene) {
     const n = this.n = MANY.ultra, g = this.g = new THREE.InstancedBufferGeometry(), S = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) S[i] = Math.random();
