@@ -1,6 +1,7 @@
 import numpy as np, json, sys
 from PIL import Image
-B='assets/bake/'; T=['jacaranda_tree_LOD0','tree_small_02_LOD0','island_tree_01_LOD0','fir_tree_01_a_LOD0','fir_tree_01_b_LOD0','island_tree_02_LOD0','fir_sapling_medium_a_LOD0','searsia_lucida_a_LOD0']
+B='assets/bake/'; T=['jacaranda_tree_LOD0','tree_small_02_LOD0','island_tree_01_LOD0','fir_tree_01_a_LOD0','fir_tree_01_b_LOD0','island_tree_02_LOD0','fir_sapling_medium_a_LOD0','searsia_lucida_a_LOD0']; O='arboles'
+if 'zonas' in sys.argv: T=['palmera','cipres','acacia','cactus','pino','abedul','flor','platanera']; O='plantas' # las propias, de plantas.js
 def load(n,v):
     r=lambda k:np.asarray(Image.open(f'{B}{n}_{v}_{k}.png').convert('RGB'),np.float32)/255
     return r('color'),r('extra'),r('mask')[...,:1]
@@ -22,5 +23,5 @@ if __name__=='__main__':
             c,e,m=load(n,v); a,mm=down(c,m,3); d,_=down(e,m,3); a=dilate(a,mm); d=dilate(d,mm); y,x=r*512,v*512; C[y:y+512,x:x+512]=np.concatenate([a,np.clip(mm*1.15,0,1)],2); E[y//2:y//2+256,x//2:x//2+256]=d.reshape(256,2,256,2,3).mean((1,3)); cov.append((mm>.4).mean())
             if v==0: print(n,'albedo',(np.power(a,2.2)*mm).sum((0,1))/mm.sum(),'ao %.2f'%((d[...,2:]*mm).sum()/mm.sum()),'cob %.2f'%cov[0])
         info.append([round(j['size'],2),round(j['height'],2)])
-    Image.fromarray((C*255+.5).astype(np.uint8)).save('out/arboles.webp',quality=78,alpha_quality=70,method=4,exact=True); Image.fromarray((E*255+.5).astype(np.uint8)).save('out/arboles_n.webp',quality=80,method=4); print(info)
-    Image.fromarray((np.concatenate([np.power(np.power(C[::2,::2,:3],2.2)*C[::2,::2,3:]+(1-C[::2,::2,3:])*np.array([.35,.5,.8]),1/2.2)],2)*255).astype(np.uint8)).save('assets/arboles_ver.jpg',quality=85)
+    Image.fromarray((C*255+.5).astype(np.uint8)).save(f'out/{O}.webp',quality=78,alpha_quality=70,method=4,exact=True); Image.fromarray((E*255+.5).astype(np.uint8)).save(f'out/{O}_n.webp',quality=80,method=4); print(info)
+    Image.fromarray((np.concatenate([np.power(np.power(C[::2,::2,:3],2.2)*C[::2,::2,3:]+(1-C[::2,::2,3:])*np.array([.35,.5,.8]),1/2.2)],2)*255).astype(np.uint8)).save(f'assets/{O}_ver.jpg',quality=85)

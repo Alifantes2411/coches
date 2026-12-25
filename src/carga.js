@@ -7,7 +7,7 @@ const TIPS = [
   'Los cuatro rectángulos junto al cuentavueltas son tus neumáticos: azul, fríos; verde, en su punto; rojo, pasados.',
   'Frena en línea recta y suelta antes de girar: a un neumático que frena a fondo le queda poco agarre para la curva.',
   'Hay cuatro cámaras: cercana, lejana, capó e interior. Se cambian con triángulo o con la C.',
-  'Si la cámara o la vibración te molestan, en Opciones, Sensaciones al volante, hay tres perfiles y cada ajuste por separado.',
+  'Si la cámara o la vibración te molestan, en Opciones, Tacto al volante, hay tres perfiles y cada ajuste por separado.',
   'Los rivales se igualan a tu coche: si le montas piezas, ellos también.',
   'En el modo carrera cuenta la potencia: cualquier coche vale para una categoría si no pasa de sus CV.',
   'Cada circuito tiene su récord. Está en el marcador, debajo de tu mejor vuelta.',

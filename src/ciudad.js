@@ -13,14 +13,14 @@ export const isCity = id => !!CITIES[id];
 let raw; export function supply() { // el archivo aparte se carga como guion: vale igual desde el disco que desde una web
   return raw ||= new Promise((ok, no) => { if (window.CIUDAD) return ok(window.CIUDAD); const s = document.createElement('script'); s.src = 'ciudad.js'; s.onload = () => window.CIUDAD ? ok(window.CIUDAD) : no(new Error('ciudad.js está dañado')); s.onerror = () => { raw = null; no(new Error('Falta el archivo ciudad.js: tiene que estar en la misma carpeta que coches.html')); }; document.head.appendChild(s); });
 }
-const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), picture = async s => createImageBitmap(new Blob([bytes(s)], { type: 'image/webp' }), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+export const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)); export const picture = async s => createImageBitmap(new Blob([bytes(s)], { type: 'image/webp' }), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
 let furniture, sheets = {};
-function openFurniture(b) { // formato en tools/recursos/ciudad.mjs
+export function openFurniture(b) { // formato en tools/recursos/ciudad.mjs
   const D = new DataView(b.buffer), n = D.getUint32(0, true), H = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), at = 4 + n, out = {}; for (const id in H) { const { lo, hi, k, lods } = H[id], c = lo.map((v, i) => (v + hi[i]) / 2); out[id] = { lo, hi, lods: lods.map(L => L.map(([sheet, nv, p, q, u, ni, i, w]) => { const g = new THREE.BufferGeometry(), P = new Int16Array(b.buffer, at + p, nv * 4), X = new Float32Array(nv * 3), N = new Float32Array(nv * 3), Q = new Int8Array(b.buffer, at + q, nv * 4); for (let v = 0; v < nv; v++) for (let a = 0; a < 3; a++) { X[v * 3 + a] = P[v * 4 + a] / 32767 * k / 2 + c[a]; N[v * 3 + a] = Q[v * 4 + a] / 127; } g.setAttribute('position', new THREE.BufferAttribute(X, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float16BufferAttribute(new Uint16Array(b.buffer, at + u, nv * 2), 2)); g.setIndex(new THREE.BufferAttribute(w === 2 ? new Uint16Array(b.buffer, at + i, ni) : new Uint32Array(b.buffer, at + i, ni), 1)); return [sheet, g]; })) }; }
   return out;
 }
 async function sheet(D, name) { return sheets[name] ||= Promise.all(['', '_n'].map(async e => { const t = new THREE.Texture(await picture(D[`o_${name}${e}.webp`])); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (!e) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; })); }
-function propMat([map, normalMap], metal) { // relieve en rojo y verde, rugosidad en azul
+export function propMat([map, normalMap], metal) { // relieve en rojo y verde, rugosidad en azul
   const m = new THREE.MeshStandardMaterial({ map, normalMap, metalness: metal }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(texture2D(normalMap, vNormalMapUv).b, .08, 1.);').replace('#include <normal_fragment_maps>', '{ vec2 q = texture2D(normalMap, vNormalMapUv).xy * 2. - 1.; normal = normalize(tbn * vec3(q, sqrt(max(0., 1. - dot(q, q))))); }'); }; m.customProgramCacheKey = () => 'mueble'; return m;
 }
 /** Reúne lo que necesita una ciudad. `size`: lado de las láminas (1024 con la calidad alta). */

@@ -3,9 +3,11 @@ import { COLORS, realOn } from './catalogo.js';
 import { driveName } from './conduccion.js';
 import * as CR from './carrera.js';
 import { flag, nationName } from './drivers.js';
+import { POSE_IDS } from './piloto.js';
 import { stockLook } from './aspecto.js';
 import { careNote } from './ui-carrera.js';
 import { fmt } from './ui.js';
+import { icon } from './iconos.js';
 import { COUNTRIES, URBAN, landOf } from './paises.js';
 const $ = s => document.querySelector(s), W = CR.WORLD, eur = v => String(v).replace(/\B(?=(\d{3})+$)/g, '.') + ' €', cap = s => s[0].toUpperCase() + s.slice(1), many = (n, a, b) => `${n} ${n === 1 ? a : b}`, pts = n => many(n, 'punto', 'puntos'), place = W.placeOf;
 const clsName = id => CR.CLASSES.find(c => c.id === id).name, isMe = p => !p.i, weekOf = abs => CR.weekText(abs % CR.YEAR), away = d => d === 0 ? 'esta semana' : d === 1 ? 'la semana que viene' : `dentro de ${d} semanas`;
@@ -14,9 +16,11 @@ export const wetNote = w => ({ lluvia: 'con lluvia', viento: 'con viento', cambi
 /** Foto del coche de un piloto del mundo, con su color y sus piezas. */
 export const carShot = (p, big) => ({ model: p.m, car: W.lookFor(p), color: p.c, slot: 'cartel', big });
 const myShot = (ui, big) => { const C = ui.o.cfg.career, m = C.model; return m && { model: m, car: { ...stockLook(), ...C.looks[m] }, color: C.colors[m], slot: 'cartel', big }; };
+/** Cómo posa un piloto: siempre igual. */
+const poseOf = p => POSE_IDS[(p.i * 7 + p.l.length) % POSE_IDS.length];
 /** Imagen de una noticia: el coche de quien la protagoniza, el tuyo o el circuito. */
-function pictureOf(ui, n, big) { const C = ui.o.cfg.career, q = n.img || '', who = q === 'car' && C.world.ps.find(p => p.i === n.who); if (who) return { shot: carShot(who, big) }; if (q === 'tu' && C.model) return { shot: myShot(ui, big) }; return { track: q.startsWith('pista:') ? q.slice(6) : ['costa', 'sierra', 'autodromo'][n.w % 3] }; }
-const frame = P => P.track ? `<i class="fondo f-${P.track}"></i>` : '<i class="fondo"><canvas></canvas></i>', KIND = { gp: 'Resultados', sube: 'Ascenso', pieza: 'Taller', coche: 'Fichaje', joven: 'Nueva promesa', adios: 'Retirada', rec: 'Récord', tu: 'Tu equipo', copa: 'Tu equipo' };
+function pictureOf(ui, n, big) { const C = ui.o.cfg.career, q = n.img || '', who = q === 'car' && C.world.ps.find(p => p.i === n.who); if (who) return { shot: ['joven', 'adios', 'sube'].includes(n.k) ? { solo: `pilot:${who.n}-${poseOf(who)}`, big } : carShot(who, big) }; if (q === 'tu' && C.model) return { shot: myShot(ui, big) }; return { track: q.startsWith('pista:') ? q.slice(6) : ['costa', 'sierra', 'autodromo'][n.w % 3] }; }
+const frame = P => P.tracks ? `<i class="tiras n${P.tracks.length}">${P.tracks.map(t => `<i class="fondo f-${t}"></i>`).join('')}</i>` : P.track ? `<i class="fondo f-${P.track}"></i>` : '<i class="fondo"><canvas></canvas></i>', KIND = { gp: 'Resultados', sube: 'Ascenso', pieza: 'Taller', coche: 'Fichaje', joven: 'Nueva promesa', adios: 'Retirada', rec: 'Récord', tu: 'Tu equipo', copa: 'Tu equipo' };
 /** Revela las fotos de coches de un trozo de página. `L`: [elemento, foto]. */
 const develop = (ui, L) => { for (const [e, P] of L) { const c = P?.shot && e?.querySelector('canvas'); if (c) ui.o.photo(c, P.shot, P.shot.model); } };
 // ---------- la central ----------
@@ -50,7 +54,7 @@ export function hubPages(ui, link, go, tools) {
   }
   if (on === 'c-rival') {
     const p = C.world.ps.find(q => q.i === ui.pick); if (p) { const q = CR.standing(C, p.k).find(k => k.p === p), T = W.TEMPERS[p.t], K = W.carOf(p), last = [...p.r].sort((a, b) => b[0] - a[0]).slice(0, 5), bar = (n, v, t) => `${n}<i style="--v:${Math.max(.03, Math.min(1, v)).toFixed(2)}"></i><b>${t}</b>`;
-      P[on] = { title: W.nameOf(p), back: ui.rivalFrom || 'c-ranking', rows: [{ kind: 'html', html: () => `<p class="note">${flag(p.n)} ${nationName(p.n)}, ${p.a} años. Va <b>${q.pos}.º de ${clsName(p.k)}</b> con ${pts(q.pts)}${p.w ? ` y ${many(p.w, 'torneo ganado', 'torneos ganados')}` : ''}.</p><p class="caracter"><b>${T.name}</b>${T.note}</p><div class="datos">${bar('Nivel', p.s / 100, Math.round(p.s))}${bar('Potencial', p.g / 100, p.a < 27 ? Math.round(p.g) : 'Cumplido')}${bar('Con lluvia', (T.wet - .85) / .25, T.wet > 1.01 ? 'Bien' : T.wet < .99 ? 'Sufre' : 'Normal')}${bar('Fiabilidad', 1 - T.err / 3, T.err > 1.2 ? 'Falla' : T.err < .6 ? 'Muy alta' : 'Normal')}</div>` },
+      P[on] = { title: W.nameOf(p), back: ui.rivalFrom || 'c-ranking', who: () => ({ nat: p.n, pose: poseOf(p) }), rows: [{ kind: 'html', html: () => `<p class="note">${flag(p.n)} ${nationName(p.n)}, ${p.a} años. Va <b>${q.pos}.º de ${clsName(p.k)}</b> con ${pts(q.pts)}${p.w ? ` y ${many(p.w, 'torneo ganado', 'torneos ganados')}` : ''}.</p><p class="caracter"><b>${T.name}</b>${T.note}</p><div class="datos">${bar('Nivel', p.s / 100, Math.round(p.s))}${bar('Potencial', p.g / 100, p.a < 27 ? Math.round(p.g) : 'Cumplido')}${bar('Con lluvia', (T.wet - .85) / .25, T.wet > 1.01 ? 'Bien' : T.wet < .99 ? 'Sufre' : 'Normal')}${bar('Fiabilidad', 1 - T.err / 3, T.err > 1.2 ? 'Falla' : T.err < .6 ? 'Muy alta' : 'Normal')}</div>` },
         { kind: 'html', html: () => `<p class="note">Su coche: <b>${o.MODELS[p.m].name}</b>, ${K.hp} CV. ${p.v ? `Lleva ${many(p.v, 'mejora', 'mejoras')} de ${W.TOP}.` : 'Va de serie.'} Tiene ${eur(Math.round(p.e / 10) * 10)} ahorrados.</p>${last.length ? `<table class="cuenta"><tr><th>Últimos puntos</th><th></th></tr>${last.map(([w, n, k]) => `<tr><td>${W.eventOf(w)?.name || cap(weekOf(w))}${k && k !== p.k ? `, en ${clsName(k)}` : ''}</td><td>${n}</td></tr>`).join('')}</table>` : ''}` }, go('Volver', () => ui.open(ui.rivalFrom || 'c-ranking'))], ready: () => visit(ui, p, q) }; }
   }
   if (on === 'c-gp') {
@@ -84,14 +88,18 @@ export function leave(ui) { clearTimeout(ui.visiting); if (ui.guest) { ui.guest 
 export const tableRow = r => `<button class="${isMe(r.q.p) ? 'yo' : ''}${r.last ? ' corte' : ''}"><b>${r.n}</b><i class="${r.move0 > 0 ? 'sube' : r.move0 < 0 ? 'baja' : ''}">${r.move0 ? (r.move0 > 0 ? '▲' : '▼') + Math.abs(r.move0) : ''}</i>${flag(r.q.p.n)}<span>${W.nameOf(r.q.p)}</span><small>${r.car}</small><small>${r.hp ? `${r.hp} CV` : clsName(r.cls)}</small><strong>${r.q.pts}</strong></button>`;
 /** Pinta el mosaico. */
 export function tiles(ui, box) {
-  const pg = ui.def, C = ui.o.cfg.career; box.innerHTML = `<div class="datos-h">${pg.facts.map(([a, b]) => `<span><b>${a}</b>${b ? ' ' + b : ''}</span>`).join('')}</div><div class="mosaico"></div>`; const G = box.lastElementChild, m = Math.floor(C.week / 4);
+  const pg = ui.def, C = ui.o.cfg.career, T = pg.tabs || []; box.innerHTML = `${pg.facts ? `<div class="datos-h">${pg.facts.map(([a, b]) => `<span>${a ? `<b>${a}</b>` : ''}${b ? ' ' + b : ''}</span>`).join('')}</div>` : ''}${T.length ? `<div class="pestanas" role="tablist">${T.map(([k, n, c]) => `<button role="tab" aria-selected="${k === pg.tab}" class="${k === pg.tab ? 'sel' : ''}">${n}<small>${c}</small></button>`).join('')}</div>` : ''}<div class="mosaico ${pg.clase || ''}"></div>`; const G = box.lastElementChild, m = Math.floor(C.week / 4);
+  if (pg.areas) { G.style.gridTemplateAreas = pg.areas.map(a => `"${a}"`).join(' '); G.style.gridTemplateRows = `repeat(${pg.areas.length},minmax(0,1fr))`; } if (pg.cols) { G.style.gridTemplateAreas = 'none'; G.style.gridTemplateColumns = `repeat(${pg.cols},minmax(0,1fr))`; G.style.gridTemplateRows = `repeat(${Math.max(2, Math.ceil(pg.rows.length / pg.cols))},minmax(0,1fr))`; }
+  if (T.length) [...box.querySelectorAll('.pestanas button')].forEach((b, i) => { b.onclick = () => { ui.o.ping(false); pg.pick(T[i][0]); }; });
   ui.tiles = pg.rows.map((r, i) => {
-    const b = document.createElement('button'); b.className = `baldosa${r.big ? ' grande' : ''}${r.red ? ' roja' : ''}`; b.style.gridArea = r.area; b.dataset.k = r.area;
-    b.innerHTML = `${r.P ? frame(r.P) : ''}<span class="tag">${r.tag}</span>` + (r.table ? `<table>${r.table.map(q => `<tr class="${q.me ? 'yo' : ''}"><td>${q.pos}</td><td>${q.flag}</td><td>${q.name}</td><td>${q.pts}</td></tr>`).join('')}</table><small>Ver los 100 primeros</small>` : `<span class="pie"><b>${r.name}</b>${r.text ? `<small>${r.text}</small>` : ''}${r.month ? `<span class="tira">${[0, 1, 2, 3].map(w => `<i class="${w === C.week % 4 ? 'hoy' : w < C.week % 4 ? 'ya' : ''}">${CR.WORLD.eventOf(C.season * CR.YEAR + m * 4 + w) ? '●' : ''}</i>`).join('')}</span>` : ''}${r.cta ? `<em>${r.cta}</em>` : ''}${r.list?.length ? `<ul>${r.list.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}</span>`);
-    G.append(b); b.onclick = () => { ui.row = ui.hubRow = i; r.act(); }; b.onpointerenter = () => mark(ui, i); return b;
+    const b = document.createElement('button'); b.className = `baldosa${r.big ? ' grande' : ''}${r.red ? ' roja' : ''}${r.P ? '' : ' lisa'}`; if (r.area) { b.style.gridArea = r.area; b.dataset.k = r.area; }
+    b.innerHTML = `${r.P ? frame(r.P) : ''}<span class="tag">${r.icon && r.P ? icon(r.icon) : ''}${r.tag}</span>${r.badge || ''}${r.plan ? ui.map(r.plan) : ''}${r.icon && !r.P ? icon(r.icon) : ''}` + (r.table ? `<table>${r.table.map(q => `<tr class="${q.me ? 'yo' : ''}"><td>${q.pos}</td><td>${q.flag}</td><td>${q.name}</td><td>${q.pts}</td></tr>`).join('')}</table><small>Ver los 100 primeros</small>` : `<span class="pie"><b>${r.name}</b>${r.text ? `<small>${r.text}</small>` : ''}${r.month ? `<span class="tira">${[0, 1, 2, 3].map(w => `<i class="${w === C.week % 4 ? 'hoy' : w < C.week % 4 ? 'ya' : ''}">${CR.WORLD.eventOf(C.season * CR.YEAR + m * 4 + w) ? '●' : ''}</i>`).join('')}</span>` : ''}${r.cta ? `<em>${r.cta}</em>` : ''}${r.list?.length ? `<ul>${r.list.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}</span>`);
+    G.append(b); b.onclick = () => { ui.row = ui.seat[ui.page] = i; r.act(); }; b.onpointerenter = () => mark(ui, i); return b;
   }); mark(ui, ui.row, true); develop(ui, pg.rows.map((r, i) => [ui.tiles[i], r.P]));
 }
-function mark(ui, i, keep) { if (!keep && i !== ui.row && ui.sure) { ui.sure = false; } ui.row = ui.hubRow = i; ui.tiles.forEach((b, k) => b.classList.toggle('on', k === i)); }
+function mark(ui, i, keep) { if (!keep && i !== ui.row && ui.sure) { ui.sure = false; } ui.row = ui.seat[ui.page] = i; ui.tiles.forEach((b, k) => b.classList.toggle('on', k === i)); }
+/** Cambia de pestaña con L1 y R1. */
+export function flip(ui, d) { const T = ui.def.tabs; if (!T) return; const i = T.findIndex(t => t[0] === ui.def.tab); ui.o.ping(false); ui.def.pick(T[(i + d + T.length) % T.length][0]); }
 /** Pasa a la baldosa más cercana en una dirección. */
 export function hop(ui, axis, d) {
   const box = ui.tiles.map(b => b.getBoundingClientRect()), A = box[ui.row], x = r => (r.left + r.right) / 2, y = r => (r.top + r.bottom) / 2, over = (r, a, b) => Math.max(0, Math.max(A[a], r[a]) - Math.min(A[b], r[b])); let best = -1, cost = 1e9;

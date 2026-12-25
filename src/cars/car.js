@@ -15,6 +15,7 @@ import { buildKit, tipsOf } from './tuning.js';
 import { fitRim, loadPieces } from './piezas.js';
 import { wrapTexture } from './vinilos.js';
 import { Driver } from './driver.js';
+import { dressSeat } from '../piloto.js';
 import { unpack } from './horno.js';
 export { drawCluster, MODELS };
 
@@ -59,7 +60,7 @@ export function createCar(id, color) {
   // escape: el tubo (en ejes del coche, gira sobre su boca) y el fogonazo, apagado casi siempre
   if (!T.tail.attributes.normal) T.tail.setAttribute('normal', T.tail.attributes.position); /* los eléctricos no llevan escape: malla vacía */ const tail = mesh(T.tail, kitM), flameM = keep(flameMaterial()), flame = new THREE.Mesh(flameGeo(), flameM); flame.position.set(spec.exhaust[0] - .07, spec.exhaust[1], spec.exhaust[2]); flame.visible = false; flame.frustumCulled = false; flame.renderOrder = 7; flame.userData.near = true; chassis.add(flame); const tailAt = new THREE.Vector3(...spec.exhaust);
   // interior propio (el volante y el cuadro son individuales)
-  const inter = T.inter.group.clone(true); chassis.add(inter); let driver = null;
+  const inter = T.inter.group.clone(true); chassis.add(inter); let driver = null, garb = null;
   let neon = null, lit = 0, inTint = .04, inWin = null, outWin = null, tipOn = false, worn = [null, 2048]; const inShadow = []; inter.traverse(o => { if (o.castShadow) { inShadow.push(o); o.castShadow = false; } }); // solo hace falta dentro
   let steer = null, idx = []; T.inter.group.traverse(o => idx.push(o)); let i = 0; inter.traverse(o => { if (idx[i] === T.inter.steer) steer = o; i++; });
   const mir = { C: inter.getObjectByName('mirrorC') }, mirPos = { C: [spec.eye[0] - .1, spec.eye[1] + .06, 0] };
@@ -148,7 +149,9 @@ export function createCar(id, color) {
     /** Mueve la luz del neón. `t`: segundos; `rev`: vueltas del motor, de 0 a 1. */
     glowNeon(t, rev = 0) { neon?.move(t, rev); },
     setDirt(v) { this.dirt = v; u.uDirt.value = v; },
-    setDriver(v) { if (v && !driver) this.driver = driver = new Driver(T.driver, keep(lively(packMaterial(NOPAINT), mine)), seatOf()); if (driver) driver.visible = v; },
+    /** Equipación del piloto que va dentro, por país. */
+    setKit(nat) { if (nat === garb) return; garb = nat; if (driver) { driver.T = dressSeat(T.driver, nat); driver.inside = !!this.inside; } },
+    setDriver(v) { if (v && !driver) this.driver = driver = new Driver(dressSeat(T.driver, garb), keep(lively(packMaterial(NOPAINT), mine)), seatOf()); if (driver) driver.visible = v; },
     setCockpit(v) { this.inside = v; body.customDepthMaterial.userData.clear.value = v ? 1 : 0; if (driver) driver.inside = v; for (const o of inShadow) o.castShadow = v; { const g = glass.userData.u; g.uTint.value = v ? inTint : shadeOf; g.uSpec.value = v ? .10 : gloss; if (outWin) g.uWi.value.set(...(v ? inWin : outWin)); } u.uInside.value = v ? 1 : .35; },
     dispose() { neon?.dispose(); u.tWrap.value?.dispose(); mats.forEach(m => m.dispose()); own.forEach(m => m.dispose()); },
   }; car.setColor(color); return car;

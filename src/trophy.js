@@ -5,7 +5,7 @@ export const POINTS = [10, 8, 6, 5, 4, 3, 2, 1], on = (track, weather = 'despeja
 export const ROUNDS = [on('autodromo'), on('sierra'), on('costa')], ARAGON = [on('alcaniz'), on('riglos')], RALLY = [on('roja', 'viento'), on('bosque', 'lluvia'), on('puerto', 'cambiante')];
 export class Trophy {
   /** `pts`: puntos por puesto de cada carrera. */
-  constructor(slots, rounds = ROUNDS, pts = POINTS) { this.rounds = rounds; this.pts = pts; this.rally = rounds === RALLY; this.round = 0; this.table = slots.map(slot => ({ slot, points: 0, places: [], money: BUDGET, damage: null })); }
+  constructor(slots, rounds = ROUNDS, pts = POINTS, rally = rounds === RALLY) { this.rounds = rounds; this.pts = pts; this.rally = rally; this.round = 0; this.table = slots.map(slot => ({ slot, points: 0, places: [], money: BUDGET, damage: null })); }
   get track() { return this.rounds[this.round].track; } get weather() { return this.rounds[this.round].weather; } get last() { return this.round === this.rounds.length - 1; }
   /** order: huecos por orden de llegada */
   score(order) { order.forEach((slot, i) => { const e = this.table.find(t => t.slot === slot); e.points += this.pts[i] || 0; e.places[this.round] = i + 1; }); }

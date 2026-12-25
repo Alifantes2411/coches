@@ -1,15 +1,16 @@
 // Página que «hornea» una planta escaneada: la dibuja desde varios lados y guarda color, normales y oclusión.
 import * as THREE from 'three';
+import { PLANTS, palette } from './plantas.js';
 const TYPES = { 5126: Float32Array, 5123: Uint16Array, 5125: Uint32Array, 5121: Uint8Array }, NUM = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 const img = u => new Promise((ok, no) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => no(new Error('imagen ' + u)); i.src = u; });
 window.bake = async ({ base, model, node, views, size, dirs, alphas, up = 0 }) => {
-  const g = await (await fetch(`${base}/${model}/${model}.gltf`)).json(), bin = await (await fetch(`${base}/${model}/${g.buffers[0].uri}`)).arrayBuffer();
+  const own = PLANTS[model]?.(), g = own ? 0 : await (await fetch(`${base}/${model}/${model}.gltf`)).json(), bin = own ? 0 : await (await fetch(`${base}/${model}/${g.buffers[0].uri}`)).arrayBuffer();
   const acc = i => { const a = g.accessors[i], v = g.bufferViews[a.bufferView]; return new TYPES[a.componentType](bin, (v.byteOffset || 0) + (a.byteOffset || 0), a.count * NUM[a.type]); };
   const r = new THREE.WebGLRenderer({ antialias: false }); r.setPixelRatio(1); r.setSize(4, 4);
-  const scene = new THREE.Scene(), n = g.nodes.find(q => q.name === node), meshes = [], box = new THREE.Box3();
+  const scene = new THREE.Scene(), n = own ? 0 : g.nodes.find(q => q.name === node), meshes = [], box = new THREE.Box3();
   const tex = async (u, srgb, linear) => { const t = new THREE.Texture(await img(u)); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true; return t; };
   const cache = {}, T = (u) => cache[u] ||= tex(u);
-  for (const p of g.meshes[n.mesh].primitives) {
+  if (own) { const o = new THREE.Mesh(own); o.frustumCulled = false; o.userData = { map: palette() }; meshes.push(o); scene.add(o); box.copy(own.boundingBox); } else for (const p of g.meshes[n.mesh].primitives) {
     const m = g.materials[p.material], geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(acc(p.attributes.POSITION), 3)); geo.setAttribute('normal', new THREE.BufferAttribute(acc(p.attributes.NORMAL), 3)); geo.setAttribute('uv', new THREE.BufferAttribute(acc(p.attributes.TEXCOORD_0), 2)); geo.setIndex(new THREE.BufferAttribute(acc(p.indices), 1)); geo.computeBoundingBox(); box.union(geo.boundingBox);
     const map = await T(`${base}/${model}/` + g.images[g.textures[m.pbrMetallicRoughness.baseColorTexture.index].source].uri), al = alphas[m.name] ? await T(`${base}/${model}/textures/` + alphas[m.name]) : null;
     const o = new THREE.Mesh(geo); o.frustumCulled = false; o.userData = { map, al }; meshes.push(o); scene.add(o);

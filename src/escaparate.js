@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { pack } from './cars/paint.js';
 import { calliper, rimMaterial, rimPaint } from './cars/wheel.js';
+import { Pilot } from './piloto.js';
 import { samplePart, sampleRim, sampleTip } from './cars/piezas.js';
 const PI = Math.PI, W = 320, H = 190, at = (g, x = 0, y = 0, z = 0) => g.translate(x, y, z), box = (x, y, z) => new THREE.BoxGeometry(x, y, z), rod = (r, l, n = 28) => new THREE.CylinderGeometry(r, r, l, n), bar = (a, b, r) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), g = rod(r, A.distanceTo(B), 14); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize())); return at(g, ...A.add(B).multiplyScalar(.5)); };
 const ALU = { color: '#a9adb1', rough: .34, metal: .85 }, BLACK = { color: '#141517', rough: .55 }, STEEL = { color: '#85898d', rough: .30, metal: .9 }, GOLD = { color: '#c08a2a', rough: .30, metal: .85 }, RED = { color: '#b3100c', rough: .35 };
@@ -28,7 +29,7 @@ function recolour(g, color) { if (!color) return g; const c = new THREE.Color(co
 const CAL = { rojo: ['#b3100c', .30, .05], amarillo: ['#e0a800', .32, .05], azul: ['#1450b8', .30, .1], oro: ['#b88a2c', .30, .7] };
 /** Pieza lista para el estudio, centrada y de radio 1: {o, spin: ¿da la vuelta entera?, tilt}. Nada si no hay muestra. */
 function piece(id, own) {
-  const [kind, name, car] = id.split(':'); let g, m = rimMaterial(), spin = true, tilt = .30, size = 1;
+  const [kind, name, car] = id.split(':'); if (kind === 'pilot') { const [nat, pose] = name.split('-'), o = new THREE.Group(), p = new Pilot().set(nat, pose); p.rotation.y = -PI / 2; p.position.y = -1.515; o.add(p); o.scale.setScalar(1 / .325); const t = new THREE.Group(); t.add(o); return { o: t, spin: false, tilt: .03, wide: .5, tall: 1 }; } let g, m = rimMaterial(), spin = true, tilt = .30, size = 1;
   if (kind === 'part') { const [src, color, k] = PART[name] || []; if (!src) return null; g = MADE[src]?.() || samplePart(src); if (!g) return null; g = recolour(g, color); size = k || 1; }
   else if (kind === 'rim') { g = name === 'serie' ? own.rim(car) : sampleRim(name); spin = false; tilt = .06; } else if (kind === 'wing') { g = own.wing(car, name); if (g) g = g.clone().rotateY(PI / 2); spin = false; tilt = .34; } else if (kind === 'tip') { g = sampleTip(name); if (g) g = g.clone().rotateY(PI / 2); spin = false; tilt = .16; } else if (kind === 'cal') { g = calliper().clone().rotateY(0); m = CAL[name] ? rimPaint(...CAL[name]) : m; spin = false; tilt = .12; }
   if (!g) return null; g.computeBoundingBox(); const c = g.boundingBox.getCenter(new THREE.Vector3()), P = g.attributes.position; const b = g.boundingBox.getSize(new THREE.Vector3()).multiplyScalar(.5); let r = 0; for (let i = 0; i < P.count; i++) r = Math.max(r, Math.hypot(P.getX(i) - c.x, P.getY(i) - c.y, P.getZ(i) - c.z)); const o = new THREE.Group(), q = new THREE.Mesh(g, m); q.position.copy(c).negate(); o.add(q); o.scale.setScalar(size / r); const t = new THREE.Group(); t.add(o); b.multiplyScalar(size / r); const flat = Math.hypot(b.x, b.z), wide = spin ? flat : Math.min(flat, b.x * .96 + b.z * .5); return { o: t, spin, tilt, wide: size < 1 ? wide / size : wide, tall: (b.y * Math.cos(tilt) + (spin ? flat : b.z * .9 + b.x * .3) * Math.sin(tilt)) / size };
@@ -62,7 +63,7 @@ export class Showcase {
     const p = this.item(id); if (p && this.studio(id, this.big, rect.w / rect.h, p.spin ? .7 + this.t * .7 : .55 * Math.sin(.9 + this.t * .8))) this.print(this.big, null, 1, rect);
   }
   /** Pide la foto de una tarjeta. `P`: lo que devuelve photo() en tienda.js; se pinta en `canvas` cuando esté. */
-  ask(canvas, P, car) { const key = P.solo || (P.big ? 'g' : '') + (P.model || car) + P.slot + P.color + JSON.stringify(P.car), hit = this.shots.get(key); canvas.width = P.big ? 2 * W : W; canvas.height = P.big ? 2 * H : H; if (hit) return hit === 1 ? this.want(key).push(canvas) : canvas.getContext('2d').drawImage(hit, 0, 0); this.shots.set(key, 1); this.queue.push({ key, P, list: [canvas] }); }
+  ask(canvas, P, car) { const key = (P.big ? 'g' : '') + (P.solo || (P.model || car) + P.slot + P.color + JSON.stringify(P.car)), hit = this.shots.get(key); canvas.width = P.big ? 2 * W : W; canvas.height = P.big ? 2 * H : H; if (hit) return hit === 1 ? this.want(key).push(canvas) : canvas.getContext('2d').drawImage(hit, 0, 0); this.shots.set(key, 1); this.queue.push({ key, P, list: [canvas] }); }
   want(key) { return (this.queue.find(q => q.key === key) || (this.doing?.key === key ? this.doing : { list: [] })).list; }
   /** Una foto como mucho por llamada. `shoot(dibuja, aspecto, color)`: viste el coche y llama a dibuja(raíz) sin el escenario alrededor. */
   step(shoot) {

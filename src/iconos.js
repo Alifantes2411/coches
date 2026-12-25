@@ -1,4 +1,4 @@
-// Dibujos pequeños del clima para los menús y las pantallas de carga: trazo de 24×24, sin relleno.
+// Dibujos pequeños de los menús y las pantallas de carga: trazo de 24×24, sin relleno.
 const ALTA = 'M7 14h10a3.7 3.7 0 0 0 .5-7.35A5.2 5.2 0 0 0 7.2 5.8 4.1 4.1 0 0 0 7 14z';
 const ICON = {
   despejado: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3 7 7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/>',
@@ -7,3 +7,17 @@ const ICON = {
   tormenta: `<path d="${ALTA}M12.6 14l-2.8 4h4l-2.4 3.8"/>`, cambiante: '<circle cx="8" cy="7.6" r="3"/><path d="M8 1.8v1M2.2 7.6h1M3.9 3.5l.7.7M12.1 3.5l-.7.7M9 17h8.4a3.4 3.4 0 0 0 .4-6.77A4.7 4.7 0 0 0 9.3 9.9 3.6 3.6 0 0 0 9 17zM11 19.4l-.8 2.2M15.4 19.4l-.8 2.2"/>',
 };
 export const weatherIcon = id => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[id] || ''}</svg>`;
+/** Iconos de botones y apartados, del mismo trazo. */
+const MENU = {
+  volante: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4"/><path d="M3.2 10.4 9.8 11.4M20.8 10.4l-6.6 1M12 14.4V21"/>',
+  copa: '<path d="M7 4h10v5.5a5 5 0 0 1-10 0zM7 5.5H3.5c0 3.8 1.4 5.8 4 6.2M17 5.5h3.5c0 3.8-1.4 5.8-4 6.2M12 14.5V18M8 20.5h8M9.5 18h5"/>',
+  meta: '<path d="M5 21V3.5M5 4.5h14l-2.6 4.5L19 13.5H5M9.6 4.5v9M14.3 4.5v9M5 9h11.4"/>',
+  rueda: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3"/><path d="M12 7v3.7M16.8 10.5l-3.6 1.1M15 16l-2.2-3M9 16l2.2-3M7.2 10.5l3.6 1.1"/>',
+  monte: '<path d="M2.5 19 9 7l4 7 2.2-3.6L21.5 19zM7.2 10.4l1.8 1.8 1.6-1.5"/>',
+  ajustes: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h7M15 17h5"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="13" cy="17" r="2"/>',
+  salir: '<path d="M14 4H5v16h9M10 12h11M17.2 8.2 21 12l-3.8 3.8"/>', imagen: '<rect x="3" y="4.5" width="18" height="12.5" rx="1"/><path d="M9 21h6M12 17v4M6.5 13.5l3.4-4 2.7 3 1.9-1.8 3 2.8"/>',
+  sonido: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.4a8 8 0 0 1 0 11.2"/>', mando: '<path d="M7.5 7h9a4.5 4.5 0 0 1 4.4 3.7l.9 5a2.6 2.6 0 0 1-4.7 1.9L15.5 15h-7l-1.6 2.6a2.6 2.6 0 0 1-4.7-1.9l.9-5A4.5 4.5 0 0 1 7.5 7zM8.5 9.5v3M7 11h3M15.5 10.2h.1M17 12h.1"/>',
+  bajar: '<path d="M12 3.5v11M7.5 10.5l4.5 4.5 4.5-4.5M4 17v3.5h16V17"/>', seguir: '<path d="M7 4.5 19 12 7 19.5z"/>', otra: '<path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5M19.5 3.5v4.2h-4.2"/>', linea: '<path d="M6 21c0-7 12-7 12-13 0-3-2-4.5-4.5-4.5"/><path d="M9.5 12.5 8 11M14 14.5l1.5 1.5"/>',
+  casco: '<path d="M4 15a8 8 0 0 1 16-1v1.5h-7.5a2.5 2.5 0 0 1-2.5-2.5v-1.5h9.5M4 15v3.5h9l2-3"/>', llave: '<path d="M20 6.5 16.5 10 14 7.5 17.5 4A5 5 0 0 0 11 10.3L3.8 17.5a1.9 1.9 0 0 0 2.7 2.7L13.7 13A5 5 0 0 0 20 6.5z"/>', pincel: '<path d="M20.5 3.5 10.5 13M8.5 13.5c-2.8 0-3.5 2-3.5 3.8 0 1.5-1 2.2-2 2.7 3.5 1.2 8 .3 8-3.5a2.7 2.7 0 0 0-2.5-3zM20.5 3.5l-8 11"/>',
+};
+export const icon = id => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${(MENU[id] || '')}</svg>`;
