@@ -1,6 +1,6 @@
 <h1><img src="escritorio/icono.png" width="56" alt=""> The Last Tenth</h1>
 
-Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas inventadas, 88 circuitos en 24 países, 16 de ellos por las calles de una ciudad, rally con clima, 44 torneos para elegir y un modo carrera en el que llevas a un piloto por medio mundo, de Amateur a Élite.
+Juego de carreras 3D para PC con mando de PS5 o teclado: 128 coches de 16 marcas inventadas, 88 circuitos en 24 países, 16 de ellos por las calles de una ciudad, rally con clima, 44 torneos para elegir y un modo carrera en el que llevas a un piloto por medio mundo, de Amateur a Élite.
 
 ![Frenada en el Circuito de la Costa](capturas/frenada-costa.jpg)
 
@@ -10,7 +10,7 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas
 
 **En el navegador, sin instalar:**
 
-1. Descarga [`dist/coches.html`](dist/coches.html), [`dist/ciudad.js`](dist/ciudad.js) y [`dist/zonas.js`](dist/zonas.js) (botón «Download raw file») y déjalos en la misma carpeta. Para tener música, crea al lado una carpeta `musica` con los archivos de [`dist/musica`](dist/musica). El segundo lleva las texturas de las ciudades: sin él se juega a todo menos a los circuitos urbanos. El tercero lleva los paisajes de cada país: sin él, los circuitos salen con el paisaje común.
+1. Descarga [`dist/coches.html`](dist/coches.html), [`dist/coches2.js`](dist/coches2.js), [`dist/ciudad.js`](dist/ciudad.js) y [`dist/zonas.js`](dist/zonas.js) (botón «Download raw file») y déjalos en la misma carpeta. Para tener música, crea al lado una carpeta `musica` con los archivos de [`dist/musica`](dist/musica). `coches2.js` lleva los 25 coches de la versión 1.15. `ciudad.js` lleva las texturas de las ciudades: sin él se juega a todo menos a los circuitos urbanos. `zonas.js` lleva los paisajes de cada país: sin él, los circuitos salen con el paisaje común.
 2. Abre `coches.html` con Chrome o Edge. No hay que instalar nada ni hace falta internet. Ocupan unos 140 MB: los coches van ya hechos dentro, así que no hay que esculpirlos en cada arranque.
 3. Conecta el mando por USB o Bluetooth y pulsa cualquier botón. Para los gatillos adaptativos del DualSense, pulsa con el ratón en Opciones → Mando y teclas → «Gatillos del mando de PS5» y elígelo. En el programa instalado se activan solos.
 
@@ -26,25 +26,26 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas
 
 ## Qué hay
 
-- **Quince marcas inventadas** con 103 coches, entre cinco y diez cada una. Cada marca tiene su país, su emblema, su gama y su estilo: las parrillas, los faros y las líneas se repiten en todos sus modelos. Todos están modelados en 3D para este juego, sin descargar ninguno ni copiar un coche real:
+- **Dieciséis marcas inventadas** con 128 coches, entre cinco y doce cada una. Cada marca tiene su país, su emblema, su gama y su estilo: las parrillas, los faros y las líneas se repiten en todos sus modelos. Todos están modelados en 3D para este juego, sin descargar ninguno ni copiar un coche real:
 
 | Marca | País | Gama y modelos |
 |---|---|---|
-| Aldori | Italia | Deportivos de motor central: Lucciola, Zenzero, Vespro, Falcata, Ardesia, Rovente |
-| Caipora | Brasil | Utilitarios y camionetas pequeñas: Cuca, Saci, Boitatá, Iara, Curupira, Mapinguari |
-| Clairval | Francia | Urbanos y familiares cómodos: Mirabelle, Brindille, Libellule, Sarriette, Ombrelle, Giboulée, Ritournelle |
-| Colterra | México | Camionetas: Huizache, Biznaga, Nopalera, Mezquite, Sahuaro, Cardón |
-| Ilmari | Finlandia | Compactos de rally 4x4: Hyrske, Louhi, Kaiku, Halla, Routa, Tuisku, Revontuli |
-| Kazeno | Japón | Deportivos para el taller de tuning: Akane, Oboro, Kitsune, Kagero, Tobikage, Akatsuki, Tsumuji, Shirogane |
-| Kronwerk | Alemania | Todas las gamas: Falter, Kante, Kante Sturm, Anker, Speicher, Packer, Winkel, Brocken, Funke, Zirkel |
+| Aldori | Italia | Deportivos de motor central: Lucciola, Zenzero, Vespro, Falcata, Ardesia, Rovente, Saetta, Fulmine |
+| Caipora | Brasil | Utilitarios y camionetas pequeñas: Cuca, Saci, Boitatá, Iara, Curupira, Mapinguari, Onça |
+| Cierzo | España | De todo un poco, y todo con nervio: Jota, Loarre, Loarre Ventisca, Mudéjar, Bochorno |
+| Clairval | Francia | Urbanos y familiares cómodos: Mirabelle, Brindille, Libellule, Sarriette, Ombrelle, Giboulée, Ritournelle, Cabriole, Cabriole RS, Praline, Vantail |
+| Colterra | México | Camionetas: Huizache, Biznaga, Nopalera, Mezquite, Sahuaro, Cardón, Correcaminos |
+| Ilmari | Finlandia | Compactos de rally 4x4: Hyrske, Louhi, Kaiku, Halla, Routa, Tuisku, Revontuli, Salama |
+| Kazeno | Japón | Deportivos para el taller de tuning: Akane, Oboro, Kitsune, Kagero, Tobikage, Akatsuki, Tsumuji, Shirogane, Arashi, Arashi Kaminari |
+| Kronwerk | Alemania | Todas las gamas: Falter, Kante, Kante Sturm, Anker, Speicher, Packer, Winkel, Brocken, Funke, Zirkel, Anker Sturm |
 | Moravik | Chequia | Berlinas y familiares prácticos: Vrba, Lipka, Dubek, Javor, Smrk, Habr |
 | Nordhem | Suecia | Rancheras y todocaminos seguros: Norrsken, Fura, Vinterled, Holme, Skare, Älva |
-| Redmesa | Estados Unidos | Músculo americano: Drywash, Tumbleweed, Stampeder, Ironwood, Saltflat, Thunderhead |
-| Sorabi | Corea del Sur | Crossovers y eléctricos: Nuri, Byeol, Mireu, Haneul, Sanmaru, Barami |
-| Takumori | Japón | Todas las gamas, a prueba de todo: Komichi, Akebono, Kaede, Minato, Yamaji, Hinata, Hakobu, Itadori, Suzaku, Shizuku |
+| Redmesa | Estados Unidos | Músculo americano: Drywash, Tumbleweed, Stampeder, Ironwood, Saltflat, Thunderhead, Diamondback |
+| Sorabi | Corea del Sur | Crossovers y eléctricos: Nuri, Byeol, Mireu, Haneul, Sanmaru, Barami, Taepung |
+| Takumori | Japón | Todas las gamas, a prueba de todo: Komichi, Akebono, Kaede, Minato, Yamaji, Hinata, Hakobu, Itadori, Suzaku, Shizuku, Tsubame, Suzume |
 | Veldrand | Sudáfrica | Todoterrenos duros: Springhaas, Duiker, Koppie, Sandveld, Kokerboom, Meerkat |
-| Wexcombe | Reino Unido | Clásicos y cupés: Pipit, Linnet, Curlew, Plover, Fieldfare, Dunlin, Whinchat |
-| Zalmora | España | Utilitarios deportivos: Farruca, Zambra, Bulería, Sardana, Petenera, Verdial |
+| Wexcombe | Reino Unido | Clásicos y cupés: Pipit, Linnet, Curlew, Plover, Fieldfare, Dunlin, Whinchat, Peregrine, Wren |
+| Zalmora | España | Utilitarios deportivos: Farruca, Zambra, Bulería, Sardana, Petenera, Verdial, Alegría, Soleá |
 - **Marcas reales**, en Opciones → Juego: apagada de serie. Al encenderla salen los diez coches de antes en lugar de los inventados. Cada catálogo recuerda tu coche, sus piezas y sus colores.
 - **Personalizar**, gratis en el Garaje y pagando en el taller de tuning del modo carrera, en seis apartados. Cada pieza se ajusta a la carrocería de cada coche:
   - **Carrocería:** 11 alerones, splitters, defensas, faldones, difusores, aletas, capós, barras, cofre y tomas de techo y colas de escape. Al montar algo que lleva color, el juego te lleva a elegirlo.
@@ -68,11 +69,16 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas
 - **Modo carrera:** eres el mánager. Creas a tu piloto (nombre, apellido, nacionalidad, edad, dorsal y de dónde viene) y empiezas con 6.000 € y sin coche. Desde la oficina se llega a todo. Tu partida va aparte: lo que compres no cambia el garaje libre.
   - **Oficina:** cinco apartados, con L1 y R1 (Q y E). «Resumen»: el torneo de la semana o, si no hay, el próximo, tu puesto, las noticias, las acciones que te quedan y pasar de semana. «Correr»: el torneo, las carreras por dinero, el calendario y tu ascenso. «Garaje»: tu coche, mantenimiento, los dos talleres y el concesionario. «Competición»: la clasificación, tu rival y las vueltas contra tu fantasma. «Mundo»: noticias, mapa, estadísticas y récords. También están los ajustes, sin salir de la partida.
   - **Torneos puntuables:** 24 en una temporada, uno cada dos semanas y cada uno en un país. Son tres carreras en tres circuitos distintos: cada una da 25, 18, 15, 12, 10, 8, 6 o 4 puntos, y el podio de la general, 25, 15 o 10 más. En Turismos valen el doble y en Élite, cuatro veces más. Puedes ir o no. Los puntos duran un año entero y luego caducan. Cada categoría tiene su propio calendario: en Amateur tocan los trazados más sencillos, en Turismos entran circuitos urbanos y de tierra de cada zona y en Élite, los más difíciles y con peor tiempo.
-  - **Clasificación por categoría:** cada una lleva la suya y solo cuentan los puntos ganados en ella. Donde no has corrido tienes 0.
+  - **Clasificación por categoría:** cada una tiene al menos cien pilotos y lleva la suya y solo cuentan los puntos ganados en ella. Donde no has corrido tienes 0.
   - **Ascenso:** para subir hay que completar la temporada entre los 25 primeros, tener la licencia (12.000 € la de Turismos y 45.000 € la de Élite, para siempre) y quedar entre los 10 más rápidos de la fase de ascenso: tres contrarrelojes, a la suma de tu mejor vuelta en cada una. Conservas la licencia si no lo consigues.
   - **Descenso:** en Turismos y en Élite, los 25 últimos se juegan el puesto en la última semana con otras tres contrarrelojes. Los 10 más lentos bajan de categoría, y también quien no se presente. Al bajar conservas la licencia, el dinero y los coches. En Turismos los 25 primeros van al ascenso y los demás, al descenso.
   - **Récords:** cada circuito tiene uno por categoría, con su tiempo y quién lo tiene. Se ve en el marcador, en la carga y en la lista de los 88. Lo puedes batir tú y también los rivales.
-  - **Pilotos:** 143 rivales creados al azar que siguen su vida contigo o sin ti. Entrenan, ganan dinero, mejoran su coche, cambian de modelo y se retiran; cada mes y medio debuta un joven de 16 a 18 años con un coche de serie. Cada uno tiene un carácter (agresivo, fino, constante, temerario, defensivo, nervioso o calculador) que cambia cómo adelanta, frena, falla o corre con lluvia.
+  - **Antes de cada carrera:** un menú con las pruebas libres que quieras, una sola clasificación, que decide dónde sales, y la previsión según tu coche. También enseña la clasificación del torneo o los mejores tiempos de tus rivales en ese circuito.
+  - **Carreras por dinero:** ocho límites de potencia, para que compitas contra coches como el tuyo. No dan puntos.
+  - **Tablas Sub-18 y Sub-21:** informativas, con los puntos del campeonato, la edad y el coche de cada joven.
+  - **Resumen de la semana:** al pasar de semana se corren las demás carreras y sale lo más importante: ganadores, récords, coches nuevos, ascensos, debuts y retiradas. El resultado depende de la potencia del coche y de la experiencia del piloto.
+  - **Ficha de cada piloto:** al pulsar su nombre en la clasificación salen su coche, su experiencia, sus resultados y sus récords.
+  - **Pilotos:** más de 300 rivales creados al azar que siguen su vida contigo o sin ti. Cuando uno se retira, otro ocupa su plaza. Entrenan, ganan dinero, mejoran su coche, cambian de modelo y se retiran; cada mes y medio debuta un joven de 16 a 18 años con un coche de serie. Cada uno tiene un carácter (agresivo, fino, constante, temerario, defensivo, nervioso o calculador) que cambia cómo adelanta, frena, falla o corre con lluvia.
   - **Rivales a tu altura:** en normal y en difícil, en los torneos te tocan los pilotos que van pegados a ti en la clasificación. En las demás carreras, además, cada uno monta el coche que más se parece al que inscribes.
   - **Tu rival:** un piloto de tu categoría te la tiene jurada. Te provoca en las noticias, sale en casi todas tus carreras, va a por ti en la pista y lleva la cuenta de quién gana a quién. Le puedes retar a un duelo.
   - **Retos de la semana:** una **eliminación** (ocho coches; cada pocos segundos cae el último), un **duelo** uno contra uno y un **todo al ganador** de cuatro. En los dos últimos apuestas tu dinero: lo que pones se paga al salir y no se puede repetir la carrera.
@@ -96,7 +102,8 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas
 - **Rally Clásico:** tres tramos de 2 vueltas que mezclan tierra y asfalto, con saltos: Tierra Roja (viento fuerte), Bosque Norte (lluvia) y Puerto Viejo (empieza en seco y rompe a llover). Se corre con gomas de rally, que se eligen aparte y no cambian las de tu coche.
 - **Carrera suelta:** en cualquiera de los 88 circuitos, que se eligen en una galería con su foto y su trazado, por zonas del mundo, y con el clima que quieras.
 - **Zaragoza:** 4,7 km por las calles de verdad, sacadas de OpenStreetMap con sus edificios, sus anchos y sus árboles. Se sale por Echegaray y Caballero, junto al Ebro; se cruza la plaza del Pilar sobre sus losas, delante de la basílica, el ayuntamiento, la Lonja y la Seo; se baja por Don Jaime I, estrecha y de adoquín, y se sube por Independencia, con sus porches, un carril a cada lado y las dos vías del tranvía por el centro, hasta la plaza de Aragón. Se vuelve por Constitución y la Mina.
-- **Conoce Aragón:** 27 notas cortas sobre Zaragoza, Teruel, el Pirineo y las costumbres de la tierra, en Opciones y en la ficha de España del mapa. También salen al cargar Zaragoza, Alcañiz y Riglos.
+- **Tu piloto, a tu gusto:** hombre o mujer, con la piel, el peinado, la barba, el casco, el mono y sus colores. Así sale en la oficina, en el podio y al volante.
+- **Conoce Aragón:** 27 notas cortas sobre Zaragoza, Teruel, el Pirineo y las costumbres de la tierra, en la información de Zaragoza, Alcañiz y Riglos y en la ficha de España del mapa. También salen al cargar Zaragoza, Alcañiz y Riglos.
 - **Teclado en pantalla:** el nombre del piloto se puede escribir con el mando, como en la consola: cruz pulsa, cuadrado borra, triángulo pone un espacio y L1 y R1 mueven el cursor. Con un teclado de verdad se escribe igual que siempre.
 - **Otros quince circuitos urbanos:** Barcelona, Lisboa, Casablanca, Dubái, Sídney, Tokio, Estambul, Atenas, Nápoles, Lyon, Viena, Londres, Berlín, Nueva York y Buenos Aires. Se corre entre bloques de hormigón y vallas, con giros de esquina. Sus trazados son inventados: no siguen ninguna calle ni ningún circuito real. Cada ciudad tiene su arquitectura, levantada ventana a ventana, con balcones, contraventanas, miradores, escaleras de incendios, toldos, tiendas con su letrero, terrazas, farolas, árboles o palmeras y gente. Dubái, Tokio y Nueva York se corren de noche, con las ventanas encendidas y los faros puestos.
 - **Clima:** despejado, viento fuerte, niebla, lluvia, tormenta y cambiante. La lluvia empapa el suelo poco a poco: agarra menos, enfría las gomas y forma charcos donde el coche flota si vas deprisa. La tierra se vuelve barro. El viento empuja de lado y cambia la punta: llega en rachas irregulares, que suben deprisa y se van despacio. El humo, el polvo y el agua se los lleva el viento y también los arrastran los coches al pasar. Los rivales también adaptan su ritmo.
@@ -257,7 +264,7 @@ Los datos salen de fichas publicadas; cada JSON de `engine/data/cars` enlaza la 
 
 ```bash
 npm install
-npm run build     # genera dist/coches.html, dist/ciudad.js, dist/zonas.js y dist/musica
+npm run build     # genera dist/coches.html, dist/coches2.js, dist/ciudad.js, dist/zonas.js y dist/musica
 npm run hornear   # solo si cambias la forma de un coche: los esculpe y los guarda en src/assets/coches (minuto y medio); build avisa si hace falta
 npm test          # tipos, pruebas del motor, de las sensaciones, del modo carrera, del mundo de pilotos, de los retos y las estadísticas, de la pelea en pista, de los choques, de todos los circuitos, de la conducción arcade y de las actualizaciones
 node tools/carteles.mjs   # fotos de los coches para el concesionario, si cambian de forma
