@@ -51,25 +51,25 @@ export const COUNTRIES = [
 ];
 /** Todos los circuitos nuevos: {id, name, note, kind, scene, country, seed} */
 export const NEW = COUNTRIES.flatMap((c, i) => c.tracks.filter(t => t.length > 3).map(([id, name, , , kind, scene, note]) => ({ id, name, note, kind, scene, country: c.id, seed: [...id].reduce((n, q) => Math.imul(n, 31) + q.charCodeAt(0) | 0, 7) >>> 0 })));
-// Los 16 urbanos: calles cerradas de una ciudad, con un trazado inventado sobre su mapa; el de Zaragoza es el de sus calles de verdad. Se corren en carrera suelta, en copas y, desde Turismos, también en los torneos puntuables (temporada.js).
+// Los 16 urbanos: calles cerradas de una ciudad real, con sus calles y sus edificios de verdad. Se corren en carrera suelta, en copas y, desde Turismos, también en los torneos puntuables (temporada.js).
 // [id, nombre, país, lon, lat, descripción]. Su aspecto (arquitectura, luz, arbolado) sale de src/urbes.js
 export const URBAN = [
   ['zaragoza', 'Zaragoza', 'ES', -.878, 41.655, 'Calcado de las calles de verdad: Echegaray junto al Ebro, la plaza del Pilar, Don Jaime, Independencia y vuelta por la Mina'],
-  ['urbbarcelona', 'Barcelona', 'ES', 2.165, 41.39, 'Manzanas de esquinas cortadas, balcones de hierro y frenadas en ángulo recto'],
-  ['urblisboa', 'Lisboa', 'PT', -9.14, 38.715, 'Calles en cuesta entre fachadas de colores y tejados de teja'],
-  ['urbcasablanca', 'Casablanca', 'MA', -7.6, 33.58, 'Avenidas blancas y largas, con un quiebro que castiga'],
-  ['urbdubai', 'Dubái', 'AE', 55.27, 25.2, 'De noche entre torres de cristal: rápido y sin escapatorias'],
-  ['urbsidney', 'Sídney', 'AU', 151.21, -33.87, 'Piedra arenisca y rascacielos, con cambios de rasante'],
-  ['urbtokio', 'Tokio', 'JP', 139.7, 35.68, 'De noche, estrecho y lleno de rótulos encendidos'],
-  ['urbestambul', 'Estambul', 'TR', 28.97, 41.01, 'Cuestas y curvas torcidas entre miradores de madera'],
-  ['urbatenas', 'Atenas', 'GR', 23.73, 37.98, 'Barrio de balcones corridos y toldos, con giros muy cerrados'],
-  ['urbnapoles', 'Nápoles', 'IT', 14.25, 40.85, 'Callejones de fachadas viejas que se abren a una avenida'],
-  ['urblyon', 'Lyon', 'FR', 4.83, 45.76, 'Al atardecer, entre buhardillas de pizarra y plátanos'],
-  ['urbviena', 'Viena', 'AT', 16.37, 48.21, 'Palacios claros y calles anchas: el más rápido de los urbanos'],
-  ['urblondres', 'Londres', 'GB', -.12, 51.51, 'Ladrillo amarillo, cielo gris y una chicane en cada barrio'],
-  ['urbberlin', 'Berlín', 'DE', 13.4, 52.52, 'Bloques grandes, rectas largas y esquinas de primera'],
-  ['urbnuevayork', 'Nueva York', 'US', -73.98, 40.74, 'De noche, en cuadrícula, entre ladrillo y escaleras de incendios'],
-  ['urbbuenosaires', 'Buenos Aires', 'AR', -58.4, -34.6, 'Avenida enorme y calles estrechas en la misma vuelta'],
+  ['urbbarcelona', 'Barcelona', 'ES', 2.165, 41.39, 'El Eixample de verdad, del paseo de Gracia a la Sagrada Família'],
+  ['urblisboa', 'Lisboa', 'PT', -9.14, 38.715, 'La Baixa: del Tajo al Rossio entre casas de colores y tranvías'],
+  ['urbcasablanca', 'Casablanca', 'MA', -7.6, 33.58, 'Avenidas blancas junto al Atlántico, con la gran mezquita al fondo'],
+  ['urbdubai', 'Dubái', 'AE', 55.27, 25.2, 'De noche a los pies del Burj Khalifa: rápido y sin escapatorias'],
+  ['urbsidney', 'Sídney', 'AU', 151.21, -33.87, 'Del muelle a The Rocks, con la Ópera y el puente a la vista'],
+  ['urbtokio', 'Tokio', 'JP', 139.7, 35.68, 'De noche alrededor de la Torre de Tokio, con subidas y bajadas'],
+  ['urbestambul', 'Estambul', 'TR', 28.97, 41.01, 'Entre Santa Sofía, la Mezquita Azul y el antiguo hipódromo'],
+  ['urbatenas', 'Atenas', 'GR', 23.73, 37.98, 'Alrededor de la Acrópolis, el templo de Zeus y el estadio de mármol'],
+  ['urbnapoles', 'Nápoles', 'IT', 14.25, 40.85, 'De la plaza del Plebiscito al puerto, con el Vesubio enfrente'],
+  ['urblyon', 'Lyon', 'FR', 4.83, 45.76, 'Al atardecer por los muelles del Saona, a los pies de Fourvière'],
+  ['urbviena', 'Viena', 'AT', 16.37, 48.21, 'La Ringstrasse entre palacios: el más rápido de los urbanos'],
+  ['urblondres', 'Londres', 'GB', -.12, 51.51, 'De Trafalgar al Big Ben y vuelta por la orilla del Támesis'],
+  ['urbberlin', 'Berlín', 'DE', 13.4, 52.52, 'Puerta de Brandeburgo, Reichstag y rectas largas'],
+  ['urbnuevayork', 'Nueva York', 'US', -73.98, 40.74, 'De noche por Broadway, Times Square y la Quinta Avenida'],
+  ['urbbuenosaires', 'Buenos Aires', 'AR', -58.4, -34.6, 'Del Obelisco a la plaza de Mayo por la Nueve de Julio'],
 ].map(([id, name, country, lon, lat, note]) => ({ id, name, country, lon, lat, note, kind: 'u', scene: 'ciudad', seed: [...id].reduce((n, q) => Math.imul(n, 31) + q.charCodeAt(0) | 0, 7) >>> 0 }));
 export const URBS = Object.fromEntries(URBAN.map(u => [u.id, u]));
 /** País de un circuito, sea del campeonato o urbano, y todos los de un país. */

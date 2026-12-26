@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { canvasTex, rng } from './textures.js';
-import { VEG } from './veg.js';
+import { VEG } from './veg.js'; import { vida } from './vida.js';
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
 
 // ---------- lámina de rótulos: 2048 × 2048; cada fila, [y, alto, ancho] ----------
@@ -160,7 +160,7 @@ export function gearOf(T, TH, items, height, PIT, RALLY) {
 }
 
 /** Levanta lo planeado. Devuelve `board`, para escribir en las pantallas, y quién va a pie. */
-export function buildCirco({ T, TH, G, items, posts, height, far, upd, gear, FACE, SUN, WIDE, MX, MZ, fine, STREET }) {
+export function buildCirco({ T, TH, G, items, posts, height, far, upd, gear, FACE, SUN, WIDE, MX, MZ, fine, STREET, real }) {
   const night = !!TH.night, R = rng(99 + T.N), tex = sheet(FACE), mat = circoMat(tex, night), folk = [], N = T.N, clearSky = !TH.cover && !night, on = (g, m = mat, sh = true, to = G) => { const o = new THREE.Mesh(g, m); o.castShadow = sh; o.receiveShadow = true; to.add(o); return o; }, make = (f, ...a) => { const P = new Pieza(); f(P, ...a); return P.geo(); }, light = (f, ...a) => { const P = new Pieza(1); f(P, ...a); return P.geo(); };
   const spare = [], cast = [];
   const many = (geo, L, sh = true, lean = 0) => { // lean: media batalla, para apoyarse en la cuesta
@@ -190,6 +190,7 @@ export function buildCirco({ T, TH, G, items, posts, height, far, upd, gear, FAC
   for (const { i } of of('arco')) { const l = T.bL[i] + 1.7, r = T.bR[i] + 1.7, o = on(make(arco, l + r)), n = [-T.tz[i], T.tx[i]], m = (r - l) / 2; o.position.set(T.x[i] + n[0] * m, T.y[i] - .1, T.z[i] + n[1] * m); o.rotation.y = Math.atan2(-T.tz[i], T.tx[i]); }
   // noria
   for (const q of of('noria')) { const P = new Pieza(), C = new Pieza(), { n, R0, cab } = noria(P, C), g = new THREE.Group(); g.position.set(q.x, low(q.x, q.z, 9) - .5, q.z); g.rotation.y = q.ry + .5; G.add(g); on(P.geo(), mat, true, g); const w = on(C.geo(), mat, true, g); w.position.y = R0 + 3.2; const K = new THREE.InstancedMesh(cab, mat, n), m = new THREE.Matrix4(), c = new THREE.Color(); K.frustumCulled = false; K.castShadow = true; g.add(K); for (let i = 0; i < n; i++) K.setColorAt(i, c.set(['#d8352b', '#f0b51e', '#2b74bf', '#2f9150'][i % 4])); upd.push(() => { const a = VEG.uTime.value * .055; w.rotation.z = a; for (let i = 0; i < n; i++) { const t = a + i / n * 2 * PI; K.setMatrixAt(i, m.makeTranslation(Math.cos(t) * R0, Math.sin(t) * R0 + R0 + 3.2, 0)); } K.instanceMatrix.needsUpdate = true; }); }
+  const vivos = real ? vida({ id: T.data.id, real, T, height, make, light, aparcado, mat, G, upd, R, spare }) : null;
   const aloft = []; // lo que vuela no se enseña hasta que tiene sitio: la luz ambiente se mide antes, y taparía el cielo
   // cielo: globos, dirigible y helicóptero de televisión
   if (clearSky) { const pal = [['#c8231f', '#f3efe4', '#f0b51e'], ['#1d57a5', '#f2c21d', '#f5f3ec'], ['#2f8f4e', '#f3efe4', '#d8352b', 1], ['#e36a1c', '#4a2a78', '#f3efe4'], ['#7d1f5e', '#f0a81e', '#f3efe4', 1]], B = []; pal.forEach((c, i) => { if (R() < .2) return; const a = R() * 6.28, d = 420 + WIDE * .7 + R() * 620, o = on(make(globo, c), mat, false); B.push([o, MX + Math.cos(a) * d, 90 + R() * 150, MZ + Math.sin(a) * d, R() * 9]); const s = 1.15 + R() * .4; o.scale.setScalar(s); o.receiveShadow = false; aloft.push(o); }); upd.push(() => { const t = VEG.uTime.value; for (const [o, x, y, z, p] of B) { o.position.set(x + Math.sin(t * .012 + p) * 60, height0 + y + Math.sin(t * .07 + p) * 5, z + Math.cos(t * .010 + p) * 60); o.rotation.y = t * .02 + p; } }); }
@@ -202,6 +203,6 @@ export function buildCirco({ T, TH, G, items, posts, height, far, upd, gear, FAC
   for (const o of aloft) o.visible = false; if (aloft.length) upd.push(() => { for (const o of aloft) o.visible = true; });
   G.traverse(o => { if (o.isMesh && o.material === mat && o.castShadow) cast.push(o); });
   /** En la calidad Baja no hay coches aparcados y lo demás no da sombra. */
-  const lean = on => { for (const o of spare) o.visible = !on; for (const o of cast) o.castShadow = !on; };
-  return { board, folk, mat, lean };
+  const lean = on => { spare.off = on; for (const o of spare) o.visible = !on; for (const o of cast) o.castShadow = !on; };
+  return { board, folk, mat, lean, vivos };
 }

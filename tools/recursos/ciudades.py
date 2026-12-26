@@ -78,10 +78,9 @@ def ciudad(c):
             t=v.get('tags',{})
             if t.get('natural')=='coastline': g=xy(v['geometry']); COAST+=list(zip(g,g[1:]))
             elif t.get('natural')=='water' or t.get('waterway')=='riverbank':
-                if v['type']=='way': g=xy(v['geometry']); len(g)>3 and abs(area(g))>900 and POLY.append(g)
+                if v['type']=='way': g=xy(v['geometry']); len(g)>3 and abs(area(g))>900 and POLY.append([g])
                 else:
-                    for k in v.get('members',[]):
-                        if k.get('geometry'): POLY.append(xy(k['geometry']))
+                    POLY.append([xy(k['geometry']) for k in v.get('members',[]) if k.get('geometry')])
         stp=8; wx,wz=math.floor(bx[0]-620),math.floor(bx[1]-620); ww,wh=int((bx[2]-bx[0]+1240)/stp)+1,int((bx[3]-bx[1]+1240)/stp)+1; gx,gz=np.meshgrid(wx+np.arange(ww)*stp,wz+np.arange(wh)*stp); IN=np.zeros(gx.shape,bool); D=np.full(gx.shape,1e9); SG=np.full(gx.shape,-1.)
         def seg(a,b,sign):
             ax,az,ex,ez=a[0],a[1],b[0]-a[0],b[1]-a[1]; l2=ex*ex+ez*ez or 1e-9
@@ -93,10 +92,13 @@ def ciudad(c):
         PD=np.zeros(gx.shape)
         for a,b in COAST: seg(a,b,1)
         coast=SG>0 if COAST else np.zeros(gx.shape,bool)
-        for g in POLY:
-            for a,b in zip(g,g[1:]):
-                if a[1]!=b[1]: u=(a[1]>gz)!=(b[1]>gz); IN^=u&(gx<(b[0]-a[0])*(gz-a[1])/(b[1]-a[1])+a[0])
-                seg(a,b,0)
+        for lago in POLY: # cada lago con sus islas; si dos se pisan, sigue siendo agua
+            I=np.zeros(gx.shape,bool)
+            for g in lago:
+                for a,b in zip(g,g[1:]):
+                    if a[1]!=b[1]: u=(a[1]>gz)!=(b[1]>gz); I^=u&(gx<(b[0]-a[0])*(gz-a[1])/(b[1]-a[1])+a[0])
+                    seg(a,b,0)
+            IN|=I
         WET=IN|coast; SDF=np.clip(np.where(WET,D,-D),-31,31)
         if (WET.any()):
             cells=[(wx+i*stp,wz+j*stp) for j in range(0,wh,3) for i in range(0,ww,3) if WET[j,i]]; lev=float(np.percentile([hh(p) for p in cells],12)); sd=lambda p:SDF[min(wh-1,max(0,round((p[1]-wz)/stp))),min(ww-1,max(0,round((p[0]-wx)/stp)))]
@@ -226,7 +228,8 @@ def ciudad(c):
     PR=[[k,caja(P),flat(ring(P,.25) if len(P)>6 else P)] for k,P in own]
     for k,la,lo in K.LEJOS.get(c,[]): p=rot(M.xy(la,lo)); PR.append([k,[r1(p[0]),r1(p[1]),1,0,1,1],[]])
     falta=[k for k in MON.values() if not any(k==o[0] for o in own)]
-    D={'v':2,'giro':[round(H[0],6),round(H[1],6),round(S0[0],1),round(S0[1],1)],'b':B,'calles':CL,'vias':VIAS,'cruces':[flat([p]) for p in ZB],'arboles':TR,'parques':PK,'propios':PR,'alt':ALT,'agua':AG}
+    QUITA={'casablanca':[[-590,-200,120]],'atenas':[[395,1151.7,230]]}.get(c) # donde va un monumento nuestro, fuera los volúmenes del plano: x, z y radio
+    D={**({'quita':QUITA} if QUITA else {}),'v':2,'giro':[round(H[0],6),round(H[1],6),round(S0[0],1),round(S0[1],1)],'b':B,'calles':CL,'vias':VIAS,'cruces':[flat([p]) for p in ZB],'arboles':TR,'parques':PK,'propios':PR,'alt':ALT,'agua':AG}
     s=json.dumps(D,separators=(',',':')); open(f'src/assets/ciudad/r_{c}.json','w').write(s)
     F=out+'/nuevas.json'; LK=open(out+'/lock','w'); fcntl.flock(LK,fcntl.LOCK_EX); U=json.load(open(F)); T=next(t for t in U if t['id']=='urb'+c); hm=round(float(np.max(hw)),2)
     T.update({'halfWidth':hm,'corners':corners,'elevation':EL,'start':[0,0],'widths':WS,'verge':[round(hm+1.4,2),1.1]}); T.pop('paved',None); T['deco']={}
