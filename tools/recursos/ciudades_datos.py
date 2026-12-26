@@ -26,5 +26,34 @@ viena=dict(v=[(277,452),(-15,123),(-24,100),(118,-611),(187,-662),(153,-707),(13
 londres=dict(v=[(-185,-345),(-169,-325),(-143,-244),(-93,-33),(-82,186),(-90,335),(69,341),(66,255),(122,-61),(159,-227),(179,-274),(-115,-365),(-158,-384),(-147,-490),(-160,-500),(-284,-497),(-290,-405)]),
 berlin=dict(v=[(-350,-140),(-308,-153),(442,-240),(464,-41),(-77,17),(5,285),(-330,386),(-315,212),(-308,95),(-317,80),(-350,56),(-358,32),(-352,1),(-329,-21),(-324,-36)]),
 nuevayork=dict(c=['Broadway','West 34th Street','5th Avenue','West 42nd Street','6th Avenue','West 47th Street']),
+tokio=dict(v=[(473,-118),(318,-158),(353,-351),(153,-389),(-16,-519),(-192,-266),(-224,-141),(-241,-101),(-209,-31),(-125,158),(-42,308),(-28,393),(43,410),(145,461),(213,476),(390,500),(401,416),(416,251),(437,81),(458,-56)]),
+estambul=dict(v=[(-136,87),(-205,175),(-179,224),(-168,277),(-104,350),(-45,323),(1,316),(25,328),(83,266),(164,147),(209,102),(247,133),(361,-1),(387,-26),(381,-97),(369,-156),(345,-199),(217,-306),(196,-349),(164,-381),(144,-386),(137,-285),(130,-172),(110,-108),(83,-81),(41,-57),(-34,-22)]),
+buenosaires=dict(v=[(-346,-211),(317,217),(534,201),(577,201),(577,318),(379,332),(336,306),(327,271),(299,274),(94,299),(-416,340),(-420,-100),(-448,-240),(-448,-291),(-401,-298),(-364,-260)]),
+casablanca=dict(c=[(-794,-34),(-492,-214),(-446,-206),(-408,-221),(-232,-305),(-150,-365),(-10,-180),(-278,-56),(-470,30),(-339,382),(-644,359),(-751,92)]),
+dubai=dict(v=[(-244,-303),(-197,-223),(-190,-161),(-147,-76),(-147,-45),(-119,-19),(-69,-4),(20,10),(81,-4),(146,-57),(210,-73),(264,-36),(296,31),(360,49),(431,89),(481,146),(556,270),(453,327),(381,374),(281,477),(181,539),(67,571),(-51,574),(-161,553),(-333,460),(-433,317),(-483,103),(-461,-54),(-404,-169),(-319,-261),(-269,-290)]),
+sidney=dict(c=['Macquarie Street',(323,-104),(336,-149),(300,-132),(249,101),(72,130),(-31,121),(-25,-64),'George Street','Hickson Road','Lower Fort Street','Argyle Street','Harrington Street','Grosvenor Street','Bridge Street']),
+atenas=dict(c=['Βασιλίσσης Αμαλίας','Βασιλίσσης Σοφίας','Ηρώδου Αττικού','Βασιλέως Κωνσταντίνου','Βασιλίσσης Όλγας']),
 )
 for k,v in R.items(): C[k].update(v)
+# monumentos: objeto de OpenStreetMap → cómo se llama en src/monumentos.js, que los levanta sobre su planta de verdad; los que caen fuera del plano van por su latitud y longitud
+MON=dict(
+barcelona={9194723:'sagrada',8974896:'mila',9427554:'batllo'},
+lisboa={41683195:'arcoaugusta',96313040:'arcoaugusta2',115238861:'santajusta',77473968:'teatrodm',663311597:'pedroiv',663318739:'jose',19372558:'se',1382432568:'castelojorge'},
+casablanca={118173667:'hassan'},
+dubai={446646206:'burj',475848632:'opera',47515674:'address'},
+sidney={9596872:'opera',142518160:'pilon1',142518161:'pilon2',382401361:'pilones',351374509:'aduana'},
+tokio={4247312:'torre',30516556:'sangedatsu',751591140:'daiden'},
+estambul={109862851:'ayasofya',18055570:'azul',1120852417:'teodosio',1120852418:'orme',109874498:'alman',32396432:'ahmet'},
+atenas={175107932:'adriano',2150086:'parlamento',9919585:'zappeion',63765671:'zeus',19023844:'estadio'},
+napoles={27182810:'paola',29403569:'carlo',242286729:'umberto',62237:'reale',15009683:'nuovo'},
+lyon={29179429:'fourviere',45144233:'torremetal',136200148:'juan'},
+viena={8083399:'burgtheater',9858714:'votiv',26587369:'burgtor',11101:'rathaus',11187:'museo1',20165:'museo2',54286:'parlament',3898177:'neueburg',93891798:'theresia'},
+londres={123557148:'bigben',1567699:'westminster',367642689:'victoria',364313092:'abadia',150920358:'nelson',4372002:'galeria',30734422:'martin',204068874:'noria',216998718:'puente',1222922473:'cenotafio',133153176:'guardia'},
+berlin={518071791:'puerta',2201742:'reichstag',172234733:'memoria'},
+nuevayork={34633854:'empire',265302076:'biblioteca',266170825:'onetimes'},
+buenosaires={2337969:'rosada',293947112:'cabildo',265344159:'catedral',720034699:'piramide',1332861812:'obelisco',23633911:'colon'},
+)
+LEJOS=dict(nuevayork=[('chrysler',40.75162,-73.97530)],berlin=[('fernsehturm',52.52082,13.40945)],atenas=[('partenon',37.97153,23.72664),('licabeto',37.98185,23.74310)],napoles=[('vesubio',40.8218,14.4260),('elmo',40.8437,14.2390)],lisboa=[],sidney=[('puente',-33.85225,151.21080)])
+# hm: media calzada más ancha; b: hasta dónde se abren las barreras; nivel: metros del agua respecto a la orilla; suelo: tramos adoquinados o de plaza por sus puntos de principio y fin
+P=dict(barcelona=dict(hm=6.4),lisboa=dict(hm=5.6),casablanca=dict(hm=6.6,agua=1),dubai=dict(hm=6.6,agua=1),sidney=dict(hm=6.0,agua=1),tokio=dict(hm=6.0),estambul=dict(hm=5.4,agua=1),atenas=dict(hm=6.4),napoles=dict(hm=5.8,agua=1),lyon=dict(hm=6.0,agua=1),viena=dict(hm=6.6),londres=dict(hm=6.0,agua=1),berlin=dict(hm=6.4,agua=1),nuevayork=dict(hm=6.4),buenosaires=dict(hm=6.6))
+P['lisboa']['agua']=1

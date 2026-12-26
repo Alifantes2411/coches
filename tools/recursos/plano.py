@@ -120,3 +120,29 @@ def limpia(A,e=4,corto=16):
             a,b,c=V[i-1],V[i],V[(i+1)%len(V)]; u=math.atan2(a[1]-b[1],a[0]-b[0]); v=math.atan2(c[1]-b[1],c[0]-b[0]); g=abs((u-v+math.pi)%(2*math.pi)-math.pi)
             if g<.45 or g>3.10: V.pop(i); again=True; break
     return V
+def centra(M,R,V,lim=9):
+    """Lleva cada tramo al eje de la calle de verdad que tiene debajo y recalcula los vértices donde se cortan."""
+    S=[]
+    for w in R:
+        if w['type']!='way' or CAR.get(w.get('tags',{}).get('highway'),9)>1.5: continue
+        g=[M.xy(p['lat'],p['lon']) for p in w['geometry']]; S+=[(a,b) for a,b in zip(g,g[1:]) if math.dist(a,b)>1]
+    n=len(V); L=[]
+    for i in range(n):
+        a,b=V[i],V[(i+1)%n]; l=math.dist(a,b); t=((b[0]-a[0])/l,(b[1]-a[1])/l); o=[]
+        for p,q in S:
+            m=math.dist(p,q); 
+            if abs((q[0]-p[0])*t[1]-(q[1]-p[1])*t[0])/m>.12: continue
+            for k in (.25,.75):
+                x,z=p[0]+(q[0]-p[0])*k-a[0],p[1]+(q[1]-p[1])*k-a[1]; f=x*t[0]+z*t[1]; d=-x*t[1]+z*t[0]
+                if l*.12<f<l*.88 and abs(d)<lim: o.append((d,m))
+        W=sum(m for _,m in o); d=0
+        if l>45 and W>l*.35: # la calzada más próxima, no la media de dos
+            o.sort(key=lambda q:abs(q[0])); c=o[0][0]; o=[q for q in o if abs(q[0]-c)<3.2]; d=sum(q[0]*q[1] for q in o)/sum(q[1] for q in o)
+        L.append(((a[0]-t[1]*d,a[1]+t[0]*d),t,d))
+    O=[]
+    for i in range(n):
+        (p,t,d),(q,u,e)=L[i-1],L[i]; D=t[0]*u[1]-t[1]*u[0]; v=V[i]
+        if abs(D)>.2: k=((q[0]-p[0])*u[1]-(q[1]-p[1])*u[0])/D; c=(p[0]+t[0]*k,p[1]+t[1]*k)
+        else: m=(d+e)/2; c=(v[0]-(t[1]+u[1])/2*m,v[1]+(t[0]+u[0])/2*m)
+        O.append(c if math.dist(c,v)<16 else v)
+    return O
