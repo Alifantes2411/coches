@@ -28,7 +28,7 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 /** Reloj en marcha: hasta la décima, que las milésimas corriendo no se leen. */
 const tenths = t => { const d = Math.floor((t || 0) * 10 + 1e-6); return Math.floor(d / 600) + ':' + String(Math.floor(d / 10) % 60).padStart(2, '0') + '.' + d % 10; };
 export const fmt = t => { if (!t && t !== 0) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + s.toFixed(3).padStart(6, '0'); };
-const eur = v => (v >= 1000 ? Math.floor(v / 1000) + '.' + String(v % 1000).padStart(3, '0') : v) + ' €', AID = a => [a.abs && 'ABS', a.tractionControl && 'control de tracción', a.stabilityControl && 'ESP'].filter(Boolean).join(' y ') || 'Ninguna';
+const eur = v => String(v).replace(/\B(?=(\d{3})+$)/g, '.') + ' €', AID = a => [a.abs && 'ABS', a.tractionControl && 'control de tracción', a.stabilityControl && 'ESP'].filter(Boolean).join(' y ') || 'Ninguna';
 const CUP = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 8h28v14c0 10-6 17-14 17S18 32 18 22z"/><path d="M18 12H8c0 11 4 17 12 18M46 12h10c0 11-4 17-12 18" fill="none" stroke="currentColor" stroke-width="4"/><path d="M29 38h6v9h-6zM21 47h22v8H21z"/></svg>';
 
 /** Récord del circuito, en la hoja de resultados: si ha caído, quién lo tiene ahora. */
