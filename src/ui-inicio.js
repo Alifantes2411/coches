@@ -1,4 +1,5 @@
 // Portada, torneos, galería de circuitos y opciones por apartados: los mismos mosaicos con fotos del modo carrera.
+import { mySolo } from './ui-vestir.js';
 import { LINE_MODES } from './line.js';
 import { LEVELS } from './race.js';
 import { LENGTHS } from './duracion.js';
@@ -7,6 +8,7 @@ import { DRIVES, DRIVE_NOTE, driveName } from './conduccion.js';
 import { stockLook } from './aspecto.js';
 import * as CR from './carrera.js';
 import { COUNTRIES, URBAN, landOf } from './paises.js';
+import { placeRow } from './ui-datos.js';
 import { CUPS, KINDS, cupOf } from './torneos.js';
 import { before, chosen, facts, onward, strip, summary } from './ui-pasos.js';
 import { tyreName } from './tyres.js';
@@ -25,7 +27,7 @@ export function gallery(ui, q) {
 const medal = n => n ? `<span class="medalla m${Math.min(n, 4)}">${n}.º</span>` : '';
 /** Entra en una partida del modo carrera. Si el hueco está libre, se empieza creando al piloto. */
 function play(ui, i) { const S = ui.o.career; S.load(i); ui.view = ui.pilot = ui.gp = ui.filters = ui.recCat = ui.stocks = null; ui.seen = undefined; ui.pick = 0; ui.brand = ui.brandCar = 0; ui.news = ui.hubTab = ''; ui.seat['c-hub'] = 0; S.enter(true); ui.show('menu', ui.o.cfg.career.pilot ? 'c-hub' : 'c-piloto'); }
-const nameOf = C => C.pilot ? `${C.pilot.first} ${C.pilot.last}` : 'Sin piloto', faceOf = C => C.model ? { shot: { model: C.model, car: { ...stockLook(), ...C.looks[C.model] }, color: C.colors[C.model], slot: 'cartel', big: true } } : C.pilot ? { shot: { solo: `pilot:${C.pilot.nat}-jarras`, big: true } } : { track: 'costa' };
+const nameOf = C => C.pilot ? `${C.pilot.first} ${C.pilot.last}` : 'Sin piloto', faceOf = C => C.model ? { shot: { model: C.model, car: { ...stockLook(), ...C.looks[C.model] }, color: C.colors[C.model], slot: 'cartel', big: true } } : C.pilot ? { shot: { solo: mySolo(C.pilot), big: true } } : { track: 'costa' };
 export function startPages(ui, link, go, K) {
   const o = ui.o, cfg = o.cfg, C = cfg.career, U = ui.up, P = {}, on = ui.page, wins = cfg.medals || {}, num = (v, d) => v.toFixed(d).replace('.', ','), mine = big => ({ shot: { model: cfg.model, car: { ...stockLook(), ...cfg.looks[cfg.model] }, color: cfg.colors[cfg.model], slot: 'cartel', big } });
   if (on === 'home') {
@@ -61,7 +63,7 @@ export function startPages(ui, link, go, K) {
   if (on === 'race-ajustes') P[on] = { title: 'Ajustes de la carrera', back: before(on), rows: [K.level, K.length, K.sky, onward(ui, on)] };
   if (on === 'trophy-ajustes') P[on] = { title: 'Ajustes del torneo', back: before(on), rows: [K.level, K.length, onward(ui, on)] };
   if (on === 'race') {
-    const t = cfg.track, r = o.record(t), g = o.ghost(t), c = landOf(t); P.race = { title: 'Todo listo', back: before(on), pared: true, rows: [...chosen(ui, [['pistas', o.track(t).name, `Circuito, en ${c.name}`], ['race-coche', o.MODELS[cfg.model].name, `Coche. Neumáticos: ${low(shoes())}`], ['race-ajustes', `${lev()}, ${low(len())}, ${low(raining())}`, 'Dificultad, duración y clima']]), go('Empezar carrera', () => o.startRace())],
+    const t = cfg.track, r = o.record(t), g = o.ghost(t), c = landOf(t); P.race = { title: 'Todo listo', back: before(on), pared: true, rows: [...chosen(ui, [['pistas', o.track(t).name, `Circuito, en ${c.name}`], ['race-coche', o.MODELS[cfg.model].name, `Coche. Neumáticos: ${low(shoes())}`], ['race-ajustes', `${lev()}, ${low(len())}, ${low(raining())}`, 'Dificultad, duración y clima']]), ...placeRow(ui, t, 'race'), go('Empezar carrera', () => o.startRace())],
       wall: () => summary(flag(c.flag) + o.track(t).name, c.name, `<div class="tinfo f-${t}">${ui.map(t)}<small>${o.track(t).description}.</small></div><div class="marca"><div><small>Distancia</small><b>${num(o.length(t) * o.laps(t) / 1000, 1)} km</b><span>${o.laps(t)} vueltas de ${num(o.length(t) / 1000, 1)} km</span></div><div><small>Récord del circuito</small><b>${fmt(r.t)}</b><span>${flag(r.c)}${r.n}</span></div><div><small>Tu mejor vuelta solo</small><b>${g ? fmt(g.t) : '–'}</b><span>${g ? 'Contra tu fantasma' : 'Aún sin marca'}</span></div></div>${mineT()}`, facts('Cómo se corre', [['Rivales', 'Siete, con coches parecidos al tuyo'], ['Dificultad', lev()], ['Duración', len()], ['Clima', raining()], ['Sales', 'El último']])) };
   }
   if (on === 'trophy' || on === 'rally') P[on] = { title: 'Todo listo', back: 'trophy-ajustes', pared: true, rows: [...chosen(ui, [['torneos', cup.name, `${many(cup.rounds.length, 'carrera', 'carreras')}`], ['trophy-coche', o.MODELS[cfg.model].name, `Coche. Neumáticos: ${low(shoes())}`], ['trophy-ajustes', `${lev()}, ${low(len())}`, 'Dificultad y duración']]), go(dirt ? 'Empezar rally' : 'Empezar torneo', () => o.startTrophy(cup.id))],
@@ -75,7 +77,7 @@ export function startPages(ui, link, go, K) {
     tile('', { icon: 'sonido', tag: 'Sonido', name: 'Sonido', text: `Música ${cfg.vol.musica ? 'al ' + cfg.vol.musica * 10 + ' %' : 'apagada'}, menús, motor y neumáticos`, act: () => ui.open('o-sonido') }),
     tile('', { icon: 'mando', tag: 'Mando y teclas', name: 'Mando y teclas', text: 'Qué hace cada botón, vibración y gatillos del mando de PS5', act: () => ui.open('o-mando') }),
     tile('', { icon: 'linea', tag: 'Tacto al volante', name: 'Tacto al volante', text: `Perfil ${low(o.tuning.name)}: ajuste fino de todo lo que se nota al conducir`, act: () => ui.open('feel') }),
-    ...(U && !ui.over ? [tile('', { icon: 'bajar', tag: 'Actualizar', name: 'Actualizar el juego', text: `<span id="upst" aria-live="polite">${U.text}</span>`, act: () => ui.update() })] : []), ...(ui.over ? [] : [tile('', { icon: 'castillo', tag: 'Aragón', name: 'Conoce Aragón', text: 'La tierra de Zaragoza, Alcañiz y Riglos, tres circuitos del juego', act: () => { ui.guiaDe = 'options'; ui.open('aragon'); } }), tile('', { icon: 'copa', tag: 'Créditos', name: 'Créditos', text: 'De dónde salen los mapas, los modelos y las fotos', act: () => ui.open('o-creditos') })])] };
+    ...(U && !ui.over ? [tile('', { icon: 'bajar', tag: 'Actualizar', name: 'Actualizar el juego', text: `<span id="upst" aria-live="polite">${U.text}</span>`, act: () => ui.update() })] : []), ...(ui.over ? [] : [tile('', { icon: 'copa', tag: 'Créditos', name: 'Créditos', text: 'De dónde salen los mapas, los modelos y las fotos', act: () => ui.open('o-creditos') })])] };
   if (on === 'o-sonido') { const vol = (k, label, note) => ({ label, kind: 'pick', text: () => cfg.vol[k] ? cfg.vol[k] * 10 + ' %' : 'Apagado', extra: () => note ? `<p class="note">${note}</p>` : '', move: d => o.setVol(k, d) }), s = o.song(); P[on] = { title: 'Sonido', back: 'options', rows: [
     vol('musica', 'Música', `${o.SONGS.length} canciones que van cambiando solas.`), vol('pista', 'Música en carrera', 'Se oye por detrás del motor.'), ...(cfg.vol.musica && s ? [{ label: 'Canción', kind: 'pick', text: () => s.name, extra: () => `<p class="note">${s.author}. ${s.style}.</p>`, move: d => o.skip(d) }] : []), vol('efectos', 'Sonidos de los menús', ''), { kind: 'link', text: 'Sonidos del coche', sub: 'Motor, turbo, neumáticos, golpes y viento', act: () => ui.feel('sonido', 'o-sonido') }] }; }
   if (on === 'o-juego') P[on] = cr ? { title: 'Juego', back: 'options', rows: [ // dentro de una partida la conducción y la duración ya están elegidas

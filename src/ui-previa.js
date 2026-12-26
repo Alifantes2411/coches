@@ -5,6 +5,7 @@ import { ask } from './ui-avisos.js';
 import { careNote, eur } from './ui-carrera.js';
 import { fmt } from './ui.js';
 import { tyreShort } from './tyres.js';
+import { placeRow } from './ui-datos.js';
 import { strip, summary } from './ui-pasos.js';
 const $ = s => document.querySelector(s), W = CR.WORLD, num = v => v.toFixed(1).replace('.', ',');
 const table = (title, head, L) => `<table class="cuadro parrilla"><caption>${title}</caption><tr>${head.map(t => `<th>${t}</th>`).join('')}</tr>${L.map(([mine, ...r]) => `<tr class="${mine ? 'yo' : ''}">${r.map(t => `<td>${t}</td>`).join('')}</tr>`).join('')}</table>`;
@@ -25,6 +26,7 @@ export function previa(ui) {
     { kind: 'link', tarea: true, text: 'Pruebas libres', sub: `Sin límite de vueltas y las veces que quieras. ${T.best ? `Tu mejor vuelta de hoy: ${fmt(T.best)}` : 'No gastan el coche'}`, act: () => S.session('libre') },
     ...(tt ? [] : [{ kind: 'link', tarea: true, text: 'Clasificación', off: !!grid, dim: !!grid, sub: grid ? `Hecha: sales el ${spot}.º` : `Solo una vez: tres vueltas y cuenta la mejor. Si no la haces, sales el ${spot}.º`, act: () => S.session('clasif') }]),
     ...(ty.length > 1 ? [{ label: 'Neumáticos', kind: 'pick', slim: true, text: () => tyreShort(C.model, C.builds[C.model]), move: d => { S.turnTyre(d); } }] : []),
+    ...placeRow(ui, Q.round.track, 'c-previa'),
     { kind: 'go', text: tt ? 'Empezar la contrarreloj' : 'Empezar carrera', act: () => S.go() }];
   return { title: tt ? 'Antes de la contrarreloj' : 'Antes de la carrera', back: 'c-hub', pared: true, rows, wall: () => summary(T.cup.name, one ? W.placeOf(Q.round.track) : `Carrera ${T.round + 1} de ${T.rounds.length}`, ui.roundList([Q.round], tt ? 3 : T.cup.kind === 'elim' ? 'sin límite de' : 0) + strip([...(tt ? [] : [[grid ? 'Parrilla' : 'Sales el', `${spot}.º`]]), ['Previsión', `${k + 1}.º de ${L.length}`], ['Tu potencia', `${L[k].hp} CV`], ['Tu valoración', `${L[k].pr} PR`], ['Tu mejor vuelta aquí', mine ? fmt(mine) : 'Sin tiempo'], ...(T.stake ? [['Apuesta', eur(T.stake)]] : [])]), state, start || odds) };
 }

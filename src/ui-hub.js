@@ -1,4 +1,6 @@
 // Central del modo carrera: mosaico con fotos, próxima prueba, noticias y clasificación; y las páginas de la clasificación, los pilotos, los torneos de la temporada y el ascenso.
+import { garbCode, garbFor } from './equipacion.js';
+import { mySolo } from './ui-vestir.js';
 import { COLORS, realOn } from './catalogo.js';
 import { driveName } from './conduccion.js';
 import * as CR from './carrera.js';
@@ -7,7 +9,7 @@ import { POSE_IDS } from './piloto.js';
 import { stockLook } from './aspecto.js';
 import { careNote } from './ui-carrera.js';
 /** Los apartados de la oficina, con la rejilla de cada uno. */
-const g = (k, n) => Array(n).fill(k).join(' '), DESKS = [['resumen', 'Resumen', [`${g('gp', 10)} ${g('rank', 7)} ${g('news', 7)}`, `${g('gp', 10)} ${g('rank', 7)} ${g('news', 7)}`, `${g('work', 10)} ${g('next', 7)} ${g('opt', 7)}`]], ['semana', 'Correr', [`${g('gp', 13)} ${g('races', 11)}`, `${g('gp', 13)} ${g('races', 11)}`, `${g('work', 8)} ${g('cal', 8)} ${g('up', 8)}`]], ['garaje', 'Garaje', [`${g('car', 12)} ${g('care', 6)} ${g('parts', 6)}`, `${g('car', 12)} ${g('tune', 6)} ${g('buy', 6)}`]], ['liga', 'Competición', [`${g('rank', 9)} ${g('up', 15)}`, `${g('rank', 9)} ${g('foe', 8)} ${g('crono', 7)}`]], ['mundo', 'Mundo', [`${g('news', 13)} ${g('map', 11)}`, `${g('news', 13)} ${g('stat', 6)} ${g('rec', 5)}`]]];
+const g = (k, n) => Array(n).fill(k).join(' '), DESKS = [['resumen', 'Resumen', [`${g('gp', 10)} ${g('rank', 7)} ${g('news', 7)}`, `${g('gp', 10)} ${g('rank', 7)} ${g('news', 7)}`, `${g('work', 10)} ${g('next', 7)} ${g('opt', 7)}`]], ['semana', 'Correr', [`${g('gp', 13)} ${g('races', 11)}`, `${g('gp', 13)} ${g('races', 11)}`, `${g('work', 8)} ${g('cal', 8)} ${g('up', 8)}`]], ['garaje', 'Garaje', [`${g('car', 9)} ${g('care', 5)} ${g('parts', 5)} ${g('kit', 5)}`, `${g('car', 9)} ${g('tune', 5)} ${g('buy', 5)} ${g('kit', 5)}`]], ['liga', 'Competición', [`${g('rank', 9)} ${g('up', 15)}`, `${g('rank', 9)} ${g('foe', 8)} ${g('crono', 7)}`]], ['mundo', 'Mundo', [`${g('news', 13)} ${g('map', 11)}`, `${g('news', 13)} ${g('stat', 6)} ${g('rec', 5)}`]]];
 import { fmt } from './ui.js';
 import { icon } from './iconos.js';
 import { before, chosen, onward, strip, summary } from './ui-pasos.js';
@@ -23,8 +25,10 @@ export const carShot = (p, big) => ({ model: p.m, car: W.lookFor(p), color: p.c,
 const myShot = (ui, big) => { const C = ui.o.cfg.career, m = C.model; return m && { model: m, car: { ...stockLook(), ...C.looks[m] }, color: C.colors[m], slot: 'cartel', big }; };
 /** Cómo posa un piloto: siempre igual. */
 const poseOf = p => POSE_IDS[(p.i * 7 + p.l.length) % POSE_IDS.length];
+/** Foto de cuerpo entero, con su casco y su mono. */
+const soloOf = p => `pilot:${p.n}-${poseOf(p)}-${garbCode(garbFor(p))}`;
 /** Imagen de una noticia: el coche de quien la protagoniza, el tuyo o el circuito. */
-function pictureOf(ui, n, big) { const C = ui.o.cfg.career, q = n.img || '', who = q === 'car' && C.world.ps.find(p => p.i === n.who); if (who) return { shot: ['joven', 'adios', 'sube', 'baja'].includes(n.k) ? { solo: `pilot:${who.n}-${poseOf(who)}`, big } : carShot(who, big) }; if (q === 'tu' && C.model) return { shot: myShot(ui, big) }; return { track: q.startsWith('pista:') ? q.slice(6) : ['costa', 'sierra', 'autodromo'][n.w % 3] }; }
+function pictureOf(ui, n, big) { const C = ui.o.cfg.career, q = n.img || '', who = q === 'car' && C.world.ps.find(p => p.i === n.who); if (who) return { shot: ['joven', 'adios', 'sube', 'baja'].includes(n.k) ? { solo: soloOf(who), big } : carShot(who, big) }; if (q === 'tu' && C.model) return { shot: myShot(ui, big) }; return { track: q.startsWith('pista:') ? q.slice(6) : ['costa', 'sierra', 'autodromo'][n.w % 3] }; }
 /** Las fotos de los circuitos van en pequeño donde salen muchas a la vez; `big`: la grande. */
 export const frame = (P, big) => P.tracks ? `<i class="tiras n${P.tracks.length}">${P.tracks.map(t => `<i class="fondo m-${t}"></i>`).join('')}</i>` : P.track ? `<i class="fondo ${big ? 'f' : 'm'}-${P.track}"></i>` : '<i class="fondo"><canvas></canvas></i>';
 const KIND = { foe: 'Tu rival', gp: 'Resultados', sube: 'Ascenso', pieza: 'Taller', coche: 'Fichaje', joven: 'Nueva promesa', adios: 'Retirada', rec: 'Récord', tu: 'Tu equipo', copa: 'Tu equipo' };
@@ -52,6 +56,7 @@ export function hubPages(ui, link, go, tools) {
       tile('care', { icon: 'ajustes', tag: 'Mantenimiento', name: worn.length ? 'Toca revisión' : 'Todo en orden', hot: !!worn.length, text: !C.model ? 'Necesitas un coche' : worn.length ? `${worn.map(q => CR.CARE.nameOf(q, C.model)).join(', ')}. Fiabilidad ${CR.CARE.reliability(C, C.model)} %` : `Aceite, frenos y desgaste. Fiabilidad ${CR.CARE.reliability(C, C.model)} %`, act: toCar(() => { ui.view = C.model; ui.careFrom = 'c-hub'; ui.open('c-cuidado'); }) }),
       tile('parts', { P: { shot: { solo: 'part:Turbo_Kit_HighBoost' } }, tag: 'Taller', name: 'Piezas', text: 'Motor, cambio, frenos, suspensión y neumáticos', act: toCar(() => ui.open('c-taller')) }),
       tile('tune', { P: { shot: { solo: 'rim:seis' } }, tag: 'Taller de tuning', name: 'Aspecto', text: 'Pintura, llantas, alerones, neones y vinilos', act: toCar(() => ui.open('c-tuning')) }),
+      tile('kit', { P: { shot: { solo: mySolo(C.pilot), big: true } }, tag: 'Tu piloto', name: 'Equipación', text: 'Casco, mono y colores', act: () => ui.open('c-vestir') }),
       tile('buy', { P: { shot: (m => ({ model: m, car: stockLook(), color: COLORS[m], slot: 'cartel', stock: true }))(realOn() ? 'delta' : 'rovente') }, tag: 'Concesionario', name: 'Comprar coches', text: `${CR.brands().length} marcas de medio mundo`, act: () => ui.open('c-marcas') }),
       tile('crono', { P: { track: 'autodromo' }, tag: 'Contra tu fantasma', name: 'Mejora tu vuelta', text: 'Tú solo contra tu mejor marca. No gasta acciones.', act: toCar(() => { ui.zone = null; ui.seat['c-crono'] = null; ui.open('c-crono'); }) }),
       tile('rec', { P: { track: 'sierra' }, tag: 'Récords', name: 'Vueltas rápidas', text: 'La mejor de cada circuito', act: () => { ui.recFrom = 'c-hub'; ui.open('c-records'); } }),
@@ -81,7 +86,7 @@ export function hubPages(ui, link, go, tools) {
   if (on === 'c-rival') {
     const p = C.world.ps.find(q => q.i === ui.pick); if (p) { const q = CR.standing(C, p.k).find(k => k.p === p), T = W.TEMPERS[p.t], back = ui.rivalFrom || 'c-ranking', bar = (n, v, t) => `${n}<i style="--v:${Math.max(.03, Math.min(1, v)).toFixed(2)}"></i><b>${t}</b>`, foe = C.foe?.i === p.i;
       P[on] = { title: W.nameOf(p), flag: flag(p.n), back, pared: true, fotos: true, wall: () => pilotSheet(ui, p, q), rows: [{ kind: 'html', html: () => `<p class="note">${nationName(p.n)}, ${p.a} años. Va <b>${q.pos}.º de ${clsName(p.k)}</b> con ${pts(q.pts)}.</p><p class="caracter"><b>${T.name}</b>${T.note}</p><div class="datos">${bar('Experiencia', W.expOf(p) / 100, W.expOf(p))}${bar('Habilidad', p.s / 100, Math.round(p.s))}${bar('Potencial', p.g / 100, p.a < 27 ? Math.round(p.g) : 'Cumplido')}${bar('Con lluvia', (T.wet - .85) / .25, T.wet > 1.01 ? 'Bien' : T.wet < .99 ? 'Sufre' : 'Normal')}${bar('Fiabilidad', 1 - T.err / 3, T.err > 1.2 ? 'Falla' : T.err < .6 ? 'Muy alta' : 'Normal')}</div>${foe ? `<div class="cara"><div><b>${C.foe.me}</b><small>veces delante tú</small></div><i style="--v:${C.foe.heat}%"></i><div><b>${C.foe.he}</b><small>veces delante ${p.l}</small></div><p>${CR.FOE.mood(C.foe)}. En pista irá a por ti y te lo encontrarás en casi todas tus carreras.</p></div>` : ''}` },
-        ...(foe && p.k === C.cat ? [{ ...link('Retarle a un duelo', 'Uno contra uno y con dinero encima de la mesa', ''), act: () => { ui.cup = CR.challenges(C)[1].id; ui.cupFrom = 'c-rival'; ui.open('c-copa'); } }] : []), go('Volver', () => ui.open(back))], ready: () => develop(ui, [...document.querySelectorAll('#lienzo .fpil>div')].map((e, i) => [e, { shot: i ? carShot(p, true) : { solo: `pilot:${p.n}-${poseOf(p)}`, big: true } }])) }; }
+        ...(foe && p.k === C.cat ? [{ ...link('Retarle a un duelo', 'Uno contra uno y con dinero encima de la mesa', ''), act: () => { ui.cup = CR.challenges(C)[1].id; ui.cupFrom = 'c-rival'; ui.open('c-copa'); } }] : []), go('Volver', () => ui.open(back))], ready: () => develop(ui, [...document.querySelectorAll('#lienzo .fpil>div')].map((e, i) => [e, { shot: i ? carShot(p, true) : { solo: soloOf(p), big: true } }])) }; }
   }
   if (/^c-gp/.test(on)) {
     const next = CR.nextEvent(C), ev = W.eventOf(ui.gp ?? next.abs, C.cat) || next, now = ev.abs === abs, why = now ? CR.eventBlocked(C) : 'fecha', cls = CR.myClass(C), z = [1, 2, 3, 4, 5, 6, 7, 8], lose = W.fading(C.pts, ev.abs), done = C.pts.find(q => q[0] === ev.abs), gold = (t, n) => eur(CR.prize(t, n, o.cfg.level, cls.id)), ready = now && !done && ['', 'coche', 'limite'].includes(why);

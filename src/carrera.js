@@ -1,4 +1,5 @@
 // Modo carrera: partida con dinero, coches comprados, precios, límites de cada motor, licencias y torneos. Sin dependencias gráficas.
+import { cleanGarb, womanName } from './equipacion.js';
 import { PREP } from './conduccion.js';
 import { cleanDrive } from './conduccion.js';
 import { CARS, COMPONENTS, TRACKS, engineSpec, partIds, partSet } from '../engine/index.ts';
@@ -88,9 +89,11 @@ export const ORIGINS = {
 export const AGES = [16, 45];
 /** Solo letras, espacios, guion y apóstrofo: lo que escribe el jugador acaba en las tablas. */
 export const cleanName = v => String(v ?? '').replace(/[^\p{L}\p{M}' -]/gu, '').replace(/\s+/g, ' ').trimStart().slice(0, 18);
-export function cleanPilot(p) { const first = cleanName(p?.first).trim(), last = cleanName(p?.last).trim(), int = (v, a, b, d) => Number.isInteger(v) && v >= a && v <= b ? v : d; return first && last ? { first, last, nat: NATIONS.includes(p.nat) ? p.nat : 'es', age: int(p.age, AGES[0], 99, 20), num: int(p.num, 0, 99, 0), from: ORIGINS[p.from] ? p.from : 'karting' } : null; }
+export function cleanPilot(p) { const first = cleanName(p?.first).trim(), last = cleanName(p?.last).trim(), int = (v, a, b, d) => Number.isInteger(v) && v >= a && v <= b ? v : d; return first && last ? { first, last, nat: NATIONS.includes(p.nat) ? p.nat : 'es', age: int(p.age, AGES[0], 99, 20), num: int(p.num, 0, 99, 0), from: ORIGINS[p.from] ? p.from : 'karting', ...(g => g && { garb: g })(cleanGarb(p.garb)) } : null; }
 /** Piloto de partida para la pantalla de creación. */
-export function draftPilot(nat, rnd = Math.random) { const pick = L => L[Math.floor(rnd() * L.length)]; return { first: pick(firstNames(nat)), last: pick(lastNames(nat)), nat, age: 20, num: 0, from: 'karting' }; }
+export function draftPilot(nat, rnd = Math.random) { const pick = L => L[Math.floor(rnd() * L.length)]; const first = pick(firstNames(nat)); return { first, last: pick(lastNames(nat)), nat, age: 20, num: 0, from: 'karting', garb: { sex: womanName(first) ? 'm' : 'h' } }; }
+/** Un nombre de ese país que cuadre con hombre o mujer. */
+export function nameFor(nat, sex, not = '') { const L = firstNames(nat).filter(n => womanName(n) === (sex === 'm')), K = L.filter(n => n !== not); return (K.length ? K : L.length ? L : firstNames(nat))[Math.floor(Math.random() * (K.length || L.length || firstNames(nat).length))]; }
 /** Ficha al piloto y fija para siempre la conducción, `raw.drive`, y lo que duran las carreras, `raw.length`. Una partida anterior a los pilotos conserva dinero y coches, y no vuelve a cobrar la ayuda inicial. */
 export function signPilot(C, raw, seed) { const p = cleanPilot(raw); if (!p || C.pilot) return false; const fresh = !C.races && !garage(C).length; C.pilot = p; if (p.from === 'karting') C.pace = Math.max(C.pace, 30); if (p.from === 'redes') C.fame = Math.max(C.fame, 30); if (p.from === 'ahorros' && fresh) C.money += 1500; C.drive = cleanDrive(raw.drive); C.length = cleanLength(raw.length); C.world = M.newWorld(seed, absOf(C), arcadeIn(C)); FOE.choose(C, absOf(C), standing(C)); return true; }
 
