@@ -188,7 +188,15 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 128 coches de 16 marcas
 
 ![Conoce Aragón, dentro del juego](capturas/aragon.jpg)
 
-![Lisboa, uno de los dieciséis circuitos urbanos](capturas/ciudad-lisboa.jpg)
+![La basílica del Pilar, con sus cuatro torres y sus cúpulas de teja](capturas/zaragoza-basilica.jpg)
+
+![Londres, con el Big Ben](capturas/ciudad-londres.jpg)
+
+![Estambul, con Santa Sofía](capturas/ciudad-estambul.jpg)
+
+![Sídney, con la Ópera](capturas/ciudad-sidney.jpg)
+
+![Lisboa, por la Baixa](capturas/ciudad-lisboa.jpg)
 
 ![Dubái, de noche](capturas/ciudad-dubai.jpg)
 
@@ -267,7 +275,7 @@ Los datos salen de fichas publicadas; cada JSON de `engine/data/cars` enlaza la 
 npm install
 npm run build     # genera dist/coches.html, dist/coches2.js, dist/ciudad.js, dist/zonas.js y dist/musica
 npm run hornear   # solo si cambias la forma de un coche: los esculpe y los guarda en src/assets/coches (minuto y medio); build avisa si hace falta
-npm test          # tipos, pruebas del motor, de las sensaciones, del modo carrera, del mundo de pilotos, de los retos y las estadísticas, de la pelea en pista, de los choques, de todos los circuitos, de la conducción arcade y de las actualizaciones
+npm test          # tipos, pruebas del motor, de las sensaciones, del modo carrera, del mundo de pilotos, de los retos y las estadísticas, de la pelea en pista, de los choques, de todos los circuitos, de la conducción arcade, de las piezas de carrocería en cada coche y de las actualizaciones
 node tools/carteles.mjs   # fotos de los coches para el concesionario, si cambian de forma
 npm run instalador  # genera dist/instalador/Coches-Instalador.exe (necesita makensis, unos 5 min)
 npm run fisica    # simulación en consola con telemetría
