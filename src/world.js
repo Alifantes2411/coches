@@ -36,7 +36,7 @@ export function buildWorld(T, renderer, skyTex, TH, kit) { const Z = TH.zone;
     const land = base + hills * ss(3, 90, d0 - 16); if (TH.place === 'riglos' && z > 560) return carve(x, z, land); return land + ((TH.sea?.level ?? 0) - 7 - land) * sea;
   };
   // ---------- materiales ----------
-  VEG.uSun.value.copy(SUN); const std = (color, roughness, metalness = 0, o = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...o }), M = { ...groundMats(TH),
+  VEG.uSun.value.copy(SUN); const std = (color, roughness, metalness = 0, o = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...o }), M = { ...groundMats(TH, kit?.real),
     post: std('#7b8186', .5, .6), dark: std('#1b1e22', .6), blue: std('#123f7d', .45), red: std('#9c1615', .45), glassB: std('#0d151b', .04, .55, { envMapIntensity: 1.4 }), roof: std('#b9bec2', .42, .35, { side: THREE.DoubleSide }), tyre: std('#ffffff', .92),
     fence: std('#ffffff', .5, .4, { map: X.fence, transparent: true, side: THREE.DoubleSide, depthWrite: false }) };
   const add = (g, m, sh = false, rc = true) => { const o = new THREE.Mesh(g, m); o.castShadow = sh; o.receiveShadow = rc; G.add(o); return o; };
@@ -52,14 +52,15 @@ export function buildWorld(T, renderer, skyTex, TH, kit) { const Z = TH.zone;
   }
   const GREEN = (x, z, k = 1) => { const a = .82 + .36 * vn(x * .05, z * .05); return [a * k * TH.grass[0], a * k * TH.grass[1], a * k * TH.grass[2]]; };
   // asfalto con goma en la trazada y arcenes sucios
-  const lats = []; for (let k = 0; k <= 16; k++) lats.push(-HALF + k * HALF / 8);
+  const lats = [], LOSA = new Uint8Array(N), own = T.data.widths; for (let k = 0; k <= 16; k++) lats.push(-HALF + k * HALF / 8); for (const [a, b] of T.data.paved || []) LOSA.fill(1, Math.round(a * N), Math.round(b * N)); // LOSA: tramo peatonal, sin asfalto ni pintura
   const brakeZ = new Float32Array(N); for (let i = 0; i < N; i++) { let m = 0; for (let j = 4; j < 60; j += 4) m = Math.max(m, Math.abs(T.racing.k[W(i + j)]) * (1 - j / 70)); brakeZ[i] = Math.min(1, m / .018); }
   const rubber = (i, l, k = .27) => { const d = (l - T.racing.off[i]); return (k + .22 * brakeZ[i]) * (Math.exp(-(((d - .72) / .42) ** 2)) + Math.exp(-(((d + .72) / .42) ** 2)) + .55 * Math.exp(-((d / 1.6) ** 2))); };
-  ribbon(lats.map((l, k) => STREET && (k < 1 || k > 15) ? i => [k ? T.bR[i] + .5 : -T.bL[i] - .5, 0] : () => [l, 0]), M.road, { col: (i, l) => { let v = 1 - rubber(i, l); v += .10 * ss(HALF - 1.6, HALF, Math.abs(l)); return [v, v, v * 1.01]; } });
+  ribbon(lats.map((l, k) => STREET && (k < 1 || k > 15) ? i => [k ? T.bR[i] + .5 : -T.bL[i] - .5, 0] : own ? i => [l * T.w[i] / HALF, 0] : () => [l, 0]), M.road, { on: LOSA.some(q => q) ? j => !LOSA[j] : null, col: (i, l) => { let v = 1 - rubber(i, l); v += .10 * ss(T.w[i] - 1.6, T.w[i], Math.abs(l)); return [v, v, v * 1.01]; } });
+  if (M.losa) ribbon(lats.map((l, k) => k < 1 || k > 15 ? i => [k ? T.bR[i] + .5 : -T.bL[i] - .5, 0] : i => [l * T.w[i] / HALF, 0]), M.losa, { on: j => LOSA[j] || LOSA[W(j - 1)], col: (i, l) => [1 - .62 * rubber(i, l), 0, 0] });
   // tierra: encima del asfalto, algo más ancha que él y deshilachada donde empieza y acaba
   if (T.data.rally) { const cover = Float32Array.from(T.dirt); for (let i = 0; i < N; i++) if (!T.dirt[i]) for (let j = 1; j < 9; j++) if (T.dirt[W(i + j)] || T.dirt[W(i - j)]) { cover[i] = 1 - j / 9; break; } const L = [-HALF - 1.1, ...lats, HALF + 1.1]; ribbon(L.map(l => () => [l, .008]), M.dirt, { on: j => cover[j] > 0, col: (i, l) => [1 - Math.min(1, 1.9 * rubber(i, l, .26)), cover[i], 0] }); }
   // líneas blancas
-  for (const s of [-1, 1]) { const e = [HALF - .32, HALF - .17]; ribbon((s < 0 ? [-e[1], -e[0]] : e).map(l => () => [l, .006]), M.line, { rc: true, on: j => !T.dirt[j] }); }
+  for (const s of [-1, 1]) { const e = [HALF - .32, HALF - .17]; ribbon((s < 0 ? [-e[1], -e[0]] : e).map(l => own ? i => [l + s * (T.w[i] - HALF), .006] : () => [l, .006]), M.line, { rc: true, on: j => !T.dirt[j] && !LOSA[j] }); }
   // pianos
   for (const s of [-1, 1]) { const pr = KERB_PROFILE.map(q => [HALF + q[0], q[1]]); ribbon((s < 0 ? pr.slice().reverse() : pr).map(q => () => [s * q[0], q[1]]), M.kerb, { on: j => T.kerb[j] & (s < 0 ? 1 : 2), uv: (d, l) => [d, Math.abs(l) - HALF], shadow: false }); }
   // hierba del pasillo y grava
@@ -101,10 +102,10 @@ export function buildWorld(T, renderer, skyTex, TH, kit) { const Z = TH.zone;
     const I = []; for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const q = j * nx + i; I.push(q, q + nx, q + 1, q + 1, q + nx, q + nx + 1); } // altura de la malla ya triangulada: lo lejano se planta en ella y no en la cuenta exacta, que en las crestas queda metros por encima
     const cellOf = (A, v) => { let a = 0, b = A.length - 2; if (v <= A[0]) return 0; while (a < b) { const m = a + b + 1 >> 1; if (A[m] <= v) a = m; else b = m - 1; } return a; };
     onMesh = (x, z) => { const i = cellOf(xs, x), j = cellOf(zs, z), u = (x - xs[i]) / (xs[i + 1] - xs[i]), v = (z - zs[j]) / (zs[j + 1] - zs[j]), q = j * nx + i, a = H[q], b = H[q + 1], c = H[q + nx], d = H[q + nx + 1]; return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v); };
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); if (!STREET) add(g, M.grass); else { pave(g, nx * nz, k => ss(120, 420, Math.max(ax0 - P[k * 3], P[k * 3] - ax1, az0 - P[k * 3 + 2], P[k * 3 + 2] - az1))); add(g, M.city); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); if (!STREET) add(g, M.grass); else if (M.losa) { for (let k = 0; k < nx * nz; k++) C.set([1, ss(120, 420, Math.max(ax0 - P[k * 3], P[k * 3] - ax1, az0 - P[k * 3 + 2], P[k * 3 + 2] - az1)), 0], k * 3); add(g, M.losa); } else { pave(g, nx * nz, k => ss(120, 420, Math.max(ax0 - P[k * 3], P[k * 3] - ax1, az0 - P[k * 3 + 2], P[k * 3 + 2] - az1))); add(g, M.city); } }
   // acera: la misma losa que el resto del suelo, pegada a la barrera
   function pave(g, n, far = () => 0) { const { layer, tint } = city.kerb, A = [], Q = [], C = [], D = []; for (let k = 0; k < n; k++) { const f = far(k); A.push(layer, 0, 0, 0); Q.push(...tint.map((v, i) => v + ([.16, .19, .12][i] - v) * f), 0); C.push(3, 3, 4, 1e4); D.push(1, 0); } for (const [k, a, s] of [['bA', A, 4], ['bQ', Q, 4], ['bC', C, 4], ['bD', D, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); }
-  if (STREET) { const before = new Set(G.children); for (const s of [-1, 1]) { const B = s < 0 ? T.bL : T.bR, w = [.45, 1.6, 2.8, 4.1].map((d, k) => i => [s * (B[i] + d), k > 2 ? .045 : .055]); ribbon(s < 0 ? w.slice().reverse() : w, M.city); } for (const o of G.children) if (!before.has(o)) pave(o.geometry, o.geometry.attributes.position.count); }
+  if (STREET) { const before = new Set(G.children); for (const s of [-1, 1]) { const B = s < 0 ? T.bL : T.bR, w = [.45, 1.6, 2.8, 4.1].map((d, k) => i => [s * (B[i] + d), k > 2 ? .045 : .055]); ribbon(s < 0 ? w.slice().reverse() : w, M.losa || M.city, M.losa ? { col: () => [1, 0, 0] } : {}); } if (!M.losa) for (const o of G.children) if (!before.has(o)) pave(o.geometry, o.geometry.attributes.position.count); }
 
   if (TH.sea) { // mar: plano grande con oleaje en la normal
     const m = seaMat(VEG.uTime), g = new THREE.PlaneGeometry(12000, 6000); g.rotateX(-PI / 2); const o = add(g, m, false, false); o.position.set(0, TH.sea.level, TH.sea.z + 2960);

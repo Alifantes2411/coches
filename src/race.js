@@ -74,7 +74,7 @@ export class Race {
   /** Volcado y ya casi parado: al poco lo ponen sobre sus ruedas en la trazada, sin perder lo recorrido y con los golpes puestos. Espera a que haya hueco. */
   righten(c, dt) {
     const v = c.v; if (!v.sim.overturned) { c.over = 0; return; } c.rolled = this.t; c.over = (c.over || 0) + (v.speed < 2.5 ? dt : dt * .25); if (c.over < (v.arcade ? 1.1 : 2)) return;
-    const S = v.pr.s, L = this.T.len, lim = this.T.half - 1.2, near = o => { const g = ((o.v.pr.s - S + L * 1.5) % L) - L / 2; return o !== c && !o.out && g < 7 && g > -7 - Math.max(0, o.v.vx) * .9; }; if (c.over < 6 && this.cars.some(near)) return;
+    const S = v.pr.s, L = this.T.len, lim = this.T.room[v.pr.i] - 1.2, near = o => { const g = ((o.v.pr.s - S + L * 1.5) % L) - L / 2; return o !== c && !o.out && g < 7 && g > -7 - Math.max(0, o.v.vx) * .9; }; if (c.over < 6 && this.cars.some(near)) return;
     v.place(S, clamp(v.pr.lat, -lim, lim), 0); c.over = 0; c.righted = (c.righted || 0) + 1; if (c.ai) { c.ai.off = v.pr.lat; c.ai.rev = c.ai.stuck = 0; c.ai.mp = v.prog; c.ai.mt = this.t; }
   }
   /** Se acaba el plazo: el último que quede en pista se va fuera. Si solo queda uno, ha ganado. */
@@ -95,7 +95,7 @@ export class Race {
     const sp = Math.max(2, v.vx), L = T.len, S = v.pr.s, look = 5.5 + sp * 0.42;
     const idx = Math.floor((S + look) / T.ds) % T.N; let line = T.racing.off[idx], cap = 99;
     // tráfico
-    let want = line, avoiding = false; const HALF = T.half, lim = HALF - 1.05, turnIn = this.bend(idx, sp);
+    let want = line, avoiding = false; const HALF = T.w[v.pr.i], lim = T.room[v.pr.i] - 1.05, turnIn = this.bend(idx, sp);
     for (const o of this.cars) if (o !== c && !o.out) {
       const g = o.v.prog - v.prog, raw = ((g + L * 1.5) % L) - L / 2, long = Math.max(0, p.half + o.v.p.half - 3.9), gap = Math.sign(raw) * Math.max(0, Math.abs(raw) - long) /* entre dos coches largos hay menos sitio */, dl = o.v.pr.lat - v.pr.lat, rel = v.vx - o.v.vx;
       if (Math.abs(gap) < 4.8) { if (Math.abs(dl) < 2.6) { want = clamp(v.pr.lat - Math.sign(dl || 1) * (2.7 - Math.abs(dl)), -lim, lim); avoiding = true; } else if (Math.sign(want - v.pr.lat) === Math.sign(dl) && Math.abs(want - o.v.pr.lat) < 2.4) { want = clamp(o.v.pr.lat - Math.sign(dl) * 2.4, -lim, lim); avoiding = true; } }

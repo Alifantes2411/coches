@@ -59,6 +59,8 @@ export interface TrackData {
   pit?: 1 | -1; // lado de los boxes: 1 derecha, -1 izquierda
   road?: boolean; // carretera abierta de asfalto: sin boxes, gradas ni pianos
   street?: boolean; // calle de ciudad: asfalto de muro a muro
+  widths?: [number, number, number, number][]; // anchos propios por tramo: [parte de la vuelta, media calzada, m a la barrera izq., a la dcha.]; manda sobre `verge`
+  paved?: [number, number][]; // tramos peatonales, de losa y sin pintura: de qué parte a qué parte de la vuelta
   verge?: [number, number]; // m del eje a la barrera en recta, y lo que se ensancha por fuera de las curvas
 }
 export interface SimulationData {

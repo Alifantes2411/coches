@@ -5,15 +5,16 @@ import { blur, wrap } from './centreline.ts';
 export interface RacingLine { off: Float64Array; k: Float64Array } // m desde el eje (+ derecha), curvatura 1/m
 interface Axis { N: number; ds: number; x: Float64Array; z: Float64Array; tx: Float64Array; tz: Float64Array }
 
-export function racingLine(T: Axis, limit: number): RacingLine {
+export function racingLine(T: Axis, limit: number | ArrayLike<number>): RacingLine {
   const { N, x, z, tx, tz } = T, W = (i: number): number => wrap(i, N);
+  const lim = typeof limit === 'number' ? new Float64Array(N).fill(limit) : limit;
   let o = new Float64Array(N);
   const px = (i: number): number => x[i] - tz[i] * o[i], pz = (i: number): number => z[i] + tx[i] * o[i];
   for (const step of [16, 8, 4, 2, 1]) for (let it = 0; it < 260; it++) for (let i = 0; i < N; i++) {
     const a = W(i - step), b = W(i + step), a2 = W(i - 2 * step), b2 = W(i + 2 * step);
     const gx = (4 * (px(a) + px(b)) - px(a2) - px(b2)) / 6, gz = (4 * (pz(a) + pz(b)) - pz(a2) - pz(b2)) / 6;
     const t = -tz[i] * (gx - x[i]) + tx[i] * (gz - z[i]);
-    o[i] += (Math.max(-limit, Math.min(limit, t)) - o[i]) * 0.55;
+    o[i] += (Math.max(-lim[i], Math.min(lim[i], t)) - o[i]) * 0.55;
   }
   o = blur(o, 3) as Float64Array<ArrayBuffer>;
   const k = new Float64Array(N);

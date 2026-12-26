@@ -16,6 +16,7 @@ export class Corridor {
   readonly x: Float64Array; readonly y: Float64Array; readonly z: Float64Array;
   readonly tx: Float64Array; readonly tz: Float64Array; readonly k: Float64Array; readonly grade: Float64Array;
   readonly bL: Float64Array; readonly bR: Float64Array; // m hasta la barrera
+  readonly w: Float64Array; readonly room: Float64Array; // media calzada en cada punto, y la menor de los próximos 45 m
   readonly kerb: Uint8Array; readonly gravel: Uint8Array; // kerb: bit 1 izq., bit 2 dcha.; gravel: 1 izq., 2 dcha.
   readonly dirt: Uint8Array; // 1 donde la calzada es de tierra
   readonly racing: RacingLine;
@@ -38,12 +39,25 @@ export class Corridor {
     for (const [a, b] of data.dirt ?? []) for (let i = Math.round(a * N); i < b * N; i++) this.dirt[i] = 1;
     this.grade = mk();
     for (let i = 0; i < N; i++) this.grade[i] = (this.y[W(i + 1)] - this.y[W(i - 1)]) / (2 * ds);
-    [this.bL, this.bR] = this.barriers(k);
+    this.w = new Float64Array(N).fill(this.half); this.room = this.w;
+    [this.bL, this.bR] = data.widths ? this.ownWidths(data.widths) : this.barriers(k);
     this.k = blur(k, 3);
     for (let i = 0; i < N; i++) { const c = this.cell(x[i], z[i]); const l = this.cells.get(c); if (l) l.push(i); else this.cells.set(c, [i]); }
-    this.racing = racingLine(this, this.half - 1.15);
+    this.racing = racingLine(this, data.widths ? this.w.map(w => w - 1.15) : this.half - 1.15);
     this.kerb = new Uint8Array(N); this.gravel = new Uint8Array(N);
     if (!data.rally && !data.road) this.zones();
+  }
+
+  /** Calles calcadas de un plano: cada tramo con su calzada y sus barreras. */
+  private ownWidths(list: [number, number, number, number][]): [Float64Array, Float64Array] {
+    const { N, w } = this, bL = new Float64Array(N), bR = new Float64Array(N); let j = 0;
+    for (let i = 0; i < N; i++) {
+      const u = i / N; while (j < list.length - 2 && list[j + 1][0] <= u) j++;
+      const a = list[j], b = list[j + 1], t = Math.max(0, Math.min(1, (u - a[0]) / (b[0] - a[0])));
+      w[i] = a[1] + (b[1] - a[1]) * t; bL[i] = a[2] + (b[2] - a[2]) * t; bR[i] = a[3] + (b[3] - a[3]) * t;
+    }
+    const n = Math.round(45 / this.ds); (this as { room: Float64Array }).room = w.map((_, i) => { let m = Infinity; for (let q = -2; q < n; q++) m = Math.min(m, w[wrap(i + q, N)]); return m; });
+    return [bL, bR];
   }
 
   /** Escapatorias más anchas por fuera de las curvas, sin pisar otros tramos del circuito. */
@@ -122,7 +136,7 @@ export class Corridor {
   /** Índice de `SURFACE` en la posición proyectada. */
   surface(p: { i: number; lat: number; bL: number; bR: number }): number {
     const a = Math.abs(p.lat), side = p.lat < 0 ? 1 : 2;
-    if (a <= this.half || this.data.street) return this.dirt[p.i] ? SURFACE.dirt : SURFACE.asphalt;
+    if (a <= this.w[p.i] || this.data.street) return this.dirt[p.i] ? SURFACE.dirt : SURFACE.asphalt;
     if (a <= this.half + KERB_WIDTH && this.kerb[p.i] & side) return SURFACE.kerb;
     const b = side === 1 ? p.bL : p.bR;
     return this.gravel[p.i] === side && a > this.half + 4 && a < b - 1.5 ? SURFACE.gravel : SURFACE.grass;
