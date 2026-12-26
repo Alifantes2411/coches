@@ -1,11 +1,12 @@
 // Torneos que se pueden correr cuando se quiera, fuera del modo carrera: los clásicos, uno por país, los de rally y los de ciudad. Solo datos.
-import { ROUNDS, RALLY, on } from './trophy.js';
+import { ARAGON, ROUNDS, RALLY, on } from './trophy.js';
 import { COUNTRIES } from './paises.js';
 const W = ['despejado', 'cambiante', 'viento', 'lluvia', 'despejado', 'despejado', 'niebla', 'despejado', 'tormenta', 'despejado'], sky = (i, k) => W[(i * 7 + k * 3) % W.length];
 export const KINDS = [['especial', 'Especiales'], ['pais', 'Por país'], ['tierra', 'Rally y tierra'], ['ciudad', 'Ciudades']];
 const own = (id, kind, name, note, rounds) => ({ id, kind, name, the: (/^(Copa|Vuelta)/.test(name) ? 'la ' : 'el ') + name, note, rounds: rounds.map(r => typeof r === 'string' ? on(...r.split(':')) : r) });
 export const CUPS = [
   own('clasico', 'especial', 'Trofeo Clásico', 'El de siempre: autódromo, sierra y costa.', ROUNDS),
+  own('aragon', 'especial', 'Copa de Aragón', 'Zaragoza, Alcañiz y los Mallos de Riglos.', ARAGON),
   own('montana', 'especial', 'Copa de los Puertos', 'Carreteras de montaña, curvas cerradas y vistas largas.', ['tirol', 'tauro:viento', 'rocosas']),
   own('nieve', 'especial', 'Copa del Invierno', 'Tres sitios con nieve alrededor de la pista.', ['hokkaido', 'saimaa:niebla', 'laponia']),
   own('mares', 'especial', 'Copa de los Mares', 'Siempre con el mar a la vista.', ['algarve', 'victoria:viento', 'cabo']),

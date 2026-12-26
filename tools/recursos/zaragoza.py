@@ -123,7 +123,17 @@ ZB=[]
 for v in N.values():
     if v[2].get('highway')=='crossing' and near(rot(v))<9: ZB.append(rot(v))
 ZB=[p for i,p in enumerate(ZB) if all(math.dist(p,q)>24 for q in ZB[:i])]; print('pasos de cebra',len(ZB))
-D={'cruces':[flat([p])for p in ZB],'b':B,'arboles':TR,'parques':PK,'rio':[flat([rot(p) for p in L]) for L in RIO],'giro':[round(H[0],6),round(H[1],6),*S0],'propios':[[i,flat(thin(q['P'],.25))] for i,q in own if q['a']>60]}
+VIAS=[]
+for n,t in W.values():
+    if t.get('railway')!='tram': continue
+    L=[]
+    for q in dense(poly(n))+[(1e9,1e9)]:
+        if near(q)<150 and q[0]<1e8: L.append(q)
+        else:
+            if len(L)>3: VIAS.append(flat(L))
+            L=[]
+print('vías del tranvía',len(VIAS))
+D={'vias':VIAS,'cruces':[flat([p])for p in ZB],'b':B,'arboles':TR,'parques':PK,'rio':[flat([rot(p) for p in L]) for L in RIO],'giro':[round(H[0],6),round(H[1],6),*S0],'propios':[[i,flat(thin(q['P'],.25))] for i,q in own if q['a']>60]}
 s=json.dumps(D,separators=(',',':')); open('src/assets/ciudad/zaragoza.json','w').write(s); print(len(s)//1024,'KB',len(TR),'árboles',len(PK),'parques')
 L=[0]
 for i in range(len(AX)): L.append(L[-1]+math.dist(AX[i],AX[(i+1)%len(AX)]))

@@ -21,6 +21,8 @@
 | Camiones, garajes, pantallas, noria, globos, torres, tiendas y demás | Propios, levantados por el juego en `src/circo.js`; equipos y marcas inventados |
 | Público | Propio: 64 figuras dibujadas por `publico.js` |
 | Mapa del modo carrera | Natural Earth (dominio público): países a 1:50 m y provincias a 1:10 m, con `mapa.mjs` |
+| Calles, edificios, árboles y vías del tranvía de Zaragoza | © colaboradores de OpenStreetMap (ODbL), con `zaragoza.py`; monumentos y suelos, propios, en `src/zaragoza.js` y `src/ground.js` |
+| Datos sobre Aragón | Textos propios, en `src/sabias.js` |
 | Trazado de Alcañiz | © colaboradores de OpenStreetMap (ODbL) y alturas EU-DEM de Copernicus, con `trazado.py` |
 
 Se ejecutan desde la raíz, con los originales en `assets/` y el resultado en `out/`:

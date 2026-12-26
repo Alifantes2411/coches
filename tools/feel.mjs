@@ -35,9 +35,9 @@ console.log('Muelle y ruido');
 }
 console.log('Ajustes');
 {
-  const K = Object.keys(PARAMS), t = new Tuning(); ok('de fábrica, Simcade', t.name === 'Simcade' && K.every(k => t.v[k] === PARAMS[k].simcade)); ok('los tres perfiles caben en su rango y cada parámetro tiene grupo', K.every(k => PROFILES.every(([p]) => PARAMS[k][p] >= PARAMS[k].min && PARAMS[k][p] <= PARAMS[k].max) && GROUPS.some(g => g[0] === PARAMS[k].group)));
-  const v = t.v; t.cycle(1); ok('al cambiar de perfil, los módulos siguen leyendo el mismo objeto', t.v === v && t.name === 'Arcade'); t.turn('smoke', 1); ok('tocar un valor lo vuelve propio', t.profile === CUSTOM && t.v.smoke === 1.8); t.turn('smoke', -1); ok('y al deshacerlo vuelve al perfil', t.profile === 'arcade'); for (let i = 0; i < 99; i++) t.turn('smoke', 1); ok('no pasa del máximo', t.v.smoke === PARAMS.smoke.max, t.text('smoke'));
-  ok('se guarda y se recupera', JSON.stringify(new Tuning(JSON.parse(JSON.stringify(t.save()))).v) === JSON.stringify(t.v)); const x = new Tuning({ profile: 'propio', values: { smoke: 'mucho', dust: 1e9, inventado: 3 } }); ok('un guardado estropeado no rompe nada', x.v.smoke === 1 && x.v.dust === PARAMS.dust.max && !('inventado' in x.v) && new Tuning('basura').name === 'Simcade');
+  const K = Object.keys(PARAMS), t = new Tuning(); ok('de fábrica, Equilibrado', t.name === 'Equilibrado' && K.every(k => t.v[k] === PARAMS[k].simcade)); ok('los tres perfiles caben en su rango y cada parámetro tiene grupo', K.every(k => PROFILES.every(([p]) => PARAMS[k][p] >= PARAMS[k].min && PARAMS[k][p] <= PARAMS[k].max) && GROUPS.some(g => g[0] === PARAMS[k].group)));
+  const v = t.v; t.cycle(1); ok('al cambiar de perfil, los módulos siguen leyendo el mismo objeto', t.v === v && t.name === 'Intenso'); t.turn('smoke', 1); ok('tocar un valor lo vuelve propio', t.profile === CUSTOM && t.v.smoke === 1.8); t.turn('smoke', -1); ok('y al deshacerlo vuelve al perfil', t.profile === 'arcade'); for (let i = 0; i < 99; i++) t.turn('smoke', 1); ok('no pasa del máximo', t.v.smoke === PARAMS.smoke.max, t.text('smoke'));
+  ok('se guarda y se recupera', JSON.stringify(new Tuning(JSON.parse(JSON.stringify(t.save()))).v) === JSON.stringify(t.v)); const x = new Tuning({ profile: 'propio', values: { smoke: 'mucho', dust: 1e9, inventado: 3 } }); ok('un guardado estropeado no rompe nada', x.v.smoke === 1 && x.v.dust === PARAMS.dust.max && !('inventado' in x.v) && new Tuning('basura').name === 'Equilibrado');
 }
 console.log('Centro de sensaciones y cámara, con la física del juego');
 {

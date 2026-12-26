@@ -1,5 +1,6 @@
 // Pantallas de carga: al abrir el juego y al cambiar de circuito. El trazado se dibuja a medida que avanza la carga.
 import { weatherIcon } from './iconos.js';
+import { FACTS } from './sabias.js';
 const $ = s => document.querySelector(s);
 const TIPS = [
   'Pegado a la trasera de otro coche vas a rebufo: el viento se calla y corres más en recta. Si se aparta, el hueco tarda un momento en cerrarse.',
@@ -29,7 +30,7 @@ export function first(o) { draw(o); $('#l-tip').textContent = pick(TIPS); progre
 export function card({ id, track, km, laps, dirt, weather, weatherId, outline, car, tyre, cup, rally, record }) {
   $('#l-foto').className = 'foto'; void $('#l-foto').offsetWidth; $('#l-foto').className = 'foto f-' + id; draw(outline); $('#l-sub').textContent = cup || 'Carrera suelta'; $('#l-tit').className = ''; $('#l-tit').textContent = track.name; $('#l-desc').textContent = `${track.description}.`;
   const cell = (n, v) => `<div><small>${n}</small>${v}</div>`; $('#l-dat').innerHTML = cell('Longitud', `${km.toFixed(1).replace('.', ',')} km`) + cell('Vueltas', laps > 0 ? laps : laps ? 'Hasta que quede uno' : 'Las que quieras') + (dirt ? cell('Tierra', Math.round(dirt * 100) + ' %') : '') + '<hr>' + cell('Clima', weatherIcon(weatherId) + weather.name) + cell('Tu coche', car) + cell('Neumáticos', tyre) + (record ? '<hr>' + cell('Récord del circuito', record) : '');
-  $('#l-tip').textContent = pick(cup ? [...(rally ? RALLY : CUP), ...CUP, ...TIPS] : rally ? [...RALLY, ...RALLY, ...TIPS] : TIPS); $('#bar i').style.transition = 'none'; progress(0); void $('#bar').offsetWidth; $('#bar i').style.transition = '';
+  if (FACTS[id]) { const [t, x] = FACTS[id][Math.random() * FACTS[id].length | 0]; $('#l-tip').innerHTML = `<b>${t}</b>${x}`; } else $('#l-tip').textContent = pick(cup ? [...(rally ? RALLY : CUP), ...CUP, ...TIPS] : rally ? [...RALLY, ...RALLY, ...TIPS] : TIPS); $('#bar i').style.transition = 'none'; progress(0); void $('#bar').offsetWidth; $('#bar i').style.transition = '';
 }
 export function progress(p, text) {
   $('#bar i').style.transform = `translateX(${p - 100}%)`; $('#l-pct').textContent = `${Math.round(p)} %`; if (text) $('#loadtxt').textContent = text;
