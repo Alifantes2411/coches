@@ -71,8 +71,8 @@ export function levantar(o) {
     if (I.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setIndex(I); g.computeVertexNormals(); const n = g.attributes.normal; if (n.getY(0) < 0) for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); g.setIndex(I); steel.side = THREE.DoubleSide; add(g, steel, false, true); } }
 
   // ---------- monumentos y verde ----------
-  monumentos({ ...o, ...Q, night: !!C.night, Z, D, RIO, tablero, id: kit.id, trees, palms });
+  const leds = []; monumentos({ leds, ...o, ...Q, night: !!C.night, Z, D, RIO, tablero, id: kit.id, trees, palms });
   const palm = C.tree[0] === 'palmera', plantAt = (x, z, k = 1) => { if (palm && k === 1) return palms.push([x, z, u(.85, 1.2)]); const [t, , lo, hi] = one(broad), sc = KIND[t][0] * k * Math.min(u(lo, hi), 11 / KIND[t][0]) * .95; trees.push([x, height(x, z) - .05, z, sc, R() * 6.28, t, u(-.4, .5), u(.95, 1.12)]); };
   for (const [a, b] of D.arboles) { const x = a / 10, z = b / 10; if (Z.near(x, z).c > 1.5 && !Z.busy(x, z) && !onRoad(x, z)) plantAt(x, z); } verde(o, Z, D, plantAt, (x, z) => RIO.wet && RIO.depth(x, z) > -2.5 || onRoad(x, z));
-  return { lots, rails: () => false, busy: Z.busy, near: Z.near, bare: () => false, river: RIO, road: onRoad, flat, line, roads, vias, palms, stats: { edificios: Z.solids.length, fachadas: lots.length } };
+  return { lots, rails: () => false, busy: Z.busy, near: Z.near, bare: () => false, river: RIO, road: onRoad, flat, line, roads, vias, leds, palms, stats: { edificios: Z.solids.length, fachadas: lots.length } };
 }
