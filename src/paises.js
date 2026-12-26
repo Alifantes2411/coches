@@ -51,7 +51,7 @@ export const COUNTRIES = [
 ];
 /** Todos los circuitos nuevos: {id, name, note, kind, scene, country, seed} */
 export const NEW = COUNTRIES.flatMap((c, i) => c.tracks.filter(t => t.length > 3).map(([id, name, , , kind, scene, note]) => ({ id, name, note, kind, scene, country: c.id, seed: [...id].reduce((n, q) => Math.imul(n, 31) + q.charCodeAt(0) | 0, 7) >>> 0 })));
-// Los 16 urbanos: calles cerradas de una ciudad, con un trazado inventado sobre su mapa; el de Zaragoza es el de sus calles de verdad. Se corren en carrera suelta y en las copas y carreras con premio; no puntúan para la clasificación.
+// Los 16 urbanos: calles cerradas de una ciudad, con un trazado inventado sobre su mapa; el de Zaragoza es el de sus calles de verdad. Se corren en carrera suelta, en copas y, desde Turismos, también en los torneos puntuables (temporada.js).
 // [id, nombre, país, lon, lat, descripción]. Su aspecto (arquitectura, luz, arbolado) sale de src/urbes.js
 export const URBAN = [
   ['zaragoza', 'Zaragoza', 'ES', -.878, 41.655, 'Calcado de las calles de verdad: Echegaray junto al Ebro, la plaza del Pilar, Don Jaime, Independencia y vuelta por la Mina'],

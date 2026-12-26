@@ -1,6 +1,6 @@
 <h1><img src="escritorio/icono.png" width="56" alt=""> The Last Tenth</h1>
 
-Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas inventadas, 87 circuitos en 24 países, 15 de ellos por las calles de una ciudad, rally con clima, 43 torneos para elegir y un modo carrera en el que llevas a un piloto por medio mundo, de Promoción a Élite.
+Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas inventadas, 87 circuitos en 24 países, 15 de ellos por las calles de una ciudad, rally con clima, 43 torneos para elegir y un modo carrera en el que llevas a un piloto por medio mundo, de Amateur a Élite.
 
 ![Frenada en el Circuito de la Costa](capturas/frenada-costa.jpg)
 
@@ -80,8 +80,8 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas
   - **Calendario:** el mes en cuatro hojas con foto, y debajo el año entero, con el puesto en que acabaste en cada torneo. Avanza semana a semana, con tres acciones en cada una: entrenar (sales más adelante), trabajar en el taller, actos con aficionados (fama), buscar patrocinador o correr. Los torneos y las copas gastan dos acciones; las cuatro carreras sueltas de cada semana, una: tres por el mundo y otra, mejor pagada, por las calles de una ciudad. Los patrocinadores pagan cada semana o por victoria.
   - **Mapa:** los 24 países con torneo, con su fecha, sus tres circuitos y los récords. En España y en Italia hay además una copa.
   - **Concesionario:** se elige la marca y el mapa del mundo vuela al país y la ciudad de donde es, con sus coches, sus CV y su precio. También hay una lista de todos con filtros.
-  - **Economía:** empiezas con lo justo para un utilitario y alguna pieza, por debajo de la media de Promoción. Los coches cuestan según lo que corren: uno de Turismos no baja de 9.000 € y uno de Élite, de 26.000. Las piezas se pagan según lo que mejoran, y las gomas de competición son de las más caras. Conduciendo bien se sube de categoría más o menos en una temporada. Se apuesta hasta 250 € en Promoción, 1.000 en Turismos y 5.000 en Élite. `node tools/run.mjs economia` simula carreras enteras para comprobarlo.
-  - **Tres categorías:** Promoción (hasta 130 CV), Turismos (hasta 190) y Élite (hasta 300). Los coches no tienen categoría: manda la potencia que llevan. Un utilitario de serie corre en Promoción y, con piezas, llega a la de Turismos. Cada una paga más que la anterior.
+  - **Economía:** empiezas con lo justo para un utilitario y alguna pieza, por debajo de la media de Amateur. Los coches cuestan según lo que corren: uno de Turismos no baja de 9.000 € y uno de Élite, de 26.000. Las piezas se pagan según lo que mejoran, y las gomas de competición son de las más caras. Conduciendo bien se sube de categoría más o menos en una temporada. Se apuesta hasta 250 € en Amateur, 1.000 en Turismos y 5.000 en Élite. `node tools/run.mjs economia` simula carreras enteras para comprobarlo.
+  - **Tres categorías:** Amateur (hasta 130 CV), Turismos (hasta 190) y Élite (sin límite). Los coches no tienen categoría: manda la potencia que llevan. Un utilitario de serie corre en Amateur y, con piezas, llega a la de Turismos. Cada una paga más que la anterior.
   - **Taller y taller de tuning:** las piezas van en una fila abajo y se ven puestas en el coche al pasar por ellas. A la izquierda gira una muestra y unas barras dicen cuánto cambian la potencia, el peso, el 0-100, la punta, el agarre, la frenada y el estilo. Se prueba gratis y se paga al montar. Cada motor tiene un tope realista: por ejemplo, un utilitario de 75 CV no pasa de 115.
   - **Tuning:** todo lo de Personalizar, con precio: 21 llantas, 11 alerones, splitters, faldones, difusores, capós, aletas, techo, faros, colas de escape, pinzas, neones por zonas, cristales de color, 21 vinilos y dorsal. Los alerones y los kits también cambian cómo va el coche.
   - **Mantenimiento:** el aceite, los frenos, las bujías, el refrigerante, el embrague y la correa se gastan con los kilómetros de carrera, y los líquidos también con las semanas. Cada coche tiene su fiabilidad, a la vista en la central y en el taller. Si te pasas de la revisión corre y frena menos, se enciende un testigo y puede averiarse en plena carrera; arreglar lo roto cuesta más del doble que cambiarlo a tiempo. Entre carrera y carrera de un torneo también se puede. Los eléctricos llevan menos cosas que cambiar.
@@ -156,7 +156,7 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas
 
 ![Oficina del modo carrera](capturas/carrera-central.jpg)
 
-![Clasificación de Promoción](capturas/carrera-clasificacion.jpg)
+![Clasificación de Amateur](capturas/carrera-clasificacion.jpg)
 
 ![Concesionario: cada marca, en su país](capturas/carrera-concesionario.jpg)
 

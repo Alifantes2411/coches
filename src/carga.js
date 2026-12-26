@@ -9,7 +9,7 @@ const TIPS = [
   'Hay cuatro cámaras: cercana, lejana, capó e interior. Se cambian con triángulo o con la C.',
   'Si la cámara o la vibración te molestan, en Opciones, Tacto al volante, hay tres perfiles y cada ajuste por separado.',
   'Los rivales se igualan a tu coche: si le montas piezas, ellos también.',
-  'En el modo carrera cuenta la potencia: cualquier coche vale para una categoría si no pasa de sus CV.',
+  'En el modo carrera cuenta la potencia: cualquier coche vale para una categoría si no pasa de sus CV, y en Élite no hay límite.',
   'Cada circuito tiene su récord. Está en el marcador, debajo de tu mejor vuelta.',
   'En el modo carrera el coche se gasta: cambia el aceite y los frenos a tiempo, en el taller, y no te dejará tirado.',
   'En la ciudad no hay escapatoria: los bloques de hormigón están a un metro del asfalto. Frena antes de lo que te pida el cuerpo.',

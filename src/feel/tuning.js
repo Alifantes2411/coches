@@ -2,7 +2,7 @@
 // Cada parámetro declara su rango, su paso y lo que vale en los tres perfiles. 1 = intensidad de referencia.
 // Los módulos reciben `tuning.v` (un objeto plano que nunca cambia de identidad) y lo leen cada fotograma: se puede ajustar en marcha.
 
-export const PROFILES = [['realista', 'Realista'], ['simcade', 'Simcade'], ['arcade', 'Arcade']];
+export const PROFILES = [['realista', 'Suave'], ['simcade', 'Equilibrado'], ['arcade', 'Intenso']];
 export const CUSTOM = 'propio';
 /** Solo salen en la conducción arcade: cómo gira y cómo derrapa el coche. */
 export const ARC_GROUP = 'derrape';

@@ -92,18 +92,23 @@ Section
   ; el juego se llamaba Coches: fuera los accesos con el nombre antiguo
   Delete "$DESKTOP\Coches.lnk"
   Delete "$SMPROGRAMS\Coches.lnk"
-  CreateShortCut "$DESKTOP\The Last Tenth.lnk" "$INSTDIR\Coches.exe"
-  CreateShortCut "$SMPROGRAMS\The Last Tenth.lnk" "$INSTDIR\Coches.exe"
+  ; el icono va en su propio archivo: el del programa, Windows lo recuerda por la ruta y seguiría saliendo el antiguo
+  CreateShortCut "$DESKTOP\The Last Tenth.lnk" "$INSTDIR\Coches.exe" "" "$INSTDIR\resources\app\the-last-tenth.ico" 0
+  CreateShortCut "$SMPROGRAMS\The Last Tenth.lnk" "$INSTDIR\Coches.exe" "" "$INSTDIR\resources\app\the-last-tenth.ico" 0
   WriteRegStr HKCU "Software\Coches" "Carpeta" "$INSTDIR"
   WriteRegStr HKCU "${CLAVE}" "DisplayName" "The Last Tenth"
   WriteRegStr HKCU "${CLAVE}" "DisplayVersion" "${VERSION}"
-  WriteRegStr HKCU "${CLAVE}" "DisplayIcon" "$INSTDIR\Coches.exe"
+  WriteRegStr HKCU "${CLAVE}" "DisplayIcon" "$INSTDIR\resources\app\the-last-tenth.ico"
   WriteRegStr HKCU "${CLAVE}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${CLAVE}" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
   WriteRegStr HKCU "${CLAVE}" "QuietUninstallString" '"$INSTDIR\Desinstalar.exe" /S'
   WriteRegDWORD HKCU "${CLAVE}" "EstimatedSize" ${KB}
   WriteRegDWORD HKCU "${CLAVE}" "NoModify" 1
   WriteRegDWORD HKCU "${CLAVE}" "NoRepair" 1
+  ; avisa a Windows de que vuelva a leer los iconos
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+  nsExec::Exec '"$SYSDIR\ie4uinit.exe" -show'
+  Pop $0
 SectionEnd
 
 Section "Uninstall"

@@ -1,6 +1,7 @@
 // Archivo del mundo de los pilotos: quién gana cada torneo, qué récords caen y cómo acaba cada uno la temporada. Se guarda con la partida, en listas cortas. Sin dependencias gráficas.
 // h = { n: {piloto: [nombre, bandera]}, g: torneos [semana, categoría, piloto, puntos], r: récords [semana, circuito, categoría, piloto, coche, tiempo], p: {piloto: [[año, categoría, puesto, puntos], …]} }. El piloto 0 eres tú.
-const YEAR = 48, KEEP = 24, CLS = ['P', 'T', 'X'], num = Number.isFinite, safe = s => String(s).replace(/[<>&"]/g, '').slice(0, 40);
+import { YEAR } from './calendario.js';
+const KEEP = 24, CLS = ['P', 'T', 'X'], num = Number.isFinite, safe = s => String(s).replace(/[<>&"]/g, '').slice(0, 40);
 export const newBook = () => ({ n: {}, g: [], r: [], p: {} });
 export const yearOf = abs => Math.floor(abs / YEAR);
 const sign = (h, p) => { h.n[p.i] = [`${p.f} ${p.l}`, p.n]; return p.i; };

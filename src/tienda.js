@@ -58,7 +58,7 @@ export function goods(D, key) {
 export function wearing(D, key) { const [a, b] = key.split(':'); if (a === 'part') return PARTS.choices(D.id, D.build, b).now; if (a === 'knob') return stop(PARTS.knobs(D.id, D.build)[b]?.value); if (!isTone(a)) return D.look[a]; const v = toneNow(D, a); if (v === '') return ''; return shades(a).some(p => p[1] === v) ? v : 'otro'; }
 /** Situación de una pieza: montada, tuya, a la venta o fuera de lo que aguanta el motor. `D0`: el coche como está; `D`: con la pieza puesta. */
 export function offer(C, D0, D) {
-  const b = CR.bill(C, D.id, D), hp = CR.powerOf(D.id, D.build), max = CR.limitOf(D.id); if (!b.changed) return { state: 'on', text: 'Montado', price: 0 }; if (hp > max && !C.free) return { state: 'over', text: 'No se puede', price: b.total, why: `Este motor aguanta ${max} CV y así tendría ${hp}.` };
+  const b = CR.bill(C, D.id, D), hp = CR.powerOf(D.id, D.build), max = CR.roomOf(C, D.id); if (!b.changed) return { state: 'on', text: 'Montado', price: 0 }; if (hp > max && !C.free) return { state: 'over', text: 'No se puede', price: b.total, why: `Este motor aguanta ${max} CV y así tendría ${hp}.` };
   if (b.total) return { state: b.total > C.money ? 'poor' : 'sale', text: '', price: b.total, lack: Math.max(0, b.total - C.money) }; return { state: 'mine', text: C.free ? 'Gratis' : b.items.some(q => q.key && C.owned[D.id].includes(q.key)) ? 'Ya es tuyo' : b.items.length ? 'De serie' : 'Gratis', price: 0 };
 }
 /** Montaje completo de un borrador, con lo que aportan las piezas de carrocería. */
@@ -67,7 +67,7 @@ const BARS = [['hp', 'Potencia', ' CV', 0, 0, 1], ['kg', 'Peso', ' kg', 0, 1500,
 const sheet = D => { const b = worn(D); return { ...PARTS.sheetOf(D.id, b), ...PARTS.roadOf(D.id, b), hp: CR.powerOf(D.id, D.build), style: styleOf(D.look) }; };
 /** Barras de cómo queda el coche: `a` y `b`, de 0 a 1, antes y después (más larga, mejor), con la potencia sobre el límite `cap` de tu categoría; `diff` con el signo de la cifra y `good` si mejora. */
 export function effects(D0, D, cap) {
-  const x = sheet(D0), y = sheet(D), max = Math.max(Math.min(CR.limitOf(D.id), cap || 999), y.hp); return BARS.map(([k, name, unit, dec, lo, hi]) => { if (k === 'hp') hi = max; const t = v => Math.max(.02, Math.min(1, (v - lo) / (hi - lo))), r = v => +v.toFixed(dec), d = r(r(y[k]) - r(x[k])); return { k, name, unit, dec, value: r(y[k]), diff: d, good: d ? (d > 0) === hi > lo : null, a: d ? t(x[k]) : t(y[k]), b: t(y[k]), max: k === 'hp' && cap ? Math.min(CR.limitOf(D.id), cap) : null }; });
+  const x = sheet(D0), y = sheet(D), free = cap === Infinity, max = Math.max(free ? 600 : Math.min(CR.limitOf(D.id), cap || 999), y.hp); return BARS.map(([k, name, unit, dec, lo, hi]) => { if (k === 'hp') hi = max; const t = v => Math.max(.02, Math.min(1, (v - lo) / (hi - lo))), r = v => +v.toFixed(dec), d = r(r(y[k]) - r(x[k])); return { k, name, unit, dec, value: r(y[k]), diff: d, good: d ? (d > 0) === hi > lo : null, a: d ? t(x[k]) : t(y[k]), b: t(y[k]), max: k === 'hp' && cap && !free ? Math.min(CR.limitOf(D.id), cap) : null }; });
 }
 /** Aviso si con la pieza el coche se pasa del límite de tu categoría, o si vuelve a entrar en él. */
 export function classMove(C, D0, D) { if (C.free) return ''; const c = CR.catOf(C.cat), a = CR.powerOf(D0.id, D0.build), b = CR.powerOf(D.id, D.build); return b > c.max ? `<b class="ojo">Con ${b} CV pasas de los ${c.max} de ${c.name}: no podrías correr.</b>` : a > c.max ? `Vuelves a cumplir el límite de ${c.name}, ${c.max} CV.` : ''; }

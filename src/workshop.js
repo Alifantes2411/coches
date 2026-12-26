@@ -8,9 +8,10 @@ export const JOBS = [
   { part: 'body', name: 'Chapa y pintura', full: 1800, effect: d => d.drag > 1.005 ? `+${Math.round((d.drag - 1) * 100)} % de resistencia al aire` : 'Solo arañazos' },
   { part: 'glass', name: 'Cristales y faros', full: 700, effect: () => 'No afecta al rendimiento' },
 ];
-export function price(job, d) { const l = d.partLevel(job.part); return l < .01 ? 0 : Math.round(job.full * (.15 + .85 * l) / 10) * 10; }
+/** `k`: parte del precio que se paga; en el modo carrera depende de lo que duren las carreras (duracion.js). */
+export function price(job, d, k = 1) { const l = d.partLevel(job.part); return l < .01 ? 0 : Math.round(job.full * k * (.15 + .85 * l) / 10) * 10; }
 export const damageOf = e => { const d = new Damage(); d.load(e.damage); return d; };
 /** Repara una parte del coche de `e` (fila del trofeo) si le llega el dinero. */
-export function repair(e, job) { const d = damageOf(e), c = price(job, d); if (!c || c > e.money) return false; d.repair(job.part); e.money -= c; e.damage = d.save(); return true; }
+export function repair(e, job) { const d = damageOf(e), c = price(job, d, e.rate); if (!c || c > e.money) return false; d.repair(job.part); e.money -= c; e.damage = d.save(); return true; }
 /** Los rivales arreglan primero lo que les quita más tiempo, mientras les quede dinero. */
 export function autoRepair(e) { for (const j of JOBS) repair(e, j); }

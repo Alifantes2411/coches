@@ -1,8 +1,9 @@
 // Mando de PS5 (Gamepad API) y teclado, con vibración.
+const KEYS = { up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'], left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], ok: ['Enter', 'NumpadEnter', 'Space'], back: ['Backspace'], cam: ['KeyC'], pause: ['Escape', 'KeyP'], prev: ['KeyQ', 'PageUp'], next: ['KeyE', 'PageDown'] }, HELD = ['up', 'down', 'left', 'right'];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), NOP = () => { };
 export class Input {
   constructor() {
-    this.k = {}; this.kp = {}; this.steer = 0; this.kThr = 0; this.kBrk = 0; this.pad = null; this.prev = []; this.ev = {}; this.lastV = 0; this.usingPad = false; this.rx = 0; this.rep = 0; this.fx = { startDelay: 0, duration: 140, strongMagnitude: 0, weakMagnitude: 0, leftTrigger: 0, rightTrigger: 0 };
+    this.k = {}; this.kp = {}; this.steer = 0; this.kThr = 0; this.kBrk = 0; this.pad = null; this.prev = []; this.ev = {}; this.lastV = 0; this.usingPad = false; this.rx = 0; this.menus = false; this.hold = {}; /* menus: hay un menú delante, y mantener pulsada una dirección la repite */ this.fx = { startDelay: 0, duration: 140, strongMagnitude: 0, weakMagnitude: 0, leftTrigger: 0, rightTrigger: 0 };
     addEventListener('keydown', e => { if (!e.repeat) this.kp[e.code] = 1; this.k[e.code] = 1; this.usingPad = false; if (/^Key[WASD]$/.test(e.code)) this.wasd = true; else if (['ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.code)) this.wasd = false; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(e.code)) e.preventDefault(); });
     addEventListener('keyup', e => { this.k[e.code] = 0; }); addEventListener('blur', () => { this.k = {}; });
   }
@@ -12,7 +13,7 @@ export class Input {
     // teclado
     const kd = (K.ArrowRight || K.KeyD ? 1 : 0) - (K.ArrowLeft || K.KeyA ? 1 : 0), rate = kd === 0 ? 5 : (Math.sign(this.steer) !== kd && this.steer !== 0 ? 7 : 2.6); this.steer += clamp(kd - this.steer, -rate * dt, rate * dt); st = this.steer;
     this.kThr = clamp(this.kThr + (K.ArrowUp || K.KeyW ? 4.5 : -8) * dt, 0, 1); this.kBrk = clamp(this.kBrk + ((K.ArrowDown && !this.wasd) || K.KeyS ? 4.5 : -9) * dt, 0, 1); thr = this.kThr; brk = this.kBrk; hand = !!K.Space; let look = !!(K.KeyV || (this.wasd && K.ArrowDown)); // mirar atrás: con las flechas, abajo es el freno; con WASD queda libre
-    for (const [e, ks] of Object.entries({ up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'], left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], ok: ['Enter', 'NumpadEnter', 'Space'], back: ['Backspace'], cam: ['KeyC'], pause: ['Escape', 'KeyP'], prev: ['KeyQ', 'PageUp'], next: ['KeyE', 'PageDown'] })) if (ks.some(c => P[c])) ev[e] = true; this.kp = {};
+    for (const [e, ks] of Object.entries(KEYS)) if (ks.some(c => P[c])) ev[e] = true; this.kp = {};
     if (g) {
       const std = g.mapping === 'standard', B = i => g.buttons[i] ? (g.buttons[i].value || (g.buttons[i].pressed ? 1 : 0)) : 0, A = i => g.axes[i] || 0; let m;
       if (std) m = { l2: B(6), r2: B(7), x: B(0), o: B(1), sq: B(2), tri: B(3), l1: B(4), r1: B(5), opt: B(9), u: B(12), d: B(13), l: B(14), r: B(15), rx: A(2) };
@@ -22,6 +23,10 @@ export class Input {
       thr = Math.max(thr, m.r2 < .03 ? 0 : m.r2); brk = Math.max(brk, m.l2 < .03 ? 0 : m.l2); hand = hand || m.sq > .5; look ||= m.d > .5; this.rx = dz(m.rx);
       const now = { up: m.u > .5 || ly < -.6, down: m.d > .5 || ly > .6, left: m.l > .5 || lx < -.6, right: m.r > .5 || lx > .6, ok: m.x > .5, back: m.o > .5, cam: m.tri > .5, pause: m.opt > .5, prev: m.l1 > .5, next: m.r1 > .5 }; for (const k in now) if (now[k] && !this.prev[k]) ev[k] = true; this.prev = now;
       if (thr > .1 && !this.kThr || Object.values(now).some(Boolean) || Math.abs(s) > .1) this.usingPad = true;
+    }
+    for (const q of HELD) { // dejar pulsado: espera un poco, repite y cada vez va más deprisa. Lo que ya venía pulsado de conducir no cuenta
+      if (!this.menus || !(KEYS[q].some(c => K[c]) || g && this.prev[q])) { this.hold[q] = null; continue; } if (ev[q]) { this.hold[q] = { t: 0, at: .34, n: 0 }; continue; }
+      const h = this.hold[q]; if (h && (h.t += dt) >= h.at) { ev[q] = ev.rep = true; h.at = h.t + Math.max(.026, .12 * .88 ** h.n++); }
     }
     this.out = { throttle: thr, brake: brk, steer: clamp(st, -1, 1), hand, look };
   }

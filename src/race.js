@@ -2,12 +2,12 @@
 import { gripMap, makeWeather, speedProfile } from './trackdata.js';
 import { Vehicle } from './vehicle.js';
 import { PUSH, RIVAL } from './conduccion.js';
+import { LENGTHS, cleanLength } from './duracion.js';
 import { SIMULATION, TRACKS, TrackGround, VehicleStage, WallStage, World } from '../engine/index.ts';
 /** Vueltas de cada circuito: los tramos de rally son más largos. */
 export const lapsOf = id => TRACKS[id].laps ?? (TRACKS[id].rally ? 2 : 3);
-/** Duración que se elige antes de correr. k: vueltas respecto a la corta; pay: por cuánto se multiplican los premios. */
-export const LENGTHS = { corta: { name: 'Corta', k: 1, pay: 1 }, media: { name: 'Media', k: 2, pay: 1.6 }, larga: { name: 'Larga', k: 4, pay: 2.6 } };
-export const cleanLength = v => LENGTHS[v] ? v : 'corta', lapsFor = (id, len) => lapsOf(id) * LENGTHS[cleanLength(len)].k;
+export { LENGTHS, cleanLength };
+export const lapsFor = (id, len) => lapsOf(id) * LENGTHS[cleanLength(len)].k;
 /** Eliminación: segundos hasta la primera y entre una y otra. */
 export const KNOCK = { corta: [50, 25], media: [70, 45], larga: [90, 80] };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
