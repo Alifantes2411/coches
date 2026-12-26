@@ -117,9 +117,9 @@ export function act(C, id) { const t = TASKS[id]; if (!t || C.acts < 1 || t.can(
 export function signDeal(C, i) { const d = C.offers[i]; if (!d || C.deals.length > 1) return false; C.deals.push({ ...d }); C.offers = []; return true; }
 /** Pasa a la semana siguiente: cobran los contratos, caducan los que acaban y vuelven las acciones. */
 export function nextWeek(C) {
-  if (C.world) { const me = meIn(C); M.live(C.world, absOf(C), false, me); if (me.fell) demote(C, me.fell, 0); FOE.week(C, absOf(C), standing(C)); C.pts = C.pts.filter(q => q[0] > absOf(C) + 1 - YEAR); }
+  const cat = C.cat, was = C.world ? myRank(C).pos : 0; if (C.world) { const me = meIn(C); M.live(C.world, absOf(C), false, me); if (me.fell) demote(C, me.fell, 0); FOE.week(C, absOf(C), standing(C)); C.pts = C.pts.filter(q => q[0] > absOf(C) + 1 - YEAR); }
   CARE.age(C); const out = { pay: 0, ended: [], season: false }; for (const d of C.deals) { out.pay += d.pay; if (--d.weeks < 1) out.ended.push(d.name); } C.money += out.pay; C.deals = C.deals.filter(d => d.weeks > 0); C.offers = []; C.ran = []; C.acts = ACTS; C.pace = Math.max(C.pilot?.from === 'karting' ? 30 : 0, C.pace - 2); C.fame = Math.max(0, C.fame - 1);
-  if (++C.week >= YEAR) { C.week = 0; C.season++; out.season = true; if (C.pilot) C.pilot.age = Math.min(99, C.pilot.age + 1); } return out;
+  if (++C.week >= YEAR) { C.week = 0; C.season++; out.season = true; if (C.pilot) C.pilot.age = Math.min(99, C.pilot.age + 1); } if (C.world) { out.wk = C.world.wk; out.pos = [was, myRank(C).pos]; out.moved = cat !== C.cat; } return out;
 }
 
 // ---------- talleres: se prueba sobre un borrador y se paga al montar ----------
@@ -158,8 +158,8 @@ export function enterCup(C, cup, stake = 0) { if (cup.loose ? looseBlocked(C, cu
 // ---------- clasificación y torneos puntuables ----------
 /** Semana contada desde el principio de los tiempos: la que usan los puntos, que caducan al año. */
 export const absOf = C => C.season * YEAR + C.week, meIn = C => ({ i: 0, f: C.pilot.first, l: C.pilot.last, n: C.pilot.nat, a: C.pilot.age, m: C.model, k: C.cat, s: 0, r: C.pts, w: C.wins, o: C.best });
-/** Clasificación de una categoría (la tuya si no se dice): solo cuentan los puntos ganados en ella. */
-export const standing = (C, cls = C.cat) => M.ranking(C.world, absOf(C), meIn(C), cls), myRank = (C, cls = C.cat) => standing(C, cls).find(q => !q.p.i), myClass = C => catOf(C.cat);
+/** Clasificación de una categoría (la tuya si no se dice): solo cuentan los puntos ganados en ella, y tú solo sales en la tuya. */
+export const standing = (C, cls = C.cat) => M.ranking(C.world, absOf(C), meIn(C), cls), myRank = (C, cls = C.cat) => standing(C, cls).find(q => !q.p.i) || { pos: 0, pts: 0 }, myClass = C => catOf(C.cat);
 /** El torneo de esta semana, si lo hay, y el siguiente que se puede correr. */
 export const event = C => M.eventOf(absOf(C), C.cat), nextEvent = C => { for (let i = C.ran.includes('gp') ? 1 : 0; ; i++) { const e = M.eventOf(absOf(C) + i, C.cat); if (e) return e; } };
 export const eventBlocked = C => !event(C) ? 'fecha' : C.ran.includes('gp') ? 'corrido' : C.acts < RACING ? 'acciones' : !C.model ? 'coche' : over(C) ? 'limite' : '';
