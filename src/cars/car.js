@@ -13,6 +13,8 @@ import { neonLight } from './neon.js';
 import { stockLook } from '../aspecto.js';
 import { buildKit, neonPath, ownPaint, tipsOf } from './tuning.js';
 import { fitRim, loadPieces } from './piezas.js';
+import { BRANDS } from './inventados/marcas.js';
+import { crestMat } from './mats.js';
 import { wrapTexture } from './vinilos.js';
 import { Driver } from './driver.js';
 import { dressSeat } from '../piloto.js';
@@ -24,6 +26,9 @@ const PI = Math.PI;
 let MIR; const mirrorMat = () => MIR ||= new THREE.MeshStandardMaterial({ color: '#dfe6ee', roughness: .02, metalness: 1 });
 
 
+let CAP; const capGeo = () => CAP ||= new THREE.PlaneGeometry(.054, .054), capAt = new WeakMap();
+/** Hasta dónde sale el centro de una llanta, para pegar ahí el emblema. */
+function capZ(g) { if (!capAt.has(g)) { const P = g.attributes.position; let z = -9; for (let i = 0; i < P.count; i++) if (Math.hypot(P.getX(i), P.getY(i)) < .024) z = Math.max(z, P.getZ(i)); capAt.set(g, z > -9 ? z + .0012 : .06); } return capAt.get(g); }
 // ---------- plantilla por modelo (geometrías compartidas) ----------
 const cache = {}, wait = {};
 /** Descomprime la plantilla de un modelo. Hay que esperarla antes de `createCar`. */
@@ -71,6 +76,8 @@ export function createCar(id, color) {
     const bl = w.getObjectByName('giro'); bl.material = bl.material.clone(); mats.push(bl.material); const cal = mesh(calliper(), rimMaterial(), pivot); if (sz < 0) cal.rotation.y = PI; if (sx > 0) cal.scale.x = -1;
     pivot.position.set(sx * spec.axle, spec.wheelR, sz * spec.track); root.add(pivot); wheels.push({ x: sx * spec.axle, z: sz * spec.track, pivot, spin, wheel: w, face: w.getObjectByName('cara'), inner: w.children[1], blur: bl, cal, front: sx > 0, side: sz, heat: glowRing(T.wheel.disc, w, mats) });
   }
+  // tapa del buje con el emblema de la marca, como en los coches de verdad
+  const caps = BRANDS[spec.brand] ? wheels.map(w => { const m = mesh(capGeo(), crestMat(spec.brand), w.wheel); m.renderOrder = 1; return m; }) : [], recap = () => { if (caps.length) { const z = capZ(rimOn.near); for (const m of caps) m.position.z = z; } };
   // ---------- piezas sueltas: cada una es un grupo que se mueve entero (chapa, plásticos y matrícula) ----------
   const state = [0, 0, 0, 0, 0, 0]; // por pieza: 0 en su sitio, 0..1 colgando, 2 fuera
   function open() {
@@ -78,7 +85,7 @@ export function createCar(id, color) {
     T.rest.forEach((r, i) => { split[r.part].add(badges[i]); }); T.mirrors.forEach(q => split[q.part].add(mir[q.side])); guts = mesh(T.guts, gutsM); guts.userData.near = true; mount();
   }
   // ---------- taller de tuning: piezas añadidas, vinilo, acabado, llantas y lunas ----------
-  const RIMS0 = { near: T.wheel.near, far: T.wheel.far, inner: T.wheel.group.children[1].geometry, veil: T.wheel.group.getObjectByName('giro').geometry, map: T.wheel.group.getObjectByName('giro').material.map, pitch: T.wheel.pitch }; let rimOn = RIMS0; // llanta montada: la de serie o una del taller
+  const RIMS0 = { near: T.wheel.near, far: T.wheel.far, inner: T.wheel.group.children[1].geometry, veil: T.wheel.group.getObjectByName('giro').geometry, map: T.wheel.group.getObjectByName('giro').material.map, pitch: T.wheel.pitch }; let rimOn = RIMS0; recap(); // llanta montada: la de serie o una del taller
   let extra = null, look = '', shadeOf = .46, gloss = GLOSS; const extras = [], clearKit = () => { for (const o of extras) o.removeFromParent(); extras.length = 0; };
   function mount() { clearKit(); if (!extra) return; const whole = mesh(extra.geo, kitM); whole.castShadow = true; whole.userData.near = true; whole.name = 'tuning'; whole.visible = !split || kit.visible; extras.push(whole); if (split) split.forEach((g, k) => { const s = slice(extra.geo, extra.range[k]); if (!s) return; const o = mesh(s, k ? kitM : kitC, g); o.castShadow = o.userData.near = true; o.visible = !kit.visible; extras.push(o); });
     for (const [m, L] of Object.entries(extra.glow || {})) for (const q of L) { const o = mesh(q.geo, m === 'luz' ? lensM : redM, split ? split[q.part] : chassis); o.userData.near = true; o.userData.own = true; extras.push(o); } }
@@ -92,7 +99,7 @@ export function createCar(id, color) {
     setLook(L, n = 2048) {
       if (!this.peek) worn = [L, n];       const key = L ? JSON.stringify(L) + n : ''; if (key === look) return; look = key; const f = FINISH[L?.finish] || FINISH.brillo, skin = [SKIN[L?.hoodSkin] || 0, SKIN[L?.roofSkin] || 0], [h0, h1, h2, hy] = T.P.hood; u.uFin.value.set(f[0], f[1], f[2], spec.height - .16); u.uPearl.value = f[3]; paint.clearcoatRoughness = kitM.clearcoatRoughness = kitC.clearcoatRoughness = f[4]; split?.forEach(g => { if (g.userData.shell) g.userData.shell.clearcoatRoughness = f[4]; }); u.uSkin.value.set(...skin, T.P.hoodX[0], T.P.hoodX[1]); u.uHd.value.set(h0, h1, h2, hy); if (L) { u.uTonoC.value.set(L.ch); u.uTonoT.value.set(L.cr); }
       const w = JSON.stringify(L && [...WRAPS.map(k => L[k]), n]); if (w !== this.wrapKey) { this.wrapKey = w; if (!this.peek) u.tWrap.value?.dispose(); u.tWrap.value = L ? wrapTexture(L, n) : null; u.uWrap.value = u.tWrap.value ? 1 : 0; }
-      extra = L ? buildKit(T, L) : null; u.uAla.value = L && L.spoiler !== 'serie' ? 1 : 0; mount(); show(!!this.loose); const wide = { anchas: .022, rally: .042 }[L?.arches] || 0, rimC = L?.rims === 'propio' ? [L.cw, .30, .25] : RIM[L?.rims], rm = rimC ? rimPaint(...rimC) : rimMaterial(); rimOn = L && fitRim(T, L.design) || RIMS0; for (const q of wheels) { q.face.material = rm; q.face.geometry = rimOn[car.far ? 'far' : 'near']; q.inner.geometry = rimOn.inner; q.blur.geometry = rimOn.veil; q.blur.material.map = rimOn.map; q.blur.material.color.set(rimC?.[0] || (rimOn !== RIMS0 && GILT[L.design]) || '#ffffff'); q.z = Math.sign(q.z) * (spec.track + wide); q.pivot.position.z = q.z; }
+      extra = L ? buildKit(T, L) : null; u.uAla.value = L && L.spoiler !== 'serie' ? 1 : 0; mount(); show(!!this.loose); const wide = { anchas: .022, rally: .042 }[L?.arches] || 0, rimC = L?.rims === 'propio' ? [L.cw, .30, .25] : RIM[L?.rims], rm = rimC ? rimPaint(...rimC) : rimMaterial(); rimOn = L && fitRim(T, L.design) || RIMS0; recap(); for (const q of wheels) { q.face.material = rm; q.face.geometry = rimOn[car.far ? 'far' : 'near']; q.inner.geometry = rimOn.inner; q.blur.geometry = rimOn.veil; q.blur.material.map = rimOn.map; q.blur.material.color.set(rimC?.[0] || (rimOn !== RIMS0 && GILT[L.design]) || '#ffffff'); q.z = Math.sign(q.z) * (spec.track + wide); q.pivot.position.z = q.z; }
       { const g = L && tipsOf(T, L.tips); tipOn = !!g; tail.geometry = g || T.tail; flame.position.z = L?.tips === 'central' ? 0 : spec.exhaust[2]; this.shakeExhaust(0, 0, 0); const cc = L?.calipers === 'propio' ? [L.cc, .30, .05] : CAL[L?.calipers], cal = cc ? rimPaint(...cc) : rimMaterial(); for (const q of wheels) q.cal.material = cal; const c = L && L.neon !== 'serie'; if (c && !neon) neon = neonLight(spec, root, chassis, wheels, q => neonPath(T, q)); neon?.set(c ? L : null); neon?.hurt(crushed); }
       { const b = { blanco: '#cfe2ff', amarillo: '#ffc63a', propio: L?.cb }[L?.beam] || '#fff0d8'; bulbM.emissive.set(b); lensM.emissive.set(b); bowlM.emissive.set(L && L.beam !== 'serie' ? b : '#ffe9c8'); lampGlass.userData.u.uCol.value.set(L?.beam === 'amarillo' ? '#7a5200' : '#000'); this.beam = L && L.beam !== 'serie' ? b : null; }
       { const g = glass.userData.u, t = L?.tint || 'serie', dyed = SHADE[t] > .2 && t !== 'serie', w = L?.wind || 'serie', film = dyed ? 1 : 0, band = w === 'franja' ? spec.height - (spec.big ? .20 : .17) : 9; shadeOf = SHADE[t] ?? .46; g.uCol.value.set(L ? L.ct : '#000'); gloss = t === 'espejo' ? 4.2 : GLOSS; inTint = dyed ? Math.min(.30, shadeOf * .26) : .04; outWin = [w === 'igual' ? shadeOf : t === 'claras' ? .10 : .46, w === 'igual' ? film : 0, band, film]; inWin = [.04, 0, band, film]; this.setCockpit(!!this.inside); }
@@ -132,7 +139,7 @@ export function createCar(id, color) {
     /** Rueda torcida: caída y convergencia. `steered`: la dirección ya lleva la convergencia delantera. */
     bend(i, steered) { const b = this.bent; if (!b) return; const q = wheels[i].pivot.quaternion; if (!steered || i > 1) q.multiply(BQ.setFromAxisAngle(BY, -b.toe[i])); q.multiply(BQ.setFromAxisAngle(BX, (i % 2 ? -1 : 1) * b.camber[i])); },
     // a distancia, malla ligera
-    setFar(v) { if (this.far === v) return; this.far = v; body.geometry = v ? B.low.body : B.body; glassM.geometry = v ? B.low.glass : B.glass; kit.geometry = v ? T.kitLow : T.kit.geo; for (const w of wheels) { w.face.geometry = rimOn[v ? 'far' : 'near']; w.cal.visible = !v; } },
+    setFar(v) { if (this.far === v) return; this.far = v; for (const m of caps) m.visible = !v; body.geometry = v ? B.low.body : B.body; glassM.geometry = v ? B.low.glass : B.glass; kit.geometry = v ? T.kitLow : T.kit.geo; for (const w of wheels) { w.face.geometry = rimOn[v ? 'far' : 'near']; w.cal.visible = !v; } },
     // con texturas: los espejos enseñan lo que hay detrás; sin ellas, reflejan el entorno
     setMirrors(t) { if (this.mt === t) return; this.mt = t; for (const k in mir) mir[k].material = t ? t[k].mat : k === 'C' ? T.inter.mirror : mirrorMat(); },
     setBrake(v) { u.uBrake.value = v; thirdM.emissiveIntensity = v * 5; },

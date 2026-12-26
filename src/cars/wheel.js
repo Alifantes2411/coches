@@ -65,7 +65,7 @@ export function buildWheel(spec, S) {
     if (q.cap) { const e2 = Math.hypot(d - rr + .010, z - dish(d) - .0005) - .0032; g = sm(g, e2, .004); } // nervio del borde del tapacubos
     else for (let i = 0; i < 4; i++) g = sM(g, .0085 - Math.hypot(x - Math.cos(i * PI / 2 + .4) * .045, y - Math.sin(i * PI / 2 + .4) * .045), .005); return g;
   };
-  const B0 = [-r - .006, -r - .006, z0 - .052, r + .006, r + .006, z0 + .022], met = q.cap || q.paint ? { color: '#b9bdc1', rough: .36, metal: .35 } : { color: '#cdd1d5', rough: .27, metal: .62 };
+  const B0 = [-r - .006, -r - .006, z0 - .052, r + .006, r + .006, z0 + .022], met = q.tone ? { color: q.tone, rough: .30, metal: q.metal ?? .55 } : q.cap || q.paint ? { color: '#b9bdc1', rough: .36, metal: .35 } : { color: '#cdd1d5', rough: .27, metal: .62 };
   const fit = g => { const o = new THREE.BufferGeometry(), A = g.attributes.position, p = new Float32Array(A.array), k = (r - .012) / (REF.r - .012), d = (w - REF.w) / 2 * .80; for (let i = 0; i < p.length; i += 3) { p[i] *= k; p[i + 1] *= k; p[i + 2] += d; } for (const n in g.attributes) o.setAttribute(n, g.attributes[n]); o.setAttribute('position', new THREE.BufferAttribute(p, 3)); if (g.index) o.setIndex(g.index); return o; };
   const fg = (c, e) => { const g = pack([[geoOf(face, B0, c, e), met]]).geo; return mark(g, (x, y, z) => { const d = Math.hypot(x, y); return Math.min(.33, .30 * smooth(.004, .020, dish(d) - z) + .05 * smooth(.13, .05, d)); }); }, nearG = S ? fit(S.near) : fg(.0050, .0020), farG = S ? fit(S.far) : fg(.014, .006);
   // tornillos, buje, disco ventilado (dos coronas con álabes) y campana oxidada

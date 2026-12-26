@@ -7,9 +7,14 @@ import { both, flip, merge } from '../src/cars/espejo.js';
 import { atlasMaps, paintAtlas } from '../src/cars/atlas.js';
 import { paintMaterial, paintUniforms, glassMaterial, bucketMaterial, packMaterial, flakeOf } from '../src/cars/paint.js';
 import { buildWheel } from '../src/cars/wheel.js';
+import color from '../src/assets/marca/emblemas.webp';
+import relief from '../src/assets/marca/emblemas_n.webp';
+import { SHEET } from '../src/cars/mats.js';
 import * as D from '../src/cars/inventados/datos.js';
 import { write } from '../src/cars/hornear.js';
 export { D };
+const sheet = async (src, k) => { const i = new Image(); i.src = src; await i.decode(); const t = new THREE.Texture(i); if (k) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; };
+export const ready = Promise.all([sheet(color, 1), sheet(relief)]).then(([a, b]) => { SHEET.map = a; SHEET.nor = b; });
 const zip = async u => new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer().then(b => Math.round(b.byteLength / 1024));
 export async function size() { const T = now.T, o = {}; o.todo = await zip(write(T)); for (const k of ['trace', 'one', 'two', 'rest', 'bulbs', 'bowls', 'mirrors', 'bucketGeo', 'tail']) o[k] = await zip(write({ x: T[k], atlas: T.atlas })); for (const k of ['body', 'glass', 'lamp', 'low']) o['B.' + k] = await zip(write({ x: T.B[k], atlas: T.atlas })); return o; }
 const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.toneMapping = THREE.ACESFilmicToneMapping; document.body.append(R.domElement);

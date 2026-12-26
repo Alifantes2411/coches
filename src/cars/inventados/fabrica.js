@@ -3,6 +3,7 @@ import { lerp, smooth } from '../body.js';
 import { LENS, ST, Z0, archPath, circle, headLamp, rectP, tailLamp, windowCut } from '../common.js';
 import { BODY, COWL, frame, sideGlass, silhouette, soften, volume } from './cuerpos.js';
 import { FACE, RIMS } from './caras.js';
+import { adorn } from './aderezos.js';
 
 const FS = ['front', 'side'], FT = ['front', 'side', 'top'], GLOSS = { color: '#08090b', rough: .10 }, STEEL = { color: '#8d9297', rough: .34, metal: .8 }, MESH = { color: '#1d1f22', rough: .5, h: .003 }, FIN = { black: ST.black, gloss: GLOSS, chrome: ST.chrome, plastic: ST.plastic, ribete: { color: '#b3120f', rough: .3 }, mesh: STEEL };
 /** Cortes de un contorno cerrado con la horizontal `y` (o la vertical `z`, con `k` = 1): el tramo más ancho. */
@@ -50,6 +51,10 @@ export function makeSpec(car) {
     draw(D) {
       const two = car.roof ?? f.roof, paintRoof = two && !car.plain;
       if (paintRoof) D.fill('top', keepZ([[xg1 + .30, Z0], [xg1 + .22, .4], [xg1 + .02, wd(xg1, top(xg1)) + .03], [cx - .4, W * .80], [G.xq + .10, W * .80], [high ? cx - 1.05 : B + .12, W * .72], [high ? cx - 1.10 : B + .10, Z0]]), GLOSS, { raw: 1, only: ['top'] });
+      // franjas a lo largo y bandas de costado: van debajo de lunas, faros y parrillas
+      const strip = (view, u0, u1, lo, hi, st, n = 60, turn = 0) => { const P = [], Q = [], p = (u, v) => turn ? [v, u] : [u, v]; for (let i = 0; i <= n; i++) { const u = lerp(u0, u1, i / n), a = p(u, lo(u)), c = p(u, hi(u)); if (D.hit(view, ...a) && D.hit(view, ...c)) { P.push(a); Q.unshift(c); } } if (P.length > 1) D.fill(view, [...P, ...Q], st, { raw: 1, only: [view === 'fan' ? 'front' : view === 'fanR' ? 'rear' : view] }); };
+      if (car.stripe && !car.plain) { const st = { color: car.stripe, rough: .28 }, [z0, z1] = car.ancha || [.055, .205]; strip('top', B, F, () => z0, () => z1, st, 120); strip('front', g, yN + .1, () => z0, () => z1, st, 50, 1); strip('rear', g, yr, () => z0, () => z1, st, 60, 1); }
+      if (car.lado && !car.plain) for (const [c, y0, y1, w = 0] of car.lado) { const k = u => b - w * (u - B) / (F - B), st = { color: c, rough: .3 }; strip('side', B, F, u => k(u) + y0, u => k(u) + y1, st, 120); }
       windowCut(D, 'top', screen, .017, { raw: 1 }); D.fill('top', keepZ(bowed(xg0 + .062, xg0 + .010, .0, .0, wsBow, wsBow)), ST.black, { raw: 1 });
       if (rearView === 'top') windowCut(D, 'top', rear, .016, { raw: 1 }); else windowCut(D, 'rear', rear, .016, { raw: 1 });
       // banda de lunas: montantes negros o del color del coche
@@ -60,7 +65,9 @@ export function makeSpec(car) {
       const skirt = (view, u0, u1, hi, st, n = 30) => { const H = [], Lo = []; for (let i = 0; i <= n; i++) { const u = lerp(u0, u1, i / n), y1 = hi(u); if (!D.hit(view, u, y1)) continue; let y = y1; while (y > .06 && D.hit(view, u, y - .010)) y -= .010; H.push([u, y1]); Lo.unshift([u, y]); } if (H.length > 2) D.fill(view, [...H, ...Lo], st, { raw: 1, grow: .005 }); };
       const xa = axle - rx - .02, sport = car.pipes >= 2 && !q.clad ? .05 : 0;
       if (q.clad) { for (const A of V.arch) D.fill('side', archPath(A, .058, .05), ST.plastic, { raw: 1 }); skirt('side', -xa, xa, () => ys + .085, ST.plastic); skirt('fan', -.1, 1.30, a => g + .02 + .34 * (bm - g) + .07 * smooth(.5, 1.2, a), ST.plastic); skirt('fanR', -.1, 1.30, a => bt - .185 + .03 * smooth(.5, 1.2, a), ST.plastic); }
-      else { skirt('front', Z0, KZ(.88), z => g + .046 + .045 * smooth(.45, .85, z / KZ(1)), ST.plastic); skirt('side', -xa, xa, () => ys - .018, ST.plastic); skirt('fanR', -.1, 1.35, a => bt - .205 + sport - (.03 + sport) * smooth(.48, .60, a) - .06 * smooth(.60, 1.25, a), ST.plastic); if (sport) for (const z of [.10, .22]) D.crease('rear', [[z, bt - .165], [z, bt - .25]], .02, .006, { only: ['rear'] }); }
+      else { skirt('front', Z0, KZ(.88), z => g + .046 + .045 * smooth(.45, .85, z / KZ(1)), ST.plastic); skirt('side', -xa, xa, () => ys - .018, ST.plastic); skirt('fanR', -.1, 1.02, a => bt - .205 + sport - (.03 + sport) * smooth(.48, .60, a) - .06 * smooth(.60, 1.02, a), ST.plastic); skirt('side', B + .03, -axle - rx - .012, () => bt - .295, ST.plastic); if (sport) for (const z of [.10, .22]) D.crease('rear', [[z, bt - .165], [z, bt - .25]], .02, .006, { only: ['rear'] }); }
+      // bajos de otro color, con su filete
+      if (car.dos && !car.plain) { const [c, y, fil] = car.dos, st = { color: c, rough: .3 }, hi = b + y; skirt('side', B + .02, F - .02, () => hi, st, 110); skirt('fan', -.1, 1.35, () => hi, st, 60); skirt('fanR', -.1, 1.35, () => hi, st, 60); if (fil) for (const [v, P] of [['side', [[B + .02, hi], [F - .02, hi]]], ['fan', [[-.1, hi], [1.3, hi]]], ['fanR', [[-.1, hi], [1.3, hi]]]]) D.line(v, P, .011, { color: fil, rough: .3 }, { raw: 1, cap: 'butt' }); }
       // parrilla, toma y dibujo de cada una
       const pattern = (P, spec) => { if (!P || !spec) return; const [kind, n, w, m] = spec, y0 = Math.min(...P.map(p => p[1])), y1 = Math.max(...P.map(p => p[1])), z1 = Math.max(...P.map(p => p[0]));
         if (kind === 'x') { const s = 2 * z1 / n, h = y1 - y0; for (let i = -n; i < n * 2; i++) for (const d of [1, -1]) { const a = -z1 + i * s; for (const [u, v] of inside(P, [a, d > 0 ? y0 : y1], [a + h * 1.0, d > 0 ? y1 : y0])) if (u[0] > Z0 || v[0] > Z0) D.line('front', [u[0] < Z0 ? [Z0, lerp(u[1], v[1], (Z0 - u[0]) / (v[0] - u[0]))] : u, v], w, MESH, { raw: 1, cap: 'butt', only: ['front'] }); } }
@@ -84,7 +91,7 @@ export function makeSpec(car) {
       if (scoop) D.fill('side', scoop, ST.dark, { raw: 1 }); if (slot) D.fill('side', slot, ST.dark, { raw: 1 }); if (f.nostril) D.fill('top', soften([[q.edge - .05, .13], [q.edge - .10, .33], [q.edge - .19, .34], [q.edge - .15, .14]], .010), ST.dark, { raw: 1 });
       // caja de las camionetas, tapada con lona
       if (q.tail === 'pickup') { const P = [[B + .075, Z0], [B + .075, W - .13], [q.bedX - .03, W - .12], [q.bedX - .03, Z0]]; D.fill('top', keepZ(P), { color: '#131416', rough: .85, h: .003 }, { raw: 1, only: ['top'] }); for (let i = 1; i < 6; i++) { const x = lerp(B + .075, q.bedX - .03, i / 6); D.crease('top', [[x, Z0], [x, W - .15]], .035, .0045, { only: ['top'] }); } }
-      if (f.stripe && !car.plain && car.stripe) for (const z of [.13]) { D.fill('top', [[F, z - .075], [F, z + .075], [q.xc + .03, z + .085], [q.xc + .03, z - .085]], { color: car.stripe, rough: .3 }, { raw: 1 }); }
+      if (car.ad?.slats) { const [x0, n, z0, z1, d = .042, sl = .30] = car.ad.slats, L = z1 - z0; for (let i = 0; i < n; i++) { const x = q.xc + x0 + i * d; D.fill('top', soften([[x - sl * L * .5, z0], [x + sl * L * .5, z1], [x + sl * L * .5 + .019, z1 - .004], [x - sl * L * .5 + .021, z0 + .004]], .004, .005), { ...ST.dark, h: -.007 }, { raw: 1, only: ['top'] }); } }
       // pilotos
       const sig = (P, k) => { const zones = f.tail.dots ? [{ pts: circle(TA(.5), TY(.17 + k * .33), .034, 24, .032), st: k === 1 ? LENS.white : LENS.red, o: { raw: true } }] : f.tail.zones.map(([z, c]) => ({ pts: soften(z.map(([u, v]) => [f.tail.bar && u < .05 ? -.11 : TA(u), TY(v)]), .007, .007), st: LENS[c], o: { raw: true } })); tailLamp(D, 'fanR', P, zones, { raw: true }); };
       tails.forEach(sig); for (const L of f.tail.led) D.line('fanR', L.map(([u, v]) => [Math.max(-.11, TA(u)), TY(v)]), .0085, { color: '#e8262a', rough: .05, glow: 1, h: .003 }, { raw: 1, only: ['rear', 'side'] });
@@ -112,6 +119,7 @@ export function makeSpec(car) {
       if ((f.rack || q.rack) && !high && q.tail !== 'pickup') { const x0 = cx + .02, x1 = B + (q.te || .3) + .08, z = KZ(.545); T.ribbon('top', [[x0, z], [lerp(x0, x1, .5), z + .008], [x1, z - .012]], .013, .034, f.trim === 'chrome' ? 'chrome' : 'black', { n: 40 }); }
       // remate del techo o de la tapa del maletero
       if (car.lip) { const m = car.lip === 2 ? 'gloss' : 'paint', w = high ? .032 : .045, zz = KZ(high ? .64 : .46), y0 = high ? T.surf('top', B + .10, 0)[1] : 0, at = z => { if (!high) return B + q.te - .005 + .03 * (z / zz) ** 2; for (let x = B + .02; x < B + .5; x += .008) { const h = T.surf('top', x, z); if (h && h[1] > y0 - .030) return x + w + .012; } return B + .24; }, P = []; if (q.tail !== 'pickup') { for (let i = -6; i <= 6; i++) { const z = zz * i / 6; P.push([at(Math.abs(z)), z]); } T.ribbon('top', P, w, high ? (car.lip === 2 ? .040 : .026) : .030, m, { single: 1, n: 60 }); } }
+      if (car.ad) adorn(T, q, { high, ys, KZ, top }, car.ad);
       if ((f.spare || q.spare) && q.tail === 'box') T.spare(-.10 * W, lerp(bt, yr, .30), R * .94, q.tw * .85); if (car.lights && !high) T.lights(cx + .16, KZ(.40), yr);
       if (q.clad && q.tail !== 'pickup') T.ribbon('side', [[axle - rx - .11, ys + .10], [-axle + rx + .11, ys + .10]], .010, .010, f.trim === 'chrome' ? 'chrome' : 'plastic');
     },

@@ -1,4 +1,4 @@
-// Los coches del juego: los diez de marcas reales y los de las quince marcas inventadas. Opciones, «Marcas reales», decide cuáles salen. Sin dependencias gráficas.
+// Los coches del juego: los diez de marcas reales y los de las dieciséis marcas inventadas. Opciones, «Marcas reales», decide cuáles salen. Sin dependencias gráficas.
 import { CARS, engineSpec, partSet, partIds, buildRating } from '../engine/index.ts';
 import { CARS as MADE } from './cars/inventados/datos.js';
 import { BRANDS as INVENTED } from './cars/inventados/marcas.js';
@@ -9,7 +9,7 @@ const GENUINE = {
 };
 const PAINTED = { c3: '#b0060d', p206: '#08090b', fiesta: '#1a4fa8', ibiza: '#e0b008', clio: '#4f9fd0', corsa: '#9ea4aa', polo: '#0f5a34', punto: '#d9560c', delta: '#b80f0c', mini: '#2f7fb8' };
 const ROOM = { a: 1.55, v: 1.32, m: 1.34, t: 1.5, o: 1.5, d: 1.42, h: 1.3, e: 1, E: 1 }, five = v => Math.round(v / 5) * 5; // lo que da de sí cada tipo de motor; a un eléctrico no se le sacan más CV
-export const SHOP = { ...GENUINE, ...Object.fromEntries(MADE.map(q => [q.id, [q.price, Math.min(300, ROOM[q.motor.k] === 1 ? q.motor.hp : five(q.motor.hp * ROOM[q.motor.k])), q.maker]])) };
+export const SHOP = { ...GENUINE, ...Object.fromEntries(MADE.map(q => [q.id, [q.price, ROOM[q.motor.k] === 1 ? q.motor.hp : Math.max(Math.min(300, five(q.motor.hp * ROOM[q.motor.k])), q.motor.hp > 280 ? five(q.motor.hp * 1.12) : 0), q.maker]])) };
 export const REAL_IDS = Object.keys(GENUINE), MADE_IDS = MADE.map(q => q.id), ALL_IDS = [...REAL_IDS, ...MADE_IDS];
 /** Color con el que sale cada coche si no se ha elegido otro. */
 export const COLORS = { ...PAINTED, ...Object.fromEntries(MADE.map(q => [q.id, q.color])) };

@@ -1,4 +1,4 @@
-// Las quince marcas inventadas: de dónde son, a qué se dedican y sus colores. Nada de esto existe: nombres, emblemas e historias son del juego.
+// Las dieciséis marcas inventadas: de dónde son, a qué se dedican y sus colores. Nada de esto existe: nombres, emblemas e historias son del juego.
 export const BRANDS = {
   zalmora: { name: 'Zalmora', id: 'ES', at: [-.38, 39.47], city: 'Valencia', since: 1962, color: '#d9541e', gama: 'Utilitarios deportivos', note: 'Empezó haciendo motocarros para la huerta y acabó corriendo rallys con ellos.' },
   clairval: { name: 'Clairval', id: 'FR', at: [-1.55, 47.22], city: 'Nantes', since: 1931, color: '#0f7f86', gama: 'Urbanos y familiares cómodos', note: 'Su lema: llegar tarde, pero descansado.' },
@@ -15,5 +15,6 @@ export const BRANDS = {
   veldrand: { name: 'Veldrand', id: 'ZA', at: [26.21, -29.12], city: 'Bloemfontein', since: 1951, color: '#4c5426', gama: 'Todoterrenos duros', note: 'Si se rompe en mitad del Karoo, se arregla con un alambre.' },
   caipora: { name: 'Caipora', id: 'BR', at: [-49.27, -25.43], city: 'Curitiba', since: 1968, color: '#1c8a3c', gama: 'Utilitarios y camionetas pequeñas', note: 'Lleva el nombre del duende que protege la selva y corre como él.' },
   ilmari: { name: 'Ilmari', id: 'FI', at: [25.47, 65.01], city: 'Oulu', since: 1952, color: '#2a5f8f', gama: 'Compactos de rally 4x4', note: 'Herreros del norte. Probar un coche allí es tirarlo por un camino nevado.' },
+  cierzo: { name: 'Cierzo', id: 'ES', at: [-.88, 41.65], city: 'Zaragoza', since: 1987, color: '#2b3038', gama: 'De todo un poco, y todo con nervio', note: 'Se llama como el viento del Ebro. Su túnel de viento es una ventana abierta en enero.' },
 };
 export const BRAND_IDS = Object.keys(BRANDS);

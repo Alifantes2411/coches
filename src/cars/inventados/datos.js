@@ -1,5 +1,6 @@
 // Catálogo de coches inventados: carrocería, medidas propias, color, motor y precio. De aquí salen la forma (fabrica.js), la física (tools/fisica.mjs) y el concesionario.
 import { BRANDS } from './marcas.js';
+import { more } from './nuevos.js';
 const L = [];
 /** motor: letra del tipo (a normal, v de altas vueltas, m grande de 6 u 8, t turbo, o turbo de los de antes, d diésel, h híbrido, e eléctrico, E eléctrico de dos motores), litros, CV, tracción y marchas */
 const add = (brand, id, model, year, body, color, motor, price, o = {}) => { const [k, l, hp, drive = 'FWD', gears = 5] = motor.split(' ').map(v => isNaN(v) ? v : +v); L.push({ id, brand, maker: BRANDS[brand].name, model, name: BRANDS[brand].name + ' ' + model, year, body, color, motor: { k, l, hp, drive, gears }, price, ...o }); };
@@ -121,5 +122,6 @@ add('ilmari', 'halla', 'Halla', 1997, 'berlina', '#56707c', 'a 2.0 150 AWD', 530
 add('ilmari', 'routa', 'Routa', 1999, 'familiar', '#1f4c86', 'o 2.0 218 AWD 5', 13900, { rim: ['ilm1', .212], pipes: 1, plate: 'ROU-499', g: { sq: .55, len: 4.52, wb: 2.62, W: .885 } });
 add('ilmari', 'tuisku', 'Tuisku', 2006, 'compacto', '#e9c814', 't 2.0 270 AWD 6', 24800, { rim: ['ilm1', .226], lip: 2, pipes: 4, plate: 'TUI-606', g: { W: .90, tw: .235, R: .322, sq: .4 } });
 add('ilmari', 'revontuli', 'Revontuli', 2020, 'coupe', '#2a9a78', 't 2.3 300 AWD 7', 41500, { rim: ['ilm2', .250], lip: 2, pipes: 4, stripe: '#0f1012', plate: 'REV-320', g: { W: .935, tw: .255, R: .340, sq: .3, len: 4.36 } });
+more(add);
 export const CARS = L;
 export const byId = Object.fromEntries(L.map(c => [c.id, c]));

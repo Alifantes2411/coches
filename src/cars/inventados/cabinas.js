@@ -18,5 +18,5 @@ export function lookOf(id) { const [cab, d, s] = CABINS[id], L = LOOKS[s], r = c
 export const TRIM = {
   zalmora: ['#5c2a1c', '#d9541e', '#1b1d21'], clairval: ['#2f7378', '#0f7f86', '#f2f0e6'], moravik: ['#4c5a45', '#1e6b3c', '#e8eaec'], kronwerk: ['#33373d', '#1f3350', '#d8dadc'], nordhem: ['#8a7f6c', '#16407a', '#f7c500'],
   wexcombe: ['#6b2430', '#5b1220', '#d9c79a'], aldori: ['#7d1a1a', '#b10f1f', '#f4f6f8'], takumori: ['#4a4c50', '#ececec', '#a01622'], kazeno: ['#1f4f73', '#0b7fb8', '#f2f3f4'], sorabi: ['#6d6a86', '#3f3a8c', '#c9ccd4'],
-  redmesa: ['#3a2a22', '#1b1d21', '#c8452a'], colterra: ['#7a5a38', '#9a5a16', '#1c1a17'], veldrand: ['#6e6a4a', '#4c5426', '#d8d2b4'], caipora: ['#3f6a48', '#1c8a3c', '#f1c40a'], ilmari: ['#45596e', '#2a5f8f', '#f4f6f8'],
+  redmesa: ['#3a2a22', '#1b1d21', '#c8452a'], colterra: ['#7a5a38', '#9a5a16', '#1c1a17'], veldrand: ['#6e6a4a', '#4c5426', '#d8d2b4'], caipora: ['#3f6a48', '#1c8a3c', '#f1c40a'], cierzo: ['#3d4654', '#2b3038', '#f2c21a'], ilmari: ['#45596e', '#2a5f8f', '#f4f6f8'],
 };

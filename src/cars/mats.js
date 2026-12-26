@@ -1,15 +1,18 @@
 // Materiales con nombre: la malla horneada guarda solo [nombre, datos] y el juego lo vuelve a crear al cargar.
 import * as THREE from 'three';
-import { drawLogo, LOGO } from './inventados/logos.js';
-import { BRANDS } from './inventados/marcas.js';
+import { BRANDS, BRAND_IDS } from './inventados/marcas.js';
 const MAKE = {}, PI = Math.PI;
 export const define = (name, fn) => { MAKE[name] = fn; };
 export function mat(name, ...args) { const m = MAKE[name](...args); m.userData.src = [name, ...args]; return m; }
 /** Textura dibujada en un lienzo. */
 export const cv = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 
+/** Lámina de emblemas en relieve de las marcas inventadas, 4 x 4: `map`, color; `nor`, relieve. La pone emblemas.js; en el horno no hace falta. */
+export const SHEET = { map: null, nor: null }, crests = {};
+const cell = (t, i) => { const c = t.clone(); c.repeat.set(.25, .25); c.offset.set(i % 4 * .25, .75 - (i >> 2) * .25); return c; };
+/** Metal y esmalte de un emblema, con su relieve. */
+export const crestMat = id => crests[id] ||= (i => new THREE.MeshStandardMaterial({ ...(SHEET.map ? { map: cell(SHEET.map, i), normalMap: cell(SHEET.nor, i) } : {}), normalScale: new THREE.Vector2(.9, .9), transparent: true, metalness: .45, roughness: .24, envMapIntensity: 1.15, polygonOffset: true, polygonOffsetFactor: -2 }))(BRAND_IDS.indexOf(id));
 const badges = {}; export function badgeTex(id) {
-  if (LOGO[id]) return badges[id] ||= cv(256, 256, c => drawLogo(c, id, 256, { on: BRANDS[id].color }));
   return badges[id] ||= cv(256, 256, (c) => {
     c.scale(2, 2); c.shadowColor = 'rgba(0,0,0,.7)'; c.shadowBlur = 5; c.shadowOffsetY = 2; c.strokeStyle = c.fillStyle = '#f4f6f8'; c.lineWidth = 15; c.lineJoin = 'miter';
     if (id === 'c3') for (const y of [58, 92]) { c.beginPath(); c.moveTo(24, y + 18); c.lineTo(64, y - 20); c.lineTo(104, y + 18); c.stroke(); }
@@ -36,6 +39,7 @@ const badges = {}; export function badgeTex(id) {
 const plateTex = t => cv(512, 112, (c, w, h) => { c.fillStyle = '#f1f2ee'; c.fillRect(0, 0, w, h); c.fillStyle = '#123c9c'; c.fillRect(0, 0, 44, h); c.fillStyle = '#f7d21a'; for (let i = 0; i < 12; i++) { c.beginPath(); c.arc(22 + 13 * Math.cos(i * PI / 6), 36 + 13 * Math.sin(i * PI / 6), 2.2, 0, 7); c.fill(); } c.fillStyle = '#111'; c.font = 'bold 84px Arial Narrow, Arial'; c.textAlign = 'center'; { const l = c.measureText(t).width; if (l > 436) { c.save(); c.translate(278, 0); c.scale(436 / l, 1); c.fillText(t, 0, 86); c.restore(); } else c.fillText(t, 278, 86); } c.lineWidth = 5; c.strokeStyle = '#111'; c.strokeRect(2, 2, w - 4, h - 4); });
 
 
-const word = (t, font = '900 italic 92px Arial') => cv(512, 128, (c, w, h) => { c.font = font; c.textAlign = 'center'; c.shadowColor = 'rgba(0,0,0,.75)'; c.shadowBlur = 5; c.shadowOffsetY = 3; c.fillStyle = '#f2f4f6'; const l = c.measureText(t).width; if (l > 490) { c.translate(w / 2, 0); c.scale(490 / l, 1); c.translate(-w / 2, 0); } c.fillText(t, w / 2, 98); });
+// letras cromadas: canto oscuro, cara que va de cielo a suelo y un filo de luz arriba
+const word = (t, font = '900 italic 92px Arial') => cv(512, 128, (c, w, h) => { c.font = font; c.textAlign = 'center'; c.lineJoin = 'round'; const l = c.measureText(t).width; if (l > 490) { c.translate(w / 2, 0); c.scale(490 / l, 1); c.translate(-w / 2, 0); } c.shadowColor = 'rgba(0,0,0,.8)'; c.shadowBlur = 6; c.shadowOffsetY = 4; c.lineWidth = 7; c.strokeStyle = '#4b5056'; c.strokeText(t, w / 2, 98); c.shadowColor = 'transparent'; const g = c.createLinearGradient(0, 28, 0, 100); for (const [k, v] of [[0, '#ffffff'], [.38, '#dfe4e9'], [.52, '#8d959e'], [.60, '#b9c0c7'], [1, '#f1f3f5']]) g.addColorStop(k, v); c.lineWidth = 3; c.strokeStyle = '#f7f9fb'; c.strokeText(t, w / 2, 97); c.fillStyle = g; c.fillText(t, w / 2, 98); });
 define('plate', t => new THREE.MeshPhysicalMaterial({ map: plateTex(t), roughness: .38, clearcoat: .6, clearcoatRoughness: .12 }));
-define('decal', (t, font) => new THREE.MeshStandardMaterial({ map: t[0] === '#' ? word(t.slice(1), font ?? undefined) : badgeTex(t), transparent: true, metalness: .5, roughness: .26, polygonOffset: true, polygonOffsetFactor: -2 }));
+define('decal', (t, font) => BRANDS[t] ? crestMat(t) : new THREE.MeshStandardMaterial({ map: t[0] === '#' ? word(t.slice(1), font ?? undefined) : badgeTex(t), transparent: true, metalness: .5, roughness: .26, polygonOffset: true, polygonOffsetFactor: -2 }));

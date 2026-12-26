@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { meshField, smooth, lerp } from './body.js';
-import { badgeTex, cv, define, mat } from './mats.js';
+import { BRANDS } from './inventados/marcas.js';
+import { badgeTex, crestMat, cv, define, mat } from './mats.js';
 const PI = Math.PI, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const box = (x, y, z, cx, cy, cz, a, b, c, r) => { const qx = Math.abs(x - cx) - a + r, qy = Math.abs(y - cy) - b + r, qz = Math.abs(z - cz) - c + r; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r; };
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k / 4; };
@@ -36,7 +37,7 @@ define('clim', () => { const clim = cv(768, 300, (c, w, h) => { c.clearRect(0, 0
 define('hazard', () => { const t = cv(64, 64, c => { c.strokeStyle = '#ff3422'; c.lineWidth = 6; for (const r of [26, 13]) { c.beginPath(); for (let i = 0; i < 3; i++) { const a = -PI / 2 + i * 2 * PI / 3; c[i ? 'lineTo' : 'moveTo'](32 + Math.cos(a) * r, 38 + Math.sin(a) * r); } c.closePath(); c.stroke(); } }); return new THREE.MeshBasicMaterial({ map: t, transparent: true }); });
 define('clock', () => { const t = cv(512, 128, (c, w, h) => { c.fillStyle = '#1a0d02'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffa030'; c.font = '700 64px monospace'; c.fillText('12:07  24°C', 46, 86); }); return new THREE.MeshStandardMaterial({ map: t, emissive: '#fff', emissiveMap: t, emissiveIntensity: .3, roughness: .25, envMapIntensity: .5 }); });
 define('tablet', () => { const t = cv(768, 442, (c, w, h) => { c.fillStyle = '#0a0d12'; c.fillRect(0, 0, w, h); c.fillStyle = '#121a24'; c.fillRect(0, 0, 92, h); c.fillStyle = '#7f93a8'; for (let i = 0; i < 5; i++) { c.beginPath(); c.roundRect(28, 40 + i * 78, 36, 36, 9); c.fill(); } c.strokeStyle = '#1e3a33'; c.lineWidth = 60; c.beginPath(); c.moveTo(92, 330); c.quadraticCurveTo(380, 160, 768, 250); c.stroke(); c.strokeStyle = '#2b3646'; c.lineWidth = 14; for (const [a, b, e, f] of [[180, 0, 330, 442], [92, 120, 768, 60], [560, 0, 470, 442], [92, 400, 768, 360]]) { c.beginPath(); c.moveTo(a, b); c.lineTo(e, f); c.stroke(); } c.strokeStyle = '#36a4ff'; c.lineWidth = 12; c.beginPath(); c.moveTo(300, 442); c.lineTo(262, 270); c.lineTo(520, 215); c.lineTo(560, 0); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(262, 270, 15, 0, 7); c.fill(); c.font = '600 40px Arial'; c.fillStyle = '#e8eef4'; c.textAlign = 'right'; c.fillText('12:07', 740, 54); }); return new THREE.MeshStandardMaterial({ map: t, emissive: '#fff', emissiveMap: t, emissiveIntensity: .45, roughness: .18, envMapIntensity: .5 }); });
-define('emblem', id => new THREE.MeshStandardMaterial({ map: badgeTex(id), transparent: true, metalness: id === 'fiesta' ? .2 : .85, roughness: .22 }));
+define('emblem', id => BRANDS[id] ? crestMat(id) : new THREE.MeshStandardMaterial({ map: badgeTex(id), transparent: true, metalness: id === 'fiesta' ? .2 : .85, roughness: .22 }));
 define('cluster', () => { const cc = document.createElement('canvas'); cc.width = 1024; cc.height = 472; const ct = new THREE.CanvasTexture(cc); ct.colorSpace = THREE.SRGBColorSpace; ct.anisotropy = 8; ct.generateMipmaps = true; return new THREE.MeshBasicMaterial({ map: ct, transparent: true, alphaTest: .5 }); });
 /** Lienzo del cuadro de instrumentos de un interior ya montado. */
 export function clusterOf(group, style) { let r; group.traverse(o => { if (o.material?.userData.src?.[0] === 'cluster') { const tex = o.material.map; r = { ctx: tex.image.getContext('2d'), tex, w: 1024, h: 472, style: o.material.userData.src[1] || style }; } }); return r; }

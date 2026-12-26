@@ -1,8 +1,12 @@
-// Emblemas de las marcas inventadas dentro de los menús. Las reales no llevan: no se dibuja ningún logotipo ajeno.
+// Emblemas de las marcas inventadas, en relieve: los mismos en los menús y en los coches. Las reales no llevan: no se dibuja ningún logotipo ajeno.
+import * as THREE from 'three';
+import color from './assets/marca/emblemas.webp';
+import relief from './assets/marca/emblemas_n.webp';
 import { crestOf } from './catalogo.js';
-import { BRANDS } from './cars/inventados/marcas.js';
-import { drawLogo } from './cars/inventados/logos.js';
-/** Hueco para el emblema de una marca; se pinta con emblems(). Vacío en las reales. */
-export const emblem = (brand, size = 1) => { const k = crestOf(brand); return k ? `<canvas class="emblema" data-m="${k}" style="--t:${size}" width="${Math.round(64 * size)}" height="${Math.round(64 * size)}" aria-hidden="true"></canvas>` : ''; };
-/** Pinta los emblemas que haya dentro de un elemento. */
-export function emblems(box) { box.querySelectorAll('canvas.emblema:not([data-ya])').forEach(e => { const c = e.getContext('2d'); e.dataset.ya = 1; drawLogo(c, e.dataset.m, e.width, { on: BRANDS[e.dataset.m].color }); }); }
+import { BRAND_IDS } from './cars/inventados/marcas.js';
+import { SHEET } from './cars/mats.js';
+const load = (src, srgb) => { const t = new THREE.Texture(), i = new Image(); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.image = i; i.src = src; t.needsUpdate = true; return t; };
+SHEET.map = load(color, true); SHEET.nor = load(relief);
+document.documentElement.style.setProperty('--emblemas', `url(${color})`);
+/** Emblema de una marca, para los menús. Vacío en las reales. */
+export const emblem = (brand, size = 1) => { const i = BRAND_IDS.indexOf(crestOf(brand)); return i < 0 ? '' : `<i class="emblema" style="--t:${size};background-position:${i % 4 / 3 * 100}% ${(i >> 2) / 3 * 100}%" aria-hidden="true"></i>`; };

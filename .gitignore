@@ -1,3 +1,4 @@
 node_modules
 dist/instalador/
 prueba/
+__pycache__

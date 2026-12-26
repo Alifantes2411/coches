@@ -22,7 +22,7 @@ import { chronoPages, dataPages, guidePages, lengthRow } from './ui-datos.js';
 import { MEDALS, score, timeFor } from './fantasma.js';
 import { brands, models, pickBrand, pickModel, turnColor } from './ui-marcas.js';
 import * as CAREER from './carrera.js';
-import { emblem, emblems } from './emblemas.js';
+import { emblem } from './emblemas.js';
 import { ask } from './ui-avisos.js';
 import { gridSheet } from './ui-previa.js';
 export const PALETTE = [['Rojo', '#b0060d'], ['Negro', '#08090b'], ['Blanco', '#eceded'], ['Plata', '#9ea4aa'], ['Gris', '#3d4248'], ['Azul', '#1a4fa8'], ['Azul claro', '#4f9fd0'], ['Verde', '#0f5a34'], ['Amarillo', '#e0b008'], ['Naranja', '#d9560c']];
@@ -49,7 +49,7 @@ export class UI {
   // ---------- páginas del menú: cada fila sabe pintarse, moverse a los lados y aceptar ----------
   pages() {
     const o = this.o, cfg = o.cfg, U = this.up, carRow = (label, get, set) => ({ label, kind: 'pick', text: () => o.MODELS[get()].name, move: d => { const K = o.IDS; set(K[(K.indexOf(get()) + d + K.length) % K.length]); } }),
-      // con quince marcas se elige primero la marca y después el coche; cada marca recuerda el último que has mirado
+      // con dieciséis marcas se elige primero la marca y después el coche; cada marca recuerda el último que has mirado
       carRows = (what, get0, set, extra) => { const get = () => get0() || cfg.model; if (cfg.real) return [{ ...carRow(what === 'garage' ? `Modelo<em>${o.IDS.indexOf(get()) + 1} de ${o.IDS.length}</em>` : 'Tu coche', get, set), extra }]; const B = o.brandsNow(), b = o.brandOf(get()), L = o.carsNow(b), i = L.indexOf(get()), seen = this.last ||= {}, go = m => { seen[o.brandOf(m)] = m; set(m); }; if (i < 0) return [{ ...carRow('Tu coche', get, set), extra }];
         return [{ label: `Marca<em>${B.indexOf(b) + 1} de ${B.length}</em>`, kind: 'pick', text: () => emblem(b) + b, move: d => { seen[b] = get(); const n = B[(B.indexOf(b) + d + B.length) % B.length]; go(o.carsNow(n).includes(seen[n]) ? seen[n] : o.carsNow(n)[0]); } }, { label: `Modelo<em>${i + 1} de ${L.length}</em>`, kind: 'pick', text: () => o.shortName(get()), move: d => go(L[(i + d + L.length) % L.length]), extra }]; };
     const go = (text, act) => ({ kind: 'go', text, act }), link = (text, sub, page) => ({ kind: 'link', text, sub, act: () => this.open(page) }), mine = carRows('mine', () => cfg.model, m => o.setModel(m), () => { const s = o.spec(cfg.model); return `<p class="note">${s.pr} PR, ${!s.stock ? 'con piezas. Los rivales se igualan.' : o.stockRivals(cfg.model) ? 'de serie, como los rivales.' : 'de serie. Los rivales montan piezas para igualarte.'}</p>`; });
@@ -130,7 +130,7 @@ export class UI {
       if (r.kind === 'text') { const q = e.querySelector('input'), T = this.tec; q.oninput = () => { const v = r.clean(q.value); if (v !== q.value) q.value = v; r.set(v); T.wrote(); }; q.onselect = () => { if (T.open && T.q === q) T.draw(); }; q.onblur = () => { if (T.q === q) T.close(0); }; q.onfocus = () => { this.row = i; E.forEach((w, k) => w.classList.toggle('on', k === i)); q.select(); T.show(q, r.label, !!this.pd && this.o.pad(), d => { if (d) this.nav({ down: 1 }); }); }; q.onkeydown = ev => { ev.stopPropagation(); T.key(ev); }; }
       if (r.kind === 'color') { B.forEach(b => b.onclick = () => { this.row = i; r.set(b.dataset.c); this.draw(); }); const inp = e.querySelector('input'); inp.oninput = () => r.set(inp.value); inp.onchange = () => this.draw(); }
     });
-    pg.ready?.(box); emblems(box); box.scrollTop = y; this.foot(); pg.rows[this.row]?.focus?.(); this.money();
+    pg.ready?.(box); box.scrollTop = y; this.foot(); pg.rows[this.row]?.focus?.(); this.money();
     this.name();
   }
   /** Pie del menú: volver y qué pulsar, según tengas el mando o el teclado en la mano. */

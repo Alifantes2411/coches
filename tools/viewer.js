@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import '../src/emblemas.js';
 import { adopt, createCar, MODELS } from '../src/cars/car.js';
 import { loadPieces } from '../src/cars/piezas.js';
 import { supply } from '../src/cars/externo.js';

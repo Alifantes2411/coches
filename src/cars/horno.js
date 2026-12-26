@@ -1,5 +1,5 @@
 // Lee los coches horneados: mallas, atlas y árbol de piezas que tools/hornear.mjs dejó en src/assets/coches.
-// Cada coche va comprimido en su propia etiqueta del HTML; build.mjs las coloca. El formato lo escribe hornear.js.
+// Cada coche va comprimido en su propia etiqueta del HTML, y los últimos, en coches2.js; build.mjs los coloca. El formato lo escribe hornear.js.
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { atlasUV } from './body.js';
@@ -8,7 +8,7 @@ import { mat } from './mats.js';
 const bytes = s => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const b = atob(s), n = b.length, o = new Uint8Array(n); for (let i = 0; i < n; i++) o[i] = b.charCodeAt(i); return o; };
 /** Descomprime la plantilla de un modelo; el trabajo pesado va fuera del hilo del juego. */
 export async function unpack(id, keep = false) {
-  const tag = document.getElementById('coche-' + id); if (!tag) throw new Error('falta el coche ' + id); const src = bytes(tag.textContent.trim()); if (!keep) tag.remove(); // los que se cargan y se sueltan a ratos se quedan en su etiqueta
+  const tag = document.getElementById('coche-' + id), far = window.GARAJE?.[id]; if (!tag && !far) throw new Error('falta el coche ' + id); const src = bytes(far || tag.textContent.trim()); if (!keep) far ? delete window.GARAJE[id] : tag.remove(); // los que se cargan y se sueltan a ratos se quedan en su etiqueta
   const [buf] = await Promise.all([new Response(new Blob([src]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(), MeshoptDecoder.ready]); return read(buf);
 }
 /** Reconstruye la plantilla a partir de los datos ya descomprimidos: [largo del índice, índice, trozos…]. */

@@ -37,7 +37,7 @@ function guts(G, s, [nose, back, lid]) {
   for (let i = 0; i < P.length / 3; i++) { const j = i * 3; if (i >= f0 && i < f0 + fn) { P[j] = x1 + (A[j] - x0) * k; P[j + 1] = .2 + up + (A[j + 1] - .2) * ky; } else { P[j] = A[j] + back - b0; P[j + 1] = A[j + 1] + up; } P[j + 2] = A[j + 2] * s.zs; }
   const o = new THREE.BufferGeometry(); for (const n in geo.attributes) o.setAttribute(n, geo.attributes[n]); o.setAttribute('position', new THREE.BufferAttribute(P, 3)); return o;
 }
-const whole = H => { const two = H.two && (H.two.index ? H.two.toNonIndexed() : H.two); return mergeGeometries([...(H.one ? [H.one.index ? H.one.toNonIndexed() : H.one] : []), ...(two ? [two, flip(two)] : [])]); };
+const whole = H => { const two = H.two && (H.two.index ? H.two.toNonIndexed() : H.two); if (!two && !H.one) { const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal']) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(0), 3)); return g; } /* faros de diodos: sin cuencos ni bombillas */ return mergeGeometries([...(H.one ? [H.one.index ? H.one.toNonIndexed() : H.one] : []), ...(two ? [two, flip(two)] : [])]); };
 /** `T`: mitad horneada; `C`: lo común; `K`: su cabina. Devuelve la plantilla completa, como las de los coches de siempre. */
 export function assemble(id, T, C, K) {
   const car = byId[id], s = specFor(id), H = T.B, body = both(H.body), glass = both(H.glass), low = { body: both(H.low.body), glass: both(H.low.glass) }, loose = g => g.index ? g.toNonIndexed() : g, one = loose(T.one.geo), two = loose(T.two.geo), kit = merge([[one, T.one.range], [two, T.two.range], [flip(two), T.two.range, 1]]);
