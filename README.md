@@ -47,12 +47,12 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 103 coches de 15 marcas
 | Zalmora | España | Utilitarios deportivos: Farruca, Zambra, Bulería, Sardana, Petenera, Verdial |
 - **Marcas reales**, en Opciones → Juego: apagada de serie. Al encenderla salen los diez coches de antes en lugar de los inventados. Cada catálogo recuerda tu coche, sus piezas y sus colores.
 - **Personalizar**, gratis en el Garaje y pagando en el taller de tuning del modo carrera, en seis apartados. Cada pieza se ajusta a la carrocería de cada coche:
-  - **Carrocería:** 11 alerones, splitters, defensas, faldones, difusores, aletas, capós, barras, cofre y tomas de techo y colas de escape. El color de las piezas se elige aparte.
+  - **Carrocería:** 11 alerones, splitters, defensas, faldones, difusores, aletas, capós, barras, cofre y tomas de techo y colas de escape. Al montar algo que lleva color, el juego te lleva a elegirlo.
   - **Ruedas:** 21 llantas y pinzas, las dos con el color que quieras.
   - **Luces y neón:** cinco zonas de neón (delante, lados, detrás, ruedas y cabina), cada una con su color, y seis movimientos; faros extra y color de la luz.
   - **Cristales:** seis láminas, de casi transparente a espejo, con color a elegir, y franja en el parabrisas.
-  - **Pintura:** color y acabado, con el capó y el techo aparte.
-  - **Vinilos:** cada uno tiene de una a cuatro partes y cada parte lleva su color. También el fondo y las cifras del dorsal.
+  - **Pintura:** color y acabado, con el capó, el techo y cada accesorio aparte. Los accesorios pintados llevan el acabado del coche: brillo, satinado, mate, perlado o cromado.
+  - **Vinilos:** cada uno tiene de una a cuatro partes y cada parte lleva su color. El dorsal tiene 13 diseños, con fondo y cifras del color que quieras.
   - En cada color hay un muestrario y un selector con cualquier tono.
 - **Menú de imágenes:** cada modo es una ficha con la foto de lo que hay dentro, como en el modo carrera. Se maneja con mando, teclado o ratón; L1 y R1 (Q y E) cambian de pestaña.
 - **Carreras por pasos:** todas se preparan igual, una cosa por pantalla: 1, circuito o torneo; 2, coche; 3, ajustes (dificultad, duración, clima o apuesta); 4, resumen con los récords, los datos del coche, los rivales y los premios antes de salir. Arriba se ve por qué paso vas y se puede volver a cualquiera.

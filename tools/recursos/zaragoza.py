@@ -1,6 +1,6 @@
 # Zaragoza de verdad: calles, plantas y alturas de los edificios, árboles y riberas de OpenStreetMap (ODbL), girados para que la meta quede en el origen mirando a +x.
 # Desde la raíz: python3 -I tools/recursos/zaragoza.py <carpeta de trabajo>  -> src/assets/ciudad/zaragoza.json y engine/data/tracks/zaragoza.json
-import json,math,os,subprocess,sys,time,xml.etree.ElementTree as E
+import json,math,os,subprocess,sys,tempfile,time,xml.etree.ElementTree as E
 out=sys.argv[1]; os.makedirs(out,exist_ok=True)
 LON,LAT=-0.8785,41.6525; KX=111320*math.cos(math.radians(LAT)); KZ=111132
 N={};W={};R={}
@@ -15,12 +15,12 @@ for i in range(5):
             elif e.tag=='way': W[e.get('id')]=([n.get('ref') for n in e.findall('nd')],t)
             elif e.tag=='relation': R[e.get('id')]=([(m.get('type'),m.get('ref'),m.get('role')) for m in e.findall('member')],t)
 # ---------- el recorrido: vértices sobre las calles reales y radio de cada curva ----------
-V=[(84,-475,600),(-43,-548,190),(-185,-577,900),(-262,-596,17), # Echegaray
-(-312,-522,19),(-200,-524,70),(-138,-506,40),(-88,-447,60),(166,-338,17),(145,-299,200), # César Augusto, las Murallas y la plaza del Pilar
-(79,-189,900),(37,-125,700),(-13,-54,220),(-86,16,700),(-128,55,30),(-174,44,28),(-232,80,60), # Don Jaime I y plaza de España
-(-462,378,900),(-556,469,300),(-605,547,20),(-578,588,18), # Independencia, plaza Aragón y Paraíso
-(-470,531,300),(-362,465,60),(-298,465,90),(-180,524,300),(-96,583,90),(18,574,60),(94,474,140),(150,375,70),(214,352,60), # Constitución y la Mina
-(330,372,300),(450,384,300),(610,362,90),(700,232,110),(702,140,90),(556,-78,60),(541,-196,45),(478,-262,150),(405,-296,500),(218,-393.5,900)] # Asalto y vuelta a Echegaray
+V=[(84,-475,600),(-34.3,-558.2,190),(-184.7,-573.5,900),(-257,-600,17), # Echegaray
+(-320.5,-507.5,17),(-197.6,-526,93),(-138.4,-505.8,35),(-100.3,-451.6,79),(168,-337,20),(140.8,-294.8,152), # César Augusto, las Murallas y la plaza del Pilar
+(79,-189,593),(30.7,-118.7,806),(-6.2,-58.9,126),(-89.1,17.1,349),(-136.4,61,30),(-151.2,54.2,28),(-232,80,60), # Don Jaime I y plaza de España
+(-462,378,900),(-556,469,300),(-605,547,20),(-574.2,593,18), # Independencia, plaza Aragón y Paraíso
+(-470,531,300),(-362,465,60),(-298,465,90),(-180.4,524.8,300),(-60.6,597.6,72),(57,553,45),(98,467,300),(144.9,384.1,70),(214.1,352,60), # Constitución y la Mina, rodeando las manzanas
+(330.1,375.9,300),(449.9,384,300),(616,362,80),(719.6,235,120),(706.4,140.4,61),(677,105.7,100),(640,54.4,172),(598.8,-12.2,227),(562.2,-71.1,69),(541,-236,40),(478,-268,150),(405,-296,500),(218,-393.5,900)] # Asalto y vuelta a Echegaray
 S0=(110,-459.2); H=(84-218,-475+393.5); l=math.hypot(*H); H=(H[0]/l,H[1]/l)
 def rot(p): x,z=p[0]-S0[0],p[1]-S0[1]; return (x*H[0]+z*H[1],-x*H[1]+z*H[0])
 r1=lambda v:round(v*10)/10
@@ -135,21 +135,25 @@ for n,t in W.values():
 print('vías del tranvía',len(VIAS))
 D={'vias':VIAS,'cruces':[flat([p])for p in ZB],'b':B,'arboles':TR,'parques':PK,'rio':[flat([rot(p) for p in L]) for L in RIO],'giro':[round(H[0],6),round(H[1],6),*S0],'propios':[[i,flat(thin(q['P'],.25))] for i,q in own if q['a']>60]}
 s=json.dumps(D,separators=(',',':')); open('src/assets/ciudad/zaragoza.json','w').write(s); print(len(s)//1024,'KB',len(TR),'árboles',len(PK),'parques')
+# el motor redondea las curvas cerradas: desde aquí se mide sobre el eje que él traza, para que cada altura y cada ancho caigan en su sitio
+def eje(EL):
+    with tempfile.NamedTemporaryFile('w',suffix='.json') as f: json.dump({'id':'zaragoza','corners':corners,'elevation':EL,'start':[0,0],'halfWidth':5.8,'verge':[7.1,1.1],'road':True,'street':True,'widths':[[0,5,6.4,6.4],[1,5,6.4,6.4]]},f); f.flush(); return [tuple(p) for p in json.loads(subprocess.run(['node','tools/run.mjs','eje',f.name],check=True,capture_output=True,text=True).stdout)]
+PL=AX; AX=eje([[0,0],[1,0]])
 L=[0]
 for i in range(len(AX)): L.append(L[-1]+math.dist(AX[i],AX[(i+1)%len(AX)]))
 def at(w): p=rot(w); return min(range(len(AX)),key=lambda i:math.dist(AX[i],p))
-st=L[at(S0)]; frac=lambda w:round(((L[at(w)]-st)%L[-1])/L[-1],4)
+st=0; frac=lambda w:round(((L[at(w)]-st)%L[-1])/L[-1],4)
 EL=[(0,0),*[(frac(w),h) for w,h in [((-255,-590),.4),((-306,-526),1.5),((40,-364),1.7),((143,-296),2.0),((-20,-60),6.2),((-128,58),8.0),((-232,80),8.3),((-545,476),10.3),((-578,588),10.4),((-298,465),9.8),((18,574),9.0),((214,352),8.0),((450,384),7.0),((700,232),5.6),((556,-78),2.6),((478,-262),.6)]],(1,0)]; print(L[-1],EL)
 # ---------- anchos: los que caben de verdad entre fachadas ----------
-TOT=L[-1]; K=[((L[i]-st)%TOT)/TOT for i in range(len(AX))]; n=len(AX)
+n=len(AX); K=[i/n for i in range(n)]
 OBS=[p for b in B if not b[4] for p in [[(b[5+i]/10,b[6+i]/10) for i in range(0,len(b)-5,2)]]]+[q['P'] for i,q in own]
-MON=[(-157,-491,12),(-95,-471,4),(140,-329,2.5),(122,-340,7.5),(-286,-506,3),(-209,48,8.5),(-525,463,5)] # fuentes y estatuas que levanta src/zaragoza.js
+MON=[(-157,-491,12),(-95,-471,6.5),(140,-329,2.5),(122,-340,7.5),(-286,-506,3),(-209,48,8.5),(-525,463,5)]+[(-263-5.5*k,-571+8.75*k,3.1) for k in range(5)] # fuentes, estatuas y murallas que levanta src/zaragoza.js
 fL=[99]*n;fR=[99]*n
-def seen(p,r=0):
+def seen(p):
     i=min(range(n),key=lambda i:math.dist(AX[i],p)); a,b=AX[i-1],AX[(i+1)%n]; l=math.dist(a,b); t=((b[0]-a[0])/l,(b[1]-a[1])/l); d=(p[0]-AX[i][0])*-t[1]+(p[1]-AX[i][1])*t[0]
     if abs((p[0]-AX[i][0])*t[0]+(p[1]-AX[i][1])*t[1])>8: return
     F=fL if d<0 else fR
-    for j in range(-1,2): F[(i+j)%n]=min(F[(i+j)%n],abs(d)-r)
+    for j in range(-1,2): F[(i+j)%n]=min(F[(i+j)%n],abs(d))
 for P in OBS:
     if min(near(p) for p in P)>60: continue
     for i in range(len(P)):
@@ -157,16 +161,17 @@ for P in OBS:
         for k in range(m):
             p=(a[0]+(b[0]-a[0])*k/m,a[1]+(b[1]-a[1])*k/m)
             if near(p)<40: seen(p)
-for x,z,r in MON: seen(rot((x,z)),r)
-def want(u): # media calzada, barrera y acera mínima hasta la fachada
-    for a,b,*q in [(.0,.094,6.2,7.5,2.6),(.094,.118,6,8,2.6),(.118,.207,11,19,2.6),(.207,.302,4.1,4.75,1.35),(.302,.330,7,8.6,2.6),(.330,.452,8.6,10.6,3.4),(.452,.475,7,8.6,2.6),(.475,.62,6.8,8.2,2.6),(.62,.70,5.6,6.9,2.6),(.70,.88,6,7.3,2.6),(.88,1.01,6.2,7.5,2.6)]:
-        if a<=u<b: return q
+for x,z,r in MON:
+    for q in range(48): p=rot((x,z)); seen((p[0]+r*math.cos(q*math.pi/24),p[1]+r*math.sin(q*math.pi/24)))
+ZON=[((-285,-561),6.2,7.5,2.6),((-217,-524),6,8,2.6),((157,-337),11,19,2.6),((-130,53),4.1,4.75,1.35),((-206,64),7,8.6,2.6),((-575,500),8.6,10.6,3.4),((-562,581),7,8.6,2.6),((62,538),6.8,8.2,2.6),((327,374),5.6,6.9,2.6),((697,128),6,7.3,2.6),((562,-70),4.5,5.5,1.3),((546,-160),6,7.3,2.6),(None,6.2,7.5,2.6)] # hasta qué punto de la ciudad: media calzada, barrera y acera mínima hasta la fachada
+ZON=[(frac(w) if w else 1.01,*q) for w,*q in ZON]; print('tramos',[z[0] for z in ZON]); assert ZON==sorted(ZON)
+def want(u): return next(q for e,*q in ZON if u<e)
 wl=[];wr=[]
 for i in range(n): h,b,m=want(K[i]); lo=min(b,h+.65 if h<5 else 6.4); wl.append(max(lo,min(b,fL[i]-m))); wr.append(max(lo,min(b,fR[i]-m)))
 low=lambda A,r:[min(A[(i+j)%n] for j in range(-r,r+1)) for i in range(n)]
 avg=lambda A,r:[sum(A[(i+j)%n] for j in range(-r,r+1))/(2*r+1) for i in range(n)]
-wl,wr=(avg(low(A,2),2) for A in(wl,wr)); hw=avg(low([min(want(K[i])[0],wl[i]-.65,wr[i]-.65) for i in range(n)],2),2)
+wl,wr=(avg(low(A,3),3) for A in(wl,wr)); hw=avg(low([min(want(K[i])[0],wl[i]-.65,wr[i]-.65) for i in range(n)],3),3)
 WD=sorted([round(K[i],5),round(hw[i],2),round(wl[i],2),round(wr[i],2)] for i in range(n)); WD=[w for i,w in enumerate(WD) if i%2==0 or i==n-1]; WD=[[0,*WD[0][1:]]]+[w for w in WD if w[0]>0]+[[1,*WD[0][1:]]]
 for u in [0,.05,.1,.13,.15,.17,.19,.2,.21,.23,.25,.27,.29,.31,.35,.4,.44,.5,.55,.6,.65,.75,.82,.9]: print(min(WD,key=lambda w:abs(w[0]-u)),[round(v,1) for v in min(zip(K,fL,fR),key=lambda q:abs(q[0]-u))[1:]])
-T={'id':'zaragoza','name':'Zaragoza','description':'Calcado de las calles de verdad: Echegaray junto al Ebro, la plaza del Pilar, Don Jaime, Independencia y vuelta por la Mina','halfWidth':5.8,'corners':corners,'elevation':[list(e) for e in EL],'start':[0,0],'laps':2,'widths':WD,'paved':[[.0935,.304]],'verge':[7.1,1.1],'road':True,'street':True,'deco':{}}
+T={'id':'zaragoza','name':'Zaragoza','description':'Calcado de las calles de verdad: Echegaray junto al Ebro, la plaza del Pilar, Don Jaime, Independencia y vuelta por la Mina','halfWidth':5.8,'corners':corners,'elevation':[list(e) for e in EL],'start':[0,0],'laps':2,'widths':WD,'paved':[[frac((-284,-564)),frac((-101,30))]],'verge':[7.1,1.1],'road':True,'street':True,'deco':{}}
 json.dump(T,open('engine/data/tracks/zaragoza.json','w'),ensure_ascii=False,separators=(',',':'))
