@@ -10,6 +10,7 @@ import { groundMats, grime, seaMat, dryOf } from './ground.js';
 import { KIND, VEG, plant, grow, crowd } from './veg.js';
 import { buildCity } from './ciudad.js';
 import { buildZone, planZone } from './zonas.js'; import { planCirco, gearOf, buildCirco, shut } from './circo.js';
+import { ebro } from './zaragoza.js';
 import { ashlar, KEEP, RELIEF, carve, field, groves, landmarks, senyera, town } from './aragon.js';
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export const SUN = new THREE.Vector3(0, 1, 0); // lo fija el ambiente de cada circuito
@@ -20,7 +21,7 @@ const fb = (x, y, o = 4) => { let s = 0, a = .5, n = 0; for (let i = 0; i < o; i
 
 /** `TH`: ambiente ya mezclado con el clima (themeFor); `kit`: láminas y muebles de la ciudad, si el circuito es urbano (loadCity). */
 export function buildWorld(T, renderer, skyTex, TH, kit) { const Z = TH.zone;
-  const haze = horizon(skyTex), HALF = T.half, RALLY = !!(T.data.rally || T.data.road), PIT = T.data.pit || 1, STREET = !!kit; TH.half = HALF; if (STREET) TH.area = [Math.min(...T.x) - 90, Math.max(...T.x) + 90, Math.min(...T.z) - 90, Math.max(...T.z) + 90]; // RALLY: carretera, sin boxes ni gradas
+  const haze = horizon(skyTex), HALF = T.half, RALLY = !!(T.data.rally || T.data.road), PIT = T.data.pit || 1, STREET = !!kit; TH.half = HALF; if (STREET) TH.area = [Math.min(...T.x) - 90, Math.max(...T.x) + 90, Math.min(...T.z) - 90, Math.max(...T.z) + (kit.real ? 380 : 90)]; // RALLY: carretera, sin boxes ni gradas
   const [ax0, ax1, az0, az1] = TH.area || [-760, 760, -130, 780], MX = TH.area ? (ax0 + ax1) / 2 : 20, MZ = TH.area ? (az0 + az1) / 2 : 320, WIDE = TH.area ? Math.max(0, Math.hypot(ax1 - ax0, az1 - az0) / 2 - 880) : 0, relief = RELIEF[TH.place], kept = [...(KEEP[TH.place] || []), ...(Z ? planZone(T, TH, Z, KEEP[TH.place] || [], HALF) : [])], TOWN = TH.place ? town(TH.place) : [];
   const STANDS = TH.stands, circus = planCirco(T, TH, kept, HALF, PIT, STREET), posts = [], gear = {}; SUN.fromArray(TH.sun).normalize(); const X = texCache ||= makeTextures(), G = new THREE.Group(), N = T.N, W = i => (i % N + N) % N, R = rng(1234), upd = [];
   // ---------- alturas del terreno ----------
@@ -28,7 +29,7 @@ export function buildWorld(T, renderer, skyTex, TH, kit) { const Z = TH.zone;
   // bajo el edificio de boxes el terreno se allana: sin esto la hierba asomaba por el suelo de los garajes
   const nave = RALLY || STREET ? null : { x: T.at(0).x - 50, y: T.at(0).y - .22, z: (PIT > 0 ? T.bR : T.bL)[0] + 15 }, inPits = (x, z) => !!nave && Math.abs(x - nave.x) < 235 && z * PIT > -2 && z * PIT < nave.z + 24;
   const height = (x, z) => { const h = suelo(x, z); if (!nave) return h; const q = z * PIT, k = ss(-24, 0, 200 - Math.abs(x - nave.x)) * ss(-5, 0, q - nave.z + 9) * ss(-16, 0, nave.z + 17 - q); return k > 0 ? h + (nave.y - h) * k : h; };
-  const suelo = (x, z) => {
+  const RIO = kit?.real ? ebro(kit.real) : null, suelo = !RIO ? (x, z) => llano(x, z) : (x, z) => RIO.carve(x, z, llano(x, z)), llano = (x, z) => {
     let sw = 0, sy = 0, bd = 1e9; for (const s of samp) { const d = (s[0] - x) ** 2 + (s[1] - z) ** 2, w = 1 / (d * d + 1); sw += w; sy += w * s[2]; if (d < bd) bd = d; } let base = sy / sw; const d0 = Math.sqrt(bd);
     const cd = Math.hypot(x - MX, z - MZ) - WIDE; const hills = (relief ? relief(x, z) : 0) + (fb(x * .0042 + 7, z * .0042) - .42) * TH.hills[0] + ss(700, 2600, cd) * (60 + fb(x * .0011, z * .0011 + 3, 5) * TH.hills[1] * ss(900, 2800, cd));
     const sea = TH.sea ? ss(-26, 30, z - TH.sea.z - 26 * (fb(x * .006, 4, 3) - .5) * 2) : 0; let edge = 99; if (d0 < 45) { const p = T.project(x, z), B = p.lat < 0 ? p.bL : p.bR, over = Math.abs(p.lat) - B; if (over < 26) { if (over < 0.8) return p.y - 0.6; const y = p.y + (STREET ? .04 : -.05); return y + (base + hills - y) * ss(3, 60, over) * .9; } edge = over; }
@@ -115,7 +116,7 @@ export function buildWorld(T, renderer, skyTex, TH, kit) { const Z = TH.zone;
     for (let n = 0; n < TH.bushes; n++) { const i = R() * N | 0, s = R() < .5 ? -1 : 1, l = s * ((s < 0 ? T.bL : T.bR)[i] + 2.6 + Math.pow(R(), 2) * 40), c = curveN(i), x = T.x[i] + c[0] * l, z = T.z[i] + c[1] * l, p = T.project(x, z); if (Math.abs(p.lat) < (p.lat < 0 ? p.bL : p.bR) + 2.2 || paddock(x, z) || reserved(x, z)) continue; near.push(tree(x, z, TH.bush)); }
     const calm = L => Z?.country === 'JP' ? L.filter(q => q[0] !== 14) : L, broadFar = calm(TH.broad), coniferFar = calm(TH.conifer); // los cerezos están junto a la pista, no por todo el monte
     // monte lejano: masas de bosque en las laderas
-    for (let n = 0, t = 0; n < TH.forest && t < TH.forest * 8; t++) { const a = R() * 6.283, r = 470 + WIDE + Math.pow(R(), .8) * 2300, x = MX + Math.cos(a) * r * 1.25, z = MZ + Math.sin(a) * r; if (x > ax0 - 20 && x < ax1 + 20 && z > az0 - 100 && z < az1 + 20) continue; if (TH.place === 'riglos' && z > -640 && z < 0 && Math.abs(x) < 1000) continue; if (TH.sea && z > TH.sea.z - 60) continue; if (fb(x * .004, z * .004, 4) < TH.woodFar || TH.snow > 0 && height(x, z) > TH.snow - 70 + 60 * R()) continue; far.push(tree(x, z, fb(x * .003 + 50, z * .003, 2) > TH.pine ? coniferFar : broadFar, 1.1 + .5 * ss(700, 2200, r))); n++; }
+    for (let n = 0, t = 0; n < TH.forest && t < TH.forest * 8; t++) { const a = R() * 6.283, r = 470 + WIDE + Math.pow(R(), .8) * 2300, x = MX + Math.cos(a) * r * 1.25, z = MZ + Math.sin(a) * r; if (x > ax0 - 20 && x < ax1 + 20 && z > az0 - 100 && z < az1 + 20) continue; if (TH.place === 'riglos' && z > -640 && z < 0 && Math.abs(x) < 1000) continue; if (TH.sea && z > TH.sea.z - 60 || RIO && RIO.depth(x, z) > -40) continue; if (fb(x * .004, z * .004, 4) < TH.woodFar || TH.snow > 0 && height(x, z) > TH.snow - 70 + 60 * R()) continue; far.push(tree(x, z, fb(x * .003 + 50, z * .003, 2) > TH.pine ? coniferFar : broadFar, 1.1 + .5 * ss(700, 2200, r))); n++; }
     if (TH.groves) for (const [x, z] of groves(TH.area, TH.groves, (x, z) => { const p = T.project(x, z), B = p.lat < 0 ? p.bL : p.bR; return !(Math.abs(p.lat) < B + 9 && Math.hypot(x - T.x[p.i], z - T.z[p.i]) < 60) && !paddock(x, z) && !reserved(x, z, 26) && !(Math.abs(z) < 75 && x > -480 && x < 440); }, T)) near.push([x, height(x, z) - .1, z, KIND[5][0] * (.70 + R() * .26), R() * 6.283, 5, -.25 - R() * .35, 1.15 + R() * .25]); // olivos y almendros
     plant(G, near, far, Z?.leaf); }
   // ---------- hierba junto a la pista: corta y segada dentro, alta al pie de las barreras ----------
