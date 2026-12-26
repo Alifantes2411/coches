@@ -240,7 +240,7 @@ Con «Marcas reales» activado:
 | Lancia Delta (1992) | HF Integrale 2.0 turbo | 210 | 440 | 5,7 s | 220 km/h | ABS |
 | Mini Cooper S (2002) | 1.6 con compresor | 163 | 408 | 7,4 s | 218 km/h | ABS y control de tracción |
 
-El Delta tiene tracción total y turbo; los demás, tracción delantera. Llevan solo las ayudas que traía su versión de serie. En el Fiesta y el Corsa, L2 a fondo bloquea las ruedas.
+El Delta tiene tracción total y turbo; los demás, tracción delantera. Llevan las ayudas que traía su versión de serie. Los que no traían ABS tampoco bloquean la dirección: se frena a pulso, así que frenando giran algo menos que los demás.
 
 Los datos salen de fichas publicadas; cada JSON de `engine/data/cars` enlaza la suya. Con piezas, el 0-100 y la punta son calculados: el dato real multiplicado por lo que cambia en el simulador. Las mejoras de cada pieza están en `engine/data/components/components.json`. La zona roja, el corte de inyección, la resistencia de la carrocería a los golpes y los precios del taller son estimados.
 

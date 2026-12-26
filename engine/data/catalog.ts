@@ -47,8 +47,9 @@ export function vehicleParams(id: string, build?: Build): VehicleParams {
   return assemble(c, build);
 }
 
-/** Ayudas que llevaba de serie esa versión, más las de comodidad comunes a todos. */
+const PULSE = 1.35;
+/** Ayudas que llevaba de serie esa versión, más las de comodidad comunes a todos. Ningún coche bloquea la dirección al frenar: con un mando no se nota la rueda clavarse, así que sin ABS de serie se frena a pulso, más basto. */
 export function vehicleAssists(id: string): AssistParams {
   const { abs, tractionControl, stabilityControl } = CARS[id].aids;
-  return { ...SIMULATION.assists, abs, tractionControl, stability: stabilityControl ? 1 : 0 };
+  return { ...SIMULATION.assists, abs: true, pulse: abs ? 1 : PULSE, tractionControl, stability: stabilityControl ? 1 : 0 };
 }

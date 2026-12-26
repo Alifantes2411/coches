@@ -118,6 +118,8 @@ export interface ArcadeParams {
 
 /** Ayudas a la conducción. A cero (o `false`) queda el coche desnudo. */
 export interface AssistParams {
+  /** Deslizamiento que deja el freno antes de soltar, en veces el del ABS. Sin ABS de serie se frena a pulso: más basto. */
+  pulse?: number;
   abs: boolean; tractionControl: boolean; autoClutch: boolean; autoBlip: boolean;
   stability: number; // 0..1 momento corrector de guiñada
   steeringAssist: number; // 0..1 límite por velocidad y contravolante para mando

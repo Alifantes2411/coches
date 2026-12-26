@@ -185,7 +185,7 @@ export class Vehicle {
     // en asfalto, el control de estabilidad evita el trompo; sin él, a quien lleva mando o teclado se le ayuda un poco, porque no nota la trasera en el cuerpo. En tierra se deja derrapar
     const loose = this.contacts[2].surface >= LOOSE || this.contacts[3].surface >= LOOSE ? 0.3 : 1; this.hold = this.arcade || this.tumbling || this.handbrake > 0.1 ? 0 : (a.stability > 0 ? a.stability : input.steerAngle === null && a.steeringAssist > 0 ? HANDS : 0) * loose * (1 - this.stun);
     if (this.hold > 0.6 && a.stability > 0) this.throttle *= slideCut(this.vx, this.vy);
-    for (let i = 0; i < 4; i++) this.absLevel[i] = a.abs && this.brake > 0 ? absFactor(this.absLevel[i], this.tyres[i], this.speed, dt) : 1;
+    for (let i = 0; i < 4; i++) this.absLevel[i] = a.abs && this.brake > 0 ? absFactor(this.absLevel[i], this.tyres[i], this.speed, dt, a.pulse) : 1;
 
     if (input.gear === null) {
       if (box.gear < 1 && !box.shifting) box.request(1);

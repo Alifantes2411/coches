@@ -1,10 +1,10 @@
 {
   "name": "coches",
-  "version": "1.16.2",
+  "version": "1.16.3",
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "tsc -p engine && node engine/tests/run.mjs tests && node --expose-gc --max-semi-space-size=64 tools/run.mjs feel && node tools/run.mjs carrera && node tools/run.mjs mundo && node tools/run.mjs retos && node tools/run.mjs pelea && node tools/run.mjs choques && node tools/run.mjs trompos && node tools/run.mjs pistas && node tools/run.mjs arcade && node tools/kits.mjs && node tools/actualizar.mjs",
+    "test": "tsc -p engine && node engine/tests/run.mjs tests && node --expose-gc --max-semi-space-size=64 tools/run.mjs feel && node tools/run.mjs carrera && node tools/run.mjs mundo && node tools/run.mjs retos && node tools/run.mjs pelea && node tools/run.mjs choques && node tools/run.mjs trompos && node tools/run.mjs freno && node tools/run.mjs pistas && node tools/run.mjs arcade && node tools/kits.mjs && node tools/actualizar.mjs",
     "build": "node build.mjs",
     "hornear": "node tools/hornear.mjs",
     "instalador": "node tools/escritorio.mjs",
