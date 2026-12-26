@@ -44,3 +44,16 @@ export function stabilityMoment(p: VehicleParams, vx: number, vy: number, yawRig
   if (Math.abs(beta) > 0.5) m += Math.sign(beta) * 2600 * (Math.abs(beta) - 0.5);
   return m * gain;
 }
+
+const SLIDE = { from: 0.055, stiff: 34, damp: 5.5, most: 7 }; // rad de deriva que se dejan, rad/s² por rad de más, rad/s² por rad/s de giro que sobra, y tope en rad/s²
+
+/** Control de estabilidad de verdad: cuando la trasera se va, frena una rueda y devuelve el morro a la trayectoria (N·m, + derecha). Un trompo se evita al empezar: con el coche ya cruzado del todo no hace milagros.
+ *  @param gain 1 con ESP; sin él, lo poco que ayuda un conductor que contravolantea por instinto */
+export function slideMoment(p: VehicleParams, vx: number, vy: number, yawRight: number, gain: number): number {
+  if (gain <= 0 || vx < 4) return 0;
+  const beta = Math.atan2(vy, vx), over = Math.abs(beta) - SLIDE.from; if (over <= 0) return 0;
+  const s = Math.sign(beta), away = Math.max(0, -s * yawRight), late = clamp(1 - (Math.abs(beta) - 0.6) / 0.4, 0, 1); // cruzarse a la derecha es girar a la izquierda
+  return s * p.inertia.y * Math.min(SLIDE.most, over * SLIDE.stiff + away * SLIDE.damp * Math.min(1, over / 0.05)) * clamp((vx - 4) / 6, 0, 1) * late * gain;
+}
+/** Con ESP, el gas que deja la centralita con el coche cruzándose. */
+export const slideCut = (vx: number, vy: number): number => vx < 5 ? 1 : 1 - 0.85 * clamp((Math.abs(Math.atan2(vy, vx)) - 0.08) / 0.12, 0, 1);

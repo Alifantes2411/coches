@@ -7,7 +7,7 @@ import { type AeroForces, aeroForces } from './aero/aero.ts';
 import { Arcade, type ArcadeInput } from './assists/arcade.ts';
 import { AutoShift } from './assists/autoShift.ts';
 import { Hull } from './chassis/hull.ts';
-import { type SteerState, assistSteering, stabilityMoment } from './assists/steeringAssist.ts';
+import { type SteerState, assistSteering, slideCut, slideMoment, stabilityMoment } from './assists/steeringAssist.ts';
 import { absFactor, tractionFactor } from './assists/tractionBrake.ts';
 import { Brakes } from './brakes/brakes.ts';
 import { RigidBody } from './chassis/rigidBody.ts';
@@ -28,6 +28,8 @@ const MAX_TILT = Math.cos(35 * Math.PI / 180); // guarda antivuelco: un bache no
 /** Realista: los golpes mandan. Arcade: giran menos y hace falta uno más fuerte para volcar. */
 const CRASH: { real: CrashParams; arcade: CrashParams } = { real: { lift: 1, spin: [1, 1], dig: 1 }, arcade: { lift: 0.8, spin: [0.25, 0.7], dig: 0.6 } };
 const DIG = [0, 0.15, 0.55, 1.05, 0]; // fuerza de costado de más, en veces el peso, al clavarse: asfalto, piano, hierba, grava, tierra
+
+const LOOSE = 2, HANDS = 0.3; // desde la hierba, suelo suelto; y lo que se ayuda a quien no lleva ESP
 
 export class Vehicle {
   /** Fuera de la carrera: sigue en su sitio, pero nadie choca con él. */
@@ -50,7 +52,7 @@ export class Vehicle {
   turbulence = 0; eddy = 0;
   /** Viento en ejes mundo (m/s). Lo comparte todo el mundo y lo cambia el clima. */
   wind: Readonly<Vec3> = vec3();
-  throttle = 0; brake = 0; handbrake = 0; tcLevel = 1; // valores aplicados tras las ayudas
+  throttle = 0; brake = 0; handbrake = 0; tcLevel = 1; hold = 0; // valores aplicados tras las ayudas
   // velocidades en ejes del coche
   vx = 0; vy = 0; yawRight = 0; // m/s, m/s (+ derecha), rad/s (+ derecha)
 
@@ -180,6 +182,9 @@ export class Vehicle {
       this.tcLevel = tractionFactor(this.tcLevel, worst, this.speed, dt);
       this.throttle *= this.tcLevel;
     } else this.tcLevel = 1;
+    // en asfalto, el control de estabilidad evita el trompo; sin él, a quien lleva mando o teclado se le ayuda un poco, porque no nota la trasera en el cuerpo. En tierra se deja derrapar
+    const loose = this.contacts[2].surface >= LOOSE || this.contacts[3].surface >= LOOSE ? 0.3 : 1; this.hold = this.arcade || this.tumbling || this.handbrake > 0.1 ? 0 : (a.stability > 0 ? a.stability : input.steerAngle === null && a.steeringAssist > 0 ? HANDS : 0) * loose * (1 - this.stun);
+    if (this.hold > 0.6 && a.stability > 0) this.throttle *= slideCut(this.vx, this.vy);
     for (let i = 0; i < 4; i++) this.absLevel[i] = a.abs && this.brake > 0 ? absFactor(this.absLevel[i], this.tyres[i], this.speed, dt) : 1;
 
     if (input.gear === null) {
@@ -347,7 +352,7 @@ export class Vehicle {
     if (arc && arc.hold > 0) { addScaled(plane, this.course, arc.lateral * (1 - arc.through) * p.mass); const v1 = Math.max(0.5, Math.sqrt(this.vx * this.vx + this.vy * this.vy)), k = -arc.scrub * (1 - arc.through) * p.mass / v1; addScaled(plane, fwd, this.vx * k); addScaled(plane, right, this.vy * k); }
     if (arc) lift -= arc.press * p.mass * GRAVITY;
     const lateral = dot(plane, right) / p.mass;
-    const yawAid = arc ? -arc.yaw * p.inertia.y - (arc.hold > 0 ? dot(moment, up) * arc.hold : 0) : -stabilityMoment(p, this.vx, this.vy, this.yawRight, lateral, this.tumbling ? 0 : this.assists.stability * (1 - this.stun), this.handbrake > 0.1);
+    const yawAid = arc ? -arc.yaw * p.inertia.y - (arc.hold > 0 ? dot(moment, up) * arc.hold : 0) : -stabilityMoment(p, this.vx, this.vy, this.yawRight, lateral, this.tumbling ? 0 : this.assists.stability * (1 - this.stun), this.handbrake > 0.1) - slideMoment(p, this.vx, this.vy, this.yawRight, this.hold);
     body.computeAccel(plane, lift, dot(moment, fwd), dot(moment, up) + yawAid, dot(moment, right) + pitch, GRAVITY);
     const al = body.linearAccel, w = body.angularAccel;
     for (let i = 0; i < 4; i++) {

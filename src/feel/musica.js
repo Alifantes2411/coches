@@ -1,7 +1,10 @@
-// Música y sonidos de la interfaz. Las canciones son de verdad, de sus autores y de dominio público (CC0): van en la carpeta musica/, junto a coches.html, y se leen de una en una.
+// Música y sonidos de la interfaz. Las canciones son de dominio público (CC0) o propias (las de la lista urbana, hechas con tools/recursos/musica): van en la carpeta musica/, junto a coches.html, y se leen de una en una.
 // Suenan con un <audio> normal y no por la mesa del coche: abierto como archivo, el navegador no deja mezclarlas. Si falta la carpeta, el juego sigue sin música.
 import SONGS from '../assets/musica/canciones.json';
 export { SONGS };
+/** Listas que se pueden elegir en Opciones: [id, nombre, de qué va]. */
+export const LISTS = [['todas', 'Todas', 'Todo mezclado.'], ['urbana', 'Urbano flamenco', 'Reguetón, rumba, trap y dembow con guitarra y palmas. Canciones propias del juego.'], ['electronica', 'Electrónica', 'Europop, house y trance de los años 2000.'], ['rock', 'Rock y funk', 'Guitarras, punk y metal.']];
+export const inList = (s, id) => id === 'todas' || s.list === id, cleanList = id => LISTS.some(l => l[0] === id) ? id : 'todas';
 
 /** Sonidos de los menús: [onda, notas en Hz, segundos entre notas, duración de cada una, volumen]. */
 const CUES = {
@@ -11,8 +14,12 @@ const CUES = {
 };
 export class Music {
   /** `cfg`: { musica, pista, efectos }, de 0 a 10. `say`: avisa de la canción que empieza. */
-  constructor(cfg, say = () => { }) { this.cfg = cfg; this.say = say; this.order = SONGS.map((_, i) => i); for (let i = this.order.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [this.order[i], this.order[j]] = [this.order[j], this.order[i]]; } this.at = -1; this.last = 0; this.where = 'menu'; this.fails = 0; this.old = []; }
+  constructor(cfg, say = () => { }, list = 'todas') { this.cfg = cfg; this.say = say; this.sort(list); this.last = 0; this.where = 'menu'; this.fails = 0; this.old = []; }
   get song() { return this.on ? SONGS[this.on.i] : null; }
+  /** Baraja las canciones de una lista. */
+  sort(list) { const L = this.order = SONGS.map((_, i) => i).filter(i => inList(SONGS[i], list)); for (let i = L.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [L[i], L[j]] = [L[j], L[i]]; } this.at = -1; this.fails = 0; }
+  /** Cambia de lista: si lo que suena también está en la nueva, sigue sonando. */
+  setList(list) { const now = this.on?.i; this.sort(list); const k = now === undefined ? -1 : this.order.indexOf(now); if (k >= 0) { this.order.splice(k, 1); this.order.unshift(now); this.at = 0; } else if (this.on) this.next(); }
   /** Tras el primer gesto del usuario: antes, el navegador no deja sonar nada. */
   start(ctx) {
     if (this.ready) return; this.ready = true; const c = this.ctx = ctx; if (c) { this.fxOut = c.createGain(); this.fxOut.gain.value = (this.cfg.efectos / 10) ** 1.5 * 1.3; this.fxOut.connect(c.destination); const n = c.createBuffer(1, c.sampleRate * .1 | 0, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.noise = n; } if (this.cfg.musica) this.next();
@@ -27,7 +34,7 @@ export class Music {
   drop() { if (this.on) { this.old.push(this.on); this.on = null; } }
   /** Cada fotograma: fundidos y volumen. `where`: menu, race, pause o quiet. */
   tick(dt, where) {
-    this.where = where; const m = this.cfg.musica; if (!m) this.drop(); else if (!this.on && this.ready && this.fails < SONGS.length) this.next();
+    this.where = where; const m = this.cfg.musica; if (!m) this.drop(); else if (!this.on && this.ready && this.fails < this.order.length) this.next();
     const q = this.on; if (q) { q.k += (this.goal - q.k) * Math.min(1, dt * 2.5); q.a.volume = Math.max(0, Math.min(1, q.k)); } this.old = this.old.filter(o => { o.k -= dt * .9; if (o.k <= 0) { o.a.pause(); o.a.removeAttribute('src'); return false; } o.a.volume = o.k; return true; });
   }
   /** Con la ventana escondida, callada. */
