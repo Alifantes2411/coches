@@ -16,7 +16,7 @@ import { Driveline } from './drivetrain/driveline.ts';
 import { Engine } from './drivetrain/engine.ts';
 import { Gearbox } from './drivetrain/gearbox.ts';
 import { quatFromAxes } from './math/quat.ts';
-import { AIR_DENSITY, GRAVITY, approach, clamp, smoothstep } from './math/scalar.ts';
+import { AIR_DENSITY, GRAVITY, approach, clamp, lerp, smoothstep } from './math/scalar.ts';
 import { type Vec3, addScaled, copy, cross, dot, normalize, set, vec3 } from './math/vec3.ts';
 import { wheelAngles } from './steering/ackermann.ts';
 import { CornerState, integrateCorner, solveAxle, solveLinks } from './suspension/axle.ts';
@@ -30,6 +30,9 @@ const CRASH: { real: CrashParams; arcade: CrashParams } = { real: { lift: 1, spi
 const DIG = [0, 0.15, 0.55, 1.05, 0]; // fuerza de costado de más, en veces el peso, al clavarse: asfalto, piano, hierba, grava, tierra
 
 const LOOSE = 2, HANDS = 0.3; // desde la hierba, suelo suelto; y lo que se ayuda a quien no lleva ESP
+
+/** Salida: s que dura el tirón, m/s a los que se acaba, m/s² de empuje de más con la salida clavada (realista y arcade), régimen al que patina el embrague, en partes del rojo, y parte del agarre que se usa. */
+const GO = { time: 2.6, speed: 24, push: [2.2, 3], revs: 0.55, grip: 0.98 };
 
 export class Vehicle {
   /** Fuera de la carrera: sigue en su sitio, pero nadie choca con él. */
@@ -58,6 +61,7 @@ export class Vehicle {
 
   /** Dando vueltas de campana: mandan los golpes contra el suelo y no hay ayudas. Acaba al quedar asentado sobre las ruedas. */
   tumbling = false;
+  private go = 0; private goTime = 0; // la salida: lo buena que fue y lo que lleva
   /** Aturdido por un golpe, 1 .. 0: las ayudas no lo sujetan. */
   stun = 0;
   /** m/s del último golpe de la chapa contra el suelo; quien lo usa lo pone a cero. */
@@ -122,9 +126,12 @@ export class Vehicle {
     const at = (g: number): number => Math.abs(this.driveline.inputSpeed(this.wheelSpin, this.gearbox.ratioOf(g)));
     while (gear < this.gearbox.count && at(gear) > this.params.engine.redline * 0.8) gear++;
     this.gearbox.force(gear); this.engine.speed = Math.max(this.params.engine.idle, at(gear)); this.engine.cutting = false; this.engine.fill = 0; this.brakes.reset();
-    this.tumbling = false; this.stun = this.tripped = this.settled = 0; this.autoShift.reset(); this.arcade?.reset(); this.steer.angle = 0; this.tcLevel = 1;
+    this.go = 0; this.tumbling = false; this.stun = this.tripped = this.settled = 0; this.autoShift.reset(); this.arcade?.reset(); this.steer.angle = 0; this.tcLevel = 1;
     this.updateLocalVelocity();
   }
+
+  /** Se apaga el semáforo. `quality`: 1, salida clavada: el embrague no cae de vueltas, las ruedas no patinan de más y el coche sale del tirón; 0, sin ayuda ninguna. */
+  launch(quality: number): void { this.go = clamp(quality, 0, 1); this.goTime = 0; }
 
   /** Un tick del simulador, dividido en `substeps` pasos de integración. */
   tick(dt: number, input: DriverInput, ground: GroundQuery, substeps: number): void {
@@ -152,14 +159,16 @@ export class Vehicle {
     this.stun = Math.max(this.stun, clamp((dv - 1.5) / 5, 0, 1)); if (dv > 2.5) this.tripped = Math.max(this.tripped, 1.2);
     if (j.y > 0) this.tumbling = true;
     this.damage.collect(clamp((dot(r, fwd) - middle) / p.halfLength, -1, 1), clamp(dot(r, right) / p.halfWidth, -1, 1), dot(j, fwd) / p.mass * soft, dot(j, right) / p.mass * soft);
-    this.updateLocalVelocity(); this.arcade?.jolt(dv, this.yawRight, this.vx);
+    this.updateLocalVelocity(); this.arcade?.jolt(dv);
   }
 
   /** Vuelve a mandar el conductor cuando el coche lleva un momento asentado sobre sus ruedas. */
   private settle(dt: number): void {
     const { body } = this, w = body.angular; let load = 0; for (const c of this.corners) if (c.load > 0) load++;
-    this.settled = load > 2 && dot(body.up, this.contacts[0].normal) > 0.93 && dot(w, w) - dot(w, body.up) ** 2 < 0.5 ? this.settled + dt : 0;
-    if (this.settled > 0.25) { this.tumbling = false; this.settled = 0; }
+    // plano y sin balancearse ya va sobre las ruedas, aunque frenando o acelerando se descargue un eje; inclinado, hacen falta tres
+    const flat = dot(body.up, this.contacts[0].normal);
+    this.settled = (load > 2 && flat > 0.93 || load > 1 && flat > 0.985) && dot(w, w) - dot(w, body.up) ** 2 < 0.5 ? this.settled + dt : 0;
+    if (this.settled > (flat > 0.985 ? 0.12 : 0.25)) { this.tumbling = false; this.settled = 0; }
   }
   /** Volcado: ni sobre las ruedas ni a punto de caer sobre ellas. */
   get overturned(): boolean { return this.tumbling && dot(this.body.up, this.contacts[0].normal) < 0.55; }
@@ -182,6 +191,7 @@ export class Vehicle {
       this.tcLevel = tractionFactor(this.tcLevel, worst, this.speed, dt);
       this.throttle *= this.tcLevel;
     } else this.tcLevel = 1;
+    if (this.go > 0) { this.goTime += dt; if (this.goTime > GO.time || this.vx > GO.speed || this.goTime > 0.4 && this.throttle < 0.2 || this.brake > 0.2 || this.tumbling) this.go = 0; }
     // en asfalto, el control de estabilidad evita el trompo; sin él, a quien lleva mando o teclado se le ayuda un poco, porque no nota la trasera en el cuerpo. En tierra se deja derrapar
     const loose = this.contacts[2].surface >= LOOSE || this.contacts[3].surface >= LOOSE ? 0.3 : 1; this.hold = this.arcade || this.tumbling || this.handbrake > 0.1 ? 0 : (a.stability > 0 ? a.stability : input.steerAngle === null && a.steeringAssist > 0 ? HANDS : 0) * loose * (1 - this.stun);
     if (this.hold > 0.6 && a.stability > 0) this.throttle *= slideCut(this.vx, this.vy);
@@ -294,6 +304,15 @@ export class Vehicle {
     solveLinks(this.axles[1], C[2], C[3], dot(F[2], fwd), dot(F[3], fwd), dot(F[2], right) + dot(F[3], right), false);
   }
 
+  /** Salida clavada: el embrague pasa solo lo que las gomas aguantan y el gas sujeta el motor en su sitio. */
+  private launchClutch(usual: number, clutchPedal: number): number {
+    const { params: p, engine, driveline } = this, box = this.gearbox, from = p.drive === 'RWD' ? 2 : 0, to = p.drive === 'FWD' ? 2 : 4, input = Math.abs(driveline.inputSpeed(this.wheelSpin, box.ratio)), fine = smoothstep(0, 0.75, this.go), bite = GO.revs * p.engine.redline; let hold = 0;
+    for (let i = from; i < to; i++) hold += this.corners[i].load * this.tyres[i].mu * this.axle(i).wheelRadius;
+    if (engine.torque > 0) engine.torque *= lerp(1, clamp(1 - (engine.speed / Math.max(bite, input) - 1.15) * 6, 0, 1), fine);
+    const full = p.gearbox.direct || box.shifting ? usual : p.clutchCapacity * box.engagement * (1 - clutchPedal) * Math.max(smoothstep(bite * 0.75, bite * 1.05, engine.speed), smoothstep(bite * 0.8, bite, input));
+    return lerp(usual, Math.min(full, GO.grip * hold / Math.abs(box.ratio * p.gearbox.efficiency)), fine);
+  }
+
   /** 5b. Tren motriz, frenos y aerodinámica. */
   private solveDriveline(dt: number, clutchPedal: number): void {
     const { params: p, engine, gearbox: box, driveline } = this;
@@ -310,11 +329,12 @@ export class Vehicle {
       const hold = box.gear === 1 ? idle + (p.engine.launch - idle) * smoothstep(0.5, 0.95, throttle) : idle; // salida a fondo: patina a ese régimen hasta que las ruedas lo alcanzan
       engage *= Math.max(smoothstep(hold * 1.06, hold + 290, engine.speed), smoothstep(hold * 0.9, hold * 0.9 + idle * 0.7, input));
     }
+    const clutch = this.go > 0 && box.ratio !== 0 ? this.launchClutch(p.clutchCapacity * engage, clutchPedal) : p.clutchCapacity * engage;
     const arc = this.arcade; // en arcade el freno de mano solo cruza el coche: no lo clava
     if (arc) this.brakes.demand(this.brake * (arc.side ? 0.45 : 1), this.handbrake * (1 - 0.9 * arc.hold), this.brakeDemand); else this.brakes.demand(this.brake, this.handbrake, this.brakeDemand);
     if (arc) for (let i = 0; i < 4; i++) this.brakeDemand[i] *= arc.p.brake;
     for (let i = 0; i < 4; i++) this.brakeApplied[i] = this.brakeDemand[i] * this.brakeScale * (i > 1 && this.handbrake > 0.1 ? 1 : this.absLevel[i]);
-    driveline.step(dt, engine, box, this.wheelSpin, this.roadTorque, this.effInertia, this.brakeApplied, p.clutchCapacity * engage);
+    driveline.step(dt, engine, box, this.wheelSpin, this.roadTorque, this.effInertia, this.brakeApplied, clutch);
     this.brakes.heat(dt, this.brakeApplied, this.wheelSpin, this.speed * (1 - 0.3 * this.wake));
     for (let i = 0; i < 4; i++) this.wheelAngle[i] += this.wheelSpin[i] * dt;
     const w = this.wind, v = this.body.velocity, air = w.x || w.z ? Math.sqrt((v.x - w.x) ** 2 + v.y * v.y + (v.z - w.z) ** 2) : this.speed; // velocidad respecto al aire
@@ -350,6 +370,7 @@ export class Vehicle {
     }
     const arc = this.arcade;
     if (arc && arc.hold > 0) { addScaled(plane, this.course, arc.lateral * (1 - arc.through) * p.mass); const v1 = Math.max(0.5, Math.sqrt(this.vx * this.vx + this.vy * this.vy)), k = -arc.scrub * (1 - arc.through) * p.mass / v1; addScaled(plane, fwd, this.vx * k); addScaled(plane, right, this.vy * k); }
+    if (this.go > 0 && this.corners[2].load + this.corners[3].load > 0) addScaled(plane, fwd, this.go * GO.push[arc ? 1 : 0] * this.throttle * (1 - smoothstep(0.5, 1, this.goTime / GO.time)) * (1 - smoothstep(0.6, 1, this.vx / GO.speed)) * p.mass);
     if (arc) lift -= arc.press * p.mass * GRAVITY;
     const lateral = dot(plane, right) / p.mass;
     const yawAid = arc ? -arc.yaw * p.inertia.y - (arc.hold > 0 ? dot(moment, up) * arc.hold : 0) : -stabilityMoment(p, this.vx, this.vy, this.yawRight, lateral, this.tumbling ? 0 : this.assists.stability * (1 - this.stun), this.handbrake > 0.1) - slideMoment(p, this.vx, this.vy, this.yawRight, this.hold);

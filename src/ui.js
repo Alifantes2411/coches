@@ -7,6 +7,7 @@ import { NATIONS, flag, nationName } from './drivers.js';
 import { heatColor, turnTyre, tyreCard, tyreName, tyreShort } from './tyres.js';
 import { CUSTOM, PARAMS } from './feel/tuning.js';
 import { DRIVES, DRIVE_NOTE, driveName } from './conduccion.js';
+import { GREEN } from './vehicle.js';
 import { dirtShare } from './trackdata.js';
 import { BUDGET, JOBS, damageOf, price } from './workshop.js';
 import { icon, weatherIcon } from './iconos.js';
@@ -193,10 +194,10 @@ export class UI {
   tacho(v, dt) { // cuentavueltas con la escala, la zona roja y el corte de cada coche; velocidad y marcha en el centro
     const c = this.g, I = v.info, W = 640, m = W / 2, r = 286, a0 = Math.PI * .75, a1 = Math.PI * 2.25, A = k => a0 + (a1 - a0) * Math.max(0, Math.min(1, k / I.max)), at = (a, d) => [m + Math.cos(a) * d, m + Math.sin(a) * d]; c.clearRect(0, 0, W, W); this.rv = (this.rv ?? v.rpm) + (v.rpm - (this.rv ?? v.rpm)) * Math.min(1, dt * 28); const hot = v.rpm > I.red - 60, a = A(this.rv);
     const g = c.createRadialGradient(m, m, 60, m, m, 318); g.addColorStop(0, 'rgba(8,11,13,.80)'); g.addColorStop(.86, 'rgba(8,11,13,.56)'); g.addColorStop(1, 'rgba(8,11,13,0)'); c.fillStyle = g; c.beginPath(); c.arc(m, m, 318, 0, 7); c.fill(); c.textAlign = 'center'; c.textBaseline = 'middle';
-    const arc = (p, q, w, col) => { if (q <= p) return; c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.arc(m, m, r, p, q); c.stroke(); }; arc(a0, A(I.red), 20, 'rgba(255,255,255,.20)'); arc(A(I.red), a1, 20, 'rgba(224,45,27,.55)'); arc(a0, Math.min(a, A(I.red)), 20, hot ? '#ff4a2e' : '#f6f6f2'); arc(A(I.red), a, 20, '#ff4a2e'); // la banda se llena con el régimen
+    const arc = (p, q, w, col) => { if (q <= p) return; c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.arc(m, m, r, p, q); c.stroke(); }; arc(a0, A(I.red), 20, 'rgba(255,255,255,.20)'); arc(A(I.red), a1, 20, 'rgba(224,45,27,.55)'); if (v.hold) arc(A(I.red * GREEN[0]), A(I.red * GREEN[1]), 34, 'rgba(70,214,112,.75)'); /* en la parrilla, la zona buena para salir */ arc(a0, Math.min(a, A(I.red)), 20, hot ? '#ff4a2e' : '#f6f6f2'); arc(A(I.red), a, 20, '#ff4a2e'); // la banda se llena con el régimen
     for (let k = 0; k <= I.max; k += 500) { const q = A(k), b = k % 1000 === 0, red = k >= I.red; c.strokeStyle = red ? '#ff6a55' : b ? '#fff' : 'rgba(255,255,255,.5)'; c.lineWidth = b ? 5 : 3; c.beginPath(); c.moveTo(...at(q, r - 18)); c.lineTo(...at(q, r - (b ? 40 : 30))); c.stroke(); if (b) { c.fillStyle = red ? '#ff7a66' : '#fff'; c.font = '600 52px ' + F; c.fillText(k / 1000, ...at(q, r - 74)); } }
     c.strokeStyle = '#ff3b22'; c.lineWidth = 9; c.beginPath(); c.moveTo(...at(a, 150)); c.lineTo(...at(a, r + 12)); c.stroke();
-    c.fillStyle = hot ? '#ff4a2e' : '#ffc73a'; c.font = 'italic 700 172px ' + F; c.fillText(v.hold ? 'N' : v.gear < 0 ? 'R' : v.gear || 'N', m - 6, m - 22);
+    c.fillStyle = hot ? '#ff4a2e' : v.hold && v.rpm >= I.red * GREEN[0] && v.rpm <= I.red * GREEN[1] ? '#46d670' : '#ffc73a'; c.font = 'italic 700 172px ' + F; c.fillText(v.hold ? 'N' : v.gear < 0 ? 'R' : v.gear || 'N', m - 6, m - 22);
     c.fillStyle = '#fff'; c.font = 'italic 700 118px ' + F; c.fillText(Math.round(v.kmh), m - 4, m + 130); c.font = '600 42px ' + F; c.fillStyle = 'rgba(255,255,255,.8)'; c.fillText('km/h', m, m + 210);
   }
   // ---------- en carrera: orden de los pilotos, mapa y neumáticos ----------

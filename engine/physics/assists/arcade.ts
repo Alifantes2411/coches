@@ -4,8 +4,8 @@
  *
  *  - Agarre: el coche sigue la curva que pide el volante, hasta el límite, sin subvirar ni trompear.
  *  - Derrape: se entra con un toque de freno de mano o girando mientras se frena; el volante abre o cierra la curva y el ángulo se sostiene solo.
- *  - Trompo: el derrape se sostiene solo mientras se dosifica. Con el volante a tope y a fondo, o tirando de más del freno de mano, el coche se va
- *    cruzando cada vez más; si no se corrige a tiempo con contravolante o soltando gas, da la vuelta. Solo le pasa a quien conduce con el volante, no a los rivales.
+ *  - Trompo: solo lo da quien se queda colgado del freno de mano. Con volante y gas a tope el derrape se abre hasta un ángulo y ahí se sostiene (con
+ *    teclado se va siempre a tope), y un golpe descoloca el coche, pero no le da la vuelta.
  */
 import { GRAVITY, approach, clamp, lerp, smoothstep } from '../math/scalar.ts';
 import type { ArcadeParams, VehicleParams } from '../types.ts';
@@ -15,7 +15,12 @@ const MIN_DRIFT = 11; // m/s
 const MAX_YAW = 24; // rad/s²
 const MAX_SWING = 2.9; // rad/s con los que se cruza o se endereza
 const TURN = 1.75; // rad/s, giro máximo del rumbo a poca velocidad
+const WIDE = 0.6; // hasta dónde se abre el derrape a tope de volante y gas; de ahí a 1, el trompo, solo se pasa con el freno de mano
 const DRIFT_GRIP = 1.2; // el derrape gira algo más que ir agarrado: por eso compensa en las curvas cerradas
+
+/** Cada coche a su manera, solo para quien lleva el volante: la propulsión se cruza más, la delantera menos, y un coche ligero responde antes que uno pesado. */
+const STYLE = { RWD: 1.12, AWD: 1, FWD: 0.9 };
+const nimble = (p: VehicleParams): number => clamp(Math.sqrt(1300 / p.mass), 0.82, 1.15);
 
 export interface ArcadeInput { stick: number; angle: number | null; throttle: number; brake: number; handbrake: number }
 
@@ -43,16 +48,15 @@ export class Arcade {
   whirl = 0;
   // salidas del subpaso
   lateral = 0; yaw = 0; scrub = 0; // m/s² hacia la derecha del rumbo, rad/s² hacia la derecha, m/s² en contra de la marcha
-  private wheel = 0; private rest = 0; private flick = 0; private thrown = 0; private spun = 0; private save = 0; private lift = 0; private free = false;
+  private wheel = 0; private rest = 0; private flick = 0; private thrown = 0; private spun = 0; private save = 0; private lift = 0; private free = false; private late = false; private pedal = 0;
 
   constructor(readonly p: ArcadeParams) {}
 
   reset(): void { this.drift = this.side = this.delta = this.wheel = this.rest = this.flick = this.thrown = this.spun = this.lateral = this.yaw = this.scrub = this.over = this.whirl = this.save = this.lift = 0; this.press = 0; this.footing = 1; }
   get active(): boolean { return this.side !== 0; }
   /** Un choque: por un momento el coche se mueve por el golpe y no por el volante. */
-  jolt(speed: number, yawRight = 0, vx = 0): void {
+  jolt(speed: number): void {
     this.spun = Math.max(this.spun, clamp((speed - 1.5) / 7, 0, 1)); if (this.spun > 0.4) this.side = 0;
-    if (speed > 3.2 && Math.abs(yawRight) > 1.5 && vx > 11 && !this.whirl) { this.whirl = Math.sign(yawRight); this.save = 0; } // le han dado en la zaga y el golpe ya lo lleva girando
   }
 
   /** Una vez por tick: volante y entrada o salida del derrape. */
@@ -61,12 +65,13 @@ export class Arcade {
     if (i.angle !== null) { this.delta = approach(this.delta, clamp(i.angle, -limit, limit), 4 * dt); this.wheel = limit > 0 ? this.delta / limit : 0; }
     else {
       const u = clamp(i.stick, -1, 1), back = Math.abs(u) < Math.abs(this.wheel) || u * this.wheel < 0;
-      this.wheel = approach(this.wheel, u, (back ? 9 : 5.5) * a.steer * dt); this.delta = this.wheel * limit;
+      this.wheel = approach(this.wheel, u, (back ? 9 : 5.5) * a.steer * nimble(car) * dt); this.delta = this.wheel * limit;
     }
     this.spun = Math.max(0, this.spun - dt * 1.8); this.free = i.angle === null;
     const u = this.wheel; if (this.whirl) { this.spin(dt, u, i, vx, slide); return; }
     const brakeTurn = 1.15 - 0.4 * a.ease, dir = Math.sign(u);
-    const throwing = i.brake > 0.45 && Math.abs(u) > brakeTurn; // frenar girando solo cruza el coche si se mantiene: no vale un toque para corregir
+    if (i.brake < 0.1) this.late = false; else if (this.pedal < 0.1) this.late = Math.abs(u) > 0.5; this.pedal = i.brake;
+    const throwing = this.late && i.brake > 0.45 && Math.abs(u) > brakeTurn; // solo cruza el coche quien pisa el freno cuando ya está girando, y si lo mantiene: frenar y luego girar es tomar una curva
     this.thrown = throwing ? this.thrown + dt : 0;
     // en tierra, soltar el gas con el volante a tope descarga el eje de atrás y también lo cruza
     this.lift = this.free && this.loose > 0.5 && Math.abs(u) > 0.9 && i.throttle < 0.05 && vx > 17 ? this.lift + dt : 0;
@@ -86,13 +91,13 @@ export class Arcade {
     this.drift = approach(this.drift, this.side ? 1 : 0, dt * (this.side ? 5 : 2.4 * a.recover));
   }
 
-  /** Cuánto se está yendo el derrape: sube con volante a tope, gas a fondo y freno de mano, y baja al dosificar o contravolantear. */
+  /** Cuánto se está yendo el derrape: sube con volante a tope y gas a fondo, sin pasar de WIDE; con el freno de mano, hasta el trompo. Baja al dosificar o contravolantear. */
   private push(dt: number, along: number, i: ArcadeInput, v: number): void {
     if (!this.side || !this.free) { this.over = Math.max(0, this.over - dt * 3); return; }
     const lock = smoothstep(0.7, 1, along), slick = 1 + 0.5 * clamp(1 - this.accel / 13, 0, 0.6), ease = 1.35 - 0.7 * this.p.ease;
-    const up = this.drift > 0.95 ? lock * smoothstep(0.55, 1, i.throttle) * 0.62 + (i.handbrake > 0.3 ? 1.1 * clamp(0.3 + along, 0, 1) : 0) + (i.brake > 0.5 ? 0.7 * lock : 0) : 0;
+    const up = this.drift > 0.95 ? lock * smoothstep(0.55, 1, i.throttle) * 0.62 + (i.handbrake > 0.3 ? 1.1 * clamp(0.3 + along, 0, 1) : 0) : 0, most = i.handbrake > 0.3 ? 1 : Math.max(WIDE, this.over - dt * 0.8);
     const down = 1.1 * (1 - lock) * (1 - 0.5 * Math.max(0, along)) + (along < -0.2 ? 1.6 : 0) + (i.throttle < 0.5 && i.handbrake < 0.3 ? 0.5 : 0);
-    this.over = clamp(this.over + dt * (up * slick * ease * smoothstep(MIN_DRIFT * 0.8, 22, v) * (0.8 + 0.6 * this.over) - (up > 0.2 ? 0 : down)), 0, 1);
+    this.over = clamp(this.over + dt * (up * slick * ease * smoothstep(MIN_DRIFT * 0.8, 22, v) * (0.8 + 0.6 * this.over) - (up > 0.2 ? 0 : down)), 0, most);
     if (this.over >= 1) { this.whirl = this.side; this.side = 0; this.save = 0; }
   }
 
@@ -121,12 +126,12 @@ export class Arcade {
     if (D > 0) {
       const s = this.side || Math.sign(slide) || 1, w = clamp(u * s, -1, 1);
       turn = lerp(turn, s * most * DRIFT_GRIP * clamp(0.34 + 0.74 * w, -0.45, 1), this.side ? D : 0);
-      nose = lerp(lead, s * a.angle * clamp(0.5 + 0.5 * w, 0.1, 1) * (0.78 + 0.22 * throttle) * (1 + 0.15 * wild) + s * 0.6 * this.over * this.over, this.side ? D : 0);
+      nose = lerp(lead, s * a.angle * STYLE[car.drive] * clamp(0.5 + 0.5 * w, 0.1, 1) * (0.78 + 0.22 * throttle) * (1 + 0.15 * wild) + s * 0.6 * this.over * this.over, this.side ? D : 0);
     }
     // al enderezar, el rumbo va hacia donde mira el morro: se sale de la curva por donde apunta el coche
     turn += (slide - nose) * v * 2.2 * (this.side ? 0 : 1);
     this.lateral = clamp(turn, -most * DRIFT_GRIP, most * DRIFT_GRIP) * this.hold;
-    const swing = clamp((nose - slide) * lerp(7, 4.6, this.side ? D : 0) * a.steer, -MAX_SWING, MAX_SWING);
+    const swing = clamp((nose - slide) * lerp(7, 4.6, this.side ? D : 0) * a.steer * (this.free ? nimble(car) : 1), -MAX_SWING, MAX_SWING);
     this.yaw = clamp((this.lateral / Math.max(v, 3) + swing - yawRight) * 15, -MAX_YAW, MAX_YAW) * this.hold;
     this.scrub = this.hold * Math.min(1, D) * 2.4 * Math.abs(Math.sin(slide)) * (1.35 - 0.35 * throttle);
   }

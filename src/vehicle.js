@@ -7,17 +7,22 @@ export function specOf(id, build) {
   return { id, hp: Math.round(e.hp), nm: Math.round(e.nm), kg: Math.round(p.mass), version: c.version, year: c.year, idle: e.idleRpm, red: e.redlineRpm, cut: e.limiterRpm, drive: c.drive, aids: c.aids, max: Math.ceil(e.limiterRpm / 1000 + .3) * 1000, real: c.real };
 }
 export const SPECS = Object.fromEntries(Object.keys(CARS).map(id => [id, specOf(id)]));
+const TICK = 1 / SIMULATION.tickRate;
 const REF = vehicleParams('c3').front.tyre, STOP = .7;
 const warm = ({ thermal: t, heatGain }) => 1 - (1 - t.coldGrip) * ((66 + 20 * (heatGain - 1) - t.optimal) / t.range) ** 2; // agarre a la temperatura a la que se rueda en estos circuitos
 
 export const neutral = () => ({ throttle: 0, brake: 0, steer: 0, steerAngle: null, handbrake: 0, clutch: 0, gear: null });
+
+/** La salida: hay que tener el motor alto de vueltas sin llegar al rojo cuando se apaga el semáforo. Partes del régimen máximo: de `GREEN[0]` a `GREEN[1]` sale clavada; por debajo se queda corto y en el rojo se clavan las ruedas patinando. */
+export const GREEN = [.60, .955]; const LOW = .36, HIGH = .985, REV = { up: .85, down: 1.1 }; // y lo que tarda en subir y bajar de vueltas en la parrilla (recorrido por segundo): con teclado se sujeta a toques
+export const launchOf = r => r <= GREEN[0] ? clamp((r - LOW) / (GREEN[0] - LOW), 0, 1) : clamp((HIGH - r) / (HIGH - GREEN[1]), 0, 1);
 
 export class Vehicle {
   constructor(id, track, ground, build, arcade = null) { // arcade: ajustes de esa conducción (conduccion.js), o nada en la realista
     this.id = id; this.T = track; this.ground = ground || new TrackGround(track, materials); this.sim = new Sim(vehicleParams(id, build), arcade ? { ...vehicleAssists(id), abs: true, stability: 0 } : vehicleAssists(id), arcade); this.in = neutral(); this.build = build; this.info = build ? specOf(id, build) : SPECS[id];
     const q = this.sim.params; this.p = { a: q.cgToFront, L: q.wheelbase, tw: q.front.track, twR: q.rear.track, R: q.front.wheelRadius, m: q.mass, h: q.cgHeight, half: q.halfLength, drop: q.rideDrop, grip: warm(q.front.tyre) * q.front.tyre.muY / REF.muY, surfaceGrip: q.front.tyre.surfaceGrip, wetGrip: q.front.tyre.wetGrip, tread: q.front.tyre.tread, stop: 1 + STOP * (Math.min(warm(q.front.tyre) * q.front.tyre.muX, q.brakes.torque / (q.mass * G * q.front.wheelRadius)) / REF.muX - 1) }; // agarre y frenada respecto a la goma de calle: con esto calculan su ritmo la IA y la línea de ayuda
     if (arcade) { this.p.grip *= arcade.grip; this.p.stop *= arcade.brake; } this.arcade = this.sim.arcade;
-    this.warm = warm(q.front.tyre); this.pr = null; this.prog = 0; this.hold = false; this.mul = 1; this.hit = 0; this.hitSide = 0; this.ax = this.ay = 0; this.thr = this.brk = 0; this.shifted = 0; this.abs = 0; this.off = false; this.rev = false; this.surf = [0, 0, 0, 0]; this.onPlace = null;
+    this.warm = warm(q.front.tyre); this.pr = null; this.prog = 0; this.hold = false; this.revs = 0; this.mul = 1; this.hit = 0; this.hitSide = 0; this.ax = this.ay = 0; this.thr = this.brk = 0; this.shifted = 0; this.abs = 0; this.off = false; this.rev = false; this.surf = [0, 0, 0, 0]; this.onPlace = null;
   }
   get x() { return this.sim.body.position.x; } get z() { return this.sim.body.position.z; }
   get th() { const f = this.sim.body.fwd; return Math.atan2(f.z, f.x); }
@@ -32,11 +37,13 @@ export class Vehicle {
   steerLimit() { return this.arcade ? arcadeLimit(this.sim.params, this.vx, this.arcade.accel) : steerLimit(this.sim.params, this.vx); }
   world() { const v = this.sim.body.velocity; return [v.x, v.z]; }
   place(s, lat, speed = 0) { const q = this.T.at(s, lat); this.sim.place(q.x, q.z, Math.atan2(q.tz, q.tx), this.ground, speed); this.pr = this.T.project(q.x, q.z); this.ax = this.ay = this.hit = 0; this.rev = false; this.onPlace?.(); }
+  /** Se apaga el semáforo: devuelve lo buena que ha sido la salida (0..1). `q`: la de un rival, que la trae decidida. */
+  go(q = launchOf(this.rpm / this.info.red)) { this.hold = false; this.sim.launch(q); return q; }
   // c: {throttle, brake, steer(-1..1) | delta, hand} → entrada del motor
   control(c, out = this.in) {
     let thr = clamp(c.throttle || 0, 0, 1), brk = clamp(c.brake || 0, 0, 1); out.gear = null; out.clutch = 0;
     if (this.hold) { // parrilla: pie en el embrague y el gas gobierna las vueltas
-      const want = this.info.idle + thr * (this.info.red * .72 - this.info.idle); thr = clamp((want - this.rpm) / 900 + .1, 0, 1); brk = 1; out.clutch = 1;
+      this.revs += clamp(thr - this.revs, -REV.down * TICK, REV.up * TICK); const want = this.info.idle + this.revs * (this.info.red * 1.07 - this.info.idle); thr = clamp((want - this.rpm) / 900 + .1, 0, 1); brk = 1; out.clutch = 1;
     } else { // marcha atrás automática: freno mantenido con el coche parado
       if (!this.rev && this.vx < .6 && brk > .3 && thr < .1) this.rev = true; else if (this.rev && thr > .1 && this.vx > -.8) this.rev = false;
       if (this.rev) { const t = thr; thr = brk; brk = t; out.gear = -1; }

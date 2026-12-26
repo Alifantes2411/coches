@@ -1,6 +1,6 @@
 // Carrera: parrilla, semáforo, vueltas, posiciones e IA.
 import { gripMap, makeWeather, speedProfile } from './trackdata.js';
-import { Vehicle } from './vehicle.js';
+import { GREEN, Vehicle } from './vehicle.js';
 import { PUSH, RIVAL } from './conduccion.js';
 import { LENGTHS, cleanLength } from './duracion.js';
 import { SIMULATION, TRACKS, TrackGround, VehicleStage, WallStage, World } from '../engine/index.ts';
@@ -50,8 +50,10 @@ export class Race {
     v.sim.eddy = sp * (.045 * rough * (.5 * Math.sin(t * 13.7 + q) + .3 * Math.sin(t * 24.9 + q * 1.7) + .2 * Math.sin(t * 43.3 + q * 2.3)) + .022 * draw); // remolinos, y el borde del hueco que tira hacia dentro
   }
   begin() { this.state = 'count'; this.count = 0; }
+  /** Lo bien que sale un rival: los buenos casi siempre la clavan, pero a cualquiera se le puede atragantar. Cambia de una carrera a otra con quien corre. */
+  start(c) { let h = 17; for (const o of this.cars) h = Math.imul(h ^ o.v.id.length * 31 + o.v.id.charCodeAt(0) + o.idx * 7, 48271) & 0x7fffffff; h = Math.imul(h ^ (c.idx + 1) * 7919, 48271) & 0x7fffffff; const r = h / 0x7fffffff; return Math.max(.25, Math.min(1, .35 + c.ai.k * .6 - (r < .12 ? .45 : r * .3))); }
   step(dt, input) {
-    if (this.state === 'count') { this.count += dt; this.lights = Math.min(5, Math.floor(this.count)); if (this.count > 5.9) { this.state = 'race'; this.lights = 0; for (const c of this.cars) c.v.hold = false; } }
+    if (this.state === 'count') { this.count += dt; this.lights = Math.min(5, Math.floor(this.count)); if (this.count > 5.9) { this.state = 'race'; this.lights = 0; for (const c of this.cars) { const at = c.v.rpm / c.v.info.red, q = c.v.go(c.ai ? this.start(c) : undefined); c.go = { q, high: at > GREEN[1] }; } } }
     const run = this.state === 'race' || this.state === 'end'; if (run) this.t += dt;
     this.weather.update(run ? dt : 0); const W = this.weather; if (Math.abs(W.wet - (this.wetSeen ??= W.wet)) > .04) { this.wetSeen = W.wet; this.queue = this.cars.filter(c => c.ai); } if (this.queue?.length) this.pace(this.queue.pop()); // uno por tick, para no dar tirones
     for (const c of this.cars) {
@@ -73,7 +75,7 @@ export class Race {
   }
   /** Volcado y ya casi parado: al poco lo ponen sobre sus ruedas en la trazada, sin perder lo recorrido y con los golpes puestos. Espera a que haya hueco. */
   righten(c, dt) {
-    const v = c.v; if (!v.sim.overturned) { c.over = 0; return; } c.rolled = this.t; c.over = (c.over || 0) + (v.speed < 2.5 ? dt : dt * .25); if (c.over < (v.arcade ? 1.1 : 2)) return;
+    const v = c.v; if (!v.sim.overturned) { c.over = 0; return; } c.rolled = this.t; const due = v.arcade ? 1.1 : 2; c.over = (c.over || 0) + (v.speed < 2.5 || c.over >= due ? dt : dt * .25); /* si ya toca, que otro lo vaya empujando no lo retrasa */ if (c.over < due) return;
     const S = v.pr.s, L = this.T.len, lim = this.T.room[v.pr.i] - 1.2, near = o => { const g = ((o.v.pr.s - S + L * 1.5) % L) - L / 2; return o !== c && !o.out && g < 7 && g > -7 - Math.max(0, o.v.vx) * .9; }; if (c.over < 6 && this.cars.some(near)) return;
     v.place(S, clamp(v.pr.lat, -lim, lim), 0); c.over = 0; c.righted = (c.righted || 0) + 1; if (c.ai) { c.ai.off = v.pr.lat; c.ai.rev = c.ai.stuck = 0; c.ai.mp = v.prog; c.ai.mt = this.t; }
   }
@@ -101,7 +103,8 @@ export class Race {
       if (Math.abs(gap) < 4.8) { if (Math.abs(dl) < 2.6) { want = clamp(v.pr.lat - Math.sign(dl || 1) * (2.7 - Math.abs(dl)), -lim, lim); avoiding = true; } else if (Math.sign(want - v.pr.lat) === Math.sign(dl) && Math.abs(want - o.v.pr.lat) < 2.4) { want = clamp(o.v.pr.lat - Math.sign(dl) * 2.4, -lim, lim); avoiding = true; } }
       else if (gap < 0 && gap > -Math.max(13, sp * .45) && o.v.vx > v.vx - 3) {
         if (gap > -13 && o.v.vx > v.vx - 1.5) chased = true; tail = !tail || gap > tail ? gap : tail;
-        if (guard && gap < -5.2 && gap > -16 && !avoiding && o.v.vx > v.vx - 1.5) { // se defiende: antes de una curva cierra el interior, y en recta se pone delante. Un solo movimiento y nunca con el otro ya al lado
+        const threat = o.ai ? o.ai.k > ai.k + .11 : ai.press > .3; // taparse cuesta tiempo: solo ante quien corre bastante más, o ante el jugador si lleva un rato pegado
+        if (guard && threat && gap < -5.2 && gap > -16 && !avoiding && o.v.vx > v.vx - 1.5) { // se defiende: antes de una curva cierra el interior, y en recta se pone delante. Un solo movimiento y nunca con el otro ya al lado
           if (turnIn) { if (!ai.shut || ai.shut === turnIn) { ai.shut = turnIn; want = clamp(line + (turnIn * lim * .72 - line) * .55 * guard, -lim, lim); } }
           else if (Math.abs(T.racing.k[idx]) < .004) { ai.shut = 0; if (Math.abs(dl) > .6 && Math.abs(dl) < 3.4) want = clamp(line + (o.v.pr.lat - line) * .55 * guard, -lim, lim); } }
       }
@@ -111,7 +114,7 @@ export class Race {
       }
     }
     if (ai.t < ai.slip && ai.wide && !avoiding) want = clamp(line - Math.sign(T.racing.k[idx] || 1) * ai.wide, -lim, lim); // el que se pasa de frenada se va hacia fuera
-    ai.off += clamp(want - ai.off, -dt * (avoiding ? 3.4 : 2.2), dt * (avoiding ? 3.4 : 2.2)); if (!avoiding && Math.abs(line - ai.off) < 0.5) ai.off = line;
+    ai.off += clamp(want - ai.off, -dt * (avoiding ? 3.4 : 2.2), dt * (avoiding ? 3.4 : 2.2)); if (want === line && Math.abs(line - ai.off) < 0.5) ai.off = line; /* solo se pega a la trazada si quiere ir por ella: así puede taparse o irse largo */
     const q = T.at(S + look, ai.off), dx = q.x - v.x, dz = q.z - v.z, head = v.arcade ? v.th + Math.atan2(v.vy, sp) : v.th, /* en arcade el morro va por delante de la curva: cuenta el rumbo */ ct = Math.cos(head), st = Math.sin(head), lx = ct * dx + st * dz, ly = -st * dx + ct * dz, d2 = lx * lx + ly * ly;
     let delta = Math.atan(2 * p.L * ly / d2) * 1.05 + (v.arcade ? 0 : clamp(.0036 * sp * sp * 2 * ly / d2, -.05, .05)) /* compensa el subviraje */ + clamp((T.racing.off[Math.floor(S / T.ds) % T.N] + ai.off - line - v.pr.lat) * .006, -.014, .014) /* error respecto a la trazada donde está el coche, no donde mira */; const beta = Math.atan2(v.vy, sp); if (Math.abs(beta) > 0.06 && !v.arcade) delta += beta * 0.6; const lm = v.steerLimit(); delta = clamp(delta, -lm, lm); const dm = v.sim.damage; delta -= (dm.toe[0] + dm.toe[1]) / 2; // sujeta el volante si el golpe hace que tire
     // velocidad
