@@ -26,5 +26,5 @@ Estado: ⬜ por hacer · 🔧 en marcha · ✅ hecho · 💬 espera tu decisión
 | 20 | Habilidad nueva de los rivales: la fama, que los hace mejores | sencillo | 🔧 |
 | 21 | «Pasar de semana» arriba, a mano desde cualquier apartado y con Start, siempre con aviso | sencillo | 🔧 |
 | 22 | Puntos del torneo: al empezar, los del año anterior; al acabar, la diferencia real conseguida | sencillo | 🔧 |
-| 23 | Reparto justo de puntos entre torneos de distinto nivel | opciones | 💬 |
+| 23 | Reparto justo de puntos entre torneos de distinto nivel. Elegido: cada nivel da un 25 % menos que el anterior | complejo | 🔧 |
 | 3D | Coches rehechos en Blender y destrucción nueva: primero, piloto de 3 coches | modelos 3D | 🔧 |
