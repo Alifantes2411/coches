@@ -147,7 +147,7 @@ export function nextWeek(C) {
 export function undone(C) {
   if (!C.world) return []; const L = [], n = C.acts, tw = trialBlocked(C), low = danger(C)?.inside, last = finalWeek(C) === absOf(C) && !C.ran.includes('tt');
   if (last && low) L.push({ k: 'fase', icon: 'copa', text: 'La <b>fase de descenso</b>, que es esta semana. Si no la corres, bajas de categoría.' }); else if (last && !['cima', 'puesto', 'licencia'].includes(tw)) L.push({ k: 'fase', icon: 'copa', text: 'La <b>fase de ascenso</b>, que es esta semana. Si no la corres, no subes.' });
-  const e = event(C); if (e && !C.ran.includes('gp')) L.push({ k: 'torneo', icon: 'meta', text: `${e.the.replace(/^el (.*)/, 'El <b>$1</b>')}, que da puntos.${eventBlocked(C) === 'acciones' ? ' Ya no tienes acciones para él.' : ''}` });
+  const e = event(C); if (e && !C.ran.includes('gp')) L.push({ k: 'torneo', icon: 'meta', text: `${M.named(e, levelNow(C).lv).the.replace(/^el (.*)/, 'El <b>$1</b>')}, que da puntos.${eventBlocked(C) === 'acciones' ? ' Ya no tienes acciones para él.' : ''}` });
   if (C.offers.length) L.push({ k: 'ofertas', icon: 'moneda', text: 'Las <b>ofertas de patrocinio</b>: si no contestas, se pierden.' });
   if (n) L.push({ k: 'acciones', icon: 'volante', text: `<b>${n === 1 ? '1 acción' : `${n} acciones`}</b> sin gastar, que no se ${n === 1 ? 'guarda' : 'guardan'} para la semana que viene.` }); return L;
 }
