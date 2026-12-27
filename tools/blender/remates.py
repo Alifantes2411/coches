@@ -412,6 +412,13 @@ class Remates:
         b = np.array([h.bottom(x) for x in p[:, 0]])
         q = p[(p[:, 2] < np.minimum(b, z) + .012 + .02) & (p[:, 0] * frente > h.axle)]
         q = q[np.argsort(q[:, 1])]
+        # una sola línea: en cada ancho, el punto más salido (en el centro puede haber varios casi iguales)
+        ys = np.concatenate([[0], np.linspace(.02, q[:, 1].max(), 40)])
+        L = [q[abs(q[:, 1] - y) < .022] for y in ys]
+        L = [a[np.argmax(a[:, 0] * frente)] if len(a) else None for a in L]
+        q = np.array([[a[0], y, a[2]] for a, y in zip(L, ys) if a is not None])
+        for _ in range(2):
+            q[1:-1] = (q[:-2] + 2 * q[1:-1] + q[2:]) / 4
         return q
 
     def labio(s, sale, acab):

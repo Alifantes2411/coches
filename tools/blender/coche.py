@@ -33,7 +33,7 @@ class Coche(Chapa, Cara, Ruedas, Remates, Habitaculo, Mecanica, Montaje):
         s.ad = c.get('ad', {})
         s.imarca = MARCAS.index(c['brand'])
         s.plazas = s.c.get('plazas', 5)
-        s.acabados = s.c.get('acabados', {})
+        s.acabados = {'asiento': ('tela', s.c.get('interior', {}).get('tela', '#6d6f72')), **s.c.get('acabados', {})}
         s.niveles, s.nivel = {}, 0
         s.estria = s.c.get('faro', {}).get('estria', 'estrias' if s.year < 1998 else 'lisa')
 

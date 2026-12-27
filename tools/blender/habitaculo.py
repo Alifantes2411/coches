@@ -247,13 +247,14 @@ class Habitaculo:
         if s.plazas < 4:
             return
         I = 'Interior'
-        xb, w = s.x_atras + .16, s.wi - .045
+        caja = c['porton']['tipo'] == 'caja'        # en una pickup el respaldo va casi vertical contra la pared de la cabina
+        xb, w = s.x_atras + (.20 if caja else .16), s.wi - .045
         z = s.zs + .245
         hilo = o.get('hilo', 'costura')
         ks = np.linspace(-.5, .5, 13)
         S = [((xb + .12 + k * .46, 0, z + .018 * k), w, .075 * (1 - .5 * abs(2 * k) ** 5), EY, EZ) for k in ks]
         s.add(I, cojin(S, 5, 44), 'tapiceria')
-        a = np.radians(22)
+        a = np.radians(o.get('incl_tras', 7 if caja else 22))
         up, fw = np.array([-np.sin(a), 0, np.cos(a)]), np.array([np.cos(a), 0, np.sin(a)])
         p0 = np.array([xb - .10, 0, z + .02])
         al = min(.56, (h.crest(xb - .3) + .055 - z) / np.cos(a))

@@ -1,28 +1,62 @@
 {
+"correcaminos": {
+"estado": "con avisos",
+"avisos": {
+"mallas": {
+"Trunk_Lid/Paint2": {
+"nulos": 0,
+"reves": 12,
+"raros": 0,
+"de": 332
+}
+}
+},
+"error": null,
+"paso": "exportar",
+"lod0": {
+"triangulos": 393491,
+"guardados": 258601,
+"vertices": 322087,
+"llamadas": 74,
+"bytes": 2540996
+},
+"lod1": {
+"triangulos": 102392,
+"vertices": 101820,
+"llamadas": 20
+},
+"lod2": {
+"triangulos": 21761,
+"vertices": 26918,
+"llamadas": 20
+},
+"bytes_lod": 1058588,
+"segundos": 67.2
+},
 "kaminari": {
 "estado": "exportado",
 "avisos": {},
 "error": null,
 "paso": "exportar",
 "lod0": {
-"triangulos": 365845,
-"guardados": 244373,
-"vertices": 297476,
+"triangulos": 383287,
+"guardados": 246346,
+"vertices": 307657,
 "llamadas": 73,
-"bytes": 1985972
+"bytes": 1998932
 },
 "lod1": {
-"triangulos": 94100,
-"vertices": 93669,
+"triangulos": 93937,
+"vertices": 93572,
 "llamadas": 20
 },
 "lod2": {
-"triangulos": 19626,
-"vertices": 23915,
+"triangulos": 19598,
+"vertices": 23921,
 "llamadas": 20
 },
-"bytes_lod": 808752,
-"segundos": 22.6
+"bytes_lod": 810236,
+"segundos": 20.2
 },
 "praline": {
 "estado": "exportado",
@@ -30,23 +64,23 @@
 "error": null,
 "paso": "exportar",
 "lod0": {
-"triangulos": 343680,
-"guardados": 227781,
-"vertices": 274607,
+"triangulos": 375900,
+"guardados": 235836,
+"vertices": 292703,
 "llamadas": 65,
-"bytes": 1819532
+"bytes": 1857936
 },
 "lod1": {
-"triangulos": 86539,
-"vertices": 85541,
+"triangulos": 87379,
+"vertices": 85919,
 "llamadas": 19
 },
 "lod2": {
-"triangulos": 17571,
-"vertices": 21215,
+"triangulos": 17760,
+"vertices": 21180,
 "llamadas": 19
 },
-"bytes_lod": 726940,
-"segundos": 20.4
+"bytes_lod": 728000,
+"segundos": 18.4
 }
 }

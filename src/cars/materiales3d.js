@@ -29,7 +29,7 @@ const PINTURA = `
     float roce = clamp(vDano.x, 0., 1.), arruga = clamp(vDano.y, 0., 1.), golpe = clamp(vDano.z, 0., 1.);
     float raya = (l.g - .5) * .9 + (l2.g - .5) * .55, fino = smoothstep(.30, .85, roce + raya * .9) * smoothstep(.02, .20, roce); fino = max(fino, smoothstep(.12, .6, m.r) * smoothstep(.02, .35, roce));
     float r1 = smoothstep(.0, .07, roce * .80 + raya * .62 - .62), r2 = smoothstep(.0, .06, roce * .74 + raya * .66 - .78);       // rayas largas en el sentido de la marcha
-    float salta = max(golpe * .50, arruga * .56) + (k.g - .5) * .16, a1 = smoothstep(0., .05, salta - (1.02 - m.g * .72)), a2 = smoothstep(0., .06, salta - (1.12 - m.b * .62)) * a1;
+    float racimo = texture2D(tDesgaste, q * .83 + .11).a, salta = max(golpe * .50, arruga * .56) + (k.g - .5) * .16 + (racimo - .5) * .42 + raya * .16 * golpe, a1 = smoothstep(0., .05, salta - (1.02 - m.g * .72)), a2 = smoothstep(0., .06, salta - (1.12 - m.b * .62)) * a1;
     a1 = max(a1, r1); a2 = max(a2, r2);
     vec3 imprima = mix(vec3(.030, .031, .034), vec3(.17, .175, .18), vMetal) * (.8 + .4 * k.g), chapa = mix(vec3(.022, .023, .025), vec3(.50, .49, .47), vMetal) * (.62 + .6 * k.b);
     float mate = smoothstep(.25, .9, max(roce, golpe * .5)) * m.a * .4;
@@ -55,6 +55,7 @@ const CRISTAL = `
       if (s > .5 && borde > .34 + .5 * b.y * b.y - (s - .5) * .5) discard; float web = 1. - smoothstep(.03, .14, t.x); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.66, .74, .73), web * .85 + .1); diffuseColor.a = max(diffuseColor.a, .30 + .5 * web); roughnessFactor = .5; } }`;
 // tulipas de faros y pilotos: grietas y trozos que faltan
 const LENTE = `
+  { float hi = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), lo = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), tinte = smoothstep(.15, .5, hi - lo); diffuseColor.rgb *= mix(.12, .42, tinte); diffuseColor.a = mix(diffuseColor.a * .7, max(diffuseColor.a, .74), tinte); }
   if (vDano.z + vDano.y > .02) { float g = clamp(max(vDano.z, vDano.y * .8), 0., 1.); vec2 t = teselas(vec2(vCoche.x * 1.2 + vCoche.z, vCoche.y) * 26.); if (t.y < (g - .22) * 1.35) discard; float w = 1. - smoothstep(.02, .07, t.x); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.75), w * .6); diffuseColor.a = max(diffuseColor.a, w * .65); }`;
 const LUZ = `\n  totalEmissiveRadiance *= 1. - smoothstep(.12, .30, max(vDano.z, vDano.y * .8));`;
 
@@ -67,6 +68,8 @@ function dañable(m, tipo, T, U = {}) {
     f = f.replace(tras, tras + ({ pintura: PINTURA, detalle: DETALLE, cristal: CRISTAL, lente: LENTE, luz: '' }[tipo] ?? ''));
     if (tipo === 'luz') f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + LUZ);
     if (tipo === 'pintura') f = f.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n  #ifdef USE_CLEARCOAT\n material.clearcoat *= 1. - gPelado;\n #endif');
+    // en lo transparente el reflejo no se apaga con la opacidad: el vidrio limpio refleja igual que el tintado
+    if (tipo === 'cristal' || tipo === 'lente') f = f.replace('#include <opaque_fragment>', `{ float aR = clamp(max(totalSpecular.r, max(totalSpecular.g, totalSpecular.b)), 0., 1.), aT = diffuseColor.a + (1. - diffuseColor.a) * aR; outgoingLight = (totalDiffuse * diffuseColor.a + totalSpecular) / max(aT, .004); diffuseColor.a = aT; }\n#include <opaque_fragment>`);
     s.fragmentShader = f;
   };
   m.customProgramCacheKey = () => 'coche3d-' + tipo; m.vertexColors = true; return m;

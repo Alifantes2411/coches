@@ -8,6 +8,7 @@ def O(cx, cy, r, ry=None, n=28):
 
 
 PRALINE = dict(
+    interior=dict(tela='#a79a86'),
     Ra=.334, aleta=(.017, .15), marcos='negro', labio_rueda=dict(h=.004, ancho=.020), pintura=dict(tipo='metalizada'),
     nervios=[dict(pts=[(-1.72, -.110), (-1.15, -.120), (-.3, -.135), (.5, -.140), (1.0, -.110), (1.45, -.060)], h=.008, arriba=.12, abajo=.055, hueco=.004, nace=.25, muere=.35),
              dict(pts=[(-.80, -.455), (-.2, -.500), (.4, -.500), (.82, -.455)], tipo='concha', h=.011, arriba=.13, abajo=.07, nace=.12, muere=.12),
@@ -27,6 +28,8 @@ PRALINE = dict(
     porton=dict(tipo='porton', pts=[(0, .615), (.50, .615), (.565, .67), (.60, .95), (.635, 1.04), (.60, 1.22), (.545, 1.60), (0, 1.60)], r=.03),
 )
 KAMINARI = dict(
+    retranqueo=.004,      # la chapa va 2 cm por dentro de la ficha: el ancho lo dan las aletas
+    interior=dict(tela='#2b4f9e', hilo='tapon'),
     Ra=.350, aleta=(.028, .20), marcos='negro', labio_rueda=dict(h=.006, ancho=.018), deportivo=True, llanta_acabado='oro',
     nervios=[dict(pts=[(-2.10, -.085), (-1.26, -.080), (-.3, -.092), (.6, -.094), (1.10, -.088)], h=.007, arriba=.085, abajo=.030, hueco=.004, nace=.1, muere=.30),
              dict(pts=[(-.86, -.430), (0, -.455), (.84, -.460)], h=.007, arriba=.11, abajo=.030, hueco=.003, nace=.12, muere=.12),
@@ -46,6 +49,7 @@ KAMINARI = dict(
     porton=dict(tipo='tapa', pts=[(0, .555), (.585, .545), (.625, .50), (.635, .06), (.60, -.012), (.462, -.040), (.452, -.340), (0, -.340)], r=.024),
 )
 CORRECAMINOS = dict(
+    interior=dict(tela='#8d7352'),
     revestido=(.0, .125, 3), aderezos=dict(estribo=(.12,)), Ra=.490, archn=2.3, aleta=(.014, .16), marcos='mate', labio_rueda=dict(h=.0, ancho=.020), llanta_acabado='mate',
     nervios=[dict(pts=[(-2.58, -.115), (-1.5, -.115), (0, -.112), (1.0, -.105), (2.10, -.085)], h=.010, arriba=.075, abajo=.040, hueco=.006, nace=.06, muere=.12),
              dict(pts=[(-1.0, -.560), (-.3, -.520), (.4, -.480), (1.02, -.440)], h=.013, arriba=.17, abajo=.045, hueco=.005, nace=.06, muere=.06),

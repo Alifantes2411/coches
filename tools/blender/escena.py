@@ -79,7 +79,7 @@ def materiales(k):
     pin = c.get('pintura', {})
     tipo = pin.get('tipo', 'metalizada')
     P = dict(color=ac.lin(pin.get('color', car['color'])), barniz=1., rbarniz=.035, nbarniz='barniz_n')
-    P.update({'solida': dict(rough=.48, metal=0.), 'metalizada': dict(rough=.42, metal=.55, normal='pintura_n', fnormal=.8), 'perlada': dict(rough=.38, metal=.30, normal='pintura_n', fnormal=.55), 'mate': dict(rough=.55, metal=.25, barniz=.15, rbarniz=.45)}[tipo])
+    P.update({'solida': dict(rough=.48, metal=0.), 'metalizada': dict(rough=.36, metal=.42, normal='pintura_n', fnormal=.38), 'perlada': dict(rough=.34, metal=.24, normal='pintura_n', fnormal=.28), 'mate': dict(rough=.55, metal=.25, barniz=.15, rbarniz=.45)}[tipo])
     f = car.get('stripe') or (car.get('lado') or [['#111214']])[0][0]
     ll = c.get('llanta_acabado', 'plata')
     R = {'plata': dict(color=ac.lin('#c3c7ca'), rough=.30, metal=.85), 'pulida': dict(color=ac.lin('#dfe2e5'), rough=.14, metal=1.), 'antracita': dict(color=ac.lin('#4a4d52'), rough=.34, metal=.75), 'negra': dict(color=ac.lin('#17181a'), rough=.28, metal=.3), 'mate': dict(color=ac.lin('#2a2c2f'), rough=.62, metal=.4),

@@ -95,7 +95,7 @@ def ficha(k):
         P[p] = r
     R = c.get('reparto', {})
     return dict(id=k.id, nombre=car['name'], marca=car['brand'], modelo=car['model'], anio=car['year'], decada=DECADA(car['year']), categoria=car['body'], arquetipo=R.get('arquetipo'), arquetipo_nombre=R.get('nombre'), ejes=dict(delante='+Z', arriba='+Y', izquierda='+X'), unidad='m',
-                medidas=dict(largo=round(h.F - h.B, 3), ancho=round(2 * h.W, 3), batalla=round(2 * h.axle, 3), radio_rueda=h.R, ancho_rueda=h.tw, morro=h.F, zaga=h.B, via=round(2 * k.via, 3), alto=round(float(max(d['P'][:, 2].max() for p in ('Chassis_Core',) for m, d in k.piezas[p].items() if m == 'Paint')), 3)),
+                medidas=dict(largo=round(h.F - h.B, 3), ancho=round(2 * k.car['dims']['W'], 3), batalla=round(2 * h.axle, 3), radio_rueda=h.R, ancho_rueda=h.tw, morro=h.F, zaga=h.B, via=round(2 * k.via, 3), alto=round(float(max(d['P'][:, 2].max() for p in ('Chassis_Core',) for m, d in k.piezas[p].items() if m == 'Paint')), 3)),
                 piezas=P, triangulos=k.tris(), llamadas=sum(len(q) for q in k.piezas.values()))
 
 

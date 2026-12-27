@@ -54,7 +54,7 @@ def llanta(q, r, w):
     def dish(d):
         return y0 - .022 * smooth(rr, .05, d) + .006 * smooth(.075, .055, d) - crown * np.sin(np.minimum(1, d / rr) * np.pi)
     hub = q.get('hub', .06) * min(1, k * 1.02)
-    na, nr = max(8, int(64 / n) * 2), 16
+    na, nr = max(10, int(np.ceil(100 / n)) * 2), 22
     a = np.linspace(-st / 2, st / 2, na + 1)
     d = np.concatenate([[.012], np.linspace(.030, rr, nr)])
     A, Dd = np.meshgrid(a, d, indexing='ij')
@@ -164,10 +164,10 @@ class Ruedas:
         h, q = s.s, s.rim
         r = s.rimr
         niv = s.nivel
-        ty, uv = neumatico(h.R, r, h.tw, (64, 40, 20)[niv], (None, [0, 3, 5, 7, 9, 10], [0, 5, 9, 10])[niv])
+        ty, uv = neumatico(h.R, r, h.tw, (112, 40, 20)[niv], (None, [0, 3, 5, 7, 9, 10], [0, 5, 9, 10])[niv])
         if not hasattr(s, '_llanta'):
             s._llanta = llanta(q, r, h.tw)
-        cara = s._llanta if not niv else reduce(s._llanta, (1, .30, .075)[niv], False)
+        cara = s._llanta if not niv else reduce(s._llanta, min(1, (1, 2500, 620)[niv] / len(s._llanta.T)), False)
         depor = s.deportivo
         Df = min(r - .034, .120 + (.045 if depor else .010) + max(0, r - .2) * .6)
         Dr = Df * .92

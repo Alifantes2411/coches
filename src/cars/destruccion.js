@@ -15,7 +15,7 @@ const onda = t => { t -= floor(t); return t < .5 ? t * 4 - 1 : 3 - t * 4; };
 
 /** Formas de lo golpeado: medio ancho y medio alto de la cara que empuja (m) y cuánto se hunde por la misma fuerza. */
 export const FORMAS = { muro: { a: 9, b: 9, k: 1 }, coche: { a: .85, b: .34, k: .95 }, poste: { a: .13, b: 9, k: 1.35 }, esquina: { a: .10, b: .40, k: 1.18, cuña: .85 }, bordillo: { a: .6, b: .08, k: .5 } };
-const RIGIDAS = /^(Headlight|Taillight|SideMirror|Engine|Interior|Steering_Wheel|Tire|Rim|Brake_Disc|Wheel)/, LUNA = /^Glass_/;
+const RIGIDAS = /^(Headlight|Taillight|SideMirror|Engine|Steering_Wheel|Tire|Rim|Brake_Disc|Wheel)/, LUNA = /^Glass_/;
 const V = new THREE.Vector3(), V2 = new THREE.Vector3(), Q = new THREE.Quaternion(), M4 = new THREE.Matrix4(), ID = new THREE.Quaternion(), OUT = new Float64Array(5), OU2 = new Float64Array(5);
 
 const plano = a => { if (!a.isInterleavedBufferAttribute && !a.normalized) return a.array; const s = a.itemSize, q = new Float32Array(a.count * s); for (let i = 0; i < a.count; i++) { q[i * s] = a.getX(i); if (s > 1) q[i * s + 1] = a.getY(i); if (s > 2) q[i * s + 2] = a.getZ(i); if (s > 3) q[i * s + 3] = a.getW(i); } return q; };
@@ -55,7 +55,7 @@ function normales(P, I, G, i0, i1, out) {
 export class Destruccion {
   /** @param coche Coche3D o CocheLigero. @param o ficha, mundo (grupo donde caen las piezas), alRomper(tipo, pieza, punto), suelo(x, z) */
   constructor(coche, o = {}) {
-    this.coche = coche; this.ligero = !!coche.cuerpo; const F = this.f = o.ficha ?? coche.ficha, m = F.medidas; this.o = o; this.golpes = []; this.usado = {}; this.sueltas = new Set(); this.volando = []; this.colgando = []; this.cola = []; this.rotas = {}; this.torcida = {};
+    this.coche = coche; this.ligero = !!coche.cuerpo; const F = this.f = o.ficha ?? coche.ficha, m = F.medidas; this.o = o; this.golpes = []; this.usado = {}; this.sueltas = new Set(); this.volando = []; this.colgando = []; this.cola = []; this.marcos = {}; this.rotas = {}; this.torcida = {};
     const H = F.piezas?.Hood, piv = coche.pivotes?.Hood; const zh = H?.pivote[2] ?? piv?.position.z ?? m.batalla / 2 - .5;
     this.m = { F: m.morro, B: m.zaga, W: m.ancho / 2, eje: m.batalla / 2, R: m.radio_rueda, alto: m.alto, zCab: zh + .02, cintura: H?.pivote[1] ?? piv?.position.y ?? m.alto * .66 };
     this.Lf = max(.62, this.m.F - this.m.zCab + .12); this.Lr = max(.62, (-this.m.eje + .22) - this.m.B); this.trozos = [];
@@ -116,7 +116,7 @@ export class Destruccion {
     let cresta = .5; const frontal = 1 - abs(ox * nx + oy * ny + oz * nz); let bu = .30 * D * camp * frontal; bu += (1 - w) * w * 4 * C.D * .10 * frontal;
     if (!liso) {
       const px = .77 * x0 + .42 * y0 - .48 * z0, py = -.60 * x0 + .70 * y0 - .38 * z0, pz = .18 * x0 + .58 * y0 + .79 * z0, ax = px + .045 * sin(py * 9 + C.fase), ay = py + .045 * sin(pz * 8 + 1.7), azz = pz + .045 * sin(px * 10);
-      const amp = min(.058, .20 * sqrt(max(0, eps)) * sm(.004, .05, D) * (.35 + .65 * min(1, D / .16))) * sm(0, .10, w), f = caras(ax * 6.4 + 40, ay * 6.4 + 40, azz * 6.4 + 40) - .5, h = caras(ax * 15 + 9, ay * 15 + 9, azz * 15 + 9) - .5;
+      const amp = (this.ligero ? .62 : 1) * min(.058, .20 * sqrt(max(0, eps)) * sm(.004, .05, D) * (.35 + .65 * min(1, D / .16))) * sm(0, .10, w), f = caras(ax * 6.4 + 40, ay * 6.4 + 40, azz * 6.4 + 40) - .5, h = this.ligero ? 0 : caras(ax * 15 + 9, ay * 15 + 9, azz * 15 + 9) - .5;
       const mat = x0 * nx + y0 * ny + z0 * nz, tr = onda(mat * 5.6 + f * 1.1 + C.fase) * (.30 + .70 * frontal), pl = amp * (tr * .40 + f * 1.25 + h * .42); bu += pl; const e2 = amp * (h * .9 + f * .5) * .6; dx += nx * e2; dy += ny * e2; dz += nz * e2; cresta = min(1, abs(f * 1.5 + h * .6) + tr * tr * tr * tr * .45);
     }
     out[0] = dx + ox * bu; out[1] = dy + oy * bu - (C.fr > .5 ? av * .07 : 0); out[2] = dz + oz * bu; out[3] = min(1, (.25 + eps * 1.3) * sm(.02, .20, eps) * (.45 + cresta) * sm(.006, .06, D)); out[4] = s < .16 + D ? w * sm(.01, .10, D) * exp(-((max(0, s) / (.05 + D * .4)) ** 2)) : 0; return true;
@@ -128,7 +128,7 @@ export class Destruccion {
     const C = this.contacto(this.campo(q)); if (C.D < .002) { if (q.dv > .6) this.roce({ ...q, largo: .3, fuerza: q.dv * .05 }); return C; }
     this.golpes.push({ punto: [...q.punto], direccion: [...q.direccion], dv: q.dv, forma: q.forma ?? 'muro' }); this.usado[C.zona] = C.tot;
     const G = new Map(); for (const t of this.trozos) { if (this.sueltas.has(t.pieza) || !this.toca(C, this.caja[t.pieza])) continue; if (!G.has(t.pieza)) G.set(t.pieza, []); G.get(t.pieza).push(t); }
-    for (const [p, L] of G) this.cola.push(() => this.pieza(C, p, L)); this.cola.push(() => this.piezas(C)); if (ya) this.vacia(); return C;
+    for (const [p, L] of G) if (this.ligero || RIGIDAS.test(p)) this.cola.push(() => this.pieza(C, p, L)); else for (const t of L) this.cola.push(() => this.pieza(C, p, [t])); this.cola.push(() => this.piezas(C)); if (ya) this.vacia(); return C;
   }
   vacia(ms = 1e9) { const t = performance.now(); while (this.cola.length) { this.cola.shift()(); if (performance.now() - t > ms) return false; } return true; }
   toca(C, b) { let s = 1e9; for (let i = 0; i < 8; i++) { const x = b[i & 1 ? 3 : 0] - C.c[0], y = b[i & 2 ? 4 : 1] - C.c[1], z = b[i & 4 ? 5 : 2] - C.c[2]; s = min(s, x * C.n[0] + y * C.n[1] + z * C.n[2] - C.s0); } return s < C.L; }
@@ -137,7 +137,7 @@ export class Destruccion {
     if (RIGIDAS.test(p)) return this.rigida(C, p, L); const capo = p === 'Hood' && C.fr > .5 && C.front, luna = LUNA.test(p);
     let dob = null; if (capo) { const c = this.capo, Lh = c.z1 - c.z0; dob = { z0: c.z0, z1: c.z1, L: Lh }; }
     for (const t of L) {
-      const v = this.viva(t.malla), { P, P0, D } = v, liso = luna || t.malla.material.name === 'Glass', n = t.nv < 0 ? P.length / 3 : t.nv, [ox, oy, oz] = t.off; let toc = false;
+      const v = this.viva(t.malla), { P, P0, D } = v, liso = luna || p === 'Interior' || t.malla.material.name === 'Glass', n = t.nv < 0 ? P.length / 3 : t.nv, [ox, oy, oz] = t.off; let toc = false;
       for (let i = t.v; i < t.v + n; i++) {
         const j = i * 3, x = P[j] + ox, y = P[j + 1] + oy, z = P[j + 2] + oz, x0 = P0[j] + ox, y0 = P0[j + 1] + oy, z0 = P0[j + 2] + oz;
         if (dob) {     // capó: dos mitades casi rígidas que se levantan por la línea de doblez
@@ -148,6 +148,9 @@ export class Destruccion {
         if (!liso) { const k = i * 4, a = OUT[3] * 255, b = OUT[4] * 255; if (a > D[k + 1]) D[k + 1] = a; if (b > D[k + 2]) D[k + 2] = b; if (b * .35 > D[k]) D[k] = b * .35; }
       }
       if (toc) this.sube(t, v);
+      if (toc && luna) { // cuánto se ha torcido de verdad el hueco de la luna: es lo que la rompe
+        const a = [9, 9, 9], q = [-9, -9, -9]; for (let i = t.v; i < t.v + n; i++) for (let c = 0; c < 3; c++) { const e = P[i * 3 + c] - P0[i * 3 + c]; if (e < a[c]) a[c] = e; if (e > q[c]) q[c] = e; } this.marcos[p] = hypot(q[0] - a[0], q[1] - a[1], q[2] - a[2]);
+      }
     }
   }
   /** Recalcula las normales y manda la malla a la tarjeta. */
@@ -168,9 +171,9 @@ export class Destruccion {
   }
   rigida(C, p, L) {
     const b = this.caja[p], c = [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2]; if (/^(Tire|Rim|Brake|Wheel)/.test(p)) return;
-    const G = this.giro(C, p === 'Engine' ? [0, .5, (this.m.F + this.m.zCab) / 2] : p === 'Interior' || p === 'Steering_Wheel' ? [c[0], c[1], min(c[2], this.m.zCab - .1)] : c, p === 'Engine' ? .55 : p === 'Interior' ? .25 : 1, p === 'Engine' || p === 'Interior' ? .05 : .5); if (G.d < 1e-4) return;
+    const G = this.giro(C, p === 'Engine' ? [0, .5, (this.m.F + this.m.zCab) / 2] : p === 'Steering_Wheel' ? [c[0], c[1], min(c[2], this.m.zCab - .1)] : c, p === 'Engine' ? .55 : 1, p === 'Engine' ? .05 : .5); if (G.d < 1e-4) return;
     const optica = /light_/.test(p); if (p === 'Engine') { G.T[1] = 0; }
-    this.mueve(L, c, G); if (optica && G.d > .035) this.rompe(p, sm(.03, .14, G.d) * .7 + .3, L);
+    this.mueve(L, c, G); if (optica && G.d > .035) this.rompe(p, sm(.03, .16, G.d) * .52 + .30, L);
   }
   mueve(L, c, G) {
     for (const t of L) { const v = this.viva(t.malla), P = v.P, N = v.N, n = t.nv < 0 ? P.length / 3 : t.nv, [ox, oy, oz] = t.off; for (let i = t.v; i < t.v + n; i++) { const j = i * 3; V.set(P[j] + ox - c[0], P[j + 1] + oy - c[1], P[j + 2] + oz - c[2]).applyQuaternion(G.q); P[j] = V.x + c[0] + G.T[0] - ox; P[j + 1] = V.y + c[1] + G.T[1] - oy; P[j + 2] = V.z + c[2] + G.T[2] - oz; } this.sube(t, v); }
@@ -191,16 +194,15 @@ export class Destruccion {
     if (this.caja.Hood) { const h = en(0, m.cintura - .1, this.capo.z1 - .02); if (C.front && h > .12) this.entreabre('Hood', cl(.05 + h * .32 + az_(1) * .06, 0, .38)); }
     if (this.caja.Trunk_Lid) { const b = this.caja.Trunk_Lid, h = en(0, b[1] + .1, b[2] + .03); if (!C.front && C.fr > .5 && h > .12) this.entreabre('Trunk_Lid', cl(.10 + h * .7 + az_(2) * .10, 0, .7)); }
     // puertas
-    for (const p of ['Door_FL', 'Door_FR', 'Door_RL', 'Door_RR']) { const b = this.caja[p]; if (!b) continue; const lx = p.endsWith('L') ? b[3] : b[0], h = max(en(lx, .55, b[2] + .1), en(lx, .6, (b[2] + b[5]) / 2), en(lx, .55, b[5] - .1)); const del = C.fr > .5 ? h * .9 : h; if (h > .42 && C.la > .6) this.suelta(p, C); else if (del > .15) this.entreabre(p, cl(.03 + del * .42 * az_(p.charCodeAt(5)) + .04, 0, .5)); else if (del > .035) this.descuadra(p, del); if (C.la > .35 && h > .09) this.rompe('Glass_' + p.slice(5), min(1, .55 + h * 1.6)); }
+    for (const p of ['Door_FL', 'Door_FR', 'Door_RL', 'Door_RR']) { const b = this.caja[p]; if (!b) continue; const lx = p.endsWith('L') ? b[3] : b[0], h = max(en(lx, .55, b[2] + .1), en(lx, .6, (b[2] + b[5]) / 2), en(lx, .55, b[5] - .1)); const del = C.fr > .5 ? h * .9 : h; if (h > .42 && C.la > .6) this.suelta(p, C); else if (del > .15) this.entreabre(p, cl(.03 + del * .42 * az_(p.charCodeAt(5)) + .04, 0, .5)); else if (del > .035) this.descuadra(p, del); if (C.la > .35 && h > .16) this.rompe('Glass_' + p.slice(5), min(1, .55 + h * 1.6)); }
     // retrovisores
     for (const p of ['SideMirror_L', 'SideMirror_R']) { const c = cen(p); if (c && (en(...c) > .045 || (C.la > .5 && sign(C.n[0]) === -sign(c[0]) && abs(c[2] - C.c[2]) < C.S.a + .2 && C.dv > 3))) this.suelta(p, C); }
     // cristales: parabrisas por deformación de su marco, luneta y custodias al estallar la zaga
-    const marco = (p, y) => { const b = this.caja[p]; if (!b) return 0; let a = [9, 9, 9], q = [-9, -9, -9]; for (const x of [b[0], 0, b[3]]) for (const z of [b[2], b[5]]) { en(x, y ?? (z === b[2] ? b[4] : b[1]), z); for (let k = 0; k < 3; k++) { a[k] = min(a[k], OUT[k]); q[k] = max(q[k], OUT[k]); } } return hypot(q[0] - a[0], q[1] - a[1], q[2] - a[2]); };
-    const w = marco('Glass_Windshield') * 2.2 + (C.front && C.fr > .5 ? sm(.24, .60, C.tot) * .95 : 0) + (C.ve > .5 ? D * 3 : 0) + (C.la > .5 ? sm(.16, .34, D) * .5 : 0); if (w > .30) { const G = this.coche.mat.Glass?.userData.golpe; if (G && !this.rotas.Glass_Windshield) { const o = this.trozos.find(t => t.pieza === 'Glass_Windshield')?.off ?? [0, 0, 0]; G.value.set(cl(C.c[0], -.45, .45) * .8 + .08 * (az_(5) - .5) - o[0], m.cintura + (m.alto - m.cintura) * (.32 + .3 * az_(6)) - o[1]); } this.rompe('Glass_Windshield', min(1, w)); }
-    if (!C.front && C.fr > .5) { const g = marco('Glass_Rear') * 6 + sm(.24, .5, C.tot); if (g > .45) this.rompe('Glass_Rear', min(1, .5 + g * .5)); } if (en(...(cen('Glass_Quarter') ? [m.W * .9, m.cintura + .1, m.B + .45] : [0, 9, 0])) > .07) this.rompe('Glass_Quarter', .9);
+    const M = this.marcos, w = (M.Glass_Windshield ?? 0) * 6.5 + (C.front && C.fr > .5 ? sm(.24, .60, C.tot) * .95 : 0); if (w > .28) { const G = this.coche.mat.Glass?.userData.golpe; if (G && !this.rotas.Glass_Windshield) { const o = this.trozos.find(t => t.pieza === 'Glass_Windshield')?.off ?? [0, 0, 0]; G.value.set(cl(C.c[0], -.45, .45) * .8 + .08 * (az_(5) - .5) - o[0], m.cintura + (m.alto - m.cintura) * (.32 + .3 * az_(6)) - o[1]); } this.rompe('Glass_Windshield', min(1, w)); }
+    for (const p in M) if (p !== 'Glass_Windshield' && M[p] > (p === 'Glass_Rear' ? .055 : .04)) this.rompe(p, min(1, .55 + M[p] * 2.5));
     // ruedas: se tuercen y, en golpes muy fuertes de esquina, se arrancan
     for (const w of ['FL', 'FR', 'RL', 'RR']) { const sx = w[1] === 'L' ? 1 : -1, sz = w[0] === 'F' ? 1 : -1, h = [sx * m.W * .92, m.R, sz * m.eje + (C.fr > .5 ? sz * m.R * .7 : 0)], G = this.giro(C, h, .62, .35); if (G.d < .012) continue; const T = this.torcida['Wheel_' + w] ??= { x: 0, y: 0, z: 0, conv: 0, caida: 0 }; T.x += G.T[0]; T.z += G.T[2]; T.y += min(.05, G.d * .15); T.conv = cl(T.conv + sx * sz * G.d * (C.fr > .5 ? -1.0 : 1.2) * (.7 + .6 * az_(8)), -.42, .42); T.caida = cl(T.caida + sx * G.d * .9, -.30, .30); if (G.d > .30 && C.dv > 17) this.suelta('Wheel_' + w, C); else this.rueda(w); }
-    if (this.ligero && this.sucias) { for (const me of this.sucias) { const v = me.userData.viva; this.aluz(v); if (me.geometry !== v.g) me.geometry = v.g; } this.sucias.clear(); }
+    if (this.ligero && this.sucias) { for (const me of this.sucias) this.cola.push(() => { const v = me.userData.viva; this.aluz(v); if (me.geometry !== v.g) me.geometry = v.g; }); this.sucias.clear(); }
   }
   rueda(w) {
     const T = this.torcida['Wheel_' + w]; if (!T) return; const o = this.ligero ? this.coche.ruedas[w]?.parent : this.coche.pivotes['Wheel_' + w]; if (!o) return; o.userData.reposo ??= { p: o.position.clone(), q: o.quaternion.clone() }; const R = o.userData.reposo;
@@ -226,7 +228,8 @@ export class Destruccion {
     if (this.ligero) {
       if (p.startsWith('Wheel')) { o = this.coche.ruedas[p.slice(6)]; if (!o) return; o.userData.padre = o.parent; c = [0, 0, 0]; }
       else { const L = this.trozos.filter(t => t.pieza === p), b = this.caja[p]; c = [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2]; o = new THREE.Group(); o.position.fromArray(c); raiz.add(o); o.userData.nueva = true;
-        for (const t of L) { const v = this.viva(t.malla), i0 = t.i, g = new THREE.BufferGeometry(); for (const k in v.g.attributes) g.setAttribute(k, v.g.attributes[k]); g.setIndex(new THREE.BufferAttribute(v.I.slice(i0, i0 + t.ni), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(...c), 2); const q = new THREE.Mesh(g, t.malla.material); q.position.set(-c[0], -c[1], -c[2]); q.castShadow = true; o.add(q); v.I.fill(0, i0, i0 + t.ni); v.g.index.needsUpdate = true; if (t.malla.geometry !== v.g) t.malla.geometry = v.g; } }
+        for (const t of L) { const v = this.viva(t.malla), i0 = t.i, g = new THREE.BufferGeometry(); for (const k in v.g.attributes) { const q = v.g.attributes[k]; let f; if (q.isInterleavedBufferAttribute) { f = new Float32Array(t.nv * q.itemSize); for (let i = 0; i < t.nv; i++) for (let c = 0; c < q.itemSize; c++) f[i * q.itemSize + c] = q.getComponent(t.v + i, c); g.setAttribute(k, new THREE.BufferAttribute(f, q.itemSize)); } else g.setAttribute(k, new THREE.BufferAttribute(q.array.slice(t.v * q.itemSize, (t.v + t.nv) * q.itemSize), q.itemSize, q.normalized)); }
+          const J = new Uint32Array(t.ni); for (let i = 0; i < t.ni; i++) J[i] = v.I[i0 + i] - t.v; g.setIndex(new THREE.BufferAttribute(J, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(...c), 2); const q = new THREE.Mesh(g, t.malla.material); q.position.set(-c[0], -c[1], -c[2]); q.castShadow = true; o.add(q); v.I.fill(0, i0, i0 + t.ni); v.g.index.needsUpdate = true; if (t.malla.geometry !== v.g) t.malla.geometry = v.g; } }
     } else { o = this.coche.pivotes[p]; if (!o) return; o.userData.padre = o.parent; }
     o.userData.local ??= { p: o.position.clone(), q: o.quaternion.clone() }; raiz.updateWorldMatrix(true, true); (mundo ?? raiz).attach(o);
     const R = raiz.getWorldQuaternion(new THREE.Quaternion()), a = (i, k) => (AZAR[(this.golpes.length * 53 + p.length * 17 + i) & 4095] - .5) * k, b = this.caja[p] ?? [-.2, 0, -.2, .2, .5, .2], out = V.set((b[0] + b[3]) / 2 * .8, 0, sign(b[2] + b[5]) * .4), vel = new THREE.Vector3(out.x * 1.4 - C.n[0] * C.dv * .16 + a(1, 1), 1.3 + a(2, 1.2) + C.dv * .06, out.z * 1.6 - C.n[2] * C.dv * .16 + a(3, 1)).applyQuaternion(R);
@@ -265,7 +268,7 @@ export class Destruccion {
     this.cola.length = 0; for (const s of this.volando) { const o = s.o; if (o.userData.nueva) { o.removeFromParent(); o.traverse(q => q.isMesh && q.geometry.dispose()); } else { o.userData.padre.add(o); o.position.copy(o.userData.local.p); o.quaternion.copy(o.userData.local.q); delete o.userData.local; } }
     for (const t of this.trozos) { const v = t.malla.userData.viva; if (!v) continue; v.P.set(v.P0); v.N.set(v.N0); for (let i = 0; i < v.D.length; i++) if ((i & 3) !== 3) v.D[i] = 0; if (this.ligero) { v.I.set(v.g0.index.array); v.g.index.needsUpdate = true; } for (const k of ['position', 'normal', 'dano']) v.g.attributes[k].needsUpdate = true; t.malla.geometry = v.g0; }
     const piv = this.ligero ? Object.values(this.coche.ruedas).map(o => o?.parent) : Object.values(this.coche.pivotes); for (const o of piv) if (o?.userData.reposo) { o.position.copy(o.userData.reposo.p); o.quaternion.copy(o.userData.reposo.q); delete o.userData.torcida; }
-    this.volando = []; this.colgando = []; this.sueltas.clear(); this.usado = {}; this.rotas = {}; this.torcida = {}; this.golpes = []; if (this.coche.abiertas) for (const k in this.coche.abiertas) this.coche.pon(k, 0);
+    this.volando = []; this.colgando = []; this.sueltas.clear(); this.usado = {}; this.marcos = {}; this.rotas = {}; this.torcida = {}; this.golpes = []; if (this.coche.abiertas) for (const k in this.coche.abiertas) this.coche.pon(k, 0);
   }
   /** Lista de golpes para guardar la partida o para repetirlos en otro nivel de detalle. */
   estado() { return this.golpes.map(g => ({ ...g })); }
