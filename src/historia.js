@@ -5,8 +5,8 @@ const KEEP = 24, CLS = ['P', 'T', 'X'], num = Number.isFinite, safe = s => Strin
 export const newBook = () => ({ n: {}, g: [], r: [], p: {} });
 export const yearOf = abs => Math.floor(abs / YEAR);
 const sign = (h, p) => { h.n[p.i] = [`${p.f} ${p.l}`, p.n]; return p.i; };
-/** Un torneo ganado. Si ya estaba apuntado, manda el último. */
-export function logWin(h, abs, cls, p, pts) { h.g = h.g.filter(q => q[0] !== abs || q[1] !== cls); h.g.push([abs, cls, sign(h, p), pts]); }
+/** Un torneo ganado: el del nivel 1 y, si has ganado el de otro nivel, también, con su número. Si ya estaba apuntado, manda el último. */
+const lvOf = q => q[4] || 1; export function logWin(h, abs, cls, p, pts, lv = 1) { h.g = h.g.filter(q => q[0] !== abs || q[1] !== cls || lvOf(q) !== lv); h.g.push([abs, cls, sign(h, p), pts, ...(lv > 1 ? [lv] : [])]); }
 /** Un récord batido. Si el mismo piloto lo mejora la misma semana, se queda la última marca. */
 export function logRecord(h, abs, track, cls, p, t) { const k = h.r.findIndex(q => q[0] === abs && q[1] === track && q[2] === cls && q[3] === p.i); if (k >= 0) h.r.splice(k, 1); h.r.push([abs, track, cls, sign(h, p), p.m, +t.toFixed(3)]); }
 /** Cierre del año: puesto y puntos de cada piloto en su categoría. `T`: [{p, pts, pos}]. */
@@ -20,7 +20,7 @@ export function trim(h, abs, live) {
 }
 export function cleanBook(raw, tracks, cars, nations) {
   const h = newBook(); if (!raw || typeof raw !== 'object') return h; for (const i in raw.n || {}) { const q = raw.n[i]; if (num(+i) && Array.isArray(q) && typeof q[0] === 'string' && nations.includes(q[1])) h.n[i] = [safe(q[0]), q[1]]; }
-  const L = v => Array.isArray(v) ? v.filter(Array.isArray) : []; h.g = L(raw.g).filter(q => num(q[0]) && CLS.includes(q[1]) && h.n[q[2]] && num(q[3])).slice(-3000); h.r = L(raw.r).filter(q => num(q[0]) && tracks[q[1]] && CLS.includes(q[2]) && h.n[q[3]] && cars[q[4]] && num(q[5])).slice(-4000);
+  const L = v => Array.isArray(v) ? v.filter(Array.isArray) : []; h.g = L(raw.g).filter(q => num(q[0]) && CLS.includes(q[1]) && h.n[q[2]] && num(q[3])).map(q => q[4] > 1 && num(q[4]) ? q.slice(0, 5) : q.slice(0, 4)).slice(-3000); h.r = L(raw.r).filter(q => num(q[0]) && tracks[q[1]] && CLS.includes(q[2]) && h.n[q[3]] && cars[q[4]] && num(q[5])).slice(-4000);
   for (const i in raw.p || {}) if (h.n[i]) { const K = L(raw.p[i]).filter(q => num(q[0]) && CLS.includes(q[1]) && num(q[2]) && num(q[3])); if (K.length) h.p[i] = K; } return h;
 }
 // ---------- consultas ----------
@@ -28,7 +28,7 @@ const who = (h, i) => ({ i, name: h.n[i]?.[0] || 'Sin nombre', nat: h.n[i]?.[1] 
 /** Años con algo apuntado, del más nuevo al más viejo. */
 export const years = h => [...new Set([...h.g.map(q => yearOf(q[0])), ...h.r.map(q => yearOf(q[0]))])].sort((a, b) => b - a);
 /** Torneos de un año en una categoría, por fecha. */
-export const winners = (h, y, cls) => h.g.filter(q => yearOf(q[0]) === y && q[1] === cls).sort((a, b) => a[0] - b[0]).map(([abs, , i, pts]) => ({ abs, pts, ...who(h, i) }));
+export const winners = (h, y, cls) => h.g.filter(q => yearOf(q[0]) === y && q[1] === cls && lvOf(q) === 1).sort((a, b) => a[0] - b[0]).map(([abs, , i, pts]) => ({ abs, pts, ...who(h, i) }));
 /** Quién ha ganado más ese año: [{…, n}]. */
 export function tally(L) { const T = new Map(); for (const q of L) { const e = T.get(q.i) || { ...q, n: 0 }; e.n++; T.set(q.i, e); } return [...T.values()].sort((a, b) => b.n - a.n); }
 /** Récords que cayeron un año en una categoría, del último al primero, con el tiempo que mejoraron si se sabe. */

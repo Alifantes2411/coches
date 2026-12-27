@@ -14,7 +14,7 @@ import { YEAR, eventAt, eventWeek } from './calendario.js';
 export { YEAR, eventWeek };
 import REAL from './assets/tiempos.json';
 import ARCADE from './assets/tiempos-arcade.json';
-export const GRID = 8; // coches por grupo
+export const GRID = 12, FEW = 4; // coches por nivel de un torneo; si en el último quedan menos de FEW, se suman al anterior, que llega así hasta quince
 // ---------- categorías: se corre en la del piloto, y el coche no puede pasar de sus CV ----------
 /** max: CV del coche (en Élite no hay límite); size: rivales que tiene; k: por cuánto se multiplican los puntos. */
 export const CLASSES = [{ id: 'P', name: 'Amateur', max: 130, size: 110, k: 1 }, { id: 'T', name: 'Turismos', max: 190, size: 104, k: 2 }, { id: 'X', name: 'Élite', max: Infinity, size: 100, k: 4 }], PEOPLE = CLASSES.reduce((n, c) => n + c.size, 0); // pilotos además de ti: nunca menos de cien por categoría
@@ -22,10 +22,11 @@ export const catOf = id => CLASSES.find(c => c.id === id), nextCat = id => CLASS
 export const classOf = hp => CLASSES.find(c => hp <= c.max) || CLASSES[2], unlimited = c => c.max === Infinity, limitText = c => unlimited(c) ? 'sin límite de CV' : `hasta ${c.max} CV`, classText = c => `${c.name}, ${limitText(c)}`, ofLimit = (hp, c) => unlimited(c) ? `${hp} CV, sin límite` : `${hp} de ${c.max} CV`;
 /** Los que pueden ir a la fase de ascenso y los que suben. Lo mismo vale por abajo: los 25 últimos de Turismos y de Élite se juegan el puesto y los 10 más lentos bajan. */
 export const CUT = 25, UP = 10;
-/** Puntos de un torneo: los de cada una de sus tres carreras y un extra para los tres primeros de la general. Ganarlo todo da 100 en Amateur. */
-export const RACE = [25, 18, 15, 12, 10, 8, 6, 4], EXTRA = [25, 15, 10], MAX = 3 * RACE[0] + EXTRA[0];
-export const pointsFor = (cls, place) => (RACE[place - 1] || 0) * catOf(cls).k, extraFor = (cls, place) => (EXTRA[place - 1] || 0) * catOf(cls).k;
-const PURSE = { P: 1100, T: 2600, X: 6500 }, SHARE = [1, .65, .45, .32, .24, .18, .13, .1]; // lo que ganan los rivales por torneo
+/** EL REPARTO DE PUNTOS, todo aquí. `race`: cada una de las tres carreras; `extra`: los tres primeros de la general; `less`: lo que queda de esos puntos al bajar un nivel (Japón 2 da el 75 % de Japón 1; Japón 3, el 75 % de Japón 2). Ganarlo todo en el nivel 1 da 100 en Amateur. Se redondea al final, con el multiplicador de la categoría ya puesto. */
+export const SCALE = { race: [25, 18, 15, 12, 10, 8, 6, 4, 3, 2, 1, 0], extra: [25, 15, 10], less: .75 };
+const worth = (v, cls, lv) => Math.round((v || 0) * SCALE.less ** (Math.max(1, lv || 1) - 1) * catOf(cls).k);
+export const pointsFor = (cls, place, lv) => worth(SCALE.race[place - 1], cls, lv), extraFor = (cls, place, lv) => worth(SCALE.extra[place - 1], cls, lv), mostOf = (cls, lv) => 3 * pointsFor(cls, 1, lv) + extraFor(cls, 1, lv);
+const PURSE = { P: 1100, T: 2600, X: 6500 }, SHARE = [1, .65, .45, .32, .24, .18, .13, .1, .08, .06, .05, .04, .03, .03, .03]; // lo que ganan los rivales por torneo
 // ---------- carácter: cambia de verdad cómo conducen los rivales (race.js) ----------
 /** near: a qué distancia se pega y ataca; room: hueco que deja al adelantar; late: apura la frenada; err: fallos; wet: ritmo con agua; block: cierra la puerta; nerve: lo que pierde con alguien detrás; form: cuánto varía de un día a otro; fold: cuánto le pesa la presión; rage: cuánto le dura el enfado si le pasan; late2: lo que se guarda para el final */
 export const TEMPERS = {
@@ -131,19 +132,20 @@ const pace = (W, p, q, r, pr = carOf(p).pr) => { const T = TEMPERS[p.t], k = han
 /** Orden de llegada de unos pilotos en un circuito: [[piloto, su ritmo por vuelta], …], del más rápido al más lento. */
 export const simulate = (W, L, q, r = dice(W), pr) => L.map(p => [p, pace(W, p, q, r, pr?.get(p))]).sort((a, b) => a[1] - b[1]);
 const wetOf = w => ['lluvia', 'tormenta', 'cambiante'].includes(w);
-/** Inscritos de una categoría en un torneo, repartidos al azar en grupos de ocho como mucho. Con `me`, tú (0) estás en el primero. `near`: {pos, pr, foe}: te tocan los que van a tu altura en la clasificación y con un coche parecido, y siempre tu rival. */
-export function groups(W, abs, cls, me, near) {
-  const r = seq(abs * 31 + cls.charCodeAt(0) * 977 + 5), L = W.ps.filter(p => p.k === cls).map(p => [p, r(), r()]).filter(q => q[1] < .84).sort((a, b) => a[2] - b[2]).map(q => q[0]), out = []; if (me) { while (L.length < GRID - 1) L.push(W.ps.find(p => !L.includes(p)));
-    if (near) { const at = new Map(ranking(W, abs, null, cls).map(q => [q.p, q.pos])), far = p => p.i === near.foe ? -1 : Math.abs((at.get(p) || 99) - near.pos) + Math.abs(carOf(p).pr - near.pr) / 12; const foe = W.ps.find(p => p.i === near.foe && p.k === cls); if (foe && !L.includes(foe)) L.push(foe); const mine = [...L].sort((a, b) => far(a) - far(b)).slice(0, GRID - 1); mine.forEach(p => L.splice(L.indexOf(p), 1)); out.push([0, ...mine]); }
-    else out.push([0, ...L.splice(0, GRID - 1)]); }
-  const n = Math.ceil(L.length / GRID); for (let i = 0; i < n; i++) out.push(L.filter((_, j) => j % n === i)); return out;
-}
-/** Tres carreras de un grupo sin ti: [{p, pts, places}] ordenado por puntos. */
-export function playGroup(W, L, ev, cls) { const T = L.map(p => ({ p, pts: 0, places: [] })), r = dice(W); for (const q of ev.rounds) simulate(W, L, q, r).forEach(([p], i) => { const e = T.find(t => t.p === p); e.pts += pointsFor(cls, i + 1); e.places.push(i + 1); if (i < 2 && !wetOf(q.weather) && r() < .25) { const t = lapOf(q.track, carOf(p).pr, handsOf(p, 'normal', r).k, W.arc); if (setRecord(W.rec, q.track, cls, holder(p, t), W.arc)) { (W.fell ||= []).push([q.track, p, t, cls]); H.logRecord(W.h, ev.abs, q.track, cls, p, t); } } }); return T.sort((a, b) => b.pts - a.pts || Math.min(...a.places) - Math.min(...b.places) || a.places.at(-1) - b.places.at(-1)); }
+/** Reparte una lista ya ordenada en niveles de doce. Los que sobran forman el último, y si son menos de cuatro se suman al anterior. */
+export function split(L) { const out = []; for (let i = 0; i < L.length; i += GRID) out.push(L.slice(i, i + GRID)); if (out.length > 1 && out.at(-1).length < FEW) out.at(-2).push(...out.pop()); return out; }
+/** Inscritos de una categoría en un torneo, por niveles según la clasificación: los doce primeros en el 1, los doce siguientes en el 2… `me`: tu fila, si corres; en las listas eres 0. `sure`: pilotos que no fallan, como tu rival. `now`: la semana de la clasificación que se mira. */
+export function groups(W, abs, cls, me, sure = [], now = abs) { const r = seq(abs * 31 + cls.charCodeAt(0) * 977 + 5), go = new Set(W.ps.filter(p => p.k === cls && (r() < .84 || sure.includes(p.i)))); return split(ranking(W, now, me, cls).filter(q => !q.p.i || go.has(q.p)).map(q => q.p.i ? q.p : 0)); }
+/** Tu nivel dentro de un reparto, desde 1. */
+export const levelIn = G => G.findIndex(L => L.includes(0)) + 1;
+/** Un torneo con el nivel en el nombre: Torneo de Japón 1. */
+export const named = (ev, lv) => ({ ...ev, lv, name: `${ev.name} ${lv}`, the: `${ev.the} ${lv}` });
+/** Tres carreras de un nivel sin ti: [{p, pts, places}] ordenado por puntos. */
+export function playGroup(W, L, ev, cls, lv) { const T = L.map(p => ({ p, pts: 0, places: [] })), r = dice(W); for (const q of ev.rounds) simulate(W, L, q, r).forEach(([p], i) => { const e = T.find(t => t.p === p); e.pts += pointsFor(cls, i + 1, lv); e.places.push(i + 1); if (i < 2 && !wetOf(q.weather) && r() < .25) { const t = lapOf(q.track, carOf(p).pr, handsOf(p, 'normal', r).k, W.arc); if (setRecord(W.rec, q.track, cls, holder(p, t), W.arc)) { (W.fell ||= []).push([q.track, p, t, cls]); H.logRecord(W.h, ev.abs, q.track, cls, p, t); } } }); return T.sort((a, b) => b.pts - a.pts || Math.min(...a.places) - Math.min(...b.places) || a.places.at(-1) - b.places.at(-1)); }
 /** Reparte los puntos y el dinero de un grupo ya ordenado. Lo tuyo (p = 0) lo lleva carrera.js. */
-function award(W, abs, cls, T) { T.forEach((e, i) => { e.extra = extraFor(cls, i + 1); e.total = e.pts + e.extra; if (!e.p) return; e.p.r.push([abs, e.total, cls]); e.p.e += Math.round(PURSE[cls] * (SHARE[i] || 0) / 10) * 10; if (!i) e.p.w++; e.p.q = (e.p.q || 0) + 3; e.p.s = Math.min(99, e.p.s + (i < 3 ? .3 : .12)); }); return T; }
-/** Torneo entero de una categoría. `mine`: tu grupo ya corrido, si has ido. Devuelve los grupos, cada uno con su clasificación. */
-export function playEvent(W, ev, cls, G, mine) { const out = G.map((L, i) => award(W, ev.abs, cls, !i && mine ? mine : playGroup(W, L, ev, cls))); if (mine) { W.done = ev.abs; W.did = cls; } return out; }
+function award(W, abs, cls, T, lv) { T.forEach((e, i) => { e.extra = extraFor(cls, i + 1, lv); e.total = e.pts + e.extra; if (!e.p) return; e.p.r.push([abs, e.total, cls]); e.p.e += Math.round(PURSE[cls] * (SHARE[i] || 0) / 10) * 10; if (!i) e.p.w++; e.p.q = (e.p.q || 0) + 3; e.p.s = Math.min(99, e.p.s + (i < 3 ? .3 : .12)); }); return T; }
+/** Torneo entero de una categoría. `mine`: tu nivel ya corrido, si has ido. Devuelve los niveles, cada uno con su clasificación. */
+export function playEvent(W, ev, cls, G, mine) { const me = levelIn(G), out = G.map((L, i) => award(W, ev.abs, cls, i + 1 === me && mine ? mine : playGroup(W, L, ev, cls, i + 1), i + 1)); if (mine) { W.done = ev.abs; W.did = cls; } return out; }
 // ---------- récords: la mejor vuelta de cada circuito en cada categoría ----------
 /** Ficha de un récord: {t: tiempo, i: piloto (0, tú), n: nombre, c: bandera, m: coche}. */
 export const holder = (p, t) => ({ t: +t.toFixed(3), i: p.i, n: shortOf(p), c: p.n, m: p.m });
@@ -194,7 +196,7 @@ const WINS = [(n, c, t) => [`${n} gana ${t}`, `Se lleva la general de ${c} con a
 export function live(W, abs, quiet, me) {
   const r = dice(W), tell = (...a) => quiet || say(W, abs, ...a), on = eventOf(abs); for (const c of CLASSES) ranking(W, abs, me, c.id).forEach(q => { if (q.p.i) q.p.o = q.pos; });
   const wk = { abs, gp: [], side: [], rec: [], buys: [], up: [], down: [], out: [], debut: [] }; Object.defineProperty(W, 'wk', { value: wk, enumerable: false, configurable: true, writable: true }); // lo que ha pasado esta semana, para la pantalla de resumen; no se guarda
-  if (on) for (const c of CLASSES) { const ev = eventOf(abs, c.id); if (W.done === on.abs && W.did === c.id) { const g = W.h.g.find(q => q[0] === abs && q[1] === c.id); if (g) wk.gp.push({ cls: c.id, i: g[2], name: ev.name, track: ev.rounds[2].track, pts: g[3] }); continue; } const best = playEvent(W, ev, c.id, groups(W, abs, c.id)).map(T => T[0]).sort((a, b) => b.total - a.total)[0]; if (!best) continue; H.logWin(W.h, abs, c.id, best.p, best.total); wk.gp.push({ cls: c.id, i: best.p.i, name: ev.name, track: ev.rounds[2].track, pts: best.total }); const [t, x] = some(WINS, r)(nameOf(best.p), c.name, ev.the); if (c.id !== 'P' || r() < .5) tell('gp', t, `${x} Suma ${best.total} puntos.`, r() < .5 ? 'car' : 'pista:' + ev.rounds[2].track, best.p.i); }
+  if (on) for (const c of CLASSES) { const ev = eventOf(abs, c.id); if (W.done === on.abs && W.did === c.id) { const g = W.h.g.find(q => q[0] === abs && q[1] === c.id && !(q[4] > 1)); if (g) wk.gp.push({ cls: c.id, i: g[2], name: ev.name, track: ev.rounds[2].track, pts: g[3] }); continue; } const best = playEvent(W, ev, c.id, groups(W, abs, c.id))[0]?.[0]; if (!best) continue; /* manda quien gana el nivel 1 */ H.logWin(W.h, abs, c.id, best.p, best.total); wk.gp.push({ cls: c.id, i: best.p.i, name: ev.name, track: ev.rounds[2].track, pts: best.total }); const [t, x] = some(WINS, r)(nameOf(best.p), c.name, named(ev, 1).the); if (c.id !== 'P' || r() < .5) tell('gp', t, `${x} Suma ${best.total} puntos.`, r() < .5 ? 'car' : 'pista:' + ev.rounds[2].track, best.p.i); }
   sideRaces(W, abs, r, wk); for (const [track, p, t, cls] of W.fell || []) { const k = wk.rec.findIndex(q => q.track === track && q.cls === cls); if (k >= 0) wk.rec.splice(k, 1); wk.rec.push({ track, cls, t, i: p.i }); }
   const fell = W.fell?.sort((a, b) => 'XTP'.indexOf(a[3]) - 'XTP'.indexOf(b[3]))[0]; delete W.fell; if (fell && r() < .6) tell('rec', `${nameOf(fell[1])} bate el récord de ${placeOf(fell[0])}`, `${clock(fell[2])} con su ${CARS[fell[1].m].name}, en ${catOf(fell[3]).name}.`, 'pista:' + fell[0], fell[1].i);
   const best = new Set(ranking(W, abs).slice(0, 40).map(q => q.p.i)); let told = 0;
