@@ -125,6 +125,15 @@ export function nextWeek(C) {
   if (++C.week >= YEAR) { C.week = 0; C.season++; out.season = true; if (C.pilot) C.pilot.age = Math.min(99, C.pilot.age + 1); } if (C.world) { out.wk = C.world.wk; out.pos = [was, myRank(C).pos]; out.moved = cat !== C.cat; } return out;
 }
 
+/** Lo que se queda sin hacer si la semana acaba ahora, de lo más a lo menos importante: [{k, icon, text}]. */
+export function undone(C) {
+  if (!C.world) return []; const L = [], n = C.acts, tw = trialBlocked(C), low = danger(C)?.inside, last = finalWeek(C) === absOf(C) && !C.ran.includes('tt');
+  if (last && low) L.push({ k: 'fase', icon: 'copa', text: 'La <b>fase de descenso</b>, que es esta semana. Si no la corres, bajas de categoría.' }); else if (last && !['cima', 'puesto', 'licencia'].includes(tw)) L.push({ k: 'fase', icon: 'copa', text: 'La <b>fase de ascenso</b>, que es esta semana. Si no la corres, no subes.' });
+  const e = event(C); if (e && !C.ran.includes('gp')) L.push({ k: 'torneo', icon: 'meta', text: `${e.the.replace(/^el (.*)/, 'El <b>$1</b>')}, que da puntos.${eventBlocked(C) === 'acciones' ? ' Ya no tienes acciones para él.' : ''}` });
+  if (C.offers.length) L.push({ k: 'ofertas', icon: 'moneda', text: 'Las <b>ofertas de patrocinio</b>: si no contestas, se pierden.' });
+  if (n) L.push({ k: 'acciones', icon: 'volante', text: `<b>${n === 1 ? '1 acción' : `${n} acciones`}</b> sin gastar, que no se ${n === 1 ? 'guarda' : 'guardan'} para la semana que viene.` }); return L;
+}
+
 // ---------- talleres: se prueba sobre un borrador y se paga al montar ----------
 /** Cambios de `draft` {build, look, color} respecto a lo que lleva el coche, con lo que cuesta cada uno (0 si ya es tuyo). */
 export function bill(C, id, draft) {

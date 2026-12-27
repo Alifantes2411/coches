@@ -61,4 +61,8 @@ ok('aspecto de serie', cleanLook(stockLook()) === undefined && cleanLook({ ...st
   C.dropSave(G, 0); ok('borrar otra no toca la que se juega', names(G) === '-,Mia,Leo' && G.slot === 1); C.dropSave(G, 1); ok('borrar la que se juega pasa a la que queda', names(G) === '-,-,Leo' && G.slot === 2 && G.career.pilot.first === 'Leo'); C.dropSave(G, 2); ok('se pueden borrar todas', names(turn(G)) === '-,-,-' && G.career.money === C.START);
   ok('los datos rotos no cuelan', names(C.cleanSaves({ slot: 9, saves: 'x', career: 5 })) === '-,-,-' && names(C.cleanSaves({ slot: 1, saves: [7, null, { pilot: { first: '<', last: '' } }] })) === '-,-,-');
 }
+{ // lo que se queda sin hacer al terminar la semana
+  const q = C.newCareer(), K = () => C.undone(q).map(e => e.k).join(); C.signPilot(q, { first: 'Ana', last: 'Gil', nat: 'es', age: 20, num: 0, from: 'karting' }, 5); ok('en la primera semana avisa del torneo y de las acciones', K() === 'torneo,acciones', K()); q.ran = ['gp']; q.acts = 0; ok('con todo hecho no avisa de nada', K() === '');
+  q.week = C.YEAR - 1; q.ran = []; q.pts = [[C.absOf(q) - 1, 9000, 'P', 1]]; q.lic = ['T']; q.acts = 3; ok('la última semana avisa de la fase de ascenso', K() === 'fase,acciones', K()); q.cat = 'T'; q.pts = []; ok('y de la de descenso, que es peor', K() === 'fase,acciones' && /bajas/.test(C.undone(q)[0].text), K());
+}
 console.log(bad ? `${bad} FALLOS de ${n}` : `TODO OK, ${n} comprobaciones`); process.exitCode = bad ? 1 : 0;

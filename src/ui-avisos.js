@@ -3,14 +3,22 @@ import * as CR from './carrera.js';
 import { flag } from './drivers.js';
 import { carShot, develop, frame } from './ui-hub.js';
 import { fmt } from './ui.js';
+import { icon } from './iconos.js';
 const $ = s => document.querySelector(s), W = CR.WORLD, eur = v => String(v).replace(/\B(?=(\d{3})+$)/g, '.') + ' €', cap = s => s[0].toUpperCase() + s.slice(1), clsName = id => CR.catOf(id).name;
 /** Abre la capa. `nav` recibe los eventos del mando y del teclado. */
 function lay(ui, cls, html, nav) { const e = $('#capa'); e.className = cls; e.innerHTML = html; return ui.modal = { nav, close() { clearTimeout(ui.wait); e.className = 'off'; e.innerHTML = ''; ui.modal = null; } }; }
-/** Pregunta con dos botones: el primero, el prudente, sale elegido. `yes` se ejecuta si se confirma y `no`, si se pulsa el prudente; con atrás solo se cierra. */
-export function ask(ui, { title, text, stay, leave, yes, no }) {
-  let on = 0; const m = lay(ui, 'pregunta', `<div role="alertdialog" aria-labelledby="q-t" aria-describedby="q-x"><h2 id="q-t">${title}</h2><p id="q-x">${text}</p><div class="acts"><button>${stay}</button><button>${leave}</button></div></div>`, ev => { if (ev.left || ev.right || ev.up || ev.down) { on = 1 - on; mark(); ui.o.ping(false); } else if (ev.ok) pick(on); else if (ev.back || ev.pause) { m.close(); ui.o.ping(false); } });
+/** Pregunta con dos botones: el primero, el prudente, sale elegido. `yes` se ejecuta si se confirma y `no`, si se pulsa el prudente; con atrás solo se cierra. `list`: puntos debajo del texto; `on`: 1 si sale elegido el segundo. */
+export function ask(ui, { title, text, list = [], stay, leave, yes, no, on = 0 }) {
+  const m = lay(ui, 'pregunta', `<div role="alertdialog" aria-labelledby="q-t" aria-describedby="q-x"><h2 id="q-t">${title}</h2><p id="q-x">${text}</p>${list.length ? `<ul>${list.map(([i, t]) => `<li>${icon(i)}<span>${t}</span></li>`).join('')}</ul>` : ''}<div class="acts"><button>${stay}</button><button>${leave}</button></div></div>`, ev => { if (ev.left || ev.right || ev.up || ev.down) { on = 1 - on; mark(); ui.o.ping(false); } else if (ev.ok) pick(on); else if (ev.back || ev.pause) { m.close(); ui.o.ping(false); } });
   const B = [...$('#capa').querySelectorAll('button')], mark = () => B.forEach((b, i) => b.classList.toggle('on', i === on)), pick = i => { m.close(); ui.o.ping(!!i); if (i) yes(); else no?.(); }; B.forEach((b, i) => { b.onclick = () => pick(i); b.onpointerenter = () => { on = i; mark(); }; }); mark();
 }
+/** Páginas donde está a mano el botón de terminar la semana, y donde Start (o la P) lo pulsa. */
+const WEEKLY = ['c-hub', 'c-tareas', 'c-carreras', 'c-calendario'];
+export const weekly = ui => WEEKLY.includes(ui.page) && ui.screen === 'menu' && !ui.over && ui.o.career.on() && !!ui.o.cfg.career.world;
+/** En el calendario no cabe arriba: allí el botón va con los demás mandos. */
+export const weekButton = ui => weekly(ui) && ui.page !== 'c-calendario';
+/** Terminar la semana: siempre pregunta, y dice lo que se queda sin hacer. */
+export function endWeek(ui) { const C = ui.o.cfg.career, L = CR.undone(C); ui.o.ping(false); ask(ui, { title: 'Vamos a terminar la semana', text: `Se acaba la ${CR.weekText(C.week)} y empieza la ${CR.weekText(C.week + 1)}. ${L.length ? 'Se queda sin hacer:' : 'Está todo hecho.'}`, list: L.map(q => [q.icon, q.text]), stay: 'Aún no', leave: 'De acuerdo', on: L.length ? 0 : 1, yes: () => passWeek(ui) }); }
 /** Pasa la semana y deja la oficina en Resumen, estés donde estés; encima sale lo que ha pasado. */
 export function passWeek(ui) {
   const C = ui.o.cfg.career, r = ui.o.career.week(); ui.mes = null; ui.hubTab = 'resumen'; ui.seat['c-hub'] = 0; ui.open('c-hub');
