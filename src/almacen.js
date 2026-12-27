@@ -19,7 +19,7 @@ const KITS = { engine: { name: 'Radiador y motor', size: 3, hours: 2 }, suspensi
 /** Vida de cada goma: km de una carrera corta hasta gastarse del todo. Las que más agarran, menos. */
 export const LIFE = { Tire_Eco_Hard: 130, Tire_AllSeason: 85, Tire_Comfort_Standard: 90, Tire_Sport_Street: 70, Tire_SemiSlick_Track: 42, Tire_Slick_Race: 28, Tire_Rally_Gravel: 45 };
 /** Lo que se paga de la tarifa del taller: menos en un utilitario que en un coche caro, y menos por golpe cuanto más largas son las carreras, porque hay más ocasiones. */
-export const rateOf = (C, id) => LENGTHS[C.length].repair * .5 * cap(Math.sqrt(carPrice(id) / 7000), .8, 2.6);
+export const rateOf = (C, id) => LENGTHS[C.length].repair * .3 * cap(Math.sqrt(carPrice(id) / 7000), .8, 2.6);
 
 // ---------- lo roto ----------
 export function damageOf(C, id) { const d = new Damage(); d.load(C.dmg[id]); return d; }
