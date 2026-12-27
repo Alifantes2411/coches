@@ -1,6 +1,7 @@
 // Pruebas del modo carrera: partida, tiendas, límites, categorías y premios. node tools/run.mjs carrera
 import * as C from '../src/carrera.js'; import { LOOK, cleanLook, rivalLook, stockLook, turnLook } from '../src/aspecto.js'; import { CARS, TRACKS } from '../engine/index.ts'; import * as PARTS from '../src/parts.js'; import * as SHOP from '../src/tienda.js'; import { TONE, WRAP_PARTS } from '../src/aspecto.js';
 import { ALL_IDS, MADE_IDS, REAL_IDS, brands, carsOf, electric, isReal, useReal } from '../src/catalogo.js';
+import { LENGTHS, LENGTH_NEW } from '../src/duracion.js';
 let bad = 0, n = 0; const ok = (name, v, info = '') => { n++; if (!v) { bad++; console.log('FALLO', name, info); } }, IDS = ALL_IDS; useReal(true);
 const G = C.newCareer(); ok('empieza con dinero y sin coches', G.money === C.START && !G.model && !C.garage(G).length); ok('no se compra lo que no llega', !C.buyCar(G, 'delta', '#ffffff') && G.money === C.START);
 ok('alcanza para un primer coche de cada utilitario', ['c3', 'p206', 'fiesta', 'ibiza', 'clio', 'polo'].every(k => C.carPrice(k) <= C.START - 1000)); ok('compra', C.buyCar(G, 'c3', '#b0060d') && G.model === 'c3' && G.money === C.START - C.carPrice('c3')); ok('no se compra dos veces', !C.buyCar(G, 'c3', '#b0060d')); ok('el único coche no se vende', !C.sellCar(G, 'c3'));
@@ -60,5 +61,15 @@ ok('aspecto de serie', cleanLook(stockLook()) === undefined && cleanLook({ ...st
   C.pickSave(G, 1); G.career = born('Mia', 3); const size = JSON.stringify(G).length; ok('las tres caben de sobra en el navegador', size < 1.2e6, (size / 1e3).toFixed(0) + ' KB'); console.log('tres partidas:', (size / 1e3).toFixed(0), 'KB');
   C.dropSave(G, 0); ok('borrar otra no toca la que se juega', names(G) === '-,Mia,Leo' && G.slot === 1); C.dropSave(G, 1); ok('borrar la que se juega pasa a la que queda', names(G) === '-,-,Leo' && G.slot === 2 && G.career.pilot.first === 'Leo'); C.dropSave(G, 2); ok('se pueden borrar todas', names(turn(G)) === '-,-,-' && G.career.money === C.START);
   ok('los datos rotos no cuelan', names(C.cleanSaves({ slot: 9, saves: 'x', career: 5 })) === '-,-,-' && names(C.cleanSaves({ slot: 1, saves: [7, null, { pilot: { first: '<', last: '' } }] })) === '-,-,-');
+}
+{ // acciones de la semana: cada una con lo que necesita su tarjeta, y nunca se gastan de más
+  const q = C.newCareer(); C.signPilot(q, { first: 'Ana', last: 'Gil', nat: 'es', age: 20, num: 0, from: 'karting' }, 5); ok('cada acción, con nombre, icono, nota y función', Object.values(C.TASKS).every(t => t.name && t.icon && t.note(q) && t.can && t.run)); C.TASKS.prueba = { name: 'Prueba', icon: 'mas', cost: 2, note: () => 'x', can: () => '', run: () => 'hecho' }; ok('una de dos acciones gasta dos', C.act(q, 'prueba') === 'hecho' && q.acts === 1); ok('y no se hace con una', C.act(q, 'prueba') === '' && q.acts === 1 && C.taskBlocked(q, 'prueba') === 'Necesitas 2 acciones'); delete C.TASKS.prueba; q.acts = 0; ok('sin acciones, lo dice', C.taskBlocked(q, 'trabajar') === 'Sin acciones esta semana'); q.offers = [{}]; ok('las ofertas pendientes se miran aunque no queden acciones', C.taskBlocked(q, 'patro') === '');
+}
+{ // la duración: Estándar en las carreras nuevas; las empezadas conservan la suya
+  const q = C.newCareer(); C.signPilot(q, { first: 'Ana', last: 'Gil', nat: 'es', age: 20, num: 0, from: 'karting', length: LENGTH_NEW }, 5); const turn = L => { const x = JSON.parse(JSON.stringify(q)); if (L) x.length = L; else delete x.length; return C.cleanCareer(x).length; }; ok('una carrera nueva es estándar', q.length === 'media' && LENGTHS.media.name === 'Estándar'); ok('cada partida empezada sigue con su duración', turn('corta') === 'corta' && turn('media') === 'media' && turn('larga') === 'larga' && turn() === 'corta');
+}
+{ // lo que se queda sin hacer al terminar la semana
+  const q = C.newCareer(), K = () => C.undone(q).map(e => e.k).join(); C.signPilot(q, { first: 'Ana', last: 'Gil', nat: 'es', age: 20, num: 0, from: 'karting' }, 5); ok('en la primera semana avisa del torneo y de las acciones', K() === 'torneo,acciones', K()); q.ran = ['gp']; q.acts = 0; ok('con todo hecho no avisa de nada', K() === '');
+  q.week = C.YEAR - 1; q.ran = []; q.pts = [[C.absOf(q) - 1, 9000, 'P', 1]]; q.lic = ['T']; q.acts = 3; ok('la última semana avisa de la fase de ascenso', K() === 'fase,acciones', K()); q.cat = 'T'; q.pts = []; ok('y de la de descenso, que es peor', K() === 'fase,acciones' && /bajas/.test(C.undone(q)[0].text), K());
 }
 console.log(bad ? `${bad} FALLOS de ${n}` : `TODO OK, ${n} comprobaciones`); process.exitCode = bad ? 1 : 0;
