@@ -267,7 +267,7 @@ export class Vehicle {
       addScaled(F, dir, tyre.fx - resist * vLong); addScaled(F, side, (held ? tyre.fy * (1 - held) : tyre.fy) - resist * vLat); addScaled(F, n, c.load);
       if (held) { // lo que oyen, ven y vibran los efectos es el deslizamiento de verdad
         const sy = Math.abs(vLat) / Math.max(1, Math.abs(vLong)) / Math.tan(a.tyre.peakSlipAngle) * held, sx = tyre.slip;
-        tyre.slip = Math.sqrt(sx * sx + sy * sy); tyre.slipAngle = Math.atan2(vLat, Math.max(1, Math.abs(vLong))); tyre.slipPower += tyre.mu * c.load * Math.abs(vLat) * held * Math.min(1, sy); tyre.wear = 0;
+        tyre.slip = Math.sqrt(sx * sx + sy * sy); tyre.slipAngle = Math.atan2(vLat, Math.max(1, Math.abs(vLong))); tyre.slipPower += tyre.mu * c.load * Math.abs(vLat) * held * Math.min(1, sy); tyre.wear = tyre.worn;
         tyre.surfaceTemp = Math.min(tyre.surfaceTemp, a.tyre.thermal.optimal + a.tyre.thermal.range * 0.3);
       }
       const dig = DIG[g.surface] * this.crash.dig * smoothstep(8, 15, Math.abs(vLat)); // de costado y deprisa, la rueda hace zanja y frena de golpe: así vuelcan los coches

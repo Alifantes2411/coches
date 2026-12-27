@@ -10,6 +10,7 @@ export const weatherIcon = id => `<svg viewBox="0 0 24 24" aria-hidden="true">${
 /** Iconos de botones y apartados, del mismo trazo. */
 const MENU = {
   volante: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4"/><path d="M3.2 10.4 9.8 11.4M20.8 10.4l-6.6 1M12 14.4V21"/>',
+  almacen: '<path d="M3 20.5V9l9-5.5L21 9v11.5M7 20.5V12h10v8.5M7 15h10M7 17.8h10"/>',
   copa: '<path d="M7 4h10v5.5a5 5 0 0 1-10 0zM7 5.5H3.5c0 3.8 1.4 5.8 4 6.2M17 5.5h3.5c0 3.8-1.4 5.8-4 6.2M12 14.5V18M8 20.5h8M9.5 18h5"/>',
   meta: '<path d="M5 21V3.5M5 4.5h14l-2.6 4.5L19 13.5H5M9.6 4.5v9M14.3 4.5v9M5 9h11.4"/>',
   rueda: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3"/><path d="M12 7v3.7M16.8 10.5l-3.6 1.1M15 16l-2.2-3M9 16l2.2-3M7.2 10.5l3.6 1.1"/>',

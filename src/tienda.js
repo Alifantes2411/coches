@@ -64,7 +64,8 @@ export function wearing(D, key) { const [a, b] = key.split(':'); if (a === 'part
 /** Situación de una pieza: montada, tuya, a la venta o fuera de lo que aguanta el motor. `D0`: el coche como está; `D`: con la pieza puesta. */
 export function offer(C, D0, D) {
   const b = CR.bill(C, D.id, D), hp = CR.powerOf(D.id, D.build), max = CR.roomOf(C, D.id); if (!b.changed) return { state: 'on', text: 'Montado', price: 0 }; if (hp > max && !C.free) return { state: 'over', text: 'No se puede', price: b.total, why: `Este motor aguanta ${max} CV y así tendría ${hp}.` };
-  if (b.total) return { state: b.total > C.money ? 'poor' : 'sale', text: '', price: b.total, lack: Math.max(0, b.total - C.money) }; return { state: 'mine', text: C.free ? 'Gratis' : b.items.some(q => q.key && C.owned[D.id].includes(q.key)) ? 'Ya es tuyo' : b.items.length ? 'De serie' : 'Gratis', price: 0 };
+  if (b.lock) return { state: 'over', text: 'Más adelante', price: b.total, why: `${b.lock}.` };
+  if (b.total) return { state: b.total > C.money ? 'poor' : 'sale', text: '', price: b.total, lack: Math.max(0, b.total - C.money) }; return { state: 'mine', text: C.free ? 'Gratis' : b.items.some(q => q.own) ? 'Ya es tuyo' : b.items.length ? 'De serie' : 'Gratis', price: 0 };
 }
 /** Montaje completo de un borrador, con lo que aportan las piezas de carrocería. */
 export function worn(D) { const kit = kitOf(D.look); return kit ? { ...D.build, kit } : D.build; }

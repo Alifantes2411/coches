@@ -23,6 +23,7 @@ export class Tyre {
   floating = 0; // 0..1: parte de la huella que flota sobre el agua (aquaplaning)
   patch = 1; // × agarre por mal apoyo de la huella (dirección o suspensión dobladas)
   surfaceTemp: number; coreTemp: number; wear = 0; // °C, °C, 0..1
+  worn = 0; // 0..1, desgaste con el que sale
   private deflX = 0; private deflY = 0; // m, deformación de la carcasa
   private readonly bx: number; private readonly by: number;
 
@@ -33,7 +34,7 @@ export class Tyre {
   }
 
   reset(): void {
-    this.fx = this.fy = this.mz = this.slipRatio = this.slipAngle = this.slip = this.deflX = this.deflY = this.wear = this.slipPower = this.floating = 0;
+    this.fx = this.fy = this.mz = this.slipRatio = this.slipAngle = this.slip = this.deflX = this.deflY = this.slipPower = this.floating = 0; this.wear = this.worn;
     this.surfaceTemp = this.coreTemp = this.p.thermal.start;
   }
 
