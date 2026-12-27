@@ -1,0 +1,30 @@
+# Pendientes
+
+Estado: ⬜ por hacer · 🔧 en marcha · ✅ hecho · 💬 espera tu decisión
+
+| N.º | Qué | Reparto | Estado |
+|--:|---|---|:-:|
+| 1 | En carrera, Start → Opciones avisa de que vas a salir, y «Seguir» lleva al menú de iniciar la carrera | sencillo | 🔧 |
+| 2 | Más acciones semanales; trabajar en el taller es una prueba y se cobra según cómo la hagas | complejo | 🔧 |
+| 3 | Patrocinadores: firma como negociación con tensión, y apartado propio con objetivos y lo que quiere cada marca | complejo | 🔧 |
+| 4 | Modo difícil, más difícil | complejo | 🔧 |
+| 5 | Inventario en el garaje (piezas de repuesto, neumáticos…): en mitad de un torneo solo se arregla con lo que haya | complejo | 🔧 |
+| 6 | Lo roto en un premio no se arregla solo al terminar la carrera | complejo | 🔧 |
+| 7 | Tienda de piezas y tuning: investigar a fondo y rehacer menús y organización, sobre todo los colores | complejo | 🔧 |
+| 8 | Equilibrar el modo carrera: no poder mejorar el coche al máximo nada más empezar | complejo | 🔧 |
+| 9 | Habilidad nueva de los rivales: la salida | sencillo | 🔧 |
+| 10 | Tu rival tiene que ser alguien que por puntos corra en tu mismo torneo | complejo | 🔧 |
+| 11 | Fama: se gana muy poco a poco en carrera, y entrevistas al azar que la suben o la bajan según lo que contestes | sencillo | 🔧 |
+| 12 | Quitar «entrenar la salida»: ya existe la clasificación | complejo | 🔧 |
+| 13 | Al pasar de semana, volver al menú principal, en Resumen | sencillo | 🔧 |
+| 14 | Ver la ficha de estadísticas de los competidores desde el panel del torneo | sencillo | 🔧 |
+| 15 | Estadísticas generales del modo carrera más interesantes | sencillo | 🔧 |
+| 16 | Doce participantes por carrera y torneos por nivel (Japón 1: del 1 al 12; Japón 2: del 13 al 24…), en todas las categorías | complejo | 🔧 |
+| 17 | Al empezar el modo carrera se elige la duración: cortos, estándar (de serie) o largos | sencillo | 🔧 |
+| 18 | Tu piloto también tiene valoración y rasgo: sale del primer torneo y cambia con cada uno | complejo | 🔧 |
+| 19 | Acciones semanales en tarjetas, con acceso a las carreras | sencillo | 🔧 |
+| 20 | Habilidad nueva de los rivales: la fama, que los hace mejores | sencillo | 🔧 |
+| 21 | «Pasar de semana» arriba, a mano desde cualquier apartado y con Start, siempre con aviso | sencillo | 🔧 |
+| 22 | Puntos del torneo: al empezar, los del año anterior; al acabar, la diferencia real conseguida | sencillo | 🔧 |
+| 23 | Reparto justo de puntos entre torneos de distinto nivel | opciones | 💬 |
+| 3D | Coches rehechos en Blender y destrucción nueva: primero, piloto de 3 coches | modelos 3D | 🔧 |
