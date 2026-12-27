@@ -99,8 +99,8 @@ def reduce(M, ratio, borde=True, suave=0):
 
 
 # cuánto queda de cada grupo en los niveles 1 (rivales cercanos) y 2 (lejanos). Tamaño: lo menor que eso se quita.
-REBAJA = dict(interior=.62, motor=.72, herraje=.6)        # nivel 0: lo que se ve menos lleva menos triángulos
-NIVEL = {1: dict(piel=.42, dentro=.10, optica=.40, detalle=.38, rueda=1, interior=.13, motor=.10, herraje=.25, minimo=.022), 2: dict(piel=.085, dentro=0, optica=.10, detalle=.12, rueda=1, interior=.022, motor=0, herraje=0, minimo=.075)}
+REBAJA = dict(interior=.62, motor=.72, frontal=.72, herraje=.6)        # nivel 0: lo que se ve menos lleva menos triángulos
+NIVEL = {1: dict(piel=.42, dentro=.10, optica=.40, detalle=.38, rueda=1, interior=.13, motor=.10, frontal=.10, herraje=.25, minimo=.022), 2: dict(piel=.085, dentro=0, optica=.10, detalle=.12, rueda=1, interior=.022, motor=0, frontal=0, herraje=0, minimo=.075)}
 
 
 class Montaje:
@@ -173,7 +173,8 @@ class Montaje:
                             c[:, :3] = np.clip(np.array(ac.lin(tin)) / np.array(ac.lin(ac.TESELAS[tes][0][1])), 0, 1)
                     if col is not None:
                         c[:, :3] *= np.asarray(col, float)[..., :3]
-                out.setdefault(parte, {}).setdefault(name, []).append((m.P, m.N, m.T, np.asarray(uv, float), c))
+                dest = 'Engine' if not q and g == 'motor' and parte == 'Chassis_Core' else parte      # el motor y las suspensiones van aparte: se mueven enteros en un choque
+                out.setdefault(dest, {}).setdefault(name, []).append((m.P, m.N, m.T, np.asarray(uv, float), c))
         r = {p: {k: limpia(junta(L), *((30, 4096), (9, 1024), (5, 256))[nivel]) for k, L in d.items()} for p, d in out.items()}
         r = {p: {k: d for k, d in q_.items() if len(d['T'])} for p, q_ in r.items()}
         r = {p: q_ for p, q_ in r.items() if q_}

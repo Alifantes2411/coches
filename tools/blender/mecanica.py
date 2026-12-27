@@ -9,7 +9,9 @@ EX, EY, EZ = np.eye(3)
 
 class Mecanica:
     def mecanica(s):
+        s._grupo = 'motor'
         s.motor()
+        s._grupo = 'frontal'          # lo que va sujeto a la chapa se deforma con ella; el bloque, no
         s.frontal()
         s.suspension()
 
@@ -95,6 +97,7 @@ class Mecanica:
             s.tubo3(CH, [[xm + .20, 0, zt - .045], [xm + .30, 0, zt - .04], [xm + .38, -.16, zt - .05], [xm + .40, -.30, zt - .08]], .045, 'manguito', abrazaderas=True)
             for r_, p in ((.085, (xm + .25, 0, zb + .12)), (.050, (xm + .25, .16, zb + .26)), (.045, (xm + .25, -.16, zb + .26)), (.035, (xm + .25, 0, zb + .33))):
                 put(coloca(lathe([(.0004, .012), (r_ * .5, .010), (r_ * .9, .012), (r_, .010), (r_ * .92, 0), (r_, -.010), (r_ * .9, -.012)], 28, angle=35), np.array(p, float), EX), 'acero')
+        s._grupo = 'frontal'
         # accesorios del vano: batería, filtro, vasos de expansión, servofreno, torretas
         yb = min(.52, c['capoL'][0][1] - .13)
         xt = h.axle
@@ -143,9 +146,16 @@ class Mecanica:
         z = (h.zchin + h.zN) / 2 + .01
         y = np.linspace(-.90, .90, 21) * (h.W - .19)
         x = np.array([h.x0f + (h.F - h.x0f) * (1 - abs(v / (h.W - .02)) ** h.nf) ** (1 / h.nf) for v in y]) - .115
-        s.add(CH, sweep(np.stack([x, y, np.full(21, z)], 1), .110, .050, up=np.repeat([EX], 21, 0)), 'aluminio')
         xr = h.F - .27
         zr0, zr1 = h.zchin + .055, h.zN - .10
+        L = s.region('faro').P                     # nada debe cruzar por delante del fondo de los faros
+        yl = .55
+        if L[:, 1].min() < .47:
+            zr1 = max(zr0 + .20, min(zr1, L[L[:, 1] < .50][:, 2].min() - .035))
+        if zr1 + .05 > L[:, 2].min():
+            yl = min(yl, L[:, 1].min() - .02)
+        if abs(z - (L[:, 2].min() + L[:, 2].max()) / 2) < np.ptp(L[:, 2]) / 2 + .07:
+            z = L[:, 2].min() - .08
         s.add(CH, box((xr, 0, (zr0 + zr1) / 2), (.030, .84, zr1 - zr0), .004), 'negro')
         for sg in (1, -1):
             Q = np.array([[[xr + sg * .0165, y, zz] for y in (-.42, 0, .42)] for zz in (zr0, zr1)])
@@ -153,7 +163,8 @@ class Mecanica:
             s.add(CH, m if m.N[:, 0].mean() * sg > 0 else Mesh(m.P, -m.N, m.T[:, ::-1]), 'radiador')
         for sg in (1, -1):
             s.add(CH, box((xr, sg * .445, (zr0 + zr1) / 2), (.045, .055, zr1 - zr0 + .01), .008), 'motor_negro')
-        s.add(CH, box((xr + .005, 0, zr1 + .022), (.075, 1.10, .040), .010), 'bajos')
+        s.add(CH, box((xr + .005, 0, zr1 + .022), (.075, 2 * yl, .040), .010), 'bajos')
+        s.add(CH, sweep(np.stack([x, y, np.full(21, z)], 1), .110, .050, up=np.repeat([EX], 21, 0)), 'aluminio')
         s.add(CH, box((xr + .005, 0, zr0 - .022), (.075, 1.06, .040), .010), 'bajos')
         s.add(CH, coloca(lathe([(.180, -.03), (.180, .0), (.170, .003)], 40, angle=30), np.array([xr - .035, 0, (zr0 + zr1) / 2]), -EX), 'motor_negro')
         for sg in (1, -1):      # largueros

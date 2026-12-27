@@ -16,26 +16,27 @@ export async function cargaTexturas(url, anis = 8) {
   return T;
 }
 
-const CABEZA_V = 'attribute vec3 dano; varying vec3 vDano; varying vec3 vCoche;\n';
-const CUERPO_V = '#include <begin_vertex>\n  vDano = dano; vCoche = position;';
-const CABEZA_F = `varying vec3 vDano; varying vec3 vCoche; uniform sampler2D tDesgaste; float gPelado = 0., gSucio = 0.;
+const CABEZA_V = 'attribute vec4 dano; varying vec3 vDano; varying float vMetal; varying vec3 vCoche;\n';
+const CUERPO_V = '#include <begin_vertex>\n  vDano = dano.xyz; vMetal = dano.w; vCoche = position;';
+const CABEZA_F = `varying vec3 vDano; varying float vMetal; varying vec3 vCoche; uniform sampler2D tDesgaste; float gPelado = 0., gSucio = 0.;
   float h3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
   // teselas irregulares: x = distancia a la grieta, y = número de la tesela
   vec2 teselas(vec2 u) { vec2 i = floor(u), f = fract(u); float a = 9., b = 9., id = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y); vec3 c = vec3(i + g, 5.) + 64.; vec2 d = g + vec2(h3(c), h3(c + 17.)) - f; float r = dot(d, d); if (r < a) { b = a; a = r; id = h3(c + 31.); } else if (r < b) b = r; } return vec2(sqrt(b) - sqrt(a), id); }\n`;
 // pintura: roces, desconchones con canto hasta la imprimación, chapa vista y polvo. Las coordenadas de la pintura van en metros / 0,12
 const PINTURA = `
   if (vDano.x + vDano.y + vDano.z > .004) {
-    vec2 q = vNormalMapUv * .12; vec4 m = texture2D(tDesgaste, q / .60), k = texture2D(tDesgaste, q.yx / .23 + .37);
+    vec2 q = vNormalMapUv * .12; vec4 m = texture2D(tDesgaste, q / .60), k = texture2D(tDesgaste, q.yx / .23 + .37), l = texture2D(tDesgaste, q * vec2(.28, 3.1) + .21), l2 = texture2D(tDesgaste, q * vec2(.55, 8.3) + .63);
     float roce = clamp(vDano.x, 0., 1.), arruga = clamp(vDano.y, 0., 1.), golpe = clamp(vDano.z, 0., 1.);
-    float fino = smoothstep(.10, .55, m.r) * smoothstep(.02, .30, roce) * (.35 + .65 * roce);
-    float salta = max(golpe * .95, max(roce * .62, arruga * .46)) + (k.g - .5) * .22, a1 = smoothstep(0., .05, salta - (1.02 - m.g * .72)), a2 = smoothstep(0., .06, salta - (1.10 - m.b * .62)) * a1;
-    a2 = max(a2, smoothstep(.62, .80, m.r) * smoothstep(.45, .85, roce) * .8);
-    vec3 imprima = vec3(.17, .175, .18) * (.8 + .4 * k.g), chapa = vec3(.50, .49, .47) * (.62 + .6 * k.b);
-    float mate = smoothstep(.25, .9, roce) * m.a * .5;
-    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .7 + .09, max(fino * .75, mate));
+    float raya = (l.g - .5) * .9 + (l2.g - .5) * .55, fino = smoothstep(.30, .85, roce + raya * .9) * smoothstep(.02, .20, roce); fino = max(fino, smoothstep(.12, .6, m.r) * smoothstep(.02, .35, roce));
+    float r1 = smoothstep(.0, .07, roce * .80 + raya * .62 - .62), r2 = smoothstep(.0, .06, roce * .74 + raya * .66 - .78);       // rayas largas en el sentido de la marcha
+    float salta = max(golpe * .50, arruga * .56) + (k.g - .5) * .16, a1 = smoothstep(0., .05, salta - (1.02 - m.g * .72)), a2 = smoothstep(0., .06, salta - (1.12 - m.b * .62)) * a1;
+    a1 = max(a1, r1); a2 = max(a2, r2);
+    vec3 imprima = mix(vec3(.030, .031, .034), vec3(.17, .175, .18), vMetal) * (.8 + .4 * k.g), chapa = mix(vec3(.022, .023, .025), vec3(.50, .49, .47), vMetal) * (.62 + .6 * k.b);
+    float mate = smoothstep(.25, .9, max(roce, golpe * .5)) * m.a * .4;
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .72 + .085, max(fino * .6, mate));
     diffuseColor.rgb = mix(mix(diffuseColor.rgb, imprima, a1), chapa, a2);
-    metalnessFactor = mix(metalnessFactor * (1. - a1), .92, a2); roughnessFactor = mix(mix(max(roughnessFactor, .45 * fino), .82, a1), .40, a2);
-    gSucio = smoothstep(.30, .95, max(roce, max(arruga, golpe)) * .75 + m.a * .45 - .25) * .55; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.055, .047, .038), gSucio); roughnessFactor = mix(roughnessFactor, .9, gSucio);
+    metalnessFactor = mix(metalnessFactor * (1. - a1), .92 * vMetal, a2); roughnessFactor = mix(mix(max(roughnessFactor, .5 * fino), .82, a1), mix(.75, .40, vMetal), a2);
+    gSucio = smoothstep(.35, 1., max(roce, max(arruga, golpe)) * .8 + m.a * .45 - .25) * .5; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.055, .047, .038), gSucio); roughnessFactor = mix(roughnessFactor, .9, gSucio);
     gPelado = clamp(max(max(a1, a2), max(fino * .8, max(mate, gSucio))), 0., 1.);
   }`;
 const DETALLE = `

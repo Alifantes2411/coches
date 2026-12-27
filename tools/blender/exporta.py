@@ -20,7 +20,7 @@ def arbol(k):
     def centro(p):
         P = np.concatenate([q['P'] for q in k.piezas[p].values()])
         return (P.min(0) + P.max(0)) / 2
-    fijas = ['Chassis_Core', 'Interior']
+    fijas = ['Chassis_Core', 'Interior', 'Engine']
     for p in fijas:
         if p in k.piezas:
             L.append((f'{B}_{p}', B, np.zeros(3), p, dict(pieza=p)))
@@ -67,7 +67,7 @@ def arbol(k):
     return L
 
 
-DENSIDAD = {'Hood': 14, 'Trunk_Lid': 16, 'Door_F': 26, 'Door_R': 23, 'Fender_F': 4, 'Fender_R': 7, 'Bumper_Front': 7, 'Bumper_Rear': 7, 'Glass_Windshield': 13, 'Glass_Rear': 8, 'SideMirror': 1.1, 'Headlight': 2.6, 'Taillight': 1.4, 'Grille_Insert': 1.2, 'Glass': 3.2, 'Tire': 9, 'Rim': 8, 'Brake_Disc': 7}
+DENSIDAD = {'Hood': 14, 'Trunk_Lid': 16, 'Door_F': 26, 'Door_R': 23, 'Fender_F': 4, 'Fender_R': 7, 'Bumper_Front': 7, 'Bumper_Rear': 7, 'Glass_Windshield': 13, 'Glass_Rear': 8, 'SideMirror': 1.1, 'Headlight': 2.6, 'Taillight': 1.4, 'Grille_Insert': 1.2, 'Glass': 3.2, 'Engine': 190, 'Tire': 9, 'Rim': 8, 'Brake_Disc': 7}
 
 
 def masa(k, p):

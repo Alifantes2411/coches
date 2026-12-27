@@ -92,6 +92,8 @@ class Coche(Chapa, Cara, Ruedas, Remates, Habitaculo, Mecanica, Montaje):
             return (0, 0, 0)
         if d == 'Interior' or parte == 'Steering_Wheel':
             return (0, 0, 1.15)
+        if d == 'Engine':
+            return (0, 0, .55)
         P = np.concatenate([q['P'] for q in s.piezas[parte].values()])
         c = (P.min(0) + P.max(0)) / 2
         lado = np.sign(c[1]) if abs(c[1]) > .2 else 0

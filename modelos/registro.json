@@ -5,24 +5,24 @@
 "error": null,
 "paso": "exportar",
 "lod0": {
-"triangulos": 364193,
-"guardados": 242715,
-"vertices": 296274,
-"llamadas": 72,
-"bytes": 2356760
+"triangulos": 365845,
+"guardados": 244373,
+"vertices": 297476,
+"llamadas": 73,
+"bytes": 1985972
 },
 "lod1": {
-"triangulos": 93391,
-"vertices": 92952,
+"triangulos": 94100,
+"vertices": 93669,
 "llamadas": 20
 },
 "lod2": {
-"triangulos": 19410,
-"vertices": 23626,
+"triangulos": 19626,
+"vertices": 23915,
 "llamadas": 20
 },
-"bytes_lod": 984832,
-"segundos": 95.5
+"bytes_lod": 808752,
+"segundos": 22.6
 },
 "praline": {
 "estado": "exportado",
@@ -30,23 +30,23 @@
 "error": null,
 "paso": "exportar",
 "lod0": {
-"triangulos": 342044,
-"guardados": 226128,
-"vertices": 273420,
-"llamadas": 64,
-"bytes": 2156016
+"triangulos": 343680,
+"guardados": 227781,
+"vertices": 274607,
+"llamadas": 65,
+"bytes": 1819532
 },
 "lod1": {
-"triangulos": 85859,
-"vertices": 84951,
+"triangulos": 86539,
+"vertices": 85541,
 "llamadas": 19
 },
 "lod2": {
-"triangulos": 17354,
-"vertices": 20922,
+"triangulos": 17571,
+"vertices": 21215,
 "llamadas": 19
 },
-"bytes_lod": 881808,
-"segundos": 85.5
+"bytes_lod": 726940,
+"segundos": 20.4
 }
 }

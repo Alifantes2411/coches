@@ -359,7 +359,10 @@ class Cara:
         right = unit(np.cross([0, 0, 1.], n))          # hacia la izquierda de quien la mira de frente queda −right
         up = np.cross(n, right)
         R = np.stack([n, right, up], 1)
-        s.add(part, box(p, (.010, w + .018, h + .018), .004, R=R), 'negro')
+        # soporte: un marco, sin tapa detrás de la chapa (al doblarse en un golpe no la atraviesa)
+        for sg in (1, -1):
+            s.add(part, box(p + right * sg * (w / 2 + .004), (.012, .011, h + .018), .003, R=R), 'negro')
+            s.add(part, box(p + up * sg * (h / 2 + .004), (.012, w + .018, .011), .003, R=R), 'negro')
         # la chapa se compone letra a letra con el abecedario del atlas: así la matrícula de cada coche no necesita textura propia
         txt = s.car.get('plate', '')
         alto = h - .006

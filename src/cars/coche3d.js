@@ -27,7 +27,7 @@ function despliega(g, trozos) {
   for (const [v, c, i0, ic] of trozos) { nuevos.push([o, c, w, ic]); for (let i = 0; i < ic; i += 3) { J[w + i] = I[i0 + i] - v + o; J[w + i + 1] = I[i0 + i + 2] - v + o; J[w + i + 2] = I[i0 + i + 1] - v + o; } w += ic; o += c; }
   r.setIndex(new THREE.BufferAttribute(J, 1)); r.userData = { ...g.userData, nuevos }; return r;
 }
-const mallas = o => { const L = []; if (o.isMesh) L.push(o); for (const c of o.children) if (c.isMesh) L.push(c); return L; };
+const mallas = o => { const L = []; if (o.isMesh) L.push(o); for (const c of o.children) if (c.isMesh && !c.userData.pieza) L.push(c); return L; };
 const cercania = { Glass: 2, Lens: 1 };
 
 export class Coche3D {
@@ -65,7 +65,7 @@ export class Coche3D {
       else if (k === 'Glass_Quarter') d = [0, .55, -.2]; else if (k === 'Steering_Wheel') d = [0, 1.25, 0]; else if (k.startsWith('Headlight')) d = [s * .30, .22, .95]; else if (k.startsWith('Taillight')) d = [s * .30, .22, -.95]; else if (k.startsWith('Fender')) d = [s * .60, .10, Math.sign(c.z) * .28]; else if (k.startsWith('Door')) d = [s * .85, 0, 0]; else if (k.startsWith('Wheel')) d = [s * 1.10, 0, 0]; else d = [s * .5, 0, 0];
       o.position.copy(o.userData.reposo.p).addScaledVector(V1.fromArray(d), t);
     }
-    const I = this.piezas.Interior?.nodo; if (I) I.position.y = 1.2 * t; if (this.explotado = t) for (const w of ['FL', 'FR', 'RL', 'RR']) { const s = w[1] === 'L' ? 1 : -1; for (const [a, d] of [['Tire', .42], ['Rim', .18]]) if (this.piezas[`${a}_${w}`]) this.piezas[`${a}_${w}`].nodo.position.x = s * d * t; } else for (const w of ['FL', 'FR', 'RL', 'RR']) for (const a of ['Tire', 'Rim']) if (this.piezas[`${a}_${w}`]) this.piezas[`${a}_${w}`].nodo.position.x = 0;
+    const I = this.piezas.Interior?.nodo, En = this.piezas.Engine?.nodo; if (I) I.position.y = 1.2 * t; if (En) En.position.y = .5 * t; if (this.explotado = t) for (const w of ['FL', 'FR', 'RL', 'RR']) { const s = w[1] === 'L' ? 1 : -1; for (const [a, d] of [['Tire', .42], ['Rim', .18]]) if (this.piezas[`${a}_${w}`]) this.piezas[`${a}_${w}`].nodo.position.x = s * d * t; } else for (const w of ['FL', 'FR', 'RL', 'RR']) for (const a of ['Tire', 'Rim']) if (this.piezas[`${a}_${w}`]) this.piezas[`${a}_${w}`].nodo.position.x = 0;
   }
   gira(w, ang) { const r = this.piezas[`Wheel_${w}`]; if (r) r.nodo.rotation.x = ang; }
   dirige(ang) { for (const w of ['FL', 'FR']) { const p = this.pivotes['Wheel_' + w]; if (p) p.rotation.y = ang; } if (this.pivotes.Steering_Wheel) this.pivotes.Steering_Wheel.quaternion.copy(this.pivotes.Steering_Wheel.userData.reposo.q).multiply(GIRO.setFromAxisAngle(EJE.fromArray(this.pivotes.Steering_Wheel.userData.eje ?? [0, 0, 1]), ang * 9)); }
