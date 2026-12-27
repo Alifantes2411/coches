@@ -108,15 +108,27 @@ const fame = (C, d) => { C.fame = Math.min(100, C.fame + d); };
 /** Dos ofertas distintas: una paga más cada semana y la otra, cada victoria. Siempre las mismas para una semana y una fama. */
 function pitch(C) { const s = (C.season * YEAR + C.week) * 7 + C.acts, free = SPONSORS.filter(n => !C.deals.some(d => d.name === n)), r10 = v => Math.round(v / 10) * 10, at = i => free[(s * 3 + i) % free.length]; const k = SPONSOR[C.cat]; return [{ name: at(0), weeks: 8, pay: r10((30 + C.fame) * k), win: 0 }, { name: at(1), weeks: 8, pay: r10((15 + C.fame * .4) * k), win: r10((40 + C.fame) * k) }]; }
 const SPONSOR = { P: 1, T: 1.7, X: 3 }; // cuanto más alta la categoría, más pagan
-/** Lo que se puede hacer en una semana. `can`: por qué no, si no se puede. */
+/** Lo que se puede hacer en una semana, además de correr. La pantalla de la semana (ui-semana.js) pinta una tarjeta por cada una sin saber cuáles son: para añadir otra basta con ponerla aquí.
+ *  name   Título de la tarjeta.
+ *  icon   Icono de iconos.js.
+ *  foto   Foto de fondo: {track: circuito}, {solo: 'part:…' | 'rim:…'} (una pieza), 'coche' (el tuyo) o 'piloto' (el tuyo). Sin foto sale el icono en grande.
+ *  note   (C) => qué es y para qué sirve, en una frase corta.
+ *  gain   (C) => qué ganas, en tres o cuatro palabras: «+150 €», «Fama 12 → 15». Opcional.
+ *  cost   Acciones que gasta; si no se dice, 1.
+ *  can    (C) => por qué no se puede hacer ahora, o '' si se puede. Que falten acciones no hace falta decirlo: ya se mira aparte.
+ *  run    (C) => la hace y devuelve lo que ha pasado, en una frase. Las acciones las descuenta `act`.
+ *  page   (C) => página a la que lleva la tarjeta en vez de hacerla al momento, o '' si se hace sin más: un minijuego, unas ofertas. Desde esa página se llama luego a `act`, y si deja escrito `ui.news` sale en la pantalla de la semana al volver. Una tarea con `page` se puede abrir aunque no queden acciones. Opcional. */
 export const TASKS = {
-  entrenar: { name: 'Entrenar en pista', can: C => C.pace < 100 ? '' : 'Ya tienes el mejor ritmo', run(C) { const was = gridPlace(C); C.pace = Math.min(100, C.pace + 10); const now = gridPlace(C); return now < was ? `Has mejorado: ahora sales el ${now}.º.` : `Buen entrenamiento. Sigues saliendo el ${now}.º, pero estás más cerca de subir un puesto.`; } },
-  trabajar: { name: 'Trabajar en el taller', can: () => '', run(C) { C.money += wage(C); return `Una jornada en el taller: ganas ${wage(C)} €.`; } },
-  promo: { name: 'Acto con aficionados', can: C => C.fame < 100 ? '' : 'Ya tienes toda la fama', run(C) { const more = Math.round(styleOf(C.looks[C.model]) / 20); fame(C, 6 + more); return `Fotos, firmas y entrevistas: tu fama sube a ${C.fame}.${more > 1 ? ' Tu coche ha llamado la atención.' : ''}`; } },
-  patro: { name: 'Buscar patrocinador', can: C => C.deals.length > 1 ? 'Ya tienes dos patrocinadores' : C.offers.length ? 'Tienes ofertas sin contestar' : '', run(C) { C.offers = pitch(C); return 'Dos marcas quieren verte en su coche. Elige una.'; } },
+  entrenar: { name: 'Entrenar en pista', icon: 'volante', foto: { track: 'sierra' }, note: () => 'Sales más adelante si no haces la clasificación.', gain: C => `Ahora sales el ${gridPlace(C)}.º`, can: C => C.pace < 100 ? '' : 'Ya tienes el mejor ritmo', run(C) { const was = gridPlace(C); C.pace = Math.min(100, C.pace + 10); const now = gridPlace(C); return now < was ? `Has mejorado: ahora sales el ${now}.º.` : `Buen entrenamiento. Sigues saliendo el ${now}.º, pero estás más cerca de subir un puesto.`; } },
+  trabajar: { name: 'Trabajar en el taller', icon: 'llave', foto: { solo: 'part:Turbo_Kit_HighBoost' }, note: () => 'Una jornada arreglando los coches de otros. Dinero seguro.', gain: C => `+${wage(C)} €`, can: () => '', run(C) { C.money += wage(C); return `Una jornada en el taller: ganas ${wage(C)} €.`; } },
+  promo: { name: 'Acto con aficionados', icon: 'casco', foto: 'piloto', note: () => 'Fotos y firmas. Con más fama, los patrocinadores pagan más.', gain: C => `Fama, ahora ${C.fame}`, can: C => C.fame < 100 ? '' : 'Ya tienes toda la fama', run(C) { const more = Math.round(styleOf(C.looks[C.model]) / 20); fame(C, 6 + more); return `Fotos, firmas y entrevistas: tu fama sube a ${C.fame}.${more > 1 ? ' Tu coche ha llamado la atención.' : ''}`; } },
+  patro: { name: 'Buscar patrocinador', icon: 'moneda', foto: 'coche', note: C => C.offers.length ? 'Dos marcas esperan tu respuesta. Elige antes de pasar de semana.' : C.deals.length ? `Tienes a ${C.deals.map(d => `${d.name}, ${d.weeks} ${d.weeks === 1 ? 'semana' : 'semanas'}`).join(', y a ')}.` : 'Sales a llamar puertas y vuelves con dos ofertas.', gain: C => C.offers.length ? 'Ver las ofertas' : 'Dinero cada semana', can: C => C.deals.length > 1 ? 'Ya tienes dos patrocinadores' : '', page: C => C.offers.length ? 'c-ofertas' : '', run(C) { C.offers = pitch(C); return 'Dos marcas quieren verte en su coche. Elige una.'; } },
 };
+export const costOf = t => t.cost || 1;
+/** Por qué no se puede hacer una acción de la semana, o '' si se puede. */
+export const taskBlocked = (C, id) => { const t = TASKS[id]; return !t ? 'No existe' : t.page?.(C) ? '' : t.can(C) || (C.acts < costOf(t) ? C.acts ? `Necesitas ${costOf(t)} acciones` : 'Sin acciones esta semana' : ''); };
 /** Hace una acción de la semana. Devuelve lo que ha pasado, o nada si no se puede. */
-export function act(C, id) { const t = TASKS[id]; if (!t || C.acts < 1 || t.can(C)) return ''; const text = t.run(C); C.acts--; return text; }
+export function act(C, id) { const t = TASKS[id]; if (!t || C.acts < costOf(t) || t.can(C) || id === 'patro' && C.offers.length) return ''; const text = t.run(C); C.acts -= costOf(t); return text; }
 export function signDeal(C, i) { const d = C.offers[i]; if (!d || C.deals.length > 1) return false; C.deals.push({ ...d }); C.offers = []; return true; }
 /** Pasa a la semana siguiente: cobran los contratos, caducan los que acaban y vuelven las acciones. */
 export function nextWeek(C) {

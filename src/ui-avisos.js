@@ -21,7 +21,7 @@ export const weekButton = ui => weekly(ui) && ui.page !== 'c-calendario';
 export function endWeek(ui) { const C = ui.o.cfg.career, L = CR.undone(C); ui.o.ping(false); ask(ui, { title: 'Vamos a terminar la semana', text: `Se acaba la ${CR.weekText(C.week)} y empieza la ${CR.weekText(C.week + 1)}. ${L.length ? 'Se queda sin hacer:' : 'Está todo hecho.'}`, list: L.map(q => [q.icon, q.text]), stay: 'Aún no', leave: 'De acuerdo', on: L.length ? 0 : 1, yes: () => passWeek(ui) }); }
 /** Pasa la semana y deja la oficina en Resumen, estés donde estés; encima sale lo que ha pasado. */
 export function passWeek(ui) {
-  const C = ui.o.cfg.career, r = ui.o.career.week(); ui.mes = null; ui.hubTab = 'resumen'; ui.seat['c-hub'] = 0; ui.open('c-hub');
+  const C = ui.o.cfg.career, r = ui.o.career.week(); ui.mes = null; ui.hubTab = 'resumen'; ui.seat['c-hub'] = 0; ui.seat['c-tareas'] = null; ui.open('c-hub');
   ui.news = [r.season && `Empieza la temporada ${C.season}. ${C.pilot.first} cumple ${C.pilot.age} años y corre en ${clsName(C.cat)}.`, r.pay && `Tus patrocinadores te pagan ${eur(r.pay)}.`, r.ended.length && `Se acaba el contrato con ${r.ended.join(' y ')}.`, `Semana nueva: tienes ${CR.ACTS} acciones.`].filter(Boolean).join(' '); ui.draw(); if (r.wk) weekScreen(ui, r);
 }
 /** Pantalla de paso de semana. `q`: lo que devuelve nextWeek. Primero se simulan las carreras y luego se cuenta lo más importante. */
