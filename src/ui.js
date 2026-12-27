@@ -16,7 +16,7 @@ import { careerPages, enterCareer } from './ui-carrera.js';
 import { SLOTS, stockLook } from './aspecto.js';
 import { cards, choose } from './ui-tienda.js';
 import { people, wirePeople } from './ui-pilotos.js';
-import { flip, hop, resultOf, tableRow, tiles, trialSheet } from './ui-hub.js';
+import { flip, hop, yearGap, resultOf, tableRow, tiles, trialSheet } from './ui-hub.js';
 import { startPages } from './ui-inicio.js';
 import { flowOf, steps } from './ui-pasos.js';
 import { WorldMap } from './mapa.js';
@@ -238,7 +238,7 @@ export class UI {
     const S = T.standings(), pos = S.findIndex(e => !e.slot) + 1, o = this.o; $('#stitle').innerHTML = final ? `<span class="cup p${pos}">${pos < 4 ? CUP : ''}</span>${pos === 1 ? T.cup ? `¡Ganas ${T.cup.the}!` : `¡Ganas ${T.tor.the}!` : pos + `.º en ${(T.cup || T.tor).the}`}` : `Clasificación tras ${T.round + 1} de ${T.rounds.length}`;
     $('#stab').innerHTML = T.cup?.loose ? '' : `<tr class="h"><td></td><td>Piloto</td><td>País</td><td>Coche</td>${T.rounds.map(({ track: t }) => `<td>${o.track(t).name.split(' ').at(-1)}</td>`).join('')}<td>Total</td></tr>` + S.map((e, i) => `<tr${o.pilotOf(e.slot) ? ` data-p="${o.pilotOf(e.slot).i}"` : ''} class="${e.slot ? '' : 'me'}"><td>${i + 1}</td><td>${this.who(e.slot)}</td><td>${this.nat(e.slot)}</td><td>${o.MODELS[o.modelOf(e.slot)].name}</td>${T.rounds.map((_, k) => `<td>${e.places[k] ? e.places[k] + '.º' : '–'}</td>`).join('')}<td><b>${e.points}</b></td></tr>`).join('');
     if (S.some(e => o.pilotOf(e.slot))) wirePeople(this, $('#stab'), T.cup?.loose ? 'Rivales' : 'Clasificación', S.map((e, i) => ({ p: o.pilotOf(e.slot), n: i + 1, x: e.points })));
-    const W = T.won || []; $('#s-won').innerHTML = T.cup ? `${T.cup.bet ? `Apostaste <b>${eur(T.stake)}</b> y cobras <b>${eur(W[0])}</b>` : `Premio de la carrera: <b>${eur(W[0])}</b>`}${T.duel ? `<br>${pos < T.duel.place ? 'Has acabado por delante de' : 'Ha acabado por delante'} ${T.duel.p.f} ${T.duel.p.l}` : ''}${T.extra ? `<br>De tus patrocinadores: <b>${eur(T.extra)}</b>` : ''}${final && !T.cup.loose ? `<br>Premio de la general: <b>${eur(W[1])}</b>` : ''}` : ''; $('#s-menu span').textContent = T.cup ? 'Volver a la oficina' : 'Volver al menú';
+    const W = T.won || []; $('#s-won').innerHTML = T.cup ? `${T.cup.bet ? `Apostaste <b>${eur(T.stake)}</b> y cobras <b>${eur(W[0])}</b>` : `Premio de la carrera: <b>${eur(W[0])}</b>`}${T.gp ? yearGap(o.cfg.career, T.gp, S[pos - 1].points) : ''}${T.duel ? `<br>${pos < T.duel.place ? 'Has acabado por delante de' : 'Ha acabado por delante'} ${T.duel.p.f} ${T.duel.p.l}` : ''}${T.extra ? `<br>De tus patrocinadores: <b>${eur(T.extra)}</b>` : ''}${final && !T.cup.loose ? `<br>Premio de la general: <b>${eur(W[1])}</b>` : ''}` : ''; $('#s-menu span').textContent = T.cup ? 'Volver a la oficina' : 'Volver al menú';
     $('#s-next').classList.toggle('off', final); this.mark();
   }
   workshop(T, tyres) { // tyres: se acaba de tocar el botón de neumáticos, así que el foco se queda ahí
