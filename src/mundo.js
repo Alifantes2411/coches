@@ -245,8 +245,11 @@ export function opponents(W, abs, cls, n = GRID - 1, o = {}) { const r = seq(abs
 export const expOf = p => Math.round(100 * (1 - Math.exp(-(p.q || 0) / 210)));
 /** Nivel de un piloto en pista: lo que sabe hacer y lo que ha corrido. */
 export const levelOf = p => p.s * .76 + expOf(p) * .24;
+/** Lo bien que se le da la salida, de 0 a 100: reacción al apagarse el semáforo y arrancada. Es un don que nace con él y sale de su número, así que también lo tienen los de las partidas de antes; con los años mejora un poco. */
+export const startOf = p => { const r = seq(p.i * 9973 + 401); return Math.round(Math.max(5, Math.min(99, 6 + (r() + r()) * 40 + expOf(p) * .13))); };
+export const startText = v => v >= 80 ? 'Sale como un tiro' : v >= 62 ? 'Suele salir bien' : v >= 42 ? 'Salidas normales' : v >= 25 ? 'Suele salir mal' : 'Se queda clavado';
 /** Con qué manos sale a la pista: parte del agarre que usa, según lo bueno que es, su día y la dificultad. */
-export function handsOf(p, level, rnd = Math.random) { const T = TEMPERS[p.t], day = (rnd() + rnd() - 1) * T.form * .0022; return { k: Math.max(.5, Math.min(level === 'hard' ? .995 : .955, { easy: .54, normal: .69, hard: .905 }[level] + levelOf(p) / 100 * { easy: .185, normal: .235, hard: .092 }[level] + day)), temper: T }; }
+export function handsOf(p, level, rnd = Math.random) { const T = TEMPERS[p.t], day = (rnd() + rnd() - 1) * T.form * .0022; return { k: Math.max(.5, Math.min(level === 'hard' ? .995 : .955, { easy: .54, normal: .69, hard: .905 }[level] + levelOf(p) / 100 * { easy: .185, normal: .235, hard: .092 }[level] + day)), start: startOf(p) / 100, temper: T }; }
 // ---------- retos de la semana: una eliminación, un duelo y una carrera de cuatro, los dos últimos con dinero encima de la mesa ----------
 export function challengesOf(abs) { const r = seq(abs * 1597334677 + 31), T = VENUES.filter(id => !TRACKS[id].rally), take = () => T.splice(Math.floor(r() * T.length), 1)[0], one = kind => { const track = r() < .22 ? STREETS[Math.floor(r() * STREETS.length)] : take(); return { kind, track, weather: some(skiesOf(track), r) }; }; return [{ id: 'k' + abs, ...one('elim') }, { id: 'd' + abs, ...one('duelo') }, { id: 'q' + abs, ...one('cuatro') }]; }
 export { H as BOOK };
