@@ -7,7 +7,7 @@ import { final, hubPages, leave, rivals, wetNote } from './ui-hub.js';
 import { LEVELS } from './race.js';
 import { LENGTHS, LENGTH_NOTE } from './duracion.js';
 import { calendar, placeRow } from './ui-datos.js';
-import { weekScreen } from './ui-avisos.js';
+import { passWeek } from './ui-avisos.js';
 import { previa } from './ui-previa.js';
 import { before, onward } from './ui-pasos.js';
 import { NATIONS, firstNames, flag, lastNames, nationName } from './drivers.js';
@@ -27,7 +27,7 @@ export function careNote(C) { const K = CR.CARE, m = C.model; if (!m || !C.owned
 export function careerPages(ui, link, go) {
   const o = ui.o, S = o.career, C = o.cfg.career, id = ui.view, has = CR.garage(C), hp = m => CR.powerOf(m, o.view().builds[m]), cls = m => CR.classOf(hp(m)), F = ui.filters ||= { ...CR.FILTERS }, D = ui.draft; if (!S.on()) return shopPages(ui);
   const need = (text, sub, page) => has.length ? link(text, sub, page) : { kind: 'link', text, sub: 'Primero necesitas un coche', act: () => ui.open('c-marcas') }, W = ui.pilot ||= CR.draftPilot(o.cfg.flag), dots = `<span class="puntos" role="img" aria-label="${C.acts} de ${CR.ACTS} acciones">${Array.from({ length: CR.ACTS }, (_, i) => `<i class="${i < C.acts ? '' : 'no'}"></i>`).join('')}</span>`, plural = (n, a, b) => `${n} ${n === 1 ? a : b}`, level = { label: 'Dificultad', kind: 'pick', text: () => LEVELS.find(l => l[0] === o.cfg.level)[1], extra: () => `<p class="note">${{ easy: 'Rivales más lentos. Los premios bajan un 20 %.', normal: 'Corres contra los que van a tu altura en la clasificación.', hard: 'Los de tu altura, y al límite del agarre. Los premios suben un 30 %.' }[o.cfg.level]}</p>`, move: d => o.setLevel(turn(LEVELS.map(l => l[0]), o.cfg.level, d)) };
-  const week = () => { const r = S.week(); ui.mes = null; ui.news = [r.season && `Empieza la temporada ${C.season}. ${C.pilot.first} cumple ${C.pilot.age} años y corre en ${CR.catOf(C.cat).name}.`, r.pay && `Tus patrocinadores te pagan ${eur(r.pay)}.`, r.ended.length && `Se acaba el contrato con ${r.ended.join(' y ')}.`, `Semana nueva: tienes ${CR.ACTS} acciones.`].filter(Boolean).join(' '); ui.draw(); if (r.wk) weekScreen(ui, r); };
+  const week = () => passWeek(ui);
   const paint = (label, get, put) => ({ label, kind: 'color', get, set: put });
   const own = (label, set) => ({ label, kind: 'pick', text: () => o.MODELS[ui.view].name, move: d => { ui.view = turn(has, ui.view, d); ui.sure = false; o.focus(ui.view); set?.(ui.view); } });
   const when = cup => { const b = CR.blocked(C, cup); return b === 'corrido' ? `Ya lo has corrido. Vuelve en la ${CR.weekText(CR.nextDate(C, cup))}` : b === 'fecha' ? `Se corre en la ${CR.weekText(CR.nextDate(C, cup))}` : b === 'acciones' ? `Necesitas ${CR.RACING} acciones. Pasa de semana` : 'Se corre esta semana'; };

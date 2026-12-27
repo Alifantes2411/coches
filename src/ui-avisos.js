@@ -11,6 +11,11 @@ export function ask(ui, { title, text, stay, leave, yes, no }) {
   let on = 0; const m = lay(ui, 'pregunta', `<div role="alertdialog" aria-labelledby="q-t" aria-describedby="q-x"><h2 id="q-t">${title}</h2><p id="q-x">${text}</p><div class="acts"><button>${stay}</button><button>${leave}</button></div></div>`, ev => { if (ev.left || ev.right || ev.up || ev.down) { on = 1 - on; mark(); ui.o.ping(false); } else if (ev.ok) pick(on); else if (ev.back || ev.pause) { m.close(); ui.o.ping(false); } });
   const B = [...$('#capa').querySelectorAll('button')], mark = () => B.forEach((b, i) => b.classList.toggle('on', i === on)), pick = i => { m.close(); ui.o.ping(!!i); if (i) yes(); else no?.(); }; B.forEach((b, i) => { b.onclick = () => pick(i); b.onpointerenter = () => { on = i; mark(); }; }); mark();
 }
+/** Pasa la semana y deja la oficina en Resumen, estés donde estés; encima sale lo que ha pasado. */
+export function passWeek(ui) {
+  const C = ui.o.cfg.career, r = ui.o.career.week(); ui.mes = null; ui.hubTab = 'resumen'; ui.seat['c-hub'] = 0; ui.open('c-hub');
+  ui.news = [r.season && `Empieza la temporada ${C.season}. ${C.pilot.first} cumple ${C.pilot.age} años y corre en ${clsName(C.cat)}.`, r.pay && `Tus patrocinadores te pagan ${eur(r.pay)}.`, r.ended.length && `Se acaba el contrato con ${r.ended.join(' y ')}.`, `Semana nueva: tienes ${CR.ACTS} acciones.`].filter(Boolean).join(' '); ui.draw(); if (r.wk) weekScreen(ui, r);
+}
 /** Pantalla de paso de semana. `q`: lo que devuelve nextWeek. Primero se simulan las carreras y luego se cuenta lo más importante. */
 export function weekScreen(ui, q, done) {
   const o = ui.o, C = o.cfg.career, k = q.wk, ps = new Map(C.world.ps.map(p => [p.i, p])), who = i => i ? ps.get(i) : { i: 0, f: C.pilot.first, l: C.pilot.last, n: C.pilot.nat, m: C.model, k: C.cat }, chip = id => `<i class="cat c-${id}">${clsName(id)}</i>`, name = p => `${flag(p.n)}<b${p.i ? '' : ' class="yo"'}>${W.shortOf(p)}</b>`, order = 'XTP', top = L => [...L].sort((a, b) => (b.i === 0) - (a.i === 0) || (b.cls === C.cat) - (a.cls === C.cat) || order.indexOf(a.cls) - order.indexOf(b.cls));
