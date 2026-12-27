@@ -2,6 +2,7 @@
 import numpy as np
 from malla import *
 from chapa import tubo, aligera
+import acabados as ac
 
 
 def sm(a, b, k):
@@ -170,4 +171,8 @@ class Ruedas:
             s.lr(f'Tire_{e}%', ty.move(c), 'Tire', uv=uv)
             s.lr(f'Rim_{e}%', cara.move(c), 'Rim')
             for m, a in freno(Df if e == 'F' else Dr, .024 if e == 'F' else .014, s.c.get('pinza', 'pinza_color' if depor else 'pinza'), 160 if e == 'F' else 20, e == 'R'):
-                s.lr(f'Brake_Disc_{e}%', m.move(c), a)
+                uvd = None
+                if a == 'disco':        # marcas de giro: u = radio, v = vuelta
+                    q, D = np.hypot(m.P[:, 0], m.P[:, 2]), Df if e == 'F' else Dr
+                    uvd = ac.en_tesela('disco', np.clip((q / D - .6) / .4, .01, .99), .5 + .45 * np.sin(np.arctan2(m.P[:, 2], m.P[:, 0])))
+                s.lr(f'Brake_Disc_{e}%', m.move(c), 'Detail' if uvd is not None else a, uv=uvd)

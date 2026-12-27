@@ -6,8 +6,9 @@ from malla import *
 from malla import _inward
 from forma import ZONES
 from piezas import Car, Patch, X, Y, Z
+from acabados import en_cristal
 
-JUNTA, CANTO, CHAPA = .0027, .0034, .016
+JUNTA, CANTO, CHAPA = .0032, .0038, .016
 
 
 def tira(rows, mats, angle=38, flip=False, cerrada=True):
@@ -32,6 +33,17 @@ def tira(rows, mats, angle=38, flip=False, cerrada=True):
     return out
 
 
+def alisa(p, n=3, cerrada=True):
+    """Suaviza un recorrido sin mover su forma general."""
+    p = np.array(p, float)
+    for _ in range(n):
+        q = (np.roll(p, 1, 0) + 2 * p + np.roll(p, -1, 0)) / 4
+        if not cerrada:
+            q[0], q[-1] = p[0], p[-1]
+        p = q
+    return p
+
+
 def tubo(sections, mats=None, angle=35, cap=3):
     """Sólido por secciones cerradas (n, m, 3)."""
     S = np.asarray(sections, float)
@@ -40,10 +52,10 @@ def tubo(sections, mats=None, angle=35, cap=3):
     return orient_local(M, resample(c, max(12, len(c))))
 
 
-def aligera(M, ratio, borde=True):
+def aligera(M, ratio, borde=True, minimo=60):
     """Menos triángulos en lo que apenas se ve (caras interiores). Usa el diezmado de Blender y respeta los bordes."""
     import bpy
-    if len(M.T) < 60 or ratio >= 1:
+    if len(M.T) < minimo or ratio >= 1:
         return M
     P, inv = np.unique(np.round(M.P / 1e-6).astype(np.int64), axis=0, return_inverse=True)
     inv = inv.ravel()
@@ -91,7 +103,26 @@ class Chapa(Car):
     # ---------------------------------------------------------------- utilidades
     def add(s, part, mesh, mat, col=None, uv=None):
         if mesh is not None and len(mesh.T):
-            s.parts.setdefault(part, []).append((mesh, mat, col, uv))
+            if s._mete is not None:
+                mesh = s.adentro(mesh, s._mete)
+            s.parts.setdefault(part, []).append((mesh, mat, col, uv, s._grupo))
+
+    def adentro(s, M, margen):
+        """Mete hacia dentro lo que asomaría por la chapa. Lo que cuelga por debajo no se toca."""
+        if not hasattr(s, '_piel'):
+            s._piel = cKDTree(s.M.P)
+        q = M.P * [1, 1, 1]
+        q[:, 1] = abs(q[:, 1])
+        d, i = s._piel.query(q)
+        n = s.M.N[i]
+        f = ((q - s.M.P[i]) * n).sum(1) + margen
+        m = (f > 0) & (n[:, 2] > -.6) & (q[:, 2] > s.M.P[i][:, 2] - .10)
+        if not m.any():
+            return M
+        q[m] -= n[m] * f[m][:, None]
+        P = q.copy()
+        P[:, 1] *= np.where(M.P[:, 1] < 0, -1, 1)
+        return Mesh(P, M.N, M.T, M.G)
 
     def adds(s, part, L):
         for m, a in L:
@@ -119,9 +150,10 @@ class Chapa(Car):
         t = s.verts(*names)
         if t is None:
             return np.zeros(len(P), bool)
-        return t.query(P * [1, np.nan, 1] if False else np.stack([P[:, 0], abs(P[:, 1]), P[:, 2]], 1))[0] < tol
+        return t.query(np.stack([P[:, 0], abs(P[:, 1]), P[:, 2]], 1))[0] < tol
 
-    PINTA = {0: 'Paint', 1: 'franja', 2: 'negro_brillo', 3: 'plastico'}
+    PINTA = {0: 'Paint', 1: 'Paint2', 2: 'negro_brillo', 3: 'plastico', 4: 'negro', 5: 'carbono'}
+    _mete, _grupo = None, 'piel'
 
     def reparte(s, part, M, lado=False, pinta=None):
         """Añade la cara de fuera separada por acabados."""
@@ -153,7 +185,9 @@ class Chapa(Car):
         for m, a in rims:
             (s.lr if lado else s.add)(part, m, a)
         if dentro:
+            g, s._grupo = s._grupo, 'dentro'
             (s.lr if lado else s.add)(part, aligera(I, ratio), dentro)
+            s._grupo = g
         return M, I
 
     def marco(s, U, rows, mats, flip=True, sel=None, angle=38):
@@ -205,7 +239,7 @@ class Chapa(Car):
         ui = lambda P, N: s.hondo(P, N)
         s.lrs(CH, s.marco(U, [(-JUNTA, .010), (-JUNTA, D), (f, D), (f, .072), (-JUNTA, .072)], ['Paint', 'Paint', 'plastico_int', 'plastico_int']))
         for L in loops(U.T):
-            q = resample(U.P[L] + _inward(U, L) * (f - .005) - U.N[L] * (D - .007), 96, True)
+            q = alisa(resample(U.P[L] + _inward(U, L) * (f - .005) - U.N[L] * (D - .007), 110, True))
             _, i = cKDTree(U.P[L]).query(q)
             s.lr(CH, sweep(q, .011, .014, up=U.N[np.array(L)[i]], closed=True, round_=True), 'goma')
         s.pilarB(U, D)
@@ -213,15 +247,15 @@ class Chapa(Car):
         W = s.region('parabrisas', 'parabrisasN').both()
         rows = [(-.0015, .003), (-.0015, .011), (.016, .011), (.016, .020), (-.0015, ui)]
         s.adds(CH, s.marco(W, rows, ['goma', 'goma', 'goma', 'plastico_int']))
-        s.cristal('Glass_Windshield', W, .0008)
+        s.cristal('Glass_Windshield', W, .0008, frit=.028)
         if c['porton']['tipo'] != 'porton':
             W = s.region('luneta', 'lunetaN').both()
             s.adds(CH, s.marco(W, rows, ['goma', 'goma', 'goma', 'plastico_int']))
-            s.cristal('Glass_Rear', W, .0008)
+            s.cristal('Glass_Rear', W, .0008, frit=.024)
         if (s.lab == 'lunaQ').any():
             W = s.region('lunaQ')
             s.lrs(CH, s.marco(W, rows, ['goma', 'goma', 'goma', 'plastico_int']))
-            s.cristal('Glass_Quarter', W, .0012, lado=2, frit=.022)
+            s.cristal('Glass_Quarter', W, .0012, lado=2, frit=.020)
         s.pieza(CH, s.region('cowl').both(), thick=.012, pinta='plastico', dentro=None, canto=lambda P: 'plastico')
 
     def pilarB(s, U, D):
@@ -245,36 +279,39 @@ class Chapa(Car):
         k = slice(2, 11)
         s.lr('Chassis_Core', sweep(p[k] - n[k] * (D + .062), .044, .003, up=n[k], round_=False), 'cinturon')
 
-    def cristal(s, part, W, dentro, grueso=.0045, lado=0, frit=.0):
-        """Luna: dos caras, canto y banda negra serigrafiada (en el alfa del color de vértice)."""
+    def cristal(s, part, W, dentro, grueso=.0045, lado=0, frit=.018):
+        """Luna: dos caras y canto. La banda negra con puntos del borde va en la textura `cristal`: v = distancia al canto, u = avance por el contorno."""
         W = Mesh(W.P - W.N * dentro, W.N, W.T, W.G)
-        bd = np.concatenate([np.array(L) for L in loops(W.T)])
         W = inset(W, .0012)
-        d = cKDTree(W.P[bd]).query(W.P)[0]
-        out, back = panel(W, 0, .0012, grueso)
-        G = join([out, aligera(back, .4)])
+        B = [resample(W.P[L], max(80, int(np.linalg.norm(np.diff(W.P[L + L[:1]], axis=0), axis=1).sum() / .010)), True) for L in loops(W.T)]
         s.lunas = getattr(s, 'lunas', {})
-        s.lunas[part] = dict(bordes=W.P[bd])
-        d = cKDTree(W.P[bd]).query(G.P)[0]
-        # tinte + serigrafía
-        fr = frit or .0
-        if part in ('Glass_Windshield', 'Glass_Rear'):
-            ref = s.region(*(('parabrisas',) if part == 'Glass_Windshield' else ('luneta',))).both()
-            e = cKDTree(ref.P[np.concatenate([np.array(L) for L in loops(ref.T)])])
-            r = cKDTree(ref.P)
-            black = (r.query(G.P)[0] > .012)
+        s.lunas[part] = dict(bordes=np.concatenate(B))
+        borde = np.concatenate(B)
+        k = cKDTree(borde)
+        paso = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(borde, axis=0), axis=1))])
+        ancho = frit / .40                     # el negro macizo llega a v = .40
+        dist = lambda P, N=None: k.query(P)[0]
+        for d in (frit, frit * 1.9, ancho * 1.02):
+            W = imprint(W, lambda P, N, d=d: dist(P) - d, lambda m: np.ones(len(m.T), bool), size=.030, band=.004)
+        G, _ = panel(W, 0, .0012, grueso, back=False)      # el material se ve por las dos caras
+        # cada triángulo toma su propio avance para que no salte donde el contorno se cierra
+        T = G.T
+        P, N3 = G.P[T].reshape(-1, 3), G.N[T].reshape(-1, 3)
+        d, i = k.query(P)
+        ci = np.repeat(k.query(G.center())[1], 3)
+        u = paso[i]
+        L = paso[-1]
+        u = np.where(u - paso[ci] > L / 2, u - L, np.where(paso[ci] - u > L / 2, u + L, u))
+        u = np.where(d > ancho, paso[ci], u)
+        osc = s.c.get('lunas_oscuras') and part in ('Glass_R%', 'Glass_Rear', 'Glass_Quarter')
+        uv = en_cristal(u / .024, d / ancho, osc)
+        G = Mesh(P, N3, np.arange(len(P)).reshape(-1, 3))
+        col = None
+        if lado == 0:
+            s.add(part, G, 'Glass', col, uv)
         else:
-            black = d < fr * .5
-        col = np.where(black[:, None], [.006, .006, .007, 1.], [*s.tinte(part)])
-        for k, m in ((0, 'L'), (1, 'R')):
-            if lado:
-                q = part if lado == 2 else part.replace('%', m)
-                s.add(q, G if k == 0 else G.mirror(), 'Glass', col)
-            elif k == 0:
-                s.add(part, G, 'Glass', col)
-
-    def tinte(s, part):
-        return (.030, .040, .042, .34)
+            s.add(part if lado == 2 else part.replace('%', 'L'), G, 'Glass', col, uv)
+            s.add(part if lado == 2 else part.replace('%', 'R'), G.mirror(), 'Glass', col, uv)
 
     # ---------------------------------------------------------------- puertas
     def puertas(s):
@@ -290,18 +327,19 @@ class Chapa(Car):
             M2, I = s.pieza(part, M, lado=True, thick=th, canto=canto, dentro='tarjeta', ratio=.30)
             s.puerta_int = getattr(s, 'puerta_int', {})
             s.puerta_int[k] = I
-            s.cristal(f'Glass_{k}%', s.region(lun), .007, lado=1)
+            s.cristal(f'Glass_{k}%', s.region(lun), .007, lado=1, frit=.006)
 
     # ---------------------------------------------------------------- capó y portón
     def tapas(s):
         h, c = s.s, s.c
         CH = 'Chassis_Core'
         H = s.region('capo').both()
-        s.pieza('Hood', H, thick=.018, dentro='Paint')
+        _, I = s.pieza('Hood', H, thick=.018, dentro='Paint')
+        s.forro_tapa('Hood', I, .075, 'aislante', 'capo')
         zb = c.get('vano', h.bottom(h.axle) + .10)
         s.zvano = zb
         fondo = lambda p, n, d: np.stack([p[:, 0] + d[:, 0] * .045, p[:, 1] + d[:, 1] * .045, np.full(len(p), zb)], 1)
-        s.adds(CH, s.marco(H, [(-JUNTA, .010), (-JUNTA, .032), (.026, .036), (.032, .070), fondo], ['Paint', 'Paint', 'Paint', 'bajos']))
+        s.adds(CH, s.marco(H, [(-JUNTA, .010), (-JUNTA, .032), (.026, .036), (.032, .070), (.036, .16), fondo], ['Paint', 'Paint', 'Paint', 'Paint', 'bajos']))
         for L in loops(H.T):
             p = fondo(H.P[L], H.N[L], _inward(H, L))
             s.add(CH, disc(p[::4], (0, 0, 1)), 'bajos')
@@ -313,11 +351,12 @@ class Chapa(Car):
             canto = lambda P: 'goma' if (gl.query(np.stack([P[:, 0], abs(P[:, 1]), P[:, 2]], 1))[0] < .008).mean() > .8 else 'Paint'
             th = lambda P, N: lerp(.045, .030, smooth(-.03, .03, P[:, 2] - h.crest(-h.axle)))
             s.pieza('Trunk_Lid', s.region('porton').both(), thick=th, canto=canto, dentro='plastico_int', ratio=.3)
-            s.cristal('Glass_Rear', s.region('luneta', 'lunetaN').both(), .0008)
+            s.cristal('Glass_Rear', s.region('luneta', 'lunetaN').both(), .0008, frit=.026)
             s.adds(CH, s.marco(T, [(-JUNTA, .010), (-JUNTA, .056), (.030, .056), (.030, .070), (-.02, .080)], ['Paint', 'Paint', 'plastico_int', 'plastico_int']))
             D, f = .056, .030
         elif tipo == 'tapa':
-            s.pieza('Trunk_Lid', T, thick=.020, dentro='Paint')
+            _, I = s.pieza('Trunk_Lid', T, thick=.020, dentro='Paint')
+            s.forro_tapa('Trunk_Lid', I, .055, 'moqueta', 'tapa')
             s.adds(CH, s.marco(T, [(-JUNTA, .010), (-JUNTA, .034), (.026, .036), (.030, .075)], ['Paint', 'Paint', 'Paint']))
             D, f = .036, .026
         else:
@@ -325,9 +364,33 @@ class Chapa(Car):
             D = None
         if D:
             for L in loops(T.T):
-                q = resample(T.P[L] + _inward(T, L) * (f - .004) - T.N[L] * (D - .008), 110, True)
+                q = alisa(resample(T.P[L] + _inward(T, L) * (f - .004) - T.N[L] * (D - .008), 120, True), 6)
                 _, i = cKDTree(T.P[L]).query(q)
                 s.add(CH, sweep(q, .012, .015, up=T.N[np.array(L)[i]], closed=True), 'goma')
+
+    def forro_tapa(s, part, I, margen, acab, tipo):
+        """Refuerzo embutido y guarnecido de la cara interior de una tapa: marco de chapa a la vista y panel acolchado en el centro."""
+        I = Mesh(I.P, I.N, I.T)
+        bd = cKDTree(np.concatenate([resample(I.P[L], 200, True) for L in loops(I.T)]))
+        d = lambda P, N=None: bd.query(P)[0]
+        todo = lambda m: np.ones(len(m.T), bool)
+        for v in (margen, margen + .018):
+            I = imprint(I, lambda P, N, v=v: d(P) - v, todo, size=.05, band=.004)
+        c = d(I.center())
+        C = I.take(c > margen)
+        if not len(C.T):
+            return
+        w = d(C.P)
+        alto = smooth(margen, margen + .018, w) * .011
+        # nervios del embutido: bajorrelieve en cuadros
+        y, x = C.P[:, 1], C.P[:, 0]
+        nx = abs((x - x.mean()) / .17 % 1 - .5) * 2
+        ny = abs(y / .21 % 1 - .5) * 2
+        alto = alto * (1 - .45 * np.maximum(smooth(.80, .95, nx), smooth(.84, .96, ny)))
+        C = Mesh(C.P + C.N * alto[:, None] + C.N * .0015, C.N, C.T).renormal(50)
+        g, s._grupo = s._grupo, 'dentro'
+        s.add(part, C, acab)
+        s._grupo = g
 
     # ---------------------------------------------------------------- aletas y paragolpes
     def aletas(s):
@@ -336,8 +399,8 @@ class Chapa(Car):
         s.pieza('Fender_R%', s.region('aletaR'), lado=True, ease=fl, dentro='Paint')
 
     def paragolpes(s):
-        s.pieza('Bumper_Front', s.region('paraF').both(), dentro='plastico', thick=.012)
-        s.pieza('Bumper_Rear', s.region('paraR').both(), dentro='plastico', thick=.012)
+        s.pieza('Bumper_Front', s.region('paraF').both(), dentro='plastico', thick=.012, pinta=s.c.get('paragolpes', (None, None))[0])
+        s.pieza('Bumper_Rear', s.region('paraR').both(), dentro='plastico', thick=.012, pinta=s.c.get('paragolpes', (None, None))[1])
 
     # ---------------------------------------------------------------- pasos de rueda y bajos
     def pasos(s):

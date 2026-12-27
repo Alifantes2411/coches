@@ -5,7 +5,7 @@ from malla import *
 from malla import _inward
 from chapa import tira, tubo, aligera, JUNTA
 from piezas import Patch, X, Y, Z
-import materiales as mt
+import acabados as ac
 
 FW = np.array([1., 0, 0])
 CLARO, ROJO, AMBAR, HUMO = (.62, .66, .70, .13), (.42, .004, .006, .66), (.80, .22, .01, .60), (.30, .31, .33, .34)
@@ -68,6 +68,8 @@ class Cara:
         I = inset(R, .007)
         I = Mesh(fondo(I.P), I.N, I.T)
         s.lr(part, aligera(I, .35), pared)
+        if reg == 'faro':
+            s._fondo_faro = I.P
         return R, fondo
 
     def tras(s, R, p, a, r, off=.004, n=16):
@@ -92,7 +94,7 @@ class Cara:
         lo, hi = uv.min(0), uv.max(0)
         P = Patch(R, s.fv)
         dirv = unit(-R.N.mean(0) + np.array([-.35, 0, 0]))
-        claro = mt.rgb(f.get('wall', '#d3d8dc'))[0] > 120
+        claro = ac.rgb(f.get('wall', '#d3d8dc'))[0] > 120
         pared = 'lampara_clara' if claro else 'lampara_negra'
         R, fondo = s.optica('faro', s.fv, dirv, part, c['faro'].get('hondo', .070), pared, CLARO)
         at = lambda u, v: P(np.array([[lerp(lo[0], hi[0], u), lerp(lo[1], hi[1], v)]]))
@@ -196,7 +198,7 @@ class Cara:
                 far = cu > cen[0]
                 s.lr(part, m.take(far), 'Emissive_Turn')
                 s.add(part.replace('%', 'L'), m.take(~far), 'blanco_reflex')
-                s.add(part.replace('%', 'R'), m.take(~far).mirror(), 'Emissive_Reverse')
+                s.add(part.replace('%', 'R'), m.take(~far).mirror(), 'blanco_reflex')
         if not blancas and not any(k == 'amber' for _, k in zonas):
             pass
 
@@ -296,27 +298,41 @@ class Cara:
             if tipo in ('radiador', 'malla', 'hex') and cen:
                 lo, hi = R.P[:, 1:].min(0), R.P[:, 1:].max(0)
                 x0 = R.P[:, 0].min() if R.P[:, 0].max() - R.P[:, 0].min() < .25 else np.percentile(R.P[:, 0], 35)
-                nt = max(4, int((hi[1] - lo[1]) / .022))
-                tubos = [box((R.P[:, 0].max() - D - .03, 0, lerp(lo[1], hi[1], (k + .5) / nt)), (.014, (hi[0] - lo[0]) * .93, .010)) for k in range(nt)]
-                put(join(tubos), 'radiador')
+                w2 = (hi[0] - lo[0]) * .48
+                ys = np.linspace(-w2, w2, 3)
+                xr = R.P[:, 0].max() - D - .03
+                m = grid(np.array([[[xr, y, z] for y in ys] for z in (lo[1], hi[1])]))
+                put(m if m.N[:, 0].mean() > 0 else Mesh(m.P, -m.N, m.T[:, ::-1]), 'radiador')
             if s.pos_parrilla is None:
                 s.pos_parrilla = R.P.mean(0)
 
     def niebla(s, R, P, poly, o, put):
         cen = poly.mean(0)
-        D = .05
-        for m, a in s.marco(R, [(-JUNTA, .004), (-JUNTA, .012), (.004, .014), (.014, D)], ['junta', 'negro', 'negro']):
-            put(m, a)
-        put(Mesh(R.P - R.N * D * .8, R.N, R.T), 'negro')
         r = o.get('r_foco', min(np.ptp(poly[:, 0]), np.ptp(poly[:, 1])) * .36)
+        L = []
         for k in (o.get('focos') or [cen]):
             p, n = P(np.array([k]))
             a = unit(FW * .8 + n[0] * .2)
-            q = p[0] - a * s.tras(R, p[0], a, r * 1.2, .004)
-            put(coloca(lathe([(r * 1.02, -.030), (r * 1.14, 0), (r * 1.10, .004), (r * 1.02, .003), (r, -.002)], 36, angle=40), q, a), o.get('aro', 'cromo'))
-            put(coloca(lathe([(r, -.002), (r * .88, -r * .30), (r * .55, -r * .58), (r * .2, -r * .70), (.0004, -r * .72)], 32, angle=70), q, a), 'reflector')
-            put(coloca(lathe([(.0004, -r * .15), (r * .18, -r * .17), (r * .22, -r * .60)], 16, angle=40), q, a), 'blanco_reflex')
-            put(coloca(lathe([(r * k2, -.002 - r * .30 * (1 - k2 ** 2)) for k2 in (.97, .93)], 32), q, a), 'cromo')
+            t = s.tras(R, p[0], a, r * 1.2, .003)
+            L.append((p[0] - a * t, a, t))
+        D = max(.05, max(t for _, _, t in L) + r * .5)
+        for m, a in s.marco(R, [(-JUNTA, .004), (-JUNTA, .012), (.004, .014), (.014, D)], ['junta', 'negro', 'negro']):
+            put(m, a)
+        I = inset(R, .012)
+        put(Mesh(I.P - I.N * D, I.N, I.T), 'negro')
+        led = o.get('led', s.year >= 2014)
+        for q, a, _ in L:
+            put(coloca(lathe([(r * 1.02, -.030), (r * 1.14, 0), (r * 1.10, .004), (r * 1.02, .003), (r, -.002)], 40, angle=40), q, a), o.get('aro', 'cromo' if not led else 'negro_brillo'))
+            if led:
+                put(coloca(lathe([(r, -.004), (r * .7, -.010), (.0004, -.012)], 32, angle=60), q, a), 'lampara_negra')
+                for j in range(4):
+                    g = j * np.pi / 2 + np.pi / 4
+                    B = base(a)
+                    c = q + (B[:, 0] * np.cos(g) + B[:, 2] * np.sin(g)) * r * .46
+                    put(coloca(lathe([(r * .30, -.008), (r * .28, -.003), (r * .18, .000), (.0004, .0015)], 18, angle=60), c, a), 'blanco_reflex')
+            else:
+                put(coloca(lathe([(r, -.002), (r * .88, -r * .30), (r * .55, -r * .58), (r * .2, -r * .70), (.0004, -r * .72)], 40, angle=70), q, a), 'reflector')
+                put(coloca(lathe([(.0004, -r * .15), (r * .18, -r * .17), (r * .22, -r * .60)], 18, angle=40), q, a), 'blanco_reflex')
 
     # ---------------------------------------------------------------- focos auxiliares
     def focos(s, part, L, r, acab='negro'):
@@ -344,12 +360,32 @@ class Cara:
         up = np.cross(n, right)
         R = np.stack([n, right, up], 1)
         s.add(part, box(p, (.010, w + .018, h + .018), .004, R=R), 'negro')
-        q = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]], float)
-        P = p + n * .0062 + right * (q[:, :1] * w / 2) + up * (q[:, 1:] * h / 2)
-        M = Mesh(P, np.repeat(n[None], 4, 0), [[0, 1, 2], [0, 2, 3]])
-        if (np.cross(P[1] - P[0], P[2] - P[0]) @ n) < 0:
-            M.T = M.T[:, ::-1]
-        s.add(part, M, 'Detail', uv=mt.recorte('matricula', (q[:, 0] + 1) / 2, (q[:, 1] + 1) / 2))
+        # la chapa se compone letra a letra con el abecedario del atlas: así la matrícula de cada coche no necesita textura propia
+        txt = s.car.get('plate', '')
+        alto = h - .006
+        cel = alto * .80                       # alto de la casilla de una letra
+        paso = min(cel * 32 / 72 * 1.22, (w * .86) / max(1, len(txt)))
+        x0, x1 = -w / 2 + .003, w / 2 - .003
+        banda = .040
+        cx = x0 + banda + (x1 - x0 - banda) / 2 - paso * len(txt) / 2
+        V, UV, T = [], [], []
+
+        def cuadro(a, b, z0, z1, rec):
+            q = np.array([[a, z0], [b, z0], [b, z1], [a, z1]])
+            k = len(V) * 4
+            V.append(p + n * .0062 + right * q[:, :1] + up * q[:, 1:])
+            UV.append(ac.recorte(rec, np.array([0, 1, 1, 0.]), np.array([0, 0, 1, 1.])))
+            T.append([[k, k + 1, k + 2], [k, k + 2, k + 3]])
+        cuadro(x0, x0 + banda, -alto / 2, alto / 2, 'placa_banda')
+        cuadro(x0 + banda, cx, -alto / 2, alto / 2, 'placa')
+        cuadro(cx, x1, cel / 2, alto / 2, 'placa'), cuadro(cx, x1, -alto / 2, -cel / 2, 'placa')
+        for i, ch in enumerate(txt):
+            cuadro(cx + i * paso, cx + (i + 1) * paso, -cel / 2, cel / 2, 'l' + ch if ch in ac.LETRAS else 'placa')
+        cuadro(cx + len(txt) * paso, x1, -cel / 2, cel / 2, 'placa')
+        P, T = np.concatenate(V), np.concatenate(T)
+        if np.cross(P[1] - P[0], P[2] - P[0]) @ n < 0:
+            T = T[:, ::-1]
+        s.add(part, Mesh(P, np.repeat(n[None], len(P), 0), T), 'Detail', uv=np.concatenate(UV))
 
     def emblema(s, part, p, n, r=.042, grueso=.006):
         """Emblema de la marca: su silueta con canto metálico y el dibujo encima, algo abombado."""
@@ -373,13 +409,13 @@ class Cara:
         f = np.cross(PP[T[:, 1]] - PP[T[:, 0]], PP[T[:, 2]] - PP[T[:, 0]]) @ n
         T[f < 0] = T[f < 0][:, ::-1]
         N = unit(n + right * q[:, :1] * .10 + up * q[:, 1:] * .10)
-        s.add(part, Mesh(PP, N, T), 'Detail', uv=mt.recorte('emblema', (q[:, 0] + 1) / 2, (q[:, 1] + 1) / 2))
+        s.add(part, Mesh(PP, N, T), 'Detail', uv=ac.recorte(f'emblema{s.imarca}', (q[:, 0] + 1) / 2, (q[:, 1] + 1) / 2))
 
     def silueta_emblema(s):
         if not hasattr(s, '_sil'):
             from PIL import Image
             import os
-            im = Image.open(os.path.join(mt.RAIZ, 'src/assets/marca/emblemas.webp')).convert('RGBA')
+            im = Image.open(os.path.join(ac.RAIZ, 'src/assets/marca/emblemas.webp')).convert('RGBA')
             k, i = im.width // 4, s.imarca
             A = np.asarray(im.crop((i % 4 * k, i // 4 * k, i % 4 * k + k, i // 4 * k + k)))[..., 3] / 255.
             t = np.arange(48) / 48 * 2 * np.pi
@@ -399,7 +435,7 @@ class Cara:
         cu = bpy.data.curves.new('t', 'FONT')
         cu.body, cu.size, cu.extrude, cu.space_character = txt, 1, 0, espacio
         import os
-        for f in (os.path.join(mt.RAIZ, 'src/assets/fuentes', 'barlow-condensed-latin-700-italic.woff2' if fuente == 'cursiva' else 'barlow-condensed-latin-600-normal.woff2'),):
+        for f in (os.path.join(ac.RAIZ, 'src/assets/fuentes', 'barlow-condensed-latin-700-italic.woff2' if fuente == 'cursiva' else 'barlow-condensed-latin-600-normal.woff2'),):
             if os.path.exists(f):
                 cu.font = bpy.data.fonts.load(f, check_existing=True)
                 break

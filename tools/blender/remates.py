@@ -102,28 +102,42 @@ class Remates:
                 continue
             if x1 is None:
                 x1 = c['puertas']['xe'] + o.get('atrasR', .115)
-            x = np.linspace(x1 + .055, x1 + .055 + o.get('largo', .165), 15)
+            est = o.get('estilo', 'solapa' if s.year < 1999 else 'arco' if s.year < 2017 else 'enrasado')
+            La = o.get('largo', {'solapa': .150, 'arco': .165, 'enrasado': .190, 'grande': .205}[est])
+            x = np.linspace(x1 + .055, x1 + .055 + La, 15)
             z = h.crest(x) - o.get('baja', .088)
             t = np.linspace(-1, 1, 15)
-            sale = o.get('sale', .026) * (1 - abs(t) ** o.get('n', 4)) + .001
+            part = f'Door_{k}%'
             p, n = s.costado(np.stack([x, z], 1))
-            gx = np.array([[(x[0] + x[-1]) / 2, z.mean()]])
-            # hueco para los dedos: cazoleta oscura metida en la chapa
-            q0, qn = s.costado(gx)
-            e = np.arange(28) / 28 * 2 * np.pi
-            ov = lambda r, d: s.costado(np.stack([gx[0, 0] + np.cos(e) * .062 * r, z.mean() + .002 + np.sin(e) * .031 * r], 1), d)[0]
-            cz = tira([ov(1.0, .0010), ov(.93, .0014), ov(.55, .0016)], ['negro'] * 2, 40)[0][0]
-            if (cz.N * qn).sum(1).mean() < 0:
-                cz = Mesh(cz.P, -cz.N, cz.T[:, ::-1])
-            s.lr(f'Door_{k}%', cz, o.get('fondo', 'negro'))
-            s.lr(f'Door_{k}%', disc(ov(.55, .0016), qn[0]), o.get('fondo', 'negro'))
-            al = o.get('alto', .021) * (1 + .20 * t ** 4)
-            M = sweep(p + n * (sale + .004)[:, None], .010, o.get('alto', .021), up=np.repeat([[0, 0, 1.]], 15, 0), round_=2, taper=al / al.min())
-            s.lr(f'Door_{k}%', M, o.get('acabado', 'Paint'))
-            for xx in (x[1], x[-2]):
-                zz = h.crest(xx) - o.get('baja', .088)
-                p1, n1 = s.costado(np.array([[xx, zz]]))
-                s.lr(f'Door_{k}%', box(p1[0] + n1[0] * .008, (.020, .020, .016), .003), o.get('acabado', 'Paint'))
+            xm, zm = (x[0] + x[-1]) / 2, z.mean()
+            up = np.repeat([[0, 0, 1.]], 15, 0)
+            ac_ = o.get('acabado', 'plastico' if est == 'solapa' and s.year < 1996 else 'Paint')
+            e = np.arange(40) / 40 * 2 * np.pi
+
+            def hueco(rx, rz, dz, sq=2.0):
+                c_, s_ = np.sign(np.cos(e)) * abs(np.cos(e)) ** (2 / sq), np.sign(np.sin(e)) * abs(np.sin(e)) ** (2 / sq)
+                ov = lambda r, d: s.costado(np.stack([xm + c_ * rx * r, zm + dz + s_ * rz * r], 1), d)[0]
+                cz = tira([ov(1.0, .0008), ov(.96, .0012), ov(.6, .0014)], ['x'] * 2, 40)[0][0]
+                if (cz.N * n.mean(0)).sum(1).mean() < 0:
+                    cz = Mesh(cz.P, -cz.N, cz.T[:, ::-1])
+                s.lr(part, cz, o.get('fondo', 'negro'))
+                s.lr(part, disc(ov(.6, .0014), n[7]), o.get('fondo', 'negro'))
+            if est in ('arco', 'grande'):      # asa de lado a lado sobre una cazoleta oscura
+                sale = o.get('sale', .026 if est == 'arco' else .034) * (1 - abs(t) ** o.get('n', 4)) + .001
+                hueco(*((.062, .031, .002) if est == 'arco' else (.070, .036, 0)))
+                al = o.get('alto', .021 if est == 'arco' else .030) * (1 + .20 * t ** 4)
+                s.lr(part, sweep(p + n * (sale + .004)[:, None], .010 if est == 'arco' else .014, al.min(), up=up, round_=2, taper=al / al.min()), ac_)
+                for xx in (x[1], x[-2]):
+                    p1, n1 = s.costado(np.array([[xx, h.crest(xx) - o.get('baja', .088)]]))
+                    s.lr(part, box(p1[0] + n1[0] * .008, (.020, .020, .016), .003), ac_)
+            elif est == 'solapa':              # tapa plana con el hueco debajo
+                hueco(La * .56, .030, 0, 6)
+                s.lr(part, sweep(p + n * .0055 + [0, 0, .010], .009, .030, up=up, taper=1 - .12 * abs(t) ** 12), ac_)
+                s.lr(part, sweep(p + n * .0035 - [0, 0, .021], .006, .010, up=up, taper=1 - .12 * abs(t) ** 12), ac_)
+            else:                              # enrasado: lámina casi a ras con su junta
+                hueco(La * .515, .0165, 0, 8)
+                s.lr(part, sweep(p + n * .0030, .007, .0255, up=up, taper=1 - .25 * abs(t) ** 14), ac_)
+                s.lr(part, sweep(p[1:-1] + n[1:-1] * .0068, .0012, .0022, up=up[1:-1], round_=False), o.get('filo', 'cromo'))
             if k == 'F':
                 p1, n1 = s.costado(np.array([[x[-1] + .030, z[-1]]]))
                 s.add('Door_FL', coloca(lathe([(.0004, .0025), (.0075, .0025), (.0085, 0)], 16), p1[0], n1[0]), 'acero')
@@ -191,7 +205,7 @@ class Remates:
     def escapes(s):
         h, c = s.s, s.c
         o = c.get('escape', {})
-        r, ys, z = o.get('r', .026), o.get('y', [-.42]), o.get('z', h.zdif + .012)
+        r, ys, z = o.get('r', .026), o.get('y', [-.42]), o.get('z', h.zdif - o.get('r', .026) * .6)
         xe = h.B + o.get('mete', .035)
         for y in ys:
             prof = [(r * .78, -.10), (r * .82, .0), (r * .90, .002), (r, 0), (r * 1.0, -.10), (r * .9, -.17), (r * .72, -.24)]
@@ -450,7 +464,8 @@ class Remates:
             so, _ = s.costado(np.stack([a[:, 0] + rad[:, 0] * ww, a[:, 2] + rad[:, 2] * ww], 1))
             sm_, _ = s.costado(np.stack([a[:, 0] + rad[:, 0] * ww * .5, a[:, 2] + rad[:, 2] * ww * .5], 1))
             pt = lambda r, y: np.stack([a[:, 0] + rad[:, 0] * r, y, a[:, 2] + rad[:, 2] * r], 1)
-            yo, ym, yi = so[:, 1], sm_[:, 1], a[:, 1]
+            fino = lambda v: np.convolve(np.pad(v, 4, 'edge'), np.ones(9) / 9, 'valid')
+            yo, ym, yi = fino(so[:, 1]), fino(sm_[:, 1]), fino(a[:, 1])
             top = np.maximum(ym, yi) + sl
             f = [pt(ww + .001, yo - .012), pt(ww, yo + .006), pt(ww * .92, yo + .013), pt(ww * .55, lerp(yo, top, .82)), pt(ww * .22, top), pt(ww * .02, top - .002), pt(-.006, top - .012), pt(-.004, yi - .030)]
             m = tira(f, ['x'] * 7, 28, cerrada=False)[0][0]

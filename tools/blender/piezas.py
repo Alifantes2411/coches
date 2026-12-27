@@ -4,6 +4,7 @@ from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
 from malla import *
 from malla import _inward
 from forma import Shape, ZONES
+from nervios import Nervios, desplaza, afina
 
 X, Y, Z = 0, 1, 2
 
@@ -27,7 +28,7 @@ class Patch:
         return a[:, :3] + n * np.reshape(d, (-1, 1)), n
 
 
-class Car:
+class Car(Nervios):
     def __init__(s, forma, cfg):
         s.s, s.c = Shape(forma), cfg
         s.parts = {}
@@ -70,19 +71,27 @@ class Car:
             s.add(part, mesh.both(), mat)
 
     # ---- relieve sobre la superficie
+    ZN = ZONES
+
     def sculpt(s, M):
+        """Ensancha los pasos de rueda y marca las líneas de carácter, los domos y los labios."""
         h, c = s.s, s.c
-        P, N = M.P, M.N
-        band = P[:, Z] < h.crest(P[:, X]) + .01
+        M = afina(M, c.get('finura', 7))
         fl, wd = c.get('aleta', (.012, .13))
-        for x0, k in ((h.axle, c.get('aletaF', 1)), (-h.axle, 1)):
-            d = np.hypot(P[:, X] - x0, P[:, Z] - s.zw) - s.Ra
-            up = smooth(-.12, .10, P[:, Z] - s.zw)
-            a = fl * k * smooth(wd, .0, d) * smooth(.45, .75, P[:, Y] / h.W) * (.25 + .75 * up)
-            P[:, Y] += np.where(band, a, 0)
-        for f in c.get('relieve', []):
-            P += N * f(s, P, N)[:, None]
-        return M.renormal()
+        ids = [ZONES[k] for k in ('frente', 'lado', 'zaga')]
+        m = np.zeros(len(M.P), bool)
+        m[np.unique(M.T[np.isin(M.G, ids)])] = True
+
+        def D(P, N):
+            g = 0
+            for x0, k in ((h.axle, c.get('aletaF', 1)), (-h.axle, c.get('aletaT', 1))):
+                d = np.hypot(P[:, X] - x0, P[:, Z] - s.zw) - s.Ra
+                g = g + fl * k * smooth(wd, .0, d) * smooth(.45, .75, P[:, Y] / h.W) * (.25 + .75 * smooth(-.12, .10, P[:, Z] - s.zw))
+            return np.stack([0 * g, g * m, 0 * g], 1)
+        M = desplaza(M, D)
+        for o in c.get('nervios', []):
+            M = s.nervio(M, o)
+        return s.labios(M)
 
     # ---- contornos
     def door_polys(s):
@@ -98,14 +107,17 @@ class Car:
         cut = lambda z: at(A0, A1, (z - A0[1]) / (A1[1] - A0[1]))
         xBt = xb + d.get('dB', -.03)
         up = [(x, rail(x)) for x in np.linspace(A1[0] - .02, xBt, 10)]
-        front = [(xa - .012, zs), (xa, zs + .10), (xa, .55 * belt(xa) + .45 * zs), (xa - .025, belt(xa) - .05), (min(xa - .05, A0[0] - .0), belt(xa) + .004), tuple(cut(belt(h.xA) + .06)), tuple(cut(rail(h.xwr) - .05)), *up, (xb - .008, belt(xb)), (xb, zs + .12), (xb, zs)]
+        # canto delantero y pilar central: [(desvío en x, altura 0 faldón … 1 cintura)…]; cada marca y época tiene su corte
+        fA = [(xa + dx, lerp(zs, belt(xa), t)) for dx, t in d.get('frente', [(-.012, 0), (0, .16), (0, .55), (-.025, .92)])]
+        fB = [(xb + dx, lerp(zs, belt(xb), t)) for dx, t in d.get('pilarB', [(0, 0), (0, .2), (-.008, 1)])]
+        front = [*fA, (min(xa - .05, A0[0] - .0), belt(xa) + .004), tuple(cut(belt(h.xA) + .06)), tuple(cut(rail(h.xwr) - .05)), *up, *fB[::-1]]
         sill = lambda x: belt(x) + d.get('alfeizar', .016)
         xg0 = A0[0] - .055
         fg = [(xg0 + .02, sill(xg0)), tuple(cut(belt(h.xA) + .075) - [g * .75, 0]), tuple(cut(rail(h.xwr) - .05) - [g * .75, .012])] + [(x, rail(x) - g) for x in np.linspace(A1[0] - .075, xBt + .034, 9)] + [(xb + .030, sill(xb))]
         out = {'DF': soften(front, d.get('r', .03)), 'GF': soften(fg, d.get('rg', .016))}
         if d.get('puertas', 5) == 5:
             xt, ze = d['xt'], d['ze']
-            rear = [(xb, zs), (xb, zs + .12), (xb - .008, belt(xb)), *[(x, rail(x)) for x in np.linspace(xBt, xt, 10)], (lerp(xt, xe, .55), lerp(rail(xt), belt(xe), .5)), (xe, belt(xe) + .02), (xe + .012, belt(xe) - .10), (xe + .05, ze), (xe + .17, zs)]
+            rear = [*fB, *[(x, rail(x)) for x in np.linspace(xBt, xt, 10)], (lerp(xt, xe, .55), lerp(rail(xt), belt(xe), .5)), (xe, belt(xe) + .02), (xe + .012, belt(xe) - .10), (xe + .05, ze), (xe + .17, zs)]
             out['DR'] = soften(rear, d.get('r', .03))
             xq = d.get('xq', xe)
             rg = [(xb - .034, sill(xb)), *[(x, rail(x) - g) for x in np.linspace(xBt - .036, xt + d.get('gt', .03), 9)], (lerp(xt, xq, .55) + g * .9, lerp(rail(xt), belt(xe), .5)), (xq + g, sill(xq))]
@@ -113,6 +125,10 @@ class Car:
         if 'custodia' in d:
             out['GQ'] = soften(d['custodia'], d.get('rq', .03))
         return out
+
+    def medida(s, modo, P):
+        """Coordenada en la que se miden las franjas."""
+        return P[:, Z] - s.s.crest(P[:, X]) if modo == 'cintura' else abs(P[:, Y]) if modo == 'ancho' else P[:, Z] if modo == 'alto' else P[:, X]
 
     def cut(s):
         h, c = s.s, s.c
@@ -158,7 +174,13 @@ class Car:
             cut(f'in{i}', lambda P, g=g, fn=fn: g(fn(P)), zone('frente', 'lado') if o.get('centro', 1) == 0 else zone('frente'), size=.018)
         for i, st in enumerate(c.get('franjas', [])):
             for j, e in enumerate(st['lim']):
-                cut(f'fr{i}{j}', lambda P, e=e, st=st: st['f'](s, P) - e, zone(*st['zonas']), size=.05)
+                cut(f'fr{i}{j}', lambda P, e=e, st=st: s.medida(st['modo'], P) - e, zone(*st['zonas']), size=.05)
+        # línea de cintura (separa el marco de la ventanilla del cuerpo de la puerta) y borde del revestido de plástico
+        cut('cinta', lambda P: P[:, Z] - h.crest(P[:, X]) - .006, zone('cabina', 'lado'), size=.05)
+        rv = c.get('revestido')
+        if rv:
+            zr = lambda P: h.bottom(P[:, X]) + rv[1] if np.isscalar(rv[1]) else curve(rv[1], P[:, X])
+            cut('rev', lambda P: P[:, Z] - zr(P), band, size=.05)
         # lunas
         s.glass_front(cut, zone)
         # zaga
@@ -194,16 +216,14 @@ class Car:
         L, y = c['luna'].get('L', .85), (yA + yr) / 2
         m = c['luna'].get('margen', .045)
         poly = lambda k: soften([(-y + m + k, .015 + k), (y - m - k, .015 + k), (y - m - k, L - .028 - k), (-y + m + k, L - .028 - k)], .035)
-        a, b = sdf(poly(0)), sdf(poly(.030))
+        a = sdf(poly(0))
         cut('ws', lambda P: a(wuv(P)), zone('luna'), size=.035)
-        cut('wsf', lambda P: b(wuv(P)), zone('luna'), size=.06)
         # luneta
         r = c['luneta']
         rp = np.array(r['pts'], float)
         full = lambda k: offset_poly(soften(np.concatenate([rp, rp[::-1] * [-1, 1]]), r.get('r', .04)), -k)
-        ra, rb = sdf(full(0)), sdf(full(.026))
+        ra = sdf(full(0))
         cut('rs', lambda P: ra(P[:, [Y, Z]]), zone('luneta'), size=.030)
-        cut('rsf', lambda P: rb(P[:, [Y, Z]]), zone('luneta'), size=.05)
 
     def label(s):
         """Reparte las caras entre las piezas."""
@@ -240,7 +260,6 @@ class Car:
         for i, o in enumerate(c['tomas']):
             lab[(g['frente'] | g['lado']) & (x > 0) & (v[f'in{i}'] < 0)] = f'toma{i}'
         lab[g['luna'] & (v['ws'] < 0)] = 'parabrisasN'
-        lab[g['luna'] & (v['wsf'] < 0)] = 'parabrisas'
         # zaga
         k = {'tapa': g['zaga'] | g['maletero'], 'porton': g['zaga'] | g['luneta'], 'caja': g['zaga']}[c['porton']['tipo']]
         lab[k & (v['trunk'] < 0)] = 'porton'
@@ -248,7 +267,6 @@ class Car:
             lab[g['maletero'] & (v['bed'] < 0)] = 'caja'
         lab[(g['zaga'] | g['lado']) & (x < 0) & (v['tail'] < 0)] = 'piloto'
         lab[g['luneta'] & (v['rs'] < 0)] = 'lunetaN'
-        lab[g['luneta'] & (v['rsf'] < 0)] = 'luneta'
         for a in ('af', 'ar'):
             lab[band & (v[a] < 0)] = 'nada'
         s.lab, s.zona = lab, M.G.copy()
@@ -256,8 +274,34 @@ class Car:
         s._kd = {}
 
     def acabado(s, C, v):
-        """Acabado de cada cara de la chapa: 0 pintura, 1 franja, 2 negro."""
-        return np.zeros(len(C), int)
+        """Acabado de cada cara de la chapa: 0 pintura, 1 segundo color, 2 negro brillo, 3 plástico con grano, 4 negro mate, 5 fibra."""
+        h, c = s.s, s.c
+        A = np.zeros(len(C), int)
+        zona = lambda *k: np.isin(s.zona, [ZONES[i] for i in k])
+        # franjas y segundo color
+        for i, f in enumerate(c.get('franjas', [])):
+            k = zona(*f['zonas'])
+            m = k & (v[f'fr{i}0'] > 0) & (v[f'fr{i}1'] < 0)
+            A[m] = f.get('acabado', 1)
+        if c.get('techo2'):
+            A[zona('techo') | (zona('cabina', 'luna', 'luneta') & (s.lab == 'chasis'))] = c['techo2'] if c['techo2'] is not True else 1
+        if c.get('capo5'):
+            A[s.lab == 'capo'] = 5
+        # marcos de las ventanillas y pilar central
+        arriba = np.isin(s.lab, ['puertaF', 'puertaR']) & (v['cinta'] > 0)
+        mk = c.get('marcos', 'pilar')
+        n = {'mate': 4, 'negro': 2, 'pilar': 2}.get(mk, 0)
+        if mk == 'pilar':
+            xb = c['puertas']['xb']
+            arriba &= abs(C[:, X] - xb) < c['puertas'].get('ancho_pilar', .075)
+        if n:
+            A[arriba] = n
+        # revestido de plástico en pasos de rueda y bajos
+        r = c.get('revestido')
+        if r:
+            arco = np.minimum(v['af'], v['ar']) < r[0]
+            A[zona('lado', 'frente', 'zaga') & ((arco & (v['rev'] < .9)) | (v['rev'] < 0))] = r[2] if len(r) > 2 else 3
+        return A
 
     def region(s, *names):
         return s.M.take(np.isin(s.lab, names))

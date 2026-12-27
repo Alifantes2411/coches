@@ -199,7 +199,11 @@ def _mid(M, a, b, t):
 
 def _split(M, E, t, mark):
     """Parte las aristas E (pares ordenados) en t. Devuelve la malla nueva y los índices de los puntos creados."""
-    p, n = _mid(M, E[:, 0], E[:, 1], t)
+    if mark == 'recto':
+        k = np.reshape(t, (-1, 1))
+        p, n = M.P[E[:, 0]] * (1 - k) + M.P[E[:, 1]] * k, unit(M.N[E[:, 0]] * (1 - k) + M.N[E[:, 1]] * k)
+    else:
+        p, n = _mid(M, E[:, 0], E[:, 1], t)
     base, big = len(M.P), len(M.P) + 1
     keys = E[:, 0].astype(np.int64) * big + E[:, 1]
     o = np.argsort(keys)

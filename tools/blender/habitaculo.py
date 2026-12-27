@@ -5,7 +5,7 @@ from malla import _inward
 from chapa import tira, tubo, aligera
 from piezas import Patch, X, Y, Z
 from cara import coloca, base
-import materiales as mt
+import acabados as ac
 
 EX, EY, EZ = np.eye(3)
 CUAD = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]], float)
@@ -45,7 +45,7 @@ class Habitaculo:
         Q = c + np.outer(CUAD[:, 0] * hw, r) + np.outer(CUAD[:, 1] * hh, u)
         T = np.array([[0, 1, 2], [0, 2, 3]])
         T = T if np.cross(Q[1] - Q[0], Q[2] - Q[0]) @ n > 0 else T[:, ::-1]
-        s.add(part, Mesh(Q, np.repeat(np.asarray(n, float)[None], 4, 0), T), mat, uv=mt.recorte(dib, (CUAD[:, 0] + 1) / 2, (CUAD[:, 1] + 1) / 2) if dib else None)
+        s.add(part, Mesh(Q, np.repeat(np.asarray(n, float)[None], 4, 0), T), mat, uv=None if not dib else (ac.en_tesela if dib in ac.TESELAS else ac.recorte)(dib, (CUAD[:, 0] + 1) / 2, (CUAD[:, 1] + 1) / 2))
 
     def suelo(s):
         h = s.s
@@ -89,7 +89,7 @@ class Habitaculo:
              (xf + .045, ztop - .003 + cap), (xf + .022, ztop - .008 + cap), (xf + .008, ztop - .018 + cap), (xf, ztop - .036 + cap * .5), (xf + .003, ztop - .055),
              (xf + .016 - .020 * cen, ztop - .10), (xf + .012 - .024 * cen, ztop - .14), (xf + .008 - .026 * cen, ztop - .185), (xf + .015 - .033 * cen, ztop - .23), (xf + .030 - .040 * cen, ztop - .27),
              (xf + .065 - .075 * cen, ztop - .305), (xf + .110 - .11 * cen, ztop - .33), (xf + .22 - .12 * cen, ztop - .335 + 0 * cen)]
-        P = np.stack([np.stack([a, y, b], 1) for a, b in F], 1)
+        P = np.stack([np.stack([a, y, np.broadcast_to(b, y.shape)], 1) for a, b in F], 1)
         M = grid(P, angle=55)
         if M.N[(M.P[:, 2] > ztop - .02)][:, 2].mean() < 0:
             M = Mesh(M.P, -M.N, M.T[:, ::-1])
@@ -113,7 +113,7 @@ class Habitaculo:
         arc = lambda k, d: cc + np.outer(np.cos(t) * cw * k, EY) + np.outer(np.sin(t) * ch * k * 1.12 - .030, u) + a * d
         s.add(I, hacia(tira([arc(1.0, .060), arc(1.04, .066), arc(1.10, .066), arc(1.16, .062), arc(1.24, .03), arc(1.30, .0), arc(1.40, -.07)], ['x'] * 6, 60, cerrada=False)[0][0], u), 'salpicadero')
         s.add(I, hacia(tira([arc(1.0, .060), arc(.98, .004)], ['x'], 50, cerrada=False)[0][0], -u), 'negro')
-        s.quad(I, cc + a * .006 + u * .004, r, u, cw * .98, ch * .72, a, 'Detail', 'relojes')
+        s.quad(I, cc + a * .006 + u * .004, r, u, cw * .98, ch * .72, a, 'Detail', f"relojes{o.get('relojes', 2 if s.deportivo else 0 if s.year < 2000 else 1 if s.year < 2016 else 3)}")
         # consola central: pantalla o radio, aireadores y mandos
         xc0 = float(np.interp(0, y, xf))
         fx = lambda z: float(np.interp(z, [ztop - .27, ztop - .185, ztop - .10, ztop - .036], [xc0 - .010, xc0 - .018, xc0 - .004, xc0]))
@@ -123,7 +123,7 @@ class Habitaculo:
         a2, u2 = unit(np.array([-1., 0, .18 if moderno else .10])), unit(np.array([.18 if moderno else .10, 0, 1.]))
         if moderno:
             s.add(I, box((px + .008, 0, pz), (.014, pw * 2 + .016, ph * 2 + .016), .005, R=np.stack([a2, np.cross(u2, a2), u2], 1)), 'negro_brillo')
-        s.quad(I, np.array([px, 0, pz]) + a2 * .0015, r, u2, pw, ph, a2, 'Detail', 'pantalla')
+        s.quad(I, np.array([px, 0, pz]) + a2 * .0015, r, u2, pw, ph, a2, 'Detail', f"pantalla{o.get('pantalla', 0 if s.year < 1999 else 1 if s.year < 2009 else 2 if s.year < 2018 else 3)}")
         zv = ztop - (.105 if moderno else .062)
         for yv, ww in ((-.075, .062), (.075, .062), (w - .085, .055), (-w + .085, .055)):
             xv = float(np.interp(yv, y, xf)) + (fx(zv) - xc0 if abs(yv) < .1 else .004)
@@ -206,7 +206,7 @@ class Habitaculo:
             S = [((x + .02 + k * L * .92, y + sg * (w - .030), z + .038 + .02 * k), .036, (.034 + o) * (1 - .7 * abs(2 * k) ** 4), EY, EZ) for k in xs]
             s.add(I, cojin(S, 2.4, 20), tela)
             q = np.array([top(k) + [0, sg * w * .625, .012] for k in np.linspace(-.48, .48, 14)])
-            s.add(I, sweep(q, .0055, .0055, round_=2), hilo)
+            s.add(I, sweep(q, .0032, .0032, round_=False), hilo)
         a = np.radians(incl)
         up, fw = np.array([-np.sin(a), 0, np.cos(a)]), np.array([np.cos(a), 0, np.sin(a)])
         p0 = np.array([x - .215, y, z + .005])
@@ -224,7 +224,7 @@ class Habitaculo:
             S = [(p0 + up * (lerp(.06, .80, t) * alto) + EY * sg * (np.interp(lerp(.06, .80, t), ts, anch) - .030) + fw * (.030 + (.030 if depor else .014) * np.sin(np.pi * t)), .034, (.034 + o * .6) * (1 - .6 * abs(2 * t - 1) ** 4), EY, fw) for t in ts]
             s.add(I, cojin(S, 2.4, 20), tela)
             q = np.array([fr(t) + EY * sg * w * .60 * (1 - .16 * t) + fw * .010 for t in np.linspace(.09, .87, 16)])
-            s.add(I, sweep(q, .0055, .0055, up=np.repeat([fw], 16, 0), round_=2), hilo)
+            s.add(I, sweep(q, .0032, .0032, up=np.repeat([fw], 16, 0), round_=False), hilo)
         # bolsillo y tapa de plástico del respaldo por detrás
         s.add(I, box(p0 + up * alto * .40 - fw * .068, (.012, w * 1.5, alto * .55), .005, R=np.stack([fw, EY, up], 1)), 'plastico_int')
         if cabecera:
@@ -268,7 +268,7 @@ class Habitaculo:
                 s.add(I, cojin([(p0 + up * (t * al) + EY * sg * .345 + fw * .052, .165, .016 * (1 - .55 * abs(2 * j / 4 - 1) ** 4), EY, fw) for j, t in enumerate(kt)], 5, 24), 'asiento')
             for e in (.175, -.175):
                 q = np.array([p0 + up * (t * al) + EY * (sg * .345 + e) + fw * .060 for t in np.linspace(.10, .92, 9)])
-                s.add(I, sweep(q, .005, .005, up=np.repeat([fw], 9, 0), round_=2), hilo)
+                s.add(I, sweep(q, .003, .003, up=np.repeat([fw], 9, 0), round_=False), hilo)
             q = p0 + up * (al + .040) + EY * sg * .345 + fw * .004
             S = [(q + up * (.10 * (t - .5)), .120 * (1 - .25 * abs(2 * t - 1) ** 3), .038 * (1 - .45 * abs(2 * t - 1) ** 3), EY, fw) for t in np.linspace(0, 1, 9)]
             s.add(I, cojin(S, 3), 'tapiceria')
@@ -373,8 +373,6 @@ class Habitaculo:
             zt = h.crest(-h.axle) - .012
             S = [((lerp(x0 - .02, h.B + .21, t), 0, zt), w * lerp(1.0, .86, t), .012, EY, EZ) for t in np.linspace(0, 1, 7)]
             s.add(I, cojin(S, 8, 34, 40), 'moqueta')
-            for sg in (1, -1):     # amortiguadores del portón
-                s.add('Chassis_Core', sweep(np.array([[h.B + .16, sg * (w - .05), zt + .01], [h.xq - .02, sg * .53, h.roof(h.xq) - .10]]), .016, .016, round_=2), 'negro')
         elif tipo == 'tapa':
             x0, x1 = s.xresp + .06, h.B + .115
             zf = zb or h.zdif + .13
