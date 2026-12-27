@@ -1,0 +1,229 @@
+"""Lo que hay debajo de la chapa: motor, radiador, traviesas, suspensión y transmisión. Formas sencillas pero en su sitio."""
+import numpy as np
+from malla import *
+from chapa import tira, tubo, aligera
+from cara import coloca, base
+
+EX, EY, EZ = np.eye(3)
+
+
+class Mecanica:
+    def mecanica(s):
+        s.motor()
+        s.frontal()
+        s.suspension()
+        s.herrajes()
+
+    def tubo3(s, part, pts, r, acab, n=18, abrazaderas=False):
+        q = resample(np.array(pts, float), n)
+        for _ in range(3):
+            q[1:-1] = (q[:-2] + 2 * q[1:-1] + q[2:]) / 4
+        g = np.arange(12) / 12 * 2 * np.pi
+        t = unit(np.gradient(q, axis=0))
+        u = unit(np.cross(t, [.13, .31, .94]))
+        v = np.cross(t, u)
+        S = q[:, None] + (np.cos(g)[None, :, None] * u[:, None] + np.sin(g)[None, :, None] * v[:, None]) * r
+        s.add(part, orient_local(grid(S, closed_v=True, angle=80, cap=3), q), acab)
+        if abrazaderas:
+            for i in (1, n - 2):
+                s.add(part, coloca(orient(lathe([(r * 1.10, -.006), (r * 1.10, .006), (r * .9, .006), (r * .9, -.006)], 18, closed=True, angle=30)), q[i], t[i]), 'acero')
+
+    def tornillo(s, part, p, n, r=.007):
+        s.add(part, coloca(lathe([(.0004, r * .9), (r * .8, r * .85), (r, r * .5), (r, 0), (r * 1.6, 0), (r * 1.6, -.002)], 6, angle=25), np.asarray(p, float), n), 'acero')
+
+    def motor(s):
+        h, c = s.s, s.c
+        CH = 'Chassis_Core'
+        o = c.get('motor', {})
+        tipo = o.get('tipo', {'k': 'l', 'a': 'l', 'o': 'b', 'm': 'v'}.get(s.car['motor'].get('k', 'a'), 'l'))
+        zcap = lambda x, y=0: float(s.capoP(np.array([[x, abs(y) + .002]]))[0][0, 2])
+        x0, x1 = s.c['puertas']['xa'] + .16, h.F - .40
+        xm = lerp(x0, x1, .52)
+        zb = s.zvano
+        top = zcap(xm) - .105
+        put = lambda m, a: s.add(CH, m, a)
+        if tipo == 'l':        # cuatro en línea atravesado
+            put(box((xm, .02, (zb + top) / 2 - .03), (.24, .52, top - zb - .10), .015), 'motor')
+            for i in range(6):
+                put(box((xm + .124, -.20 + i * .088, (zb + top) / 2 - .05), (.014, .016, (top - zb) * .5), .004), 'motor')
+            put(box((xm - .010, .02, top - .035), (.27, .50, .055), .018, 4), 'motor_negro')
+            for i in range(5):
+                put(box((xm - .010, -.16 + i * .09, top - .004), (.22, .022, .012), .005), 'motor_negro')
+            put(box((xm - .01, .02, top - .001), (.055, .20, .014), .005), o.get('color', 'motor_color'))
+            for i in range(4):
+                s.tornillo(CH, (xm + (.115 if i % 2 else -.135), .02 + (.22 if i > 1 else -.22), top - .008), EZ)
+                y = -.15 + i * .115
+                s.tubo3(CH, [[xm - .12, y, top - .05], [xm - .19, y, top - .045], [xm - .215, y, top - .12], [xm - .16, y, top - .19]], .021, 'motor_negro', 12)
+                s.tubo3(CH, [[xm - .05, y, top - .006], [xm + .02, y - .02, top + .012], [xm + .10, y - .06, top - .01], [xm + .13, -.24, top - .05]], .0045, 'manguito', 10)
+            put(coloca(orient(lathe([(.0004, .055), (.052, .05), (.058, .03), (.058, -.03), (.052, -.05), (.0004, -.055)], 28, angle=35)), np.array([xm + .06, .36, zb + .20]), EY), 'aluminio')
+            for r_, p in ((.075, (xm + .01, .30, zb + .12)), (.042, (xm + .06, .30, zb + .22)), (.036, (xm - .07, .30, zb + .24))):
+                put(coloca(lathe([(.0004, .012), (r_ * .5, .010), (r_ * .9, .012), (r_, .010), (r_ * .92, 0), (r_, -.010), (r_ * .9, -.012)], 28, angle=35), np.array(p, float), EY), 'acero')
+            put(box((xm, -.36, zb + .15), (.24, .20, .24), .03), 'aluminio')
+        elif tipo == 'b':      # bóxer longitudinal con intercooler encima
+            put(box((xm - .05, 0, zb + .13), (.44, .30, .22), .02), 'motor')
+            for sg in (1, -1):
+                put(box((xm - .05, sg * .25, zb + .12), (.40, .20, .17), .02), 'aluminio')
+                put(box((xm - .05, sg * .37, zb + .12), (.38, .05, .15), .018), 'motor_color')
+                for i in range(4):
+                    s.tubo3(CH, [[xm - .19 + i * .095, sg * .20, zb + .20], [xm - .19 + i * .095, sg * .17, zb + .30], [xm - .15 + i * .07, sg * .06, zb + .33]], .018, 'aluminio', 10)
+            xi = xm - .12
+            zi = zcap(xi) - .085
+            put(box((xi, 0, zi), (.24, .48, .055), .012), 'aluminio')
+            for i in range(31):
+                put(box((xi, -.225 + i * .015, zi + .0285), (.21, .0035, .005)), 'negro')
+            for sg in (1, -1):
+                put(box((xi, sg * .262, zi), (.21, .055, .062), .02), 'motor_negro')
+            s.tubo3(CH, [[xi, .28, zi], [xi + .10, .33, zi - .04], [xm + .15, .30, zb + .26], [xm + .20, .10, zb + .24]], .030, 'manguito', abrazaderas=True)
+            s.tubo3(CH, [[xi, -.28, zi], [xi + .12, -.34, zi - .05], [xm + .12, -.40, zb + .20]], .030, 'manguito', abrazaderas=True)
+            put(box((xm + .16, -.02, zb + .24), (.10, .26, .10), .03), 'motor_negro')
+            for r_, p in ((.070, (xm + .20, 0, zb + .10)), (.045, (xm + .20, .15, zb + .19)), (.040, (xm + .20, -.15, zb + .19))):
+                put(coloca(lathe([(.0004, .012), (r_ * .5, .010), (r_ * .9, .012), (r_, .010), (r_ * .92, 0), (r_, -.010), (r_ * .9, -.012)], 28, angle=35), np.array(p, float), EX), 'acero')
+        else:                  # uve longitudinal
+            put(box((xm - .05, 0, zb + .15), (.56, .32, .26), .02), 'motor')
+            for sg in (1, -1):
+                R = rot((1, 0, 0), sg * 38)
+                put(box((xm - .05, sg * .205, zb + .335), (.54, .17, .12), .02, R=R), 'aluminio')
+                put(box((xm - .05, sg * .245, zb + .400), (.52, .15, .06), .02, 4, R=R), o.get('color', 'motor_color'))
+                for i in range(4):
+                    s.tubo3(CH, [[xm - .23 + i * .13, sg * .30, zb + .29], [xm - .23 + i * .13, sg * .38, zb + .25], [xm - .20 + i * .10, sg * .40, zb + .10]], .019, 'escape_viejo', 10)
+                    s.tubo3(CH, [[xm - .23 + i * .13, sg * .30, zb + .40], [xm - .21 + i * .13, sg * .20, zb + .46], [xm + .10, sg * .10, zb + .42]], .0045, 'manguito', 10)
+                for i in (-1, 1):
+                    s.tornillo(CH, np.array([xm - .05 + i * .22, 0, 0]) + [0, sg * .265, zb + .432], R @ EZ)
+            zt = min(zcap(xm) - .075, zb + .52)
+            put(box((xm - .05, 0, zt - .045), (.50, .20, .10), .025, 4), 'motor_negro')
+            for i in range(9):
+                put(box((xm - .05 + (i - 4) * .052, 0, zt + .008), (.020, .16, .012), .004), 'aluminio')
+            s.tubo3(CH, [[xm + .20, 0, zt - .045], [xm + .30, 0, zt - .04], [xm + .38, -.16, zt - .05], [xm + .40, -.30, zt - .08]], .045, 'manguito', abrazaderas=True)
+            for r_, p in ((.085, (xm + .25, 0, zb + .12)), (.050, (xm + .25, .16, zb + .26)), (.045, (xm + .25, -.16, zb + .26)), (.035, (xm + .25, 0, zb + .33))):
+                put(coloca(lathe([(.0004, .012), (r_ * .5, .010), (r_ * .9, .012), (r_, .010), (r_ * .92, 0), (r_, -.010), (r_ * .9, -.012)], 28, angle=35), np.array(p, float), EX), 'acero')
+        # accesorios del vano: batería, filtro, vasos de expansión, servofreno, torretas
+        yb = min(.52, c['capoL'][0][1] - .13)
+        xt = h.axle
+        p = np.array([x1 - .02, yb - .02, zcap(x1 - .02, yb - .02) - .20])
+        put(box(p, (.20, .17, .17), .008), 'bateria')
+        put(box(p + [0, 0, .088], (.19, .16, .012), .004), 'gris_int')
+        put(box(p + [0, 0, .100], (.03, .19, .010), .003), 'acero')
+        for sg in (1, -1):
+            put(coloca(lathe([(.0004, .016), (.010, .016), (.011, 0)], 16, angle=40), p + [sg * .06, -.04, .094], EZ), 'cobre')
+            s.tubo3(CH, [p + [sg * .06, -.04, .105], p + [sg * .05, -.10, .11], p + [sg * .02 - .05, -.17, .02]], .007, 'motor_color' if sg > 0 else 'manguito', 10)
+        put(box((x1 - .03, -yb + .05, zcap(x1 - .03, yb - .05) - .16), (.24, .24, .13), .02), 'motor_negro')
+        for i in range(5):
+            put(box((x1 - .03, -yb - .03 + i * .04, zcap(x1 - .03, yb - .05) - .094), (.20, .012, .010), .003), 'motor_negro')
+        s.tubo3(CH, [[x1 - .10, -yb + .10, zcap(x1, yb) - .16], [xm + .20, -.22, top - .02], [xm + .05, -.12, top - .03]], .034, 'manguito', abrazaderas=True)
+        s.tubo3(CH, [[h.F - .30, .30, h.zN - .16], [xm + .22, .26, top - .10], [xm + .10, .16, top - .09]], .019, 'manguito', abrazaderas=True)
+        zc = zcap(x0 + .03, yb)
+        put(orient(coloca(lathe([(.0004, .075), (.040, .070), (.052, .055), (.058, .040), (.060, -.05), (.0004, -.055)], 28, angle=50), np.array([x0 + .08, yb - .06, zc - .15]), EZ)), 'deposito')
+        put(coloca(lathe([(.0004, .100), (.022, .098), (.024, .076)], 20, angle=40), np.array([x0 + .08, yb - .06, zc - .15]), EZ), 'tapon')
+        put(coloca(orient(lathe([(.0004, .07), (.09, .055), (.112, .012), (.112, -.012), (.09, -.045), (.0004, -.06)], 36, angle=45)), np.array([x0 + .05, .36, zc - .17]), (1., 0, .1)), 'motor_negro')
+        put(orient(coloca(lathe([(.0004, .055), (.030, .05), (.034, .03), (.034, -.045), (.0004, -.05)], 20, angle=45), np.array([x0 + .16, .36, zc - .10]), EZ)), 'deposito')
+        put(orient(coloca(lathe([(.0004, .050), (.040, .045), (.048, .03), (.048, -.045), (.0004, -.05)], 20, angle=45), np.array([x1 - .16, -yb + .02, zcap(x1 - .16, yb) - .12]), EZ)), 'deposito')
+        put(coloca(lathe([(.0004, .068), (.024, .066), (.026, .046)], 20, angle=40), np.array([x1 - .16, -yb + .02, zcap(x1 - .16, yb) - .12]), EZ), 'azul_tapon')
+        yt = h.W - h.tw - .10
+        zt = min(s.zw + s.Ra + .10, zcap(xt, min(yt, yb)) - .055)
+        for sg in (1, -1):     # torretas de la suspensión
+            q = np.array([xt - .02, sg * (yt - .03), zt])
+            put(coloca(lathe([(.0004, .016), (.018, .016), (.020, .008), (.062, .006), (.070, 0), (.095, -.02), (.108, -.05), (.115, -.14)], 36, angle=40), q, EZ), 'Paint')
+            for i in range(3):
+                a = i * 2 * np.pi / 3
+                s.tornillo(CH, q + [np.cos(a) * .045, np.sin(a) * .045, .006], EZ)
+        if s.deportivo:
+            put(sweep(resample(np.array([[xt - .02, -(yt - .03), zt + .020], [xt - .02, -.2, zt + .042], [xt - .02, .2, zt + .042], [xt - .02, yt - .03, zt + .020]]), 16), .030, .018, round_=2), 'aluminio')
+
+    def frontal(s):
+        """Detrás del paragolpes: traviesa, radiador, travesaño y soportes. También detrás del trasero."""
+        h, c = s.s, s.c
+        CH = 'Chassis_Core'
+        z = (h.zchin + h.zN) / 2 + .01
+        y = np.linspace(-.90, .90, 21) * (h.W - .19)
+        x = np.array([h.x0f + (h.F - h.x0f) * (1 - abs(v / (h.W - .02)) ** h.nf) ** (1 / h.nf) for v in y]) - .115
+        s.add(CH, sweep(np.stack([x, y, np.full(21, z)], 1), .110, .050, up=np.repeat([EX], 21, 0)), 'aluminio')
+        xr = h.F - .27
+        zr0, zr1 = h.zchin + .055, h.zN - .10
+        s.add(CH, box((xr, 0, (zr0 + zr1) / 2), (.030, .84, zr1 - zr0), .004), 'negro')
+        nt = int((zr1 - zr0) / .014)
+        for i in range(nt):
+            s.add(CH, box((xr + .015, 0, lerp(zr0, zr1, (i + .5) / nt)), (.006, .82, .0055)), 'radiador')
+        for sg in (1, -1):
+            s.add(CH, box((xr, sg * .445, (zr0 + zr1) / 2), (.045, .055, zr1 - zr0 + .01), .008), 'motor_negro')
+        s.add(CH, box((xr + .005, 0, zr1 + .022), (.075, 1.10, .040), .010), 'bajos')
+        s.add(CH, box((xr + .005, 0, zr0 - .022), (.075, 1.06, .040), .010), 'bajos')
+        s.add(CH, coloca(lathe([(.180, -.03), (.180, .0), (.170, .003)], 40, angle=30), np.array([xr - .035, 0, (zr0 + zr1) / 2]), -EX), 'motor_negro')
+        for sg in (1, -1):      # largueros
+            s.add(CH, sweep(resample(np.array([[h.F - .16, sg * .43, z], [h.axle + .3, sg * .43, z - .02], [h.axle - .38, sg * .42, h.bottom(h.axle - .38) + .05]]), 16), .065, .095, up=EZ), 'bajos')
+        zt = (h.zdif + (c['corteR'][0][1])) / 2 + .02
+        y = np.linspace(-.90, .90, 21) * (h.W - .19)
+        x = np.array([h.x0r - (h.x0r - h.B) * (1 - abs(v / (h.W - .02)) ** h.nr) ** (1 / h.nr) for v in y]) + .105
+        s.add(CH, sweep(np.stack([x, y, np.full(21, zt)], 1), .105, .048, up=np.repeat([-EX], 21, 0)), 'aluminio')
+        # chapa trasera que cierra el maletero por detrás del paragolpes
+        y = np.linspace(-1, 1, 31) * (h.W - .10)
+        x = np.array([h.x0r - (h.x0r - h.B - .05) * (1 - min(.999, abs(v / (h.W - .03))) ** h.nr) ** (1 / h.nr) for v in y]) + .060
+        z1 = c['corteR'][0][1] + .012
+        k = np.linspace(0, 1, 6)
+        P = np.stack([np.stack([x + .02 - .04 * t + .006 * np.sin(t * 9), y, np.full(31, lerp(h.zdif + .03, z1, t))], 1) for t in k])
+        M = grid(P, angle=50)
+        s.add(CH, M if M.N[:, 0].mean() < 0 else Mesh(M.P, -M.N, M.T[:, ::-1]), 'Paint')
+
+    def suspension(s):
+        h = s.s
+        CH = 'Chassis_Core'
+        yi = h.W - h.tw - .06
+        R = h.R
+        for k, x0 in ((1, h.axle), (-1, -h.axle)):
+            zc = h.bottom(x0) + .015
+            s.add(CH, box((x0, 0, zc + .012), (.13, 2 * (yi - .30), .07), .015), 'bajos')
+            for dx in (.10, -.13):
+                s.lr(CH, sweep(resample(np.array([[x0 + dx, yi - .32, zc + .012], [x0, yi - .015, R - .085]]), 6), .045, .028, up=EZ), 'hierro')
+            top = s.zw + s.Ra * .93
+            a, b = np.array([x0 - .02 * k, yi - .055, R - .04]), np.array([x0 - .045 * k, yi - .105, top])
+            s.lr(CH, sweep(np.stack([a, lerp(a, b, .55)]), .050, .050, round_=2), 'amortiguador' if s.deportivo else 'negro')
+            s.lr(CH, sweep(np.stack([lerp(a, b, .5), b]), .024, .024, round_=2), 'cromo')
+            t = np.linspace(0, 1, 70)
+            d = unit(b - a)
+            u = unit(np.cross(d, EX))
+            v = np.cross(d, u)
+            g = t * 5.2 * 2 * np.pi
+            q = a + np.outer(lerp(.42, .97, t), b - a) + (np.outer(np.cos(g), u) + np.outer(np.sin(g), v)) * .058
+            s.lr(CH, sweep(q, .012, .012, up=np.repeat([d], 70, 0), round_=2), 'muelle' if s.deportivo else 'negro')
+            s.lr(CH, box((x0, yi - .010, R), (.10, .05, .17), .02), 'hierro')
+            if (k > 0 and s.car['motor']['drive'] != 'RWD') or (k < 0 and s.car['motor']['drive'] != 'FWD'):
+                s.lr(CH, sweep(np.array([[x0, .10, zc + .10], [x0, yi - .02, R]]), .030, .030, round_=2), 'cardan')
+        if s.car['motor']['drive'] != 'FWD':
+            s.add(CH, orient(coloca(lathe([(.0004, .13), (.06, .11), (.095, .03), (.095, -.03), (.06, -.10), (.0004, -.12)], 24, angle=45), np.array([-h.axle, 0, h.bottom(-h.axle) + .075]), EX)), 'hierro')
+            s.add(CH, sweep(np.array([[h.axle - .55, 0, h.bottom(0) + .02], [-h.axle + .12, 0, h.bottom(-h.axle) + .06]]), .062, .062, round_=2), 'cardan')
+        s.add(CH, box((-h.axle + s.Ra + .20, .16, h.bottom(-h.axle + .5) - .025), (.34, .62, .09), .03), 'negro')
+
+    def herrajes(s):
+        """Bisagras de las puertas, cerraduras, resbalones, cierre y varilla del capó."""
+        h, c = s.s, s.c
+        CH = 'Chassis_Core'
+        pu = c['puertas']
+        for k, xa, xb in (('F', pu['xa'], pu['xb']), ('R', pu['xb'], pu.get('xe'))):
+            if not (s.lab == f'puerta{k}').any():
+                continue
+            eje = s.ejes[f'Door_{k}']
+            zs = [pu['bajo'] + .13, h.crest(xa) - .15]
+            for z in zs:
+                q = np.array([eje[0], eje[1], z])
+                s.lr(CH, coloca(orient(lathe([(.0004, .032), (.0075, .032), (.0085, .029), (.0085, -.029), (.0075, -.032), (.0004, -.032)], 16, angle=40)), q, EZ), 'acero')
+                s.lr(CH, box(q + [.022, -.020, 0], (.055, .012, .048), .003), 'Paint')
+                s.lr(f'Door_{k}%', box(q + [-.024, .002, 0], (.045, .010, .044), .003), 'Paint')
+            # cerradura en el canto de la puerta y resbalón en el pilar
+            z = h.crest(xb) - .20
+            p, n = s.costado(np.array([[xb + (.006 if k == 'F' else 0), z]]))
+            if k == 'R':
+                e = s.region('puertaR')
+                m = abs(e.P[:, 2] - z) < .03
+                p = np.array([[e.P[m, 0].min() + .004, p[0, 1], z]])
+            s.lr(f'Door_{k}%', box(p[0] + [.004, -.030, 0], (.012, .030, .085), .003), 'acero')
+            s.lr(f'Door_{k}%', box(p[0] + [-.0025, -.030, .008], (.004, .018, .022), .001), 'junta')
+            if k == 'F':
+                q = p[0] + [-.050, -.064, 0]
+            else:
+                q = p[0] + [-.012, -.048, 0]
+            s.lr(CH, box(q, (.030, .006, .040), .002), 'acero')
+            t = np.linspace(-np.pi / 2, np.pi / 2, 9)
+            s.lr(CH, sweep(np.stack([q[0] + .012 * np.sin(t), q[1] + .004 + .020 * np.cos(t), np.full(9, q[2])], 1), .007, .007, up=EZ, round_=2), 'cromo')
+        # cierre y varilla del capó
+        zc = float(s.capoP(np.array([[h.F - .22, .003]]))[0][0, 2]) if h.F - .22 < s.capoP.i.points[:, 0].max() else h.zN
+        s.add(CH, box((h.F - .235, 0, zc - .060), (.05, .09, .035), .006), 'acero')
+        s.add(CH, sweep(np.array([[h.F - .22, .50, h.zN - .07], [h.F - .24, -.32, h.zN - .06]]), .007, .007, round_=2), 'acero')
