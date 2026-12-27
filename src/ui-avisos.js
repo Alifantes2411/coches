@@ -4,6 +4,7 @@ import { flag } from './drivers.js';
 import { carShot, develop, frame } from './ui-hub.js';
 import { fmt } from './ui.js';
 import { icon } from './iconos.js';
+import { mySolo } from './ui-vestir.js';
 const $ = s => document.querySelector(s), W = CR.WORLD, eur = v => String(v).replace(/\B(?=(\d{3})+$)/g, '.') + ' €', cap = s => s[0].toUpperCase() + s.slice(1), clsName = id => CR.catOf(id).name;
 /** Abre la capa. `nav` recibe los eventos del mando y del teclado. */
 function lay(ui, cls, html, nav) { const e = $('#capa'); e.className = cls; e.innerHTML = html; return ui.modal = { nav, close() { clearTimeout(ui.wait); e.className = 'off'; e.innerHTML = ''; ui.modal = null; } }; }
@@ -22,7 +23,16 @@ export function endWeek(ui) { const C = ui.o.cfg.career, L = CR.undone(C); ui.o.
 /** Pasa la semana y deja la oficina en Resumen, estés donde estés; encima sale lo que ha pasado. */
 export function passWeek(ui) {
   const C = ui.o.cfg.career, r = ui.o.career.week(); ui.mes = null; ui.hubTab = 'resumen'; ui.seat['c-hub'] = 0; ui.seat['c-tareas'] = null; ui.open('c-hub');
-  ui.news = [r.season && `Empieza la temporada ${C.season}. ${C.pilot.first} cumple ${C.pilot.age} años y corre en ${clsName(C.cat)}.`, r.pay && `Tus patrocinadores te pagan ${eur(r.pay)}.`, r.ended.length && `Se acaba el contrato con ${r.ended.join(' y ')}.`, `Semana nueva: tienes ${CR.ACTS} acciones.`].filter(Boolean).join(' '); ui.draw(); if (r.wk) weekScreen(ui, r);
+  ui.news = [r.season && `Empieza la temporada ${C.season}. ${C.pilot.first} cumple ${C.pilot.age} años y corre en ${clsName(C.cat)}.`, r.pay && `Tus patrocinadores te pagan ${eur(r.pay)}.`, r.ended.length && `Se acaba el contrato con ${r.ended.join(' y ')}.`, `Semana nueva: tienes ${CR.ACTS} acciones.`].filter(Boolean).join(' '); ui.draw(); if (r.wk) weekScreen(ui, r, () => pressRoom(ui)); else pressRoom(ui);
+}
+/** La prensa quiere hablar contigo: una pregunta, tres o cuatro respuestas y lo que pasa después. No hace nada si no hay ninguna esperando. */
+export function pressRoom(ui) {
+  const C = ui.o.cfg.career, abs = CR.absOf(C), car = C.model ? ui.o.MODELS[C.model].name : 'coche', T = ui.o.career.on() && ui.o.prensa() && !ui.modal && CR.FAMA.talk(C, car); if (!T) return false; let on = 0, end = false;
+  const html = (body, acts) => `<div role="alertdialog" aria-labelledby="q-t"><div class="cara-p">${frame({})}</div><p class="medio-p">${icon('sonido')}${T.who}</p>${body}<div class="acts">${acts}</div></div>`, m = lay(ui, 'pregunta prensa', html(`<h2 id="q-t">${T.ask}</h2>`, T.says.map(s => `<button>«${s}»</button>`).join('') + '<button class="calla">Sin comentarios</button>'), ev => { const n = B().length; if (ev.up || ev.left || ev.down || ev.right) { on = (on + (ev.up || ev.left ? n - 1 : 1)) % n; mark(); ui.o.ping(false); } else if (ev.ok) B()[on].click(); else if (ev.back || ev.pause) end ? B()[0].click() : (on = n - 1, mark(), ui.o.ping(false)); });
+  const e = $('#capa'), B = () => [...e.querySelectorAll('button')], mark = () => B().forEach((b, i) => b.classList.toggle('on', i === on)), photo = () => develop(ui, [[e.querySelector('.cara-p'), { shot: { solo: mySolo(C.pilot), big: true } }]]), wire = act => { B().forEach((b, i) => { b.onclick = () => act(i); b.onpointerenter = () => { on = i; mark(); }; }); mark(); photo(); };
+  wire(i => { const r = i < T.says.length ? CR.FAMA.answer(C, abs, i, car) : { d: CR.FAMA.silent(C, abs), text: 'El periodista guarda la grabadora. No responder tampoco gusta.' }; ui.o.save(); ui.o.ping(r.d > 0 ? true : null); on = 0; end = true; const d = String(Math.abs(r.d)).replace('.', ',');
+    e.innerHTML = html(`<h2 id="q-t">${r.said ? `«${r.said}»` : 'Sin comentarios'}</h2><p>${r.text}${r.foe ? ` ${r.foe}` : ''}</p><p class="fama-p ${r.d > 0 ? 'bien' : r.d < 0 ? 'mal' : ''}"><b>${r.d > 0 ? '▲ +' : r.d < 0 ? '▼ −' : ''}${r.d ? d : 'Igual'}</b><span>Fama: ${Math.round(C.fame)} de 100</span><i style="--v:${C.fame / 100}"></i></p>`, '<button>Continuar</button>'); wire(() => { m.close(); ui.money(); ui.draw(); }); });
+  ui.o.ping(true); return true;
 }
 /** Pantalla de paso de semana. `q`: lo que devuelve nextWeek. Primero se simulan las carreras y luego se cuenta lo más importante. */
 export function weekScreen(ui, q, done) {

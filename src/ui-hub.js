@@ -33,7 +33,7 @@ const soloOf = p => `pilot:${p.n}-${poseOf(p)}-${garbCode(garbFor(p))}`;
 function pictureOf(ui, n, big) { const C = ui.o.cfg.career, q = n.img || '', who = q === 'car' && C.world.ps.find(p => p.i === n.who); if (who) return { shot: ['joven', 'adios', 'sube', 'baja'].includes(n.k) ? { solo: soloOf(who), big } : carShot(who, big) }; if (q === 'tu' && C.model) return { shot: myShot(ui, big) }; return { track: q.startsWith('pista:') ? q.slice(6) : ['costa', 'sierra', 'autodromo'][n.w % 3] }; }
 /** Las fotos de los circuitos van en pequeño donde salen muchas a la vez; `big`: la grande. */
 export const frame = (P, big) => P.tracks ? `<i class="tiras n${P.tracks.length}">${P.tracks.map(t => `<i class="fondo m-${t}"></i>`).join('')}</i>` : P.track ? `<i class="fondo ${big ? 'f' : 'm'}-${P.track}"></i>` : '<i class="fondo"><canvas></canvas></i>';
-const KIND = { foe: 'Tu rival', gp: 'Resultados', sube: 'Ascenso', pieza: 'Taller', coche: 'Fichaje', joven: 'Nueva promesa', adios: 'Retirada', rec: 'Récord', tu: 'Tu equipo', copa: 'Tu equipo' };
+const KIND = { foe: 'Tu rival', gp: 'Resultados', sube: 'Ascenso', pieza: 'Taller', coche: 'Fichaje', joven: 'Nueva promesa', adios: 'Retirada', rec: 'Récord', tu: 'Tu equipo', copa: 'Tu equipo', prensa: 'Entrevista' };
 /** Revela las fotos de coches de un trozo de página. `L`: [elemento, foto]. */
 export const develop = (ui, L) => { for (const [e, P] of L) { const c = P?.shot && e?.querySelector('canvas'); if (c) ui.o.photo(c, P.shot, P.shot.model); } };
 // ---------- la central ----------
