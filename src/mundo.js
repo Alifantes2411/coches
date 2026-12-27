@@ -3,6 +3,7 @@
 import { PUSH } from './conduccion.js';
 import { CARS, TRACKS, buildRating, engineSpec, partIds, partSet } from '../engine/index.ts';
 import * as PARTS from './parts.js';
+import { gradeOf, topGrade } from './grados.js';
 import { MADE_IDS, REAL_IDS, bodyOf, isReal, realOn } from './catalogo.js';
 import { NATIONS, firstNames, lastNames } from './drivers.js';
 import { LOOK, stockLook } from './aspecto.js';
@@ -47,8 +48,8 @@ export const GAINS = ['', 'estrena filtro y escape deportivos', 'reprograma el m
 const PRICE = [0, 440, 680, 960, 3150, 4100, 7500], ladders = {}; export const TOP = STEPS.length - 1;
 let LIMIT = () => 200, WORTH = () => 3000; /** Límite de CV y precio de cada coche: los da la tienda (carrera.js). */ export const setShop = (limit, worth) => { LIMIT = limit; WORTH = worth; };
 const hpOf = (m, b) => Math.round(engineSpec(CARS[m], partSet(partIds(CARS[m], b))).hp);
-/** Montajes de un modelo en una categoría, del de serie al más preparado: [{build, hp, pr}]. Las piezas que pasarían de los CV permitidos se quedan fuera. */
-export function ladder(m, cls = 'X', cv) { return ladders[m + (cv || cls)] ||= (() => { let b; const cap = cv ? cv > 300 ? cv : Math.min(LIMIT(m), cv) : unlimited(catOf(cls)) ? Math.max(700, LIMIT(m)) : Math.min(LIMIT(m), catOf(cls).max); return STEPS.map(L => { for (const [s, p] of L) { if (!PARTS.choices(m, b, s).list.includes(p)) continue; const n = PARTS.withPart(m, b, s, p); if (hpOf(m, n) <= cap) b = n; } return { build: b, hp: hpOf(m, b), pr: buildRating(CARS[m], b) }; }); })(); }
+/** Montajes de un modelo en una categoría, del de serie al más preparado: [{build, hp, pr}]. Las piezas que pasarían de los CV permitidos o del grado de la categoría se quedan fuera. */
+export function ladder(m, cls = 'X', cv) { return ladders[m + (cv || cls)] ||= (() => { let b; const cap = cv ? cv > 300 ? cv : Math.min(LIMIT(m), cv) : unlimited(catOf(cls)) ? Math.max(700, LIMIT(m)) : Math.min(LIMIT(m), catOf(cls).max); const top = cls ? topGrade(cls) : cv ? topGrade(clubClass(cv)) : 5; return STEPS.map(L => { for (const [s, p] of L) { if (gradeOf(p) > top || !PARTS.choices(m, b, s).list.includes(p)) continue; const n = PARTS.withPart(m, b, s, p); if (hpOf(m, n) <= cap) b = n; } return { build: b, hp: hpOf(m, b), pr: buildRating(CARS[m], b) }; }); })(); }
 export const carOf = p => ladder(p.m, p.k)[p.v], tierOf = p => p.k;
 /** Coches con los que se corre en cada categoría. */
 const GENUINE = { P: ['c3', 'p206', 'fiesta', 'ibiza', 'clio', 'polo', 'corsa'], T: ['corsa', 'punto', 'mini', 'corsa', 'punto', 'p206', 'c3'], X: ['mini', 'delta', 'mini', 'delta', 'punto'] };
@@ -203,7 +204,7 @@ export function live(W, abs, quiet, me) {
   if (on) for (const c of CLASSES) { const ev = eventOf(abs, c.id); if (W.done === on.abs && W.did === c.id) { const g = W.h.g.find(q => q[0] === abs && q[1] === c.id && !(q[4] > 1)); if (g) wk.gp.push({ cls: c.id, i: g[2], name: ev.name, track: ev.rounds[2].track, pts: g[3] }); continue; } const best = playEvent(W, ev, c.id, groups(W, abs, c.id))[0]?.[0]; if (!best) continue; /* manda quien gana el nivel 1 */ H.logWin(W.h, abs, c.id, best.p, best.total); wk.gp.push({ cls: c.id, i: best.p.i, name: ev.name, track: ev.rounds[2].track, pts: best.total }); const [t, x] = some(WINS, r)(nameOf(best.p), c.name, named(ev, 1).the); if (c.id !== 'P' || r() < .5) tell('gp', t, `${x} Suma ${best.total} puntos.`, r() < .5 ? 'car' : 'pista:' + ev.rounds[2].track, best.p.i); }
   sideRaces(W, abs, r, wk); for (const [track, p, t, cls] of W.fell || []) { const e = W.ps.find(q => q.i === p.i); if (e) renown(e, RENOWN.rec); const k = wk.rec.findIndex(q => q.track === track && q.cls === cls); if (k >= 0) wk.rec.splice(k, 1); wk.rec.push({ track, cls, t, i: p.i }); }
   const fell = W.fell?.sort((a, b) => 'XTP'.indexOf(a[3]) - 'XTP'.indexOf(b[3]))[0]; delete W.fell; if (fell && r() < .6) tell('rec', `${nameOf(fell[1])} bate el récord de ${placeOf(fell[0])}`, `${clock(fell[2])} con su ${CARS[fell[1].m].name}, en ${catOf(fell[3]).name}.`, 'pista:' + fell[0], fell[1].i);
-  const best = new Set(ranking(W, abs).slice(0, 40).map(q => q.p.i)); let told = 0;
+  const best = new Set(ranking(W, abs).slice(0, 40).map(q => q.p.i)); let told = 0; if (me?.pr) chase(W, abs, me, r, tell, wk);
   for (const p of W.ps) {
     p.s = +Math.max(10, Math.min(p.g, p.s + (p.a < 24 ? .16 : p.a < 31 ? .07 : p.a < 35 ? .01 : -.05) * (.4 + r() * 1.2))).toFixed(2); p.fa = +((p.fa || 0) * RENOWN.cool).toFixed(1); p.e += Math.round(40 + p.s * 2.2 + p.fa * RENOWN.cash + (best.has(p.i) ? 120 : 0)); p.r = p.r.filter(q => q[0] >= abs + 1 - YEAR); // los de hace un año justo ya no cuentan, pero se guardan para poder comparar
     if (p.v < TOP && p.e > PRICE[p.v + 1] * 1.5 && r() < .045) { p.e -= PRICE[p.v + 1]; p.v++; if (best.has(p.i) && told++ < 1 && r() < .5) tell('pieza', `${nameOf(p)} mejora su coche`, `${CARS[p.m].name}: ${GAINS[p.v]}. Ya tiene ${carOf(p).hp} CV.`, 'car', p.i); }
@@ -214,6 +215,15 @@ export function live(W, abs, quiet, me) {
   if ((abs + 1) % YEAR === 0) { for (const p of [...W.ps]) { p.a++; if (p.a > 41 || p.a > 35 && r() < (p.a - 34) * .07) { retire(W, p, abs, tell); fill(W, r, abs, tell, p); } } }
   fill(W, r, abs, tell);
   const first = ['tu', 'foe', 'copa', 'gp', 'rec', 'coche', 'sube', 'baja', 'joven', 'pieza', 'adios'], mine = W.news.filter(n => n.w === abs).sort((a, b) => first.indexOf(a.k) - first.indexOf(b.k)); W.news = [...mine, ...W.news.filter(n => n.w !== abs)]; return W; // lo más sonado de la semana, arriba
+}
+const CATCH = .34; // probabilidad por semana
+/** Los que van cerca de ti en la clasificación no se quedan de brazos cruzados: si tu coche es mejor que el suyo, buscan dinero y lo mejoran, o cambian de coche cuando ya no da más. */
+function chase(W, abs, me, r, tell, wk) {
+  const R = ranking(W, abs, me, me.k), my = R.findIndex(q => !q.p.i); let told = 0; for (const { p } of R.slice(Math.max(0, my - 20), my + 9)) {
+    if (!p.i || carOf(p).pr >= me.pr * .985 || r() > CATCH) continue; const L = ladder(p.m, p.k), v = L.findIndex((q, i) => i > p.v && q.pr > L[p.v].pr + 2);
+    if (v > 0) { p.v = v; p.e = Math.max(0, p.e - PRICE[v]); if (told++ < 1 && r() < .3) tell('pieza', `${nameOf(p)} no quiere quedarse atrás`, `${CARS[p.m].name}: ${GAINS[v]}. Va cerca de ti en la clasificación.`, 'car', p.i); }
+    else if (r() < .35) { const old = p.m, B = rated(p.k).filter(m => ladder(m, p.k)[3].pr > L[p.v].pr); if (!B.length) continue; p.m = some(B, r); p.v = 3; p.e = Math.round(p.e * .5); wk.buys.push({ i: p.i, from: CARS[old].name, m: p.m, hp: carOf(p).hp }); if (told++ < 1) tell('coche', `${nameOf(p)} cambia de coche`, `Deja su ${CARS[old].name} y ficha un ${CARS[p.m].name} para no perderte de vista.`, 'car', p.i); }
+  }
 }
 /** Alguien lo deja, y se anuncia siempre. */
 function retire(W, p, abs, tell) { W.ps.splice(W.ps.indexOf(p), 1); W.wk?.out.push({ n: nameOf(p), c: p.n, a: p.a, w: p.w, q: p.q, cls: p.k }); tell('adios', `${nameOf(p)} se retira`, `Deja ${catOf(p.k).name} a los ${p.a} años, tras ${p.q} carreras${p.w ? ` y ${p.w} ${p.w === 1 ? 'victoria' : 'victorias'}` : ''}.`, 'pista:' + VENUES[p.i % VENUES.length]); }
