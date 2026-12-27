@@ -217,6 +217,7 @@ class Car:
         # costado
         xa = c['puertas']['xa']
         lab[band & (x > xa - .3) & (v['bf'] < 0) & (C[:, Z] > c['puertas']['bajo'])] = 'aletaF'
+        lab[band & (x > h.axle) & (C[:, Z] <= c['puertas']['bajo'])] = 'paraF'
         lab[band & (x > 0) & (v['bf'] >= 0)] = 'paraF'
         lab[g['capo']] = 'aletaF'
         lab[g['capo'] & (v['hs'] < 0) & (v['hr'] < 0)] = 'cowl'
@@ -250,7 +251,13 @@ class Car:
         lab[g['luneta'] & (v['rsf'] < 0)] = 'luneta'
         for a in ('af', 'ar'):
             lab[band & (v[a] < 0)] = 'nada'
-        s.lab = lab
+        s.lab, s.zona = lab, M.G.copy()
+        s.M.G = s.acabado(C, v)
+        s._kd = {}
+
+    def acabado(s, C, v):
+        """Acabado de cada cara de la chapa: 0 pintura, 1 franja, 2 negro."""
+        return np.zeros(len(C), int)
 
     def region(s, *names):
         return s.M.take(np.isin(s.lab, names))
