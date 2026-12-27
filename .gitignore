@@ -2,3 +2,6 @@ node_modules
 dist/instalador/
 prueba/
 __pycache__
+modelos/registro.json.lock
+modelos/coches/*.glb
+modelos/blend/

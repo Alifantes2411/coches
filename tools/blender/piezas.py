@@ -175,6 +175,8 @@ class Car(Nervios):
         for i, st in enumerate(c.get('franjas', [])):
             for j, e in enumerate(st['lim']):
                 cut(f'fr{i}{j}', lambda P, e=e, st=st: s.medida(st['modo'], P) - e, zone(*st['zonas']), size=.05)
+            for j, (x0, sesgo) in enumerate(st.get('fin', [])):       # remates inclinados: (x en la cintura, avance por metro bajado)
+                cut(f'fx{i}{j}', lambda P, x0=x0, sesgo=sesgo: P[:, X] - x0 - sesgo * (P[:, Z] - h.crest(P[:, X])), zone(*st['zonas']), size=.05)
         # línea de cintura (separa el marco de la ventanilla del cuerpo de la puerta) y borde del revestido de plástico
         cut('cinta', lambda P: P[:, Z] - h.crest(P[:, X]) - .006, zone('cabina', 'lado'), size=.05)
         rv = c.get('revestido')
@@ -282,6 +284,8 @@ class Car(Nervios):
         for i, f in enumerate(c.get('franjas', [])):
             k = zona(*f['zonas'])
             m = k & (v[f'fr{i}0'] > 0) & (v[f'fr{i}1'] < 0)
+            if 'fin' in f:
+                m &= (v[f'fx{i}0'] > 0) & (v[f'fx{i}1'] < 0)
             A[m] = f.get('acabado', 1)
         if c.get('techo2'):
             A[zona('techo') | (zona('cabina', 'luna', 'luneta') & (s.lab == 'chasis'))] = c['techo2'] if c['techo2'] is not True else 1

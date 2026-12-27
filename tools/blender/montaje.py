@@ -60,10 +60,10 @@ def junta(L):
     return dict(P=np.concatenate([a[0] for a in L]), N=np.concatenate([a[1] for a in L]), T=np.concatenate([a[2] + k for a, k in zip(L, o)]), UV=np.concatenate([a[3] for a in L]), C=np.concatenate([a[4] for a in L]))
 
 
-def limpia(d):
+def limpia(d, kn=30, ku=4096):
     """Suelda vértices iguales y quita caras degeneradas."""
     P, N, UV, C = d['P'], unit(d['N']), d['UV'], d['C']
-    k = np.concatenate([np.round(P / 1e-5), np.round(N * 60), np.round(UV * 8192), np.round(C * 255)], 1).astype(np.int64)
+    k = np.concatenate([np.round(P / 1e-5), np.round(N * kn), np.round(UV * ku), np.round(C * 64)], 1).astype(np.int64)
     _, f, inv = np.unique(k, axis=0, return_index=True, return_inverse=True)
     T = inv.ravel()[d['T']]
     A, B, D = P[f][T[:, 0]], P[f][T[:, 1]], P[f][T[:, 2]]
@@ -77,7 +77,7 @@ def limpia(d):
     return dict(P=P[f][u], N=N[f][u], T=inv.reshape(-1, 3), UV=UV[f][u], C=C[f][u])
 
 
-def reduce(M, ratio, borde=True):
+def reduce(M, ratio, borde=True, suave=0):
     """Menos triángulos conservando el aspecto: la normal de cada vértice nuevo se toma del original más parecido."""
     from chapa import aligera
     from scipy.spatial import cKDTree
@@ -86,6 +86,8 @@ def reduce(M, ratio, borde=True):
     R = aligera(M, ratio, borde, minimo=0)
     if not len(R.T):
         return M
+    if suave:
+        R = R.renormal(suave)
     k = min(8, len(M.P))
     d, i = cKDTree(M.P).query(R.P, k=k)
     c = np.einsum('ijk,ik->ij', M.N[i], R.N) - d / (d[:, :1] + .02) * .15
@@ -97,7 +99,8 @@ def reduce(M, ratio, borde=True):
 
 
 # cuánto queda de cada grupo en los niveles 1 (rivales cercanos) y 2 (lejanos). Tamaño: lo menor que eso se quita.
-NIVEL = {1: dict(piel=.42, dentro=.10, optica=.40, detalle=.38, rueda=1, interior=.13, motor=.10, minimo=.022), 2: dict(piel=.085, dentro=0, optica=.10, detalle=.12, rueda=1, interior=.022, motor=0, minimo=.075)}
+REBAJA = dict(interior=.62, motor=.72, herraje=.6)        # nivel 0: lo que se ve menos lleva menos triángulos
+NIVEL = {1: dict(piel=.42, dentro=.10, optica=.40, detalle=.38, rueda=1, interior=.13, motor=.10, herraje=.25, minimo=.022), 2: dict(piel=.085, dentro=0, optica=.10, detalle=.12, rueda=1, interior=.022, motor=0, herraje=0, minimo=.075)}
 
 
 class Montaje:
@@ -132,10 +135,12 @@ class Montaje:
                     if isinstance(v, tuple):
                         L.append(v)
                     else:
-                        L.append((reduce(join(v).weld(), q[k[2]] * (.6 if k[0] == 'Glass' else 1), nivel == 1 and k[2] == 'piel'), k[0], k[1], None, k[2]))
+                        L.append((reduce(join(v).weld(), q[k[2]] * (.6 if k[0] == 'Glass' else 1), nivel == 1 and k[2] == 'piel', 62), k[0], k[1], None, k[2]))
             for m, mat, col, uv, g in L:
                 if not len(m.T):
                     continue
+                if not q and g in REBAJA and uv is None and (col is None or np.ndim(col) < 2) and len(m.T) > 160:
+                    m = reduce(m, REBAJA[g], False)
                 if mat in ESPECIALES:
                     name = mat
                     if uv is None:
@@ -169,10 +174,11 @@ class Montaje:
                     if col is not None:
                         c[:, :3] *= np.asarray(col, float)[..., :3]
                 out.setdefault(parte, {}).setdefault(name, []).append((m.P, m.N, m.T, np.asarray(uv, float), c))
-        r = {p: {k: limpia(junta(L)) for k, L in d.items()} for p, d in out.items()}
+        r = {p: {k: limpia(junta(L), *((30, 4096), (9, 1024), (5, 256))[nivel]) for k, L in d.items()} for p, d in out.items()}
         r = {p: {k: d for k, d in q_.items() if len(d['T'])} for p, q_ in r.items()}
         r = {p: q_ for p, q_ in r.items() if q_}
         if nivel == 0:
+            s.herr = {p: np.concatenate(q_) for p, q_ in ((p, [m.P for m, *_, g in L if g == 'herraje']) for p, L in s.parts.items()) if q_}
             s.piezas = r
         else:
             s.niveles[nivel] = r
@@ -204,10 +210,11 @@ class Montaje:
         s._tapa = (np.concatenate([P, piso]), np.concatenate([T, [[g, g + 1, g + 2], [g, g + 2, g + 3]]]))
         A = tono(A)
         for q in s.niveles.values():       # los niveles ligeros miden la luz contra el coche completo
-            for z in q.values():
+            for p, z in q.items():
                 for k, d in z.items():
                     if k not in ('Glass', 'Lens') and not k.startswith('Emissive'):
-                        d['C'][:, :3] *= tono(luz(*s._tapa, d['P'], d['N'], rayos, distancia, .004))[:, None]
+                        f = tono(luz(*s._tapa, d['P'], d['N'], rayos, distancia, .004))
+                        d['C'][:, :3] *= (.28 + .72 * f if p in ('Interior', 'Steering_Wheel') else .25 + .75 * f if k == 'Rim' else f)[:, None]
         for (p, k, d), a in zip(op, o):
             d['AO'] = A[a:a + len(d['P'])]
             if p in ('Interior', 'Steering_Wheel'):      # dentro no llega casi luz: se aclara para que se lea

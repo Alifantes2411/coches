@@ -44,20 +44,20 @@ class Glb {
     if (p.emite) { m.emissiveFactor = [0, 0, 0]; m.extras = { emite: p.emite }; }     // apagadas: el juego sube la emisión al encender
     return this.mat[n] = this.j.materials.push(m) - 1;
   }
-  prim(mat, { V, T, n }, extras) {
+  prim(mat, { V, T, n }, extras, bits = 13, tex = 4096) {
     const P = new Float32Array(n * 3), N = new Float32Array(n * 4), U = new Float32Array(n * 2), C = new Uint8Array(n * 4); let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], dentro = true;
-    for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { P[i * 3 + k] = V[i * 12 + k]; N[i * 4 + k] = V[i * 12 + 3 + k]; } for (let k = 0; k < 2; k++) { const u = U[i * 2 + k] = V[i * 12 + 6 + k]; if (u < 0 || u > 1) dentro = false; } for (let k = 0; k < 4; k++) C[i * 4 + k] = Math.round(Math.min(1, Math.max(0, V[i * 12 + 8 + k])) * 255); }
+    for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { P[i * 3 + k] = V[i * 12 + k]; N[i * 4 + k] = V[i * 12 + 3 + k]; } for (let k = 0; k < 2; k++) { const u = U[i * 2 + k] = V[i * 12 + 6 + k]; if (u < 0 || u > 1) dentro = false; } for (let k = 0; k < 4; k++) C[i * 4 + k] = Math.min(255, Math.round(Math.min(1, Math.max(0, V[i * 12 + 8 + k])) * 63.75) * 4); }
     const pf = COMPRIME ? new Float32Array(1) : null, at = {};
     let D = P, Nn, Un, ut;
-    if (COMPRIME) { const f = E.encodeFilterExp(P, n, 12, 15, 'SharedVector'); at.POSITION = this.vista(f, n, 12, 'ATTRIBUTES', 'EXPONENTIAL', 34962); D = decodeExp(f); }
+    if (COMPRIME) { const f = E.encodeFilterExp(P, n, 12, bits, 'SharedVector'); at.POSITION = this.vista(f, n, 12, 'ATTRIBUTES', 'EXPONENTIAL', 34962); D = decodeExp(f); }
     else at.POSITION = this.vista(P, n, 12, 'ATTRIBUTES', null, 34962);
     for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { const q = D[i * 3 + k]; if (q < lo[k]) lo[k] = q; if (q > hi[k]) hi[k] = q; }
     at.POSITION = this.acc({ bufferView: at.POSITION, componentType: 5126, count: n, type: 'VEC3', min: lo, max: hi });
     if (COMPRIME) at.NORMAL = this.vista(E.encodeFilterOct(N, n, 4, 8), n, 4, 'ATTRIBUTES', 'OCTAHEDRAL', 34962);
     else { const q = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) q[i * 4 + k] = Math.round(N[i * 4 + k] * 127); at.NORMAL = this.vista(q, n, 4, 'ATTRIBUTES', null, 34962); }
     at.NORMAL = this.acc({ bufferView: at.NORMAL, componentType: 5120, normalized: true, count: n, type: 'VEC3' }); this.ext.add('KHR_mesh_quantization');
-    if (dentro) { const q = new Uint16Array(n * 2); for (let i = 0; i < n * 2; i++) q[i] = Math.round(U[i] * 65535); at.TEXCOORD_0 = this.acc({ bufferView: this.vista(q, n, 4, 'ATTRIBUTES', null, 34962), componentType: 5123, normalized: true, count: n, type: 'VEC2' }); }
-    else at.TEXCOORD_0 = this.acc({ bufferView: COMPRIME ? this.vista(E.encodeFilterExp(U, n, 8, 12, 'SharedVector'), n, 8, 'ATTRIBUTES', 'EXPONENTIAL', 34962) : this.vista(U, n, 8, 'ATTRIBUTES', null, 34962), componentType: 5126, count: n, type: 'VEC2' });
+    if (dentro) { const q = new Uint16Array(n * 2); for (let i = 0; i < n * 2; i++) q[i] = Math.min(65535, Math.round(U[i] * tex) * (65536 / tex)); at.TEXCOORD_0 = this.acc({ bufferView: this.vista(q, n, 4, 'ATTRIBUTES', null, 34962), componentType: 5123, normalized: true, count: n, type: 'VEC2' }); }
+    else at.TEXCOORD_0 = this.acc({ bufferView: COMPRIME ? this.vista(E.encodeFilterExp(U, n, 8, tex > 2000 ? 11 : 9, 'SharedVector'), n, 8, 'ATTRIBUTES', 'EXPONENTIAL', 34962) : this.vista(U, n, 8, 'ATTRIBUTES', null, 34962), componentType: 5126, count: n, type: 'VEC2' });
     at.COLOR_0 = this.acc({ bufferView: this.vista(C, n, 4, 'ATTRIBUTES', null, 34962), componentType: 5121, normalized: true, count: n, type: 'VEC4' });
     const corto = n < 65535, I = corto ? new Uint16Array(T) : T;
     const ix = this.acc({ bufferView: this.vista(I, T.length, corto ? 2 : 4, 'TRIANGLES', null, 34963), componentType: corto ? 5123 : 5125, count: T.length, type: 'SCALAR' });
@@ -74,29 +74,34 @@ class Glb {
 }
 function decodeExp(u8) { const i = new Int32Array(u8.buffer, u8.byteOffset, u8.byteLength / 4), f = new Float32Array(i.length); for (let k = 0; k < i.length; k++) f[k] = (i[k] << 8 >> 8) * 2 ** (i[k] >> 24); return f; }
 
-const base = path.join(salida, J.ficha.id), info = {};
-{ // nivel 0
-  const g = new Glb(), id = {}, pos = {}; let tri = 0, dc = 0, ver = 0;
+const base = path.join(salida, J.ficha.id), info = {}, RUEDAS = ['FL', 'FR', 'RL', 'RR'];
+{ // nivel 0. Lo repetido no se guarda: `copia` (y `refleja`) dicen de qué nodo sale la malla; `mitad` = nº de índices que hay que reflejar en x
+  const g = new Glb(), id = {}, pos = {}, cu = {}; let tri = 0, dc = 0, ver = 0, guardados = 0;
   for (const n of J.nodos) {
     const p = n.padre ? pos[n.padre] : [0, 0, 0], t = n.pos.map((v, k) => v - p[k]); pos[n.nombre] = n.pos;
     const o = { name: n.nombre }; if (t.some(v => Math.abs(v) > 1e-7)) o.translation = t; if (n.extras) o.extras = n.extras;
     if (!n.padre) { const { piezas, ...f } = J.ficha; o.extras = f; }
-    if (n.prims) { const ps = Object.entries(n.prims).map(([m, p]) => { const q = malla(p); tri += q.T.length / 3; ver += q.n; dc++; return g.prim(m, q); }); o.mesh = g.j.meshes.push({ name: n.nombre, primitives: ps }) - 1; }
+    if (n.prims) {
+      const c = cu[n.nombre] = [0, 0, 0], ps = Object.entries(n.prims).map(([m, L]) => { const q = une(L.map(malla)), k = L[0].mitad ? q.r[0] : [0, 0, 0, 0]; c[0] += (q.T.length + k[3]) / 3; c[1] += q.n + k[1]; c[2]++; guardados += q.T.length / 3; return g.prim(m, q, k[3] ? { mitad: k[3], vertices: k[1] } : undefined, /Chassis_Core$/.test(n.nombre) ? 14 : 13); });
+      o.mesh = g.j.meshes.push({ name: n.nombre, primitives: ps }) - 1;
+    }
+    const c = cu[n.extras?.copia ?? n.nombre]; if (c) { tri += c[0]; ver += c[1]; dc += c[2]; }
     id[n.nombre] = g.nodo(o); if (n.padre) (g.j.nodes[id[n.padre]].children ??= []).push(id[n.nombre]); else g.j.scenes[0].nodes.push(id[n.nombre]);
   }
-  info.lod0 = { triangulos: tri, vertices: ver, llamadas: dc, bytes: g.guarda(base + '.glb') };
+  info.lod0 = { triangulos: tri, guardados, vertices: ver, llamadas: dc, bytes: g.guarda(base + '.glb') };
 }
-if (Object.keys(J.niveles).length) {
-  const g = new Glb();
+if (Object.keys(J.niveles).length) { // niveles 1 y 2: tramos = [pieza, vértice, nº, índice, nº, modo] con modo 0 tal cual, 1 mitad que se refleja, o el nombre de la pieza gemela
+  const g = new Glb(), wh = J.nodos.filter(n => /_Wheel_.._Pivot$/.test(n.nombre));
   for (const [niv, Q] of Object.entries(J.niveles)) {
     let tri = 0, dc = 0, ver = 0; const R = `${J.raiz}_LOD${niv}`, raiz = g.nodo({ name: R, children: [], extras: { nivel: +niv, id: J.ficha.id } }); g.j.scenes[0].nodes.push(raiz);
     for (const [grupo, ms] of Object.entries(Q)) {
-      const ps = Object.entries(ms).map(([m, L]) => { const u = une(L.map(malla)); tri += u.T.length / 3; ver += u.n; dc++; return g.prim(m, u, grupo === 'Body' ? { tramos: L.map((p, i) => [p.pieza, ...u.r[i]]) } : undefined); });
-      const w = grupo.startsWith('Wheel') ? J.nodos.find(n => n.nombre === `${J.raiz}_${grupo}_Pivot`).pos : null, o = { name: `${R}_${grupo}`, mesh: g.j.meshes.push({ name: `${R}_${grupo}`, primitives: ps }) - 1 };
-      if (w) { const pv = g.nodo({ name: `${R}_${grupo}_Pivot`, translation: w, children: [g.nodo(o)] }); g.j.nodes[raiz].children.push(pv); } else g.j.nodes[raiz].children.push(g.nodo(o));
+      const rueda = grupo === 'Wheel', ps = Object.entries(ms).map(([m, L]) => { const u = une(L.map(malla)); L.forEach((p, i) => { const k = rueda ? 4 : p.mitad || p.par ? 2 : 1; tri += u.r[i][3] / 3 * k; ver += u.r[i][1] * k; }); dc += rueda ? 4 : 1; return g.prim(m, u, rueda ? undefined : { tramos: L.map((p, i) => [p.pieza, ...u.r[i], p.par ?? (p.mitad ? 1 : 0)]) }, niv === '1' ? 13 : 11, niv === '1' ? 2048 : 1024); });
+      const mesh = g.j.meshes.push({ name: `${R}_${grupo}`, primitives: ps }) - 1;
+      if (!rueda) g.j.nodes[raiz].children.push(g.nodo({ name: `${R}_Body`, mesh }));
+      else for (const w of wh) { const c = w.nombre.match(/Wheel_(..)_/)[1], o = c === 'FL' ? { name: `${R}_Wheel_FL`, mesh } : { name: `${R}_Wheel_${c}`, extras: { copia: `${R}_Wheel_FL`, refleja: c[1] === 'R' } }; g.j.nodes[raiz].children.push(g.nodo({ name: `${R}_Wheel_${c}_Pivot`, translation: w.pos, children: [g.nodo(o)] })); }
     }
     info['lod' + niv] = { triangulos: tri, vertices: ver, llamadas: dc };
   }
   info.bytes_lod = g.guarda(base + '_lod.glb');
 }
-J.ficha.exportado = info; fs.writeFileSync(base + '.json', JSON.stringify(J.ficha, null, 1)); console.log(JSON.stringify({ id: J.ficha.id, ...info }));
+J.ficha.exportado = info; fs.writeFileSync(base + '.json', JSON.stringify(J.ficha)); console.log(JSON.stringify({ id: J.ficha.id, ...info }));

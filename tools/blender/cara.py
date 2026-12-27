@@ -429,41 +429,46 @@ class Cara:
             s._sil = np.array(out)
         return s._sil
 
-    def rotulo(s, part, txt, p, n, alto=.028, acab='cromo', ancho=None, hondo=.0035, espacio=1.12, fuente='Barlow'):
-        """Letras de verdad, con relieve, apoyadas en la chapa."""
-        import bpy
+    def letras(s, txt, espacio=1.12, fuente='Barlow'):
+        """Contorno relleno de un texto, centrado y con alto 1: (vértices, triángulos)."""
+        import bpy, os
         cu = bpy.data.curves.new('t', 'FONT')
         cu.body, cu.size, cu.extrude, cu.space_character = txt, 1, 0, espacio
-        import os
-        for f in (os.path.join(ac.RAIZ, 'src/assets/fuentes', 'barlow-condensed-latin-700-italic.woff2' if fuente == 'cursiva' else 'barlow-condensed-latin-600-normal.woff2'),):
-            if os.path.exists(f):
-                cu.font = bpy.data.fonts.load(f, check_existing=True)
-                break
+        f = os.path.join(ac.RAIZ, 'src/assets/fuentes', 'barlow-condensed-latin-700-italic.woff2' if fuente == 'cursiva' else 'barlow-condensed-latin-600-normal.woff2')
+        if os.path.exists(f):
+            cu.font = bpy.data.fonts.load(f, check_existing=True)
         cu.resolution_u = 2
         o = bpy.data.objects.new('t', cu)
         bpy.context.scene.collection.objects.link(o)
-        ev = o.evaluated_get(bpy.context.evaluated_depsgraph_get())
-        me = ev.to_mesh()
+        me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
         me.calc_loop_triangles()
         V = np.array([v.co[:2] for v in me.vertices])
         T = np.array([t.vertices for t in me.loop_triangles])
         bpy.data.objects.remove(o)
         V, inv = np.unique(np.round(V, 5), axis=0, return_inverse=True)
         T = inv.ravel()[T]
-        ok = (T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])
-        T = T[ok]
+        T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
         a2 = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
         T[a2 < 0] = T[a2 < 0][:, ::-1]
         T = T[abs(a2) > 1e-9]
         lo, hi = V.min(0), V.max(0)
-        k = alto / (hi[1] - lo[1])
-        if ancho:
-            k = min(k, ancho / (hi[0] - lo[0]))
-        V = (V - (lo + hi) / 2) * k
+        return (V - (lo + hi) / 2) / (hi[1] - lo[1]), T
+
+    def rotulo(s, part, txt, p, n, alto=.028, acab='cromo', ancho=None, hondo=.0035, espacio=1.12, fuente='Barlow', lector=None):
+        """Letras de verdad, con relieve, apoyadas en la chapa. `lector((y, z)…)` da el punto de la chapa: así siguen su curva."""
+        V, T = s.letras(txt, espacio, fuente)
+        k = alto if not ancho else min(alto, ancho / np.ptp(V[:, 0]))
+        V = V * k
         n = unit(np.asarray(n, float))
         right = unit(np.cross([0, 0, 1.], n))
         up = np.cross(n, right)
         f3 = lambda z: p + right * V[:, :1] + up * V[:, 1:] + n * z
+        if lector:
+            q = np.stack([p[1] + right[1] * V[:, 0], p[2] + V[:, 1]], 1)
+            sg = np.where(q[:, 0] < 0, -1, 1)
+            b0, _ = lector(np.stack([abs(q[:, 0]), q[:, 1]], 1))
+            b0 = b0 * np.stack([np.ones(len(sg)), sg, np.ones(len(sg))], 1)
+            f3 = lambda z: b0 + n * z
         m = len(V)
         L = loops(T)
         A, B = f3(hondo), f3(-.002)

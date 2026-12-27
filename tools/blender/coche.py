@@ -61,7 +61,7 @@ class Coche(Chapa, Cara, Ruedas, Remates, Habitaculo, Mecanica, Montaje):
             s.topes['Trunk_Lid'] = 88
         else:
             x1 = T.P[T.P[:, 2] > T.P[:, 2].max() - .10][:, 0].max()
-            s.ejes['Trunk_Lid'] = np.array([x1 + .012, 0, T.P[T.P[:, 0] > x1 - .25][:, 2].max() - .004])
+            s.ejes['Trunk_Lid'] = np.array([x1 + (.024 if tipo == 'porton' else .012), 0, T.P[T.P[:, 0] > x1 - .25][:, 2].max() + (.004 if tipo == 'porton' else -.004)])
             s.topes['Trunk_Lid'] = 78 if tipo == 'porton' else 72
         s.signo = {'Hood': -1, 'Trunk_Lid': 1 if tipo != 'caja' else -1}
 
@@ -128,7 +128,7 @@ class Coche(Chapa, Cara, Ruedas, Remates, Habitaculo, Mecanica, Montaje):
         s._mete = .012
         g('motor'), s.mecanica()
         s._mete = None
-        s.herrajes()
+        g('herraje'), s.herrajes()
         s.monta()
         if niveles:
             s.monta(1), s.monta(2)

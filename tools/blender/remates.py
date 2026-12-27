@@ -205,8 +205,12 @@ class Remates:
     def escapes(s):
         h, c = s.s, s.c
         o = c.get('escape', {})
-        r, ys, z = o.get('r', .026), o.get('y', [-.42]), o.get('z', h.zdif - o.get('r', .026) * .6)
-        xe = h.B + o.get('mete', .035)
+        r, ys = o.get('r', .026), o.get('y', [-.42])
+        q = s.borde_bajo('paraR', -1)
+        yb, zb, xb = q[:, 1], q[:, 2], q[:, 0]
+        # la boca asoma justo por debajo del borde del paragolpes y sale un par de centímetros por detrás de él
+        z = o.get('z', min(np.interp(abs(np.array(ys)) + r, yb, zb).min(), np.interp(abs(np.array(ys)) - r, yb, zb).min()) - r * 1.12)
+        xe = np.interp(max(abs(np.array(ys))), yb, xb) - o.get('sale', .030)
         for y in ys:
             prof = [(r * .78, -.10), (r * .82, .0), (r * .90, .002), (r, 0), (r * 1.0, -.10), (r * .9, -.17), (r * .72, -.24)]
             e = coloca(lathe(prof, 24, angle=40), np.array([xe, y, z]), (-1., 0, 0))
@@ -244,10 +248,16 @@ class Remates:
             q = e['tras']
             p, n = s.zagaP(np.array([[.004, q[0]]]))
             s.emblema('Trunk_Lid', p[0] * [1, 0, 1], n[0] * [1, 0, 1], q[1])
+        # nombres: se arriman al borde de la tapa sin pisar los pilotos
+        T, L = s.region('porton').P, s.region('piloto').P
         for r in c.get('rotulos', []):   # texto, y (+ derecha del coche visto por detrás), z, alto
-            p, n = s.zagaP(np.array([[abs(r['y']), r['z']]]))
-            sg = np.sign(r['y']) or 1
-            s.rotulo(r.get('pieza', 'Trunk_Lid'), r['t'], p[0] * [1, sg, 1], n[0] * [1, sg, 1], r.get('alto', .026), r.get('acabado', 'cromo'), r.get('ancho'), fuente=r.get('fuente', ''))
+            z, sg, al = r['z'], np.sign(r['y']), r.get('alto', .026)
+            an = np.ptp(s.letras(r['t'], fuente=r.get('fuente', ''))[0][:, 0]) * al / 2
+            tope = min(T[abs(T[:, 2] - z) < .04][:, 1].max(), np.append(L[abs(L[:, 2] - z) < .03][:, 1], 9).min()) - .022 - an
+            y = min(abs(r['y']), tope)
+            p, n = s.zagaP(np.array([[max(y, .001), z]]))
+            sg = sg or 1
+            s.rotulo(r.get('pieza', 'Trunk_Lid'), r['t'], p[0] * [1, sg if y > .01 else 0, 1], n[0] * [1, sg, 1], al, r.get('acabado', 'cromo'), fuente=r.get('fuente', ''), lector=s.zagaP)
 
     # ---------------------------------------------------------------- aderezos: alerón, tomas, faldones, aletines
     def aderezos(s):
@@ -263,6 +273,8 @@ class Remates:
             s.labio(A['split'], A.get('kit_acabado', 'negro'))
         if A.get('skirt'):
             s.faldon(A['skirt'], A.get('kit_acabado', 'negro'))
+        if A.get('estribo'):
+            s.estribo(*A['estribo'])
         if A.get('fins'):
             s.difusor(A['fins'])
         if A.get('aleta'):
@@ -396,7 +408,7 @@ class Remates:
         L = max(loops(R.T), key=len)
         p, n = R.P[L], R.N[L]
         h = s.s
-        z = np.where(frente > 0, h.zchin, h.zdif)
+        z = h.zchin if frente > 0 else h.zdif
         b = np.array([h.bottom(x) for x in p[:, 0]])
         q = p[(p[:, 2] < np.minimum(b, z) + .012 + .02) & (p[:, 0] * frente > h.axle)]
         q = q[np.argsort(q[:, 1])]
@@ -430,6 +442,23 @@ class Remates:
         f = [(-.02, .078), (.004, .074), (1., .030), (1.02, .014), (.9, .000), (-3.2, .004)]
         S = np.stack([np.stack([x, y + (sl * a if a > 0 else sale * a), zb + b], 1) for a, b in f], 1)
         s.lr('Chassis_Core', tubo(S, angle=30), acab)
+
+    def estribo(s, sale=.13, acab='plastico'):
+        """Estribo entre las ruedas: tabla con banda antideslizante y soportes."""
+        h = s.s
+        x = np.linspace(h.axle - s.Ra - .035, -h.axle + s.Ra + .035, 26)
+        t = abs(np.linspace(-1, 1, 26))
+        z = np.full(26, h.bottom(0) + .035)
+        y = s.costado(np.stack([x, h.bottom(x) + .06], 1))[0][:, 1].min() - .015
+        sl = sale * (1 - .35 * smooth(.90, 1, t))
+        sec = [(.0, .012), (.92, .018), (1.0, .008), (1.0, -.016), (.88, -.028), (.0, -.022)]
+        S = np.stack([np.stack([x, y + sl * a, z + b], 1) for a, b in sec], 1)
+        s.lr('Chassis_Core', tubo(S, angle=30), acab)
+        for k in (.38, .54, .70):
+            q = np.stack([x[2:-2], y + sl[2:-2] * k, z[2:-2] + .0150], 1)
+            s.lr('Chassis_Core', sweep(q, .010, .005, up=np.repeat([[0, 0, 1.]], 22, 0), round_=False), 'goma')
+        for xx in np.linspace(x[3], x[-4], 3):
+            s.lr('Chassis_Core', box((xx, y - .02, z[0] - .012), (.05, .16, .018), .004), 'bajos')
 
     def difusor(s, n):
         """Difusor trasero: rampa oscura con sus derivas."""

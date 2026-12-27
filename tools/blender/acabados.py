@@ -239,7 +239,7 @@ TESELAS = {
     'moqueta': (_moqueta('#303136', 41), .120), 'techo': (_tela('#b4b1a8', .95, 58, 42, .00022), .160), 'goma': (_fundido('#111112', .72, 0, 43, .00006), .060), 'bajos': (_bajos('#191919', 44), .26),
     'carbono': (_carbono('#17181a'), .048), 'cromo': (_liso('#dadddf', .055, 1, .01, 51), .10), 'cepillado': (_cepillado('#a9adb2', .34, 52), .070), 'fundido': (_fundido('#9a9da1', .50, .85, 53), .080),
     'acero': (_cepillado('#83878b', .44, 54, .9, .00002), .080), 'hierro': (_fundido('#5a4c42', .66, .7, 55, .0005, .5), .090), 'disco': (_disco('#a7a9ab'), 1.), 'escape': (_cepillado('#b5ab9c', .27, 56, 1, .00002, 1), .10),
-    'reflector': (_liso('#e6e9ec', .10, 1, .01, 57), .10), 'estriado': (_estrias('#e2e5e9', .14, 14), .080), 'difusor': (_prismas('#eef0f2', .22, 12, 0), .050), 'reflectante': (_prismas('#ffffff', .16, 16, 0, .0008), .050),
+    'reflector': (_liso('#e6e9ec', .20, .85, .01, 57), .10), 'estriado': (_estrias('#e2e5e9', .14, 14), .080), 'difusor': (_prismas('#eef0f2', .22, 12, 0), .050), 'reflectante': (_prismas('#ffffff', .16, 16, 0, .0008), .050),
     'malla': (_malla('#2a2b2d'), .080), 'panal': (_panal('#26272a'), .085), 'radiador': (_radiador('#6b6f73'), .100), 'altavoz': (_prismas('#101011', .6, 18, 0, -.0008), .056), 'etiqueta': (_etiqueta(), .20),
     'claro': (_liso('#c4c4c4', .34, seed=61, ruid=.02), .10), 'claro_mate': (_liso('#c4c4c4', .62, seed=62, ruid=.05), .10), 'metal_claro': (_liso('#d2d4d6', .28, .9, .02, 63), .10), 'espejo': (_liso('#eceff1', .015, 1, 0, 64), .10),
 }
@@ -263,7 +263,7 @@ ACABADOS = {
     'goma': ('goma', None), 'junta': ('hueco', None), 'plastico': ('grano_ext', None), 'negro': ('satin', None), 'negro_brillo': ('brillo', None),
     'plastico_int': ('grano', None), 'salpicadero': ('grano', None), 'gris_int': ('claro_mate', '#85878b'), 'techo_int': ('techo', None), 'tarjeta': ('grano', None),
     'tapiceria': ('tela_negra', None), 'asiento': ('tela', '#3a7f86'), 'cuero_negro': ('cuero_negro', None), 'costura': ('claro_mate', '#8f8c84'), 'moqueta': ('moqueta', None), 'cinturon': ('cinta', None),
-    'cromo': ('cromo', None), 'reflector': ('reflector', None), 'lampara_clara': ('metal_claro', '#b4bac0'), 'lampara_negra': ('satin', None), 'aluminio': ('fundido', None), 'acero': ('acero', None),
+    'cromo': ('cromo', None), 'reflector': ('reflector', None), 'lampara_clara': ('claro', '#b9bfc5'), 'lampara_negra': ('satin', None), 'aluminio': ('fundido', None), 'acero': ('acero', None),
     'hierro': ('hierro', None), 'disco': ('disco', None), 'pinza': ('metal_claro', '#5a5d61'), 'pinza_color': ('claro', '#c21a1a'), 'escape': ('escape', None), 'escape_viejo': ('hierro', '#c9bfb4'),
     'bajos': ('bajos', None), 'aislante': ('moqueta', '#1a1a1c'), 'forro': ('bajos', '#a0a0a0'), 'radiador': ('radiador', None), 'motor': ('fundido', '#e6e8ea'), 'motor_negro': ('grano_ext', None), 'motor_color': ('claro', '#a01818'),
     'manguito': ('goma', None), 'bateria': ('etiqueta', None), 'deposito': ('claro', '#dcdcd4'), 'tapon': ('claro', '#d8b21a'), 'azul_tapon': ('claro', '#1f58b0'), 'cobre': ('metal_claro', '#b06a42'),

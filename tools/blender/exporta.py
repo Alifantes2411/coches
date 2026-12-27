@@ -104,6 +104,54 @@ def _mats(k):
     return {n: {a: (list(map(float, b)) if isinstance(b, (tuple, list, np.ndarray)) else b) for a, b in p.items()} for n, p in materiales(k).items()}
 
 
+def simetria(d):
+    """Parte una pieza central en lo que es igual a los dos lados y el resto. Devuelve (mitad izquierda, resto): quien carga refleja la mitad."""
+    from scipy.spatial import cKDTree
+    P, T = d['P'], d['T']
+    C = P[T].mean(1)
+    U = d['UV'][T].mean(1)
+    K = d['C'][T].mean(1)
+    iz, de = np.nonzero(C[:, 1] > 1e-6)[0], np.nonzero(C[:, 1] < -1e-6)[0]
+    if len(iz) < 40 or len(de) < 40:
+        return None, d
+    dist, j = cKDTree(C[de]).query(C[iz] * [1, -1, 1])
+    j = de[j]
+    ok = dist < 4e-5
+    if d.get('uv_fija', True):
+        ok &= abs(U[iz] - U[j]).max(1) < 2e-3
+    ok &= abs(K[iz] - K[j]).max(1) < .35
+    _, u = np.unique(np.where(ok, j, -1 - np.arange(len(j))), return_index=True)
+    uno = np.zeros(len(j), bool)
+    uno[u] = True
+    ok &= uno
+    if ok.sum() < 40:
+        return None, d
+    fuera = np.zeros(len(T), bool)
+    fuera[iz[ok]] = fuera[j[ok]] = True
+
+    def trozo(t):
+        q, inv = np.unique(t, return_inverse=True)
+        return {**{a: d[a][q] for a in ('P', 'N', 'UV', 'C')}, 'T': inv.reshape(-1, 3)}
+    return trozo(T[iz[ok]]), (trozo(T[~fuera]) if (~fuera).any() else None)
+
+
+PAR = lambda p: p[:-1] + 'R' if p.endswith('L') and p not in () else None
+
+
+def copias(Z):
+    """Qué piezas no hace falta guardar: las de la derecha son el reflejo de las de la izquierda y las cuatro ruedas comparten neumático y llanta."""
+    out = {}
+    for a in ('Tire', 'Rim'):
+        for w in ('FR', 'RL', 'RR'):
+            if f'{a}_{w}' in Z and f'{a}_FL' in Z:
+                out[f'{a}_{w}'] = (f'{a}_FL', w.endswith('R'))
+    for p in Z:
+        q = p[:-1] + 'L'
+        if p.endswith('R') and p not in out and q in Z and set(Z[p]) == set(Z[q]) and all(abs(len(Z[p][m]['T']) - len(Z[q][m]['T'])) <= 170 for m in Z[p]):
+            out[p] = (q, True)
+    return out
+
+
 def crudo(k, ruta):
     """JSON + binario con los tres niveles. Orden de los atributos por vértice: P3 N3 UV2 C4 (float32)."""
     B, off = [], 0
@@ -117,15 +165,38 @@ def crudo(k, ruta):
         B.append(A.tobytes()), B.append(T.tobytes())
         off += A.nbytes + T.nbytes
         return r
-    nodos = [dict(nombre=n, padre=pa, pos=a_gl(v).tolist(), extras=ex, prims={m: prim(d, v) for m, d in k.piezas[p].items()} if p else None) for n, pa, v, p, ex in arbol(k)]
+
+    def prims(p, m, d, piv):
+        """[trozo…]: el primero puede ser media pieza que se refleja (mitad)."""
+        if abs(piv[1]) < 1e-9 and not p.startswith(('Tire', 'Rim', 'Brake')) and p[-1] not in 'LR':
+            mitad, resto = simetria({**d, 'uv_fija': not m.startswith('Paint')})
+            return ([dict(mitad=1, **prim(mitad, piv))] if mitad else []) + ([prim(resto, piv)] if resto else [])
+        return [prim(d, piv)]
+    copia = copias(k.piezas)
+    nodos = []
+    for n, pa, v, p, ex in arbol(k):
+        if p in copia:
+            q, refleja = copia[p]
+            ex = {**ex, 'copia': f'{NOMBRE(k.id)}_{q}', 'refleja': refleja}
+        nodos.append(dict(nombre=n, padre=pa, pos=a_gl(v).tolist(), extras=ex, prims={m: prims(p, m, d, v) for m, d in k.piezas[p].items()} if p and p not in copia else None))
     niveles = {}
     for i, q in k.niveles.items():
         R = {}
+        cp = copias(q)
         for p, z in q.items():
             rueda = next((w for w in ('FL', 'FR', 'RL', 'RR') if p in ('Tire_' + w, 'Rim_' + w, 'Brake_Disc_' + w)), None)
-            piv = np.array([k.s.axle * (1 if rueda[0] == 'F' else -1), k.via * (1 if rueda[1] == 'L' else -1), k.s.R]) if rueda else np.zeros(3)
+            if rueda and rueda != 'FL':
+                continue                  # en los niveles ligeros las cuatro ruedas son la misma
+            if p in cp:
+                continue
+            piv = np.array([k.s.axle, k.via, k.s.R]) if rueda else np.zeros(3)
+            par = [b for b, (a, _) in cp.items() if a == p]
             for m, d in z.items():
-                R.setdefault('Wheel_' + rueda if rueda else 'Body', {}).setdefault(m, []).append(dict(pieza=p, **prim(d, piv)))
+                L = R.setdefault('Wheel' if rueda else 'Body', {}).setdefault(m, [])
+                for t in prims(p, m, d, piv):
+                    if par and not rueda:
+                        t['par'] = par[0]
+                    L.append(dict(pieza=p, **t))
         niveles[i] = R
     json.dump(dict(raiz=NOMBRE(k.id), ficha=F, materiales=_mats(k), nodos=nodos, niveles=niveles), open(ruta + '.json', 'w'))
     open(ruta + '.bin', 'wb').write(b''.join(B))

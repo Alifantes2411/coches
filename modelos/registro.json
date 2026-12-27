@@ -1,0 +1,52 @@
+{
+"kaminari": {
+"estado": "exportado",
+"avisos": {},
+"error": null,
+"paso": "exportar",
+"lod0": {
+"triangulos": 364193,
+"guardados": 242715,
+"vertices": 296274,
+"llamadas": 72,
+"bytes": 2356760
+},
+"lod1": {
+"triangulos": 93391,
+"vertices": 92952,
+"llamadas": 20
+},
+"lod2": {
+"triangulos": 19410,
+"vertices": 23626,
+"llamadas": 20
+},
+"bytes_lod": 984832,
+"segundos": 95.5
+},
+"praline": {
+"estado": "exportado",
+"avisos": {},
+"error": null,
+"paso": "exportar",
+"lod0": {
+"triangulos": 342044,
+"guardados": 226128,
+"vertices": 273420,
+"llamadas": 64,
+"bytes": 2156016
+},
+"lod1": {
+"triangulos": 85859,
+"vertices": 84951,
+"llamadas": 19
+},
+"lod2": {
+"triangulos": 17354,
+"vertices": 20922,
+"llamadas": 19
+},
+"bytes_lod": 881808,
+"segundos": 85.5
+}
+}
