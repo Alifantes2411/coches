@@ -5,9 +5,10 @@ import { ask } from './ui-avisos.js';
 import { careNote, eur } from './ui-carrera.js';
 import { fmt } from './ui.js';
 import { placeRow } from './ui-datos.js';
+import { peopleRow, wirePeople } from './ui-pilotos.js';
 import { strip, summary } from './ui-pasos.js';
 const $ = s => document.querySelector(s), W = CR.WORLD, num = v => v.toFixed(1).replace('.', ',');
-const table = (title, head, L) => `<table class="cuadro parrilla"><caption>${title}</caption><tr>${head.map(t => `<th>${t}</th>`).join('')}</tr>${L.map(([mine, ...r]) => `<tr class="${mine ? 'yo' : ''}">${r.map(t => `<td>${t}</td>`).join('')}</tr>`).join('')}</table>`;
+const table = (title, head, L) => `<table class="cuadro parrilla"><caption>${title}</caption><tr>${head.map(t => `<th>${t}</th>`).join('')}</tr>${L.map(([mine, ...r]) => `<tr${mine?.i ? ` data-p="${mine.i}"` : ''} class="${mine === true ? 'yo' : ''}">${r.map(t => `<td>${t}</td>`).join('')}</tr>`).join('')}</table>`;
 /** Los seis u ocho que interesan de una tabla larga: la cabeza y los que tienes alrededor. */
 const near = (L, k, n = 8) => L.length <= n ? L.map((e, i) => [e, i]) : k < n - 2 ? L.slice(0, n).map((e, i) => [e, i]) : [...L.slice(0, 3).map((e, i) => [e, i]), ...L.slice(k - 2, k + 3).map((e, i) => [e, k - 2 + i])].slice(0, n);
 /** Qué se puede esperar del coche, en una frase. */
@@ -19,15 +20,16 @@ export function previa(ui) {
   const o = ui.o, S = o.career, C = o.cfg.career, Q = S.race(), T = Q.T, one = T.rounds.length === 1, name = p => `${flag(p ? p.n : C.pilot.nat)}${p ? W.shortOf(p) : `${C.pilot.first[0]}. ${C.pilot.last}`}`, grid = T.q?.round === T.round ? T.q.L : null, L = CR.forecast(C, Q.field, Q.round), k = L.findIndex(e => !e.p), spot = grid ? grid.findIndex(e => !e.p) + 1 : Math.min(Q.field.length, CR.gridPlace(C, Q.field.length)), mine = C.laps[Q.round.track], ty = S.tyres(C.model), tt = T.tt;
   const lap = p => p ? W.bestLap(C.world, p, Q.round.track) : mine, pts = !one && !tt && new Map(T.standings().map((e, i) => [T.pilots[e.slot] || 0, [i, e.points]])), key = e => pts ? pts.get(e.p)[0] : lap(e.p) || 1e9, F = tt ? CR.trialTable(tt).map(e => ({ p: e.p, sum: e.sum })) : [...Q.field].sort((a, b) => key(a) - key(b));
   const state = tt ? T.round ? table('Así va la fase', ['', 'Piloto', 'Suma'], near(F, F.findIndex(e => !e.p)).map(([e, i]) => [!e.p, `${i + 1}.º`, name(e.p), fmt(e.sum)])) : table('Sus mejores vueltas aquí', ['', 'Piloto', 'Mejor vuelta'], F.filter(e => e.p).map(e => [e.p, lap(e.p)]).sort((a, b) => a[1] - b[1]).slice(0, 8).map(([p, t], i) => [false, `${i + 1}.º`, name(p), fmt(t)]))
-    : table(pts ? `Clasificación de ${T.cup.the}`.replace("de el ", "del ") : 'Sus mejores vueltas aquí', ['', 'Piloto', ...(pts ? ['Puntos'] : []), pts ? 'Mejor vuelta aquí' : 'Tiempo'], F.map((e, i) => [!e.p, `${i + 1}.º`, name(e.p), ...(pts ? [pts.get(e.p)[1]] : []), lap(e.p) ? fmt(lap(e.p)) : 'Sin tiempo']));
+    : table(pts ? `Clasificación de ${T.cup.the}`.replace("de el ", "del ") : 'Sus mejores vueltas aquí', ['', 'Piloto', ...(pts ? ['Puntos'] : []), pts ? 'Mejor vuelta aquí' : 'Tiempo'], F.map((e, i) => [e.p || true, `${i + 1}.º`, name(e.p), ...(pts ? [pts.get(e.p)[1]] : []), lap(e.p) ? fmt(lap(e.p)) : 'Sin tiempo']));
   const odds = table('Previsión según los coches', ['', 'Coche', 'Potencia', 'Valoración'], near(L, k).map(([e, i]) => [!e.p, `${i + 1}.º`, e.p ? `${o.MODELS[e.m].name}<small>${W.shortOf(e.p)}</small>` : `${o.MODELS[e.m].name}<small>Tú</small>`, `${e.hp} CV`, `${e.pr} PR`])), start = grid && table('Parrilla de salida', ['', 'Piloto', 'Tiempo'], grid.map((e, i) => [!e.p, `${i + 1}.º`, name(e.p), e.t ? i ? '+' + (e.t - grid[0].t).toFixed(3) : fmt(e.t) : 'Sin tiempo']));
+  const crowd = F.map((e, i) => ({ p: e.p, n: i + 1, x: pts ? pts.get(e.p)[1] : tt ? '' : lap(e.p) ? fmt(lap(e.p)) : '' }));
   const rows = [{ kind: 'html', html: () => `${careNote(C, false)}<p class="note">${outlook(L, k)}</p>` },
     { kind: 'link', tarea: true, text: 'Pruebas libres', sub: `Sin límite de vueltas y las veces que quieras. ${T.best ? `Tu mejor vuelta de hoy: ${fmt(T.best)}` : 'No gastan el coche'}`, act: () => S.session('libre') },
     ...(tt ? [] : [{ kind: 'link', tarea: true, text: 'Clasificación', off: !!grid, dim: !!grid, sub: grid ? `Hecha: sales el ${spot}.º` : `Solo una vez: tres vueltas y cuenta la mejor. Si no la haces, sales el ${spot}.º`, act: () => S.session('clasif') }]),
     ...(ty.length > 1 ? [{ label: 'Neumáticos', kind: 'pick', slim: true, text: () => CR.BOX.tyreText(CR.BOX.mounted(C, C.model)), move: d => { S.turnTyre(d); } }] : []),
-    ...placeRow(ui, Q.round.track, 'c-previa'),
+    ...placeRow(ui, Q.round.track, 'c-previa'), ...(crowd.length > 1 ? [peopleRow(ui, crowd.length > 2 ? 'Fichas de los pilotos' : 'Ficha de tu rival', T.cup.name, crowd)] : []),
     { kind: 'go', text: tt ? 'Empezar la contrarreloj' : 'Empezar carrera', act: () => S.go() }];
-  return { title: tt ? 'Antes de la contrarreloj' : 'Antes de la carrera', back: 'c-hub', pared: true, rows, wall: () => summary(T.cup.name, one ? W.placeOf(Q.round.track) : `Carrera ${T.round + 1} de ${T.rounds.length}`, ui.roundList([Q.round], tt ? 3 : T.cup.kind === 'elim' ? 'sin límite de' : 0) + strip([...(tt ? [] : [[grid ? 'Parrilla' : 'Sales el', `${spot}.º`]]), ['Previsión', `${k + 1}.º de ${L.length}`], ['Tu potencia', `${L[k].hp} CV`], ['Tu valoración', `${L[k].pr} PR`], ['Tu mejor vuelta aquí', mine ? fmt(mine) : 'Sin tiempo'], ...(T.stake ? [['Apuesta', eur(T.stake)]] : [])]), state, start || odds) };
+  return { title: tt ? 'Antes de la contrarreloj' : 'Antes de la carrera', back: 'c-hub', pared: true, rows, ready: () => wirePeople(ui, $('#lienzo'), T.cup.name, crowd), wall: () => summary(T.cup.name, one ? W.placeOf(Q.round.track) : `Carrera ${T.round + 1} de ${T.rounds.length}`, ui.roundList([Q.round], tt ? 3 : T.cup.kind === 'elim' ? 'sin límite de' : 0) + strip([...(tt ? [] : [[grid ? 'Parrilla' : 'Sales el', `${spot}.º`]]), ['Previsión', `${k + 1}.º de ${L.length}`], ['Tu potencia', `${L[k].hp} CV`], ['Tu valoración', `${L[k].pr} PR`], ['Tu mejor vuelta aquí', mine ? fmt(mine) : 'Sin tiempo'], ...(T.stake ? [['Apuesta', eur(T.stake)]] : [])]), state, start || odds) };
 }
 /** Tabla al acabar la clasificación. */
 export function gridSheet(ui, T, best) {

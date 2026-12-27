@@ -64,7 +64,7 @@ export class Race {
   }
   step(dt, input) {
     if (this.state === 'count') { this.count += dt; this.lights = Math.min(5, Math.floor(this.count)); if (this.count > 5.9) { this.state = 'race'; this.lights = 0; for (const c of this.cars) if (c.ai && !c.player) c.go = this.start(c); else { const at = c.v.rpm / c.v.info.red, q = c.v.go(); c.go = { q, high: at > GREEN[1] }; } } }
-    const run = this.state === 'race' || this.state === 'end'; if (run) this.t += dt; if (run && this.t < 1) for (const c of this.cars) if (c.ai && c.v.hold && this.t >= c.go.at) c.v.go(c.go.q); // cada rival reacciona cuando puede
+    const run = this.state === 'race' || this.state === 'end'; if (run) this.t += dt; if (run && this.t < 1) for (const c of this.cars) if (c.ai && !c.player && c.v.hold && this.t >= c.go.at) c.v.go(c.go.q); // cada rival reacciona cuando puede
     this.weather.update(run ? dt : 0); const W = this.weather; if (Math.abs(W.wet - (this.wetSeen ??= W.wet)) > .04) { this.wetSeen = W.wet; this.queue = this.cars.filter(c => c.ai); } if (this.queue?.length) this.pace(this.queue.pop()); // uno por tick, para no dar tirones
     for (const c of this.cars) {
       if (c.out && !c.player) { c.v.control({ throttle: 0, brake: 1, delta: 0 }); continue; } // eliminado: se queda donde está hasta que se lo llevan
