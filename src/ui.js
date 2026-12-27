@@ -15,6 +15,7 @@ import { icon, weatherIcon } from './iconos.js';
 import { careerPages, enterCareer } from './ui-carrera.js';
 import { SLOTS, stockLook } from './aspecto.js';
 import { cards, choose } from './ui-tienda.js';
+import { people, wirePeople } from './ui-pilotos.js';
 import { flip, hop, resultOf, tableRow, tiles, trialSheet } from './ui-hub.js';
 import { startPages } from './ui-inicio.js';
 import { flowOf, steps } from './ui-pasos.js';
@@ -46,7 +47,7 @@ export class UI {
     this.tec = new Keyboard(v => o.ping(v));
     this.world = new WorldMap({ week: () => CAREER.absOf(o.cfg.career), kbd: () => this.pd ? ['✕', '○', 'L1 R1', '△'] : ['Intro', 'Esc', 'Q E', 'C'], ping: v => o.ping(v), no: () => o.ping(null), enter: () => { this.show('menu', 'c-pais'); }, home: () => { this.show('menu', 'c-hub'); }, origin: id => { const R = this.def.rows, n = R.length; for (let k = 1; k <= n; k++) { const i = (this.row + k) % n; if (R[i].origin?.id === id) { o.ping(false); return pickBrand(this, i); } } } });
     const E = window.escritorio; this.up = E?.buscar ? { text: 'Pulsa para buscar una versión nueva', next: '', look: null, busy: false, ready: false } : null; E?.avance?.(p => this.upsay(`Descargando, ${p} %`));
-    $$('[data-ico]').forEach(b => { b.innerHTML = icon(b.dataset.ico) + `<span>${b.textContent}</span>`; }); $$('[data-act]').forEach(b => { b.onclick = () => o[b.dataset.act](); b.onpointerenter = () => { this.sel = this.btns().indexOf(b); this.mark(); }; });
+    $$('[data-ico]').forEach(b => { b.innerHTML = icon(b.dataset.ico) + `<span>${b.textContent}</span>`; }); $$('[data-act]').forEach(b => { b.onclick = () => b.dataset.act === 'people' ? this.crowd && people(this, this.crowd.title, this.crowd.L) : o[b.dataset.act](); b.onpointerenter = () => { this.sel = this.btns().indexOf(b); this.mark(); }; });
   }
   // ---------- páginas del menú: cada fila sabe pintarse, moverse a los lados y aceptar ----------
   pages() {
@@ -225,12 +226,18 @@ export class UI {
   nat(slot) { const n = this.o.driver(slot).nat; return `${flag(n)}${nationName(n)}`; }
   results(R, trophy) {
     const s = R.order.map(c => c.slot + (c.done ? 'd' : '')).join(); if (s === this.lastR) return; this.lastR = s; $('#r-next span').textContent = this.o.career.on() ? 'Continuar' : 'Clasificación del torneo'; $('#r-again').classList.toggle('off', !!trophy); $('#r-next').classList.toggle('off', !trophy); $('#r-menu').classList.toggle('off', !!trophy); this.sel = Math.min(this.sel, this.btns().length - 1); this.mark(); if (trophy?.ses) return gridSheet(this, trophy, R.cars[0].best || R.cars[0].total); recNote(this); if (trophy?.tt) return trialSheet(this, trophy.tt, R.cars[0].best || R.cars[0].total); const me = R.cars.find(c => c.player); $('#rtitle').textContent = me.place === 1 ? 'Victoria' : me.out ? `Eliminado: ${me.place}.º` : me.place + '.º puesto'; recNote(this); const w = R.order[0].total;
-    $('#rtab').innerHTML = `<tr class="h"><td></td><td>Piloto</td><td>País</td><td>Coche</td><td>Tiempo</td><td>Mejor vuelta</td>${trophy && !trophy.cup?.loose ? '<td>Puntos</td>' : ''}</tr>` + R.order.map((c, i) => `<tr class="${c.player ? 'me' : ''}"><td>${i + 1}</td><td>${this.who(c.slot)}</td><td>${this.nat(c.slot)}</td><td>${this.o.MODELS[c.v.id].name}</td><td>${c.out ? 'Eliminado' : c.done ? (i ? '+' + (c.total - w).toFixed(3) : fmt(c.total)) : 'en pista'}</td><td>${c.best ? fmt(c.best) : '–'}</td>${trophy && !trophy.cup?.loose ? `<td>${trophy.pts[i]}</td>` : ''}</tr>`).join('');
+    const crowd = R.order.map((c, i) => ({ p: this.o.pilotOf(c.slot), n: i + 1, x: c.best ? fmt(c.best) : '' })); $('#rtab').innerHTML = `<tr class="h"><td></td><td>Piloto</td><td>País</td><td>Coche</td><td>Tiempo</td><td>Mejor vuelta</td>${trophy && !trophy.cup?.loose ? '<td>Puntos</td>' : ''}</tr>` + R.order.map((c, i) => `<tr${crowd[i].p ? ` data-p="${crowd[i].p.i}"` : ''} class="${c.player ? 'me' : ''}"><td>${i + 1}</td><td>${this.who(c.slot)}</td><td>${this.nat(c.slot)}</td><td>${this.o.MODELS[c.v.id].name}</td><td>${c.out ? 'Eliminado' : c.done ? (i ? '+' + (c.total - w).toFixed(3) : fmt(c.total)) : 'en pista'}</td><td>${c.best ? fmt(c.best) : '–'}</td>${trophy && !trophy.cup?.loose ? `<td>${trophy.pts[i]}</td>` : ''}</tr>`).join(''); this.crowd = null; if (crowd.some(e => e.p)) wirePeople(this, $('#rtab'), 'Resultado de la carrera', crowd); this.gente('#r-people');
   }
+  /** El botón de las fichas solo sale si hay pilotos con ficha en la tabla. */
+  gente(id) { $(id).classList.toggle('off', !this.crowd); }
   standings(T, final) {
+    this.crowd = null; this.table(T, final); this.gente('#s-people'); this.sel = Math.min(this.sel, this.btns().length - 1); this.mark();
+  }
+  table(T, final) {
     if (T.tt || T.gp && final) { resultOf(this, T, final); $('#s-next').classList.toggle('off', final); $('#s-menu span').textContent = 'Volver a la oficina'; this.mark(); return; }
     const S = T.standings(), pos = S.findIndex(e => !e.slot) + 1, o = this.o; $('#stitle').innerHTML = final ? `<span class="cup p${pos}">${pos < 4 ? CUP : ''}</span>${pos === 1 ? T.cup ? `¡Ganas ${T.cup.the}!` : `¡Ganas ${T.tor.the}!` : pos + `.º en ${(T.cup || T.tor).the}`}` : `Clasificación tras ${T.round + 1} de ${T.rounds.length}`;
-    $('#stab').innerHTML = T.cup?.loose ? '' : `<tr class="h"><td></td><td>Piloto</td><td>País</td><td>Coche</td>${T.rounds.map(({ track: t }) => `<td>${o.track(t).name.split(' ').at(-1)}</td>`).join('')}<td>Total</td></tr>` + S.map((e, i) => `<tr class="${e.slot ? '' : 'me'}"><td>${i + 1}</td><td>${this.who(e.slot)}</td><td>${this.nat(e.slot)}</td><td>${o.MODELS[o.modelOf(e.slot)].name}</td>${T.rounds.map((_, k) => `<td>${e.places[k] ? e.places[k] + '.º' : '–'}</td>`).join('')}<td><b>${e.points}</b></td></tr>`).join('');
+    $('#stab').innerHTML = T.cup?.loose ? '' : `<tr class="h"><td></td><td>Piloto</td><td>País</td><td>Coche</td>${T.rounds.map(({ track: t }) => `<td>${o.track(t).name.split(' ').at(-1)}</td>`).join('')}<td>Total</td></tr>` + S.map((e, i) => `<tr${o.pilotOf(e.slot) ? ` data-p="${o.pilotOf(e.slot).i}"` : ''} class="${e.slot ? '' : 'me'}"><td>${i + 1}</td><td>${this.who(e.slot)}</td><td>${this.nat(e.slot)}</td><td>${o.MODELS[o.modelOf(e.slot)].name}</td>${T.rounds.map((_, k) => `<td>${e.places[k] ? e.places[k] + '.º' : '–'}</td>`).join('')}<td><b>${e.points}</b></td></tr>`).join('');
+    if (S.some(e => o.pilotOf(e.slot))) wirePeople(this, $('#stab'), T.cup?.loose ? 'Rivales' : 'Clasificación', S.map((e, i) => ({ p: o.pilotOf(e.slot), n: i + 1, x: e.points })));
     const W = T.won || []; $('#s-won').innerHTML = T.cup ? `${T.cup.bet ? `Apostaste <b>${eur(T.stake)}</b> y cobras <b>${eur(W[0])}</b>` : `Premio de la carrera: <b>${eur(W[0])}</b>`}${T.duel ? `<br>${pos < T.duel.place ? 'Has acabado por delante de' : 'Ha acabado por delante'} ${T.duel.p.f} ${T.duel.p.l}` : ''}${T.extra ? `<br>De tus patrocinadores: <b>${eur(T.extra)}</b>` : ''}${final && !T.cup.loose ? `<br>Premio de la general: <b>${eur(W[1])}</b>` : ''}` : ''; $('#s-menu span').textContent = T.cup ? 'Volver a la oficina' : 'Volver al menú';
     $('#s-next').classList.toggle('off', final); this.mark();
   }
