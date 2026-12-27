@@ -6,10 +6,10 @@ import { fmt } from './ui.js';
 const $ = s => document.querySelector(s), W = CR.WORLD, eur = v => String(v).replace(/\B(?=(\d{3})+$)/g, '.') + ' €', cap = s => s[0].toUpperCase() + s.slice(1), clsName = id => CR.catOf(id).name;
 /** Abre la capa. `nav` recibe los eventos del mando y del teclado. */
 function lay(ui, cls, html, nav) { const e = $('#capa'); e.className = cls; e.innerHTML = html; return ui.modal = { nav, close() { clearTimeout(ui.wait); e.className = 'off'; e.innerHTML = ''; ui.modal = null; } }; }
-/** Pregunta con dos botones: el primero, el prudente, sale elegido. `yes` se ejecuta si se confirma. */
-export function ask(ui, { title, text, stay, leave, yes }) {
-  let on = 0; const m = lay(ui, 'pregunta', `<div role="alertdialog" aria-labelledby="q-t" aria-describedby="q-x"><h2 id="q-t">${title}</h2><p id="q-x">${text}</p><div class="acts"><button>${stay}</button><button>${leave}</button></div></div>`, ev => { if (ev.left || ev.right || ev.up || ev.down) { on = 1 - on; mark(); ui.o.ping(false); } else if (ev.ok) pick(on); else if (ev.back || ev.pause) pick(0); });
-  const B = [...$('#capa').querySelectorAll('button')], mark = () => B.forEach((b, i) => b.classList.toggle('on', i === on)), pick = i => { m.close(); ui.o.ping(!!i); if (i) yes(); }; B.forEach((b, i) => { b.onclick = () => pick(i); b.onpointerenter = () => { on = i; mark(); }; }); mark();
+/** Pregunta con dos botones: el primero, el prudente, sale elegido. `yes` se ejecuta si se confirma y `no`, si se pulsa el prudente; con atrás solo se cierra. */
+export function ask(ui, { title, text, stay, leave, yes, no }) {
+  let on = 0; const m = lay(ui, 'pregunta', `<div role="alertdialog" aria-labelledby="q-t" aria-describedby="q-x"><h2 id="q-t">${title}</h2><p id="q-x">${text}</p><div class="acts"><button>${stay}</button><button>${leave}</button></div></div>`, ev => { if (ev.left || ev.right || ev.up || ev.down) { on = 1 - on; mark(); ui.o.ping(false); } else if (ev.ok) pick(on); else if (ev.back || ev.pause) { m.close(); ui.o.ping(false); } });
+  const B = [...$('#capa').querySelectorAll('button')], mark = () => B.forEach((b, i) => b.classList.toggle('on', i === on)), pick = i => { m.close(); ui.o.ping(!!i); if (i) yes(); else no?.(); }; B.forEach((b, i) => { b.onclick = () => pick(i); b.onpointerenter = () => { on = i; mark(); }; }); mark();
 }
 /** Pantalla de paso de semana. `q`: lo que devuelve nextWeek. Primero se simulan las carreras y luego se cuenta lo más importante. */
 export function weekScreen(ui, q, done) {
