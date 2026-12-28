@@ -168,7 +168,7 @@ export function cleanRecords(raw) { const out = {}; for (const track of EVERY) f
 // ---------- fase de ascenso ----------
 /** Mejor vuelta que haría un piloto en un circuito: sale de vueltas de verdad de la IA (tools/circuitos.mjs medir), corregidas por su coche y sus manos. `arc`: en la conducción arcade se va más deprisa y tiene su propia tabla. */
 export function lapOf(track, pr, k, arc) { const R = (arc ? ARCADE : REAL)[track], i = pr < R[1][0] ? 0 : 1, [a, b] = [R[i], R[i + 1]], t = a[1] + (b[1] - a[1]) * (pr - a[0]) / (b[0] - a[0]); return t * (1 + Math.max(0, 308 - pr) * .0014) * (.84 / k) ** HANDS; }
-const HANDS = .33; // medido: el tiempo baja con la raíz cúbica del agarre que se usa
+export const HANDS = .33; // medido: el tiempo baja con la raíz cúbica del agarre que se usa
 /** Los 25 primeros de una categoría. En la lista, 0 eres tú. */
 export const finalists = (W, abs, cls, me) => ranking(W, abs, me?.k === cls ? me : null, cls).slice(0, CUT).filter(q => q.pts > 0).map(q => q.p.i ? q.p : 0);
 /** Los que se juegan bajar: los 25 últimos, menos quien ya va a la fase de ascenso. En la lista, 0 eres tú. */
@@ -265,7 +265,7 @@ export const expOf = p => Math.round(100 * (1 - Math.exp(-(p.q || 0) / 210)));
 /** Nivel de un piloto en pista: lo que sabe hacer y lo que ha corrido. */
 export const levelOf = p => p.s * .76 + expOf(p) * .24;
 /** Lo bien que se le da la salida, de 0 a 100: reacción al apagarse el semáforo y arrancada. Es un don que nace con él y sale de su número, así que también lo tienen los de las partidas de antes; con los años mejora un poco. */
-export const startOf = p => { const r = seq(p.i * 9973 + 401); return Math.round(Math.max(5, Math.min(99, 6 + (r() + r()) * 40 + expOf(p) * .13))); };
+export const startOf = p => { if (p.st !== undefined) return Math.round(p.st); const r = seq(p.i * 9973 + 401); return Math.round(Math.max(5, Math.min(99, 6 + (r() + r()) * 40 + expOf(p) * .13))); };
 export const startText = v => v >= 80 ? 'Sale como un tiro' : v >= 62 ? 'Suele salir bien' : v >= 42 ? 'Salidas normales' : v >= 25 ? 'Suele salir mal' : 'Se queda clavado';
 // ---------- fama de los pilotos: la dan los resultados y ayuda a tener más ----------
 /** Lo que vale la fama (`p.fa`, de 0 a 100). `win`: lo que dan los tres primeros puestos de un torneo en el nivel 1 (en el 2, algo más de la mitad); `top`: por acabar en la mitad de arriba; `miss`: por acabar entre los tres últimos; `up`, `down`, `rec`: subir, bajar de categoría y batir un récord; `cool`: lo que se enfría cada semana; `k`: agarre de más que saca un piloto de fama 100 frente a uno de fama `mid` (en difícil, la mitad); `cash`: euros por semana y punto, que se van en mejorar el coche. */
@@ -277,6 +277,8 @@ const fameOf = p => { const r = seq(p.i * 6007 + 91), last = p.r.reduce((n, q) =
 export const fameText = v => v >= 75 ? 'Una estrella' : v >= 50 ? 'Muy famoso' : v >= 28 ? 'Conocido' : v >= 12 ? 'Empieza a sonar' : 'Casi nadie le conoce';
 /** Difícil: una escalera. Los que empiezan van claramente por debajo de los buenos, y cuanto más arriba, más cerca del límite del coche. Quien promete mucho ya corre a mitad de camino de su potencial: por eso en todos los niveles hay alguien a quien cuesta ganar. */
 const keen = p => levelOf(p) + .5 * Math.max(0, (p.g ?? p.s) - p.s), hardK = l => 1.005 - .11 * (Math.max(0, 95 - l) / 75) ** 1.6;
+/** Al revés: el nivel de quien da las vueltas de unas manos `k` (las de `timed`). En difícil se mira en la escalera de sus rivales; en fácil y en normal, en la de normal, así que en fácil ganar vale menos. */
+export const levelFor = (k, level) => { if (level !== 'hard') return (k - .69) / .235 * 100; const h = .98 + (k - .94) / .7; return h > 1.005 ? 95 + (h - 1.005) * 200 : 95 - 75 * ((1.005 - h) / .11) ** (1 / 1.6); };
 /** Con qué manos sale a la pista: parte del agarre que usa, según lo bueno que es, su día y la dificultad. */
 export function handsOf(p, level, rnd = Math.random) { const T = TEMPERS[p.t], day = (rnd() + rnd() - 1) * T.form * .0022; return { k: Math.max(.5, Math.min(level === 'hard' ? 1.005 : .955, (level === 'hard' ? hardK(keen(p)) : { easy: .54, normal: .69 }[level] + levelOf(p) / 100 * { easy: .185, normal: .235 }[level]) + ((p.fa ?? RENOWN.mid) - RENOWN.mid) / 100 * RENOWN.k * (level === 'hard' ? .5 : 1) + day)), start: startOf(p) / 100, temper: T }; }
 // ---------- retos de la semana: una eliminación, un duelo y una carrera de cuatro, los dos últimos con dinero encima de la mesa ----------
