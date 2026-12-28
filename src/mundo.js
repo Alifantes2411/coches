@@ -7,8 +7,9 @@ import { gradeOf, topGrade } from './grados.js';
 import { MADE_IDS, REAL_IDS, bodyOf, isReal, realOn } from './catalogo.js';
 import { NATIONS, firstNames, lastNames } from './drivers.js';
 import { LOOK, stockLook } from './aspecto.js';
-import { COUNTRIES, NEW, URBAN, homeOf } from './paises.js';
+import { COUNTRIES, URBAN, homeOf } from './paises.js';
 import * as H from './historia.js';
+import { skyOf } from './clima.js';
 import { TITLES, hardOf, hardText, homeId, planOf } from './temporada.js';
 export { TITLES, hardOf, hardText };
 import { YEAR, eventAt, eventWeek } from './calendario.js';
@@ -82,7 +83,7 @@ export function lookFor(p) {
   const other = (...no) => { const K = tone.filter(c => !no.includes(c)); return K[Math.floor(r() * K.length)]; }; L.c3 = other(L.c1, L.c2); L.c4 = other(L.c1, L.c2, L.c3); const q = r(), g = r(), z = ['#1f6bff', '#22ff5a', '#ff1c12', '#a12bff', '#ff7a10', '#00e0ff', '#ff2fa0'][Math.floor(r() * 7)]; if (p.v > 2 && q < .5) Object.assign(L, { tint: 'oscuras', ct: ['#101418', '#0c2f6b', '#5a3510', '#0d4a2a', '#3a1266'][Math.floor(g * 5)] }); if (p.v > 3 && g < .4) L.lights = pick('lights', 1); if (p.v > 3 && q > .72) Object.assign(L, { neon: 'bajos', n1: z, n2: z, n3: z }); if (p.v > 2 && g > .75) { L.rims = 'propio'; L.cw = other(p.c); } if (p.v > 0) L.plate = pick('plate'); return L;
 }
 // ---------- azar repetible: el mundo entero sale de un número y se puede guardar y seguir ----------
-function seq(s) { s = (s >>> 0) || 1; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+export function seq(s) { s = (s >>> 0) || 1; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const dice = W => { W.seed = (Math.imul(W.seed, 1103515245) + 12345) >>> 0; return seq(W.seed); }, bell = r => (r() + r() + r() + r() - 2) * 1.0; // de -2 a 2, casi siempre cerca de 0
 const PAINTS = ['#b0060d', '#08090b', '#eceded', '#9ea4aa', '#3d4248', '#1a4fa8', '#4f9fd0', '#0f5a34', '#e0b008', '#d9560c', '#5b1f6e', '#0b6b73'];
 export const nameOf = p => `${p.f} ${p.l}`, shortOf = p => `${p.f[0]}. ${p.l}`;
@@ -107,12 +108,10 @@ export function recast(W) {
   if (gone.size) W.news = W.news.filter(n => ![...gone].some(q => n.x?.includes(q) || n.t.includes(q))); return W;
 }
 // ---------- calendario: un torneo de tres carreras cada dos semanas, cada uno en un país ----------
-const scene = Object.fromEntries(NEW.map(n => [n.id, n])), DRY = /desierto|rojo|seco|costaseca/, VENUES = Object.keys(homeOf), STREETS = URBAN.map(u => u.id), EVERY = [...VENUES, ...STREETS]; // STREETS: las calles de ciudad; en Amateur no puntúan
-const skiesOf = id => DRY.test(scene[id]?.scene || (id === 'roja' ? 'rojo' : '')) ? ['despejado', 'despejado', 'viento'] : TRACKS[id].rally ? ['despejado', 'lluvia', 'cambiante', 'despejado', 'viento'] : ['despejado', 'despejado', 'despejado', 'despejado', 'lluvia', 'despejado', 'cambiante', 'viento'], some = (L, r) => L[Math.floor(r() * L.length)];
-/** Cielos de un circuito según la categoría: en Amateur casi siempre hace bueno y en Élite llueve, sopla y hay niebla más a menudo. */
-const seasonSky = (id, cls) => { const L = skiesOf(id), dry = L.length < 4; return cls === 'P' ? ['despejado', 'despejado', ...L] : cls === 'X' ? dry ? [...L, 'viento', 'viento'] : [...L, 'lluvia', 'cambiante', 'niebla', 'viento'] : L; };
+const VENUES = Object.keys(homeOf), STREETS = URBAN.map(u => u.id), EVERY = [...VENUES, ...STREETS]; // STREETS: las calles de ciudad; en Amateur no puntúan
+const some = (L, r) => L[Math.floor(r() * L.length)];
 /** Torneo de una semana absoluta en una categoría, o nada si esa semana no hay: {abs, n, cls, country, name, rounds}. Todas corren en el mismo país, cada una en sus circuitos (temporada.js). */
-export function eventOf(abs, cls = 'P') { const n = eventAt(abs % YEAR); if (n < 0) return null; const c = COUNTRIES[n], r = seq(abs * 40503 + 11 + 'PTX'.indexOf(cls) * 977), [name, the] = TITLES[cls] || TITLES.P; return { abs, n: n + 1, cls, country: c.id, flag: c.flag, name: `${name} ${c.of}`, the: `${the} ${c.of}`, rounds: planOf(n, cls).map((track, i) => ({ track, weather: abs === YEAR && !i ? 'despejado' : some(seasonSky(track, cls), r) })) }; }
+export function eventOf(abs, cls = 'P') { const n = eventAt(abs % YEAR); if (n < 0) return null; const c = COUNTRIES[n], r = seq(abs * 40503 + 11 + 'PTX'.indexOf(cls) * 977), [name, the] = TITLES[cls] || TITLES.P; return { abs, n: n + 1, cls, country: c.id, flag: c.flag, name: `${name} ${c.of}`, the: `${the} ${c.of}`, rounds: planOf(n, cls).map((track, i) => ({ track, weather: abs === YEAR && !i ? 'despejado' : skyOf(track, abs, cls, r()) })) }; }
 /** El primer torneo desde una semana. */
 export const eventFrom = (abs, cls) => { for (let a = abs; ; a++) { const e = eventOf(a, cls); if (e) return e; } };
 /** El próximo torneo de un país desde la semana `abs`; `ran`: el de esta semana ya se ha corrido. */
@@ -120,7 +119,7 @@ export function countryEvent(abs, id, ran, cls) { for (let a = abs + (ran ? 1 : 
 /** Fase de ascenso: la última semana del año, tres contrarrelojes en seco. Para subir a Turismos, en circuitos sencillos; para subir a Élite, en los difíciles y alguna ciudad. */
 export function trialOf(abs, cls = 'P', down = false) { if (abs % YEAR !== YEAR - 1) return null; const r = seq(abs * 7001 + 3 + (cls === 'P' ? 0 : 501) + (down ? cls === 'X' ? 3307 : 1709 : 0)), L = (cls === 'P' ? VENUES : EVERY).filter(id => !TRACKS[id].rally && hardOf(id) < 50 === (cls === 'P')), out = []; while (out.length < 3) { const t = L.splice(Math.floor(r() * L.length), 1)[0]; if (!out.some(q => homeId(q.track) === homeId(t))) out.push({ track: t, weather: 'despejado' }); } return { abs, down, name: down ? 'Fase de descenso' : 'Fase de ascenso', the: down ? 'la fase de descenso' : 'la fase de ascenso', rounds: out }; }
 /** Carreras sueltas de una semana, sin puntos, una por límite de potencia: [{id, cv, track, weather, cup}] */
-export function looseOf(abs) { const r = seq(abs * 2654435761 + 77), T = [...VENUES], names = LOOSE.map((_, i) => i), street = 2 + Math.abs(abs) % (CLUBS.length - 2), take = L => L.splice(Math.floor(r() * L.length), 1)[0]; return CLUBS.map((cv, i) => { const city = i === street, track = city ? some(STREETS, r) : take(T); return { id: `s${abs}-${i}`, cv, track, weather: some(skiesOf(track), r), cup: city ? LOOSE.length + Math.floor(r() * STREET_CUPS.length) : take(names), ...(city ? { city } : {}) }; }).filter(q => clubCars(q.cv).length); }
+export function looseOf(abs) { const r = seq(abs * 2654435761 + 77), T = [...VENUES], names = LOOSE.map((_, i) => i), street = 2 + Math.abs(abs) % (CLUBS.length - 2), take = L => L.splice(Math.floor(r() * L.length), 1)[0]; return CLUBS.map((cv, i) => { const city = i === street, track = city ? some(STREETS, r) : take(T); return { id: `s${abs}-${i}`, cv, track, weather: skyOf(track, abs, 'T', r()), cup: city ? LOOSE.length + Math.floor(r() * STREET_CUPS.length) : take(names), ...(city ? { city } : {}) }; }).filter(q => clubCars(q.cv).length); }
 const STREET_CUPS = ['Gran Premio Urbano', 'Vuelta a la Ciudad', 'Premio de la Avenida'];
 export const looseName = q => q.city ? `${STREET_CUPS[q.cup - LOOSE.length]} de ${TRACKS[q.track].name}` : LOOSE[q.cup];
 export const LOOSE = ['Carrera de los Talleres', 'Nocturna del Polígono', 'Premio del Ayuntamiento', 'Carrera de la Vendimia', 'Desafío de Fin de Semana', 'Trofeo de la Peña Motor', 'Carrera Benéfica', 'Memorial Paco Lahoz'];
@@ -143,7 +142,7 @@ export const report = say;
 const pace = (W, p, q, r, pr = carOf(p).pr) => { const T = TEMPERS[p.t], k = handsOf(p, 'normal', r).k * (wetOf(q.weather) ? T.wet : 1); return lapOf(q.track, pr, k, W.arc) * (1 + bell(r) * .0028 + (r() < .05 * T.err * (1.3 - expOf(p) / 125) ? .012 + r() * .03 : 0)); };
 /** Orden de llegada de unos pilotos en un circuito: [[piloto, su ritmo por vuelta], …], del más rápido al más lento. */
 export const simulate = (W, L, q, r = dice(W), pr) => L.map(p => [p, pace(W, p, q, r, pr?.get(p))]).sort((a, b) => a[1] - b[1]);
-const wetOf = w => ['lluvia', 'tormenta', 'cambiante'].includes(w);
+const wetOf = w => ['lluvia', 'tormenta', 'cambiante', 'nieve'].includes(w);
 /** Reparte una lista ya ordenada en niveles de doce. Los que sobran forman el último, y si son menos de cuatro se suman al anterior. */
 export function split(L) { const out = []; for (let i = 0; i < L.length; i += GRID) out.push(L.slice(i, i + GRID)); if (out.length > 1 && out.at(-1).length < FEW) out.at(-2).push(...out.pop()); return out; }
 /** Inscritos de una categoría en un torneo, por niveles según la clasificación: los doce primeros en el 1, los doce siguientes en el 2… `me`: tu fila, si corres; en las listas eres 0. `sure`: pilotos que no fallan, como tu rival. `now`: la semana de la clasificación que se mira. */
@@ -183,7 +182,7 @@ export const strugglers = (W, abs, cls, me) => { if (!prevCat(cls)) return []; c
 /** Las vueltas de la fase de ascenso también valen como récord. */
 export function trialRecords(W, ev, cls, L) { ev.rounds.forEach((q, i) => { for (const e of L) if (e.p && setRecord(W.rec, q.track, cls, holder(e.p, e.times[i]), W.arc)) H.logRecord(W.h, ev.abs, q.track, cls, e.p, e.times[i]); }); }
 /** Cuánto se alarga una vuelta según el tiempo, en asfalto y en tierra: medido con la IA dando vueltas sola. */
-const SLOW = { lluvia: [1.22, 1.33], niebla: [1.08, 1.11], cambiante: [1.09, 1.11], viento: [1.004, 1.01] }, slowed = q => SLOW[q.weather]?.[+!!TRACKS[q.track].rally] || 1;
+const SLOW = { nieve: [1.11, 1.20], lluvia: [1.22, 1.33], niebla: [1.08, 1.11], cambiante: [1.09, 1.11], viento: [1.004, 1.01] }, slowed = q => SLOW[q.weather]?.[+!!TRACKS[q.track].rally] || 1;
 /** Vuelta que da un coche de `pr` puntos en esa carrera con unas manos medias. Para la previsión. */
 export const carLap = (q, pr, k, arc) => lapOf(q.track, pr, k, arc) * slowed(q);
 /** Tiempos de los rivales en la clasificación de una carrera. `L`: [[piloto, PR del coche]]. */
@@ -299,5 +298,5 @@ export const levelFor = (k, level) => { if (level !== 'hard') return (k - .69) /
 /** Con qué manos sale a la pista: parte del agarre que usa, según lo bueno que es, su día y la dificultad. */
 export function handsOf(p, level, rnd = Math.random) { const T = TEMPERS[p.t], day = (rnd() + rnd() - 1) * T.form * .0022; return { k: Math.max(.5, Math.min(level === 'hard' ? 1.005 : .955, (level === 'hard' ? hardK(keen(p)) : { easy: .54, normal: .69 }[level] + levelOf(p) / 100 * { easy: .185, normal: .235 }[level]) + ((p.fa ?? RENOWN.mid) - RENOWN.mid) / 100 * RENOWN.k * (level === 'hard' ? .5 : 1) + day)), start: startOf(p) / 100, temper: T }; }
 // ---------- retos de la semana: una eliminación, un duelo y una carrera de cuatro, los dos últimos con dinero encima de la mesa ----------
-export function challengesOf(abs) { const r = seq(abs * 1597334677 + 31), T = VENUES.filter(id => !TRACKS[id].rally), take = () => T.splice(Math.floor(r() * T.length), 1)[0], one = kind => { const track = r() < .22 ? STREETS[Math.floor(r() * STREETS.length)] : take(); return { kind, track, weather: some(skiesOf(track), r) }; }; return [{ id: 'k' + abs, ...one('elim') }, { id: 'd' + abs, ...one('duelo') }, { id: 'q' + abs, ...one('cuatro') }]; }
+export function challengesOf(abs) { const r = seq(abs * 1597334677 + 31), T = VENUES.filter(id => !TRACKS[id].rally), take = () => T.splice(Math.floor(r() * T.length), 1)[0], one = kind => { const track = r() < .22 ? STREETS[Math.floor(r() * STREETS.length)] : take(); return { kind, track, weather: skyOf(track, abs, 'T', r()) }; }; return [{ id: 'k' + abs, ...one('elim') }, { id: 'd' + abs, ...one('duelo') }, { id: 'q' + abs, ...one('cuatro') }]; }
 export { H as BOOK };

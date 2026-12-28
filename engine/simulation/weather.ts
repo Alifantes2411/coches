@@ -2,9 +2,12 @@
 import type { SoakTable, WeatherSpec } from '../data/schema.ts';
 import { clamp, lerp, lowPass, smoothstep } from '../physics/math/scalar.ts';
 import { type Vec3, vec3 } from '../physics/math/vec3.ts';
+import { biteOn } from '../physics/tyres/tyre.ts';
 import type { SurfaceMaterial, TyreParams } from '../physics/types.ts';
 
 const SOAK_TAU = 38, DRY_TAU = 170; // s: lo que tarda el suelo en empaparse con aguacero y en secarse
+/** Agarre de cada firme cubierto de nieve pisada, respecto al mismo sin ella. */
+const SNOWY: Record<string, number> = { asphalt: 0.66, kerb: 0.62, grass: 0.8, gravel: 0.88, dirt: 0.8 };
 const PUDDLE = 3; // mm en lo hondo de un charco con el suelo empapado y aguacero
 
 /** Hondura relativa del charco en un punto, 0..1. El render usa la misma fórmula (src/ground.js), así que se ve donde se nota. */
@@ -43,19 +46,20 @@ export class Weather {
   }
   private apply(): void {
     const { spec, wet, t, wind } = this;
-    this.water = PUDDLE * smoothstep(0.35, 1, wet) * (0.45 + 0.55 * this.rain);
+    const snow = spec.snow ?? 0; this.water = snow ? 0 : PUDDLE * smoothstep(0.35, 1, wet) * (0.45 + 0.55 * this.rain);
     const g = spec.gust, blow = spec.wind * Math.max(0, 1 + g * (1.35 * gusts(t) - 0.26 + 0.38 * drift(t / 7.3 + 40) + 0.13 * drift(t / 0.9 + 80))), a = spec.heading + g * (0.34 * drift(t / 8.1 + 120) + 0.12 * drift(t / 1.6 + 160));
     wind.x = Math.cos(a) * blow; wind.z = Math.sin(a) * blow;
     for (let i = 0; i < this.materials.length; i++) {
       const m = this.materials[i], d = this.dry[i], s = this.soaked[d.id];
       m.wet = wet; m.air = spec.air;
       if (s) { m.grip = d.grip * lerp(1, s.grip, wet); m.slipScale = d.slipScale * lerp(1, s.slipScale, wet); m.rolling = d.rolling * lerp(1, s.rolling, wet); m.drag = d.drag + s.drag * wet; }
+      m.snow = snow; if (snow) { m.grip *= lerp(1, SNOWY[d.id] ?? 1, snow); m.slipScale *= 1 + 0.35 * snow; }
     }
   }
 }
 
 /** Parte del agarre en asfalto seco que le queda a una goma en un firme, tal como está ahora. */
-export function gripOn(t: Pick<TyreParams, 'surfaceGrip' | 'wetGrip'>, m: SurfaceMaterial): number { return m.grip * (t.surfaceGrip[m.id] ?? 1) * (1 - m.wet * (1 - t.wetGrip)); }
+export function gripOn(t: Pick<TyreParams, 'surfaceGrip' | 'wetGrip'>, m: SurfaceMaterial): number { return m.grip * biteOn(t.surfaceGrip, m) * (1 - m.wet * (1 - t.wetGrip)); }
 
 /** Agarre relativo en cada muestra del circuito, con margen para los charcos: con él calculan su ritmo la IA y la línea de ayuda. */
 export function gripMap(track: { N: number; dirt: Uint8Array }, t: Pick<TyreParams, 'surfaceGrip' | 'wetGrip' | 'tread'>, w: Weather, out = new Float64Array(track.N)): Float64Array {

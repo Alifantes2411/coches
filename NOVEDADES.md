@@ -1,5 +1,17 @@
 # Novedades
 
+## 1.17.4
+
+**El tiempo, según la época del año**
+- Cada circuito tiene su clima: el frío, el calor y la lluvia de cada semana salen de cómo son allí enero y julio. En el hemisferio sur, el invierno cae en julio.
+- Nieve: en invierno, en la montaña y en el norte. La pista, los pianos, la hierba y los árboles se quedan blancos, caen copos y se frena mucho más tarde. La organización pone las ruedas de tacos, así que no gastas las tuyas. También se puede elegir en una carrera suelta.
+- La Copa del Invierno y el Rally del Norte se corren con nieve.
+
+**Tu equipo**
+- Antes de empezar la carrera eliges a tu gente, y de momento es la familia: padre, madre, hermanos, tíos, abuelos o primos. Uno lleva el equipo, otro las ruedas y otro los recambios. Se puede cambiar después, en «Tu equipo», dentro de «Correr».
+- Antes de cada torneo te dicen qué tiempo va a hacer, qué ruedas llevar y qué recambios meter en el almacén. Entre carreras te dicen qué ruedas van bien en la siguiente.
+- Tus partidas de antes siguen, con tu padre, tu hermano y tu tío en el equipo.
+
 ## 1.17.3
 
 **Modo carrera**

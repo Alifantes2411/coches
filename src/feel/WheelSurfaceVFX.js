@@ -29,7 +29,7 @@ export class WheelSurfaceVFX {
   }
   wheel(dt, h, id, i, V, B) {
     const { fx, t } = this, g = h.sim.contacts[i], q = h.sim.hub[i], x = B.position.x + q.x, z = B.position.z + q.z, y = g.height, sf = h.surface[i], slip = h.slip[i], lock = h.lock4[i], spin = h.spin4[i], press = clamp(h.weight[i], 0, 1.6), go = clamp(h.speed / 4, 0, 1), alive = Math.max(go, spin);
-    let rate = 0, dense = 0, size = 1, kind = PUFF.rubber; const wet = h.wet, pool = clamp(h.water[i] / 2.2, 0, 1), fast = clamp(h.speed / 26, 0, 1);
+    let rate = 0, dense = 0, size = 1, kind = PUFF.rubber; const wet = h.wet, snow = h.weather?.spec.snow || 0, pool = snow ? .55 * snow : clamp(h.water[i] / 2.2, 0, 1), fast = clamp(h.speed / 26, 0, 1);
     if (sf < 2 && wet > .12) {
       // mojado: ni humo ni goma; cortina de agua que crece con la velocidad, y un golpe al pisar un charco
       fx.skid(id, x, y + .012, z, 0, 0, .1, 0, MARK.rubber); kind = PUFF.spray; const k = press < .06 ? 0 : clamp(wet * fast * fast * 1.1 + pool * Math.min(1, fast * 1.8), 0, 1.3); if (k > .05) { rate = (i > 1 ? 34 : 18) * k + 40 * pool * fast; dense = clamp((.07 + .13 * k + .14 * pool) * t.dust, 0, .5); size = .7 + .75 * k + .5 * pool; }
@@ -39,7 +39,7 @@ export class WheelSurfaceVFX {
       // humo: hace falta deslizar de verdad; la goma caliente y el bloqueo lo espesan
       const burn = (smooth(1.3, 3.2, slip) * .75 + lock * .45 + spin * .55) * alive * (.55 + .65 * h.heat[i]) * Math.min(1.2, .3 + press * .8); if (burn > .06) { rate = 14 + 62 * burn; dense = clamp(burn * .56 * t.smoke, 0, .70); size = .75 + burn * .75; }
     } else {
-      const loose = sf === 3, soil = sf === 4, dig = clamp((slip - .5) * .35, 0, .8), dry = 1 - Math.min(1, wet * 1.5); kind = pool > .25 && fast > .2 ? PUFF.spray : soil ? PUFF.dirt : loose ? PUFF.gravel : PUFF.grass; // con lluvia no hay polvo: hay barro y agua
+      const loose = sf === 3, soil = sf === 4, dig = clamp((slip - .5) * .35, 0, .8), dry = 1 - Math.min(1, wet * 1.5); kind = pool > .25 && fast > .2 ? PUFF.spray : soil ? PUFF.dirt : loose ? PUFF.gravel : PUFF.grass; if (snow) kind = PUFF.spray; // con lluvia no hay polvo: hay barro y agua
       fx.skid(id, x, y + .014, z, B.right.x, B.right.z, .19, press < .06 ? 0 : Math.min(.8, (loose ? .34 : soil ? .16 + .22 * wet : .20) + dig * .5) * go * Math.min(1.3, t.skid), soil ? MARK.dirt : loose ? MARK.gravel : MARK.grass);
       if (h.speed > 4 || spin > .2) { rate = (loose ? 46 : soil ? (i > 1 ? 34 : 8) : 18) * Math.max(fast, spin * .6) * (1 + dig) * Math.min(1.6, .3 + t.dust * .7); dense = clamp((loose ? .54 : soil ? .27 : .29) * (.5 + .5 * fast + dig * .6) * t.dust, 0, .6) * dry; size = (loose || soil ? 1.15 : .9) * (.8 + .7 * fast); if (kind === PUFF.spray) { rate = 60 * fast; dense = .26 * pool * Math.min(1.5, t.dust); } else if (dense < .02) rate = 0; }
       // terrones y piedras que saltan de la goma
