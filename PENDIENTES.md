@@ -31,6 +31,20 @@ Estado: ⬜ por hacer · 🔧 en marcha · 🧪 programado y probado, sale en la
 | 25 | Las fichas de los pilotos se cargan antes y no hay que esperar | complejo | ✅ 1.17.2 |
 | 26 | Mejores salidas de los rivales | complejo | ✅ 1.17.2 |
 | 27 | Borde resaltado en lo que llevas equipado | sencillo | ✅ 1.17.2 |
+| 28 | Ningún piloto con menos de 18 años | sencillo | ✅ 1.17.3 |
+| 29 | Límites: 100 CV en Amateur, 250 en Turismos y Élite sin límite, sin romper las partidas guardadas | complejo | ✅ 1.17.3 |
+| 30 | Dentro del torneo, que se vea siempre qué opción está elegida | sencillo | ✅ 1.17.3 |
+| 31 | Entre carreras no hay botón de volver a la oficina: salir avisa, cuenta lo corrido y enseña el resultado final | complejo | ✅ 1.17.3 |
+| 32 | Quitar el pitido que sonaba después de un golpe | sencillo | ✅ 1.17.3 |
+| 33 | El modo carrera empieza con 3.000 € | sencillo | ✅ 1.17.3 |
+| 34 | Los coches vuelven a verse en el taller y en el concesionario después de un torneo | sencillo | ✅ 1.17.3 |
+| 35 | Cada piloto, con un coche acorde a su clasificación | complejo | ✅ 1.17.3 |
+| 38 | Subir y bajar las pantallas con el stick derecho e ir a los pilotos de la tabla con el mando, con lo elegido bien marcado | complejo | ✅ 1.17.3 |
+| 39 | Retrovisores transparentes al correr | sencillo | ✅ 1.17.3 |
+| 40 | Circuitos en los que el sol de cara no deja ver la pista | sencillo | ✅ 1.17.3 |
+| 41 | La habilidad del piloto, media de sus últimas 24 carreras | sencillo | ✅ 1.17.3 |
+| 36 | El clima, según la época del año, y nieve | complejo | ✅ 1.17.4 |
+| 37 | Elegir equipo antes de empezar: de momento, alguien de la familia que da consejos de ruedas y recambios | complejo | ✅ 1.17.4 |
 | 3D-1 | Piloto de 3 coches rehechos en Blender: el doble de polígonos o más, texturas de verdad, puertas, capó y portón que se abren, y deformación según el golpe | modelos 3D | ✅ 1.17.0 |
 | 3D-2 | Los otros 125 coches, en lotes y con registro de errores. Los 128 ocupan 117 MB; el tope eran 400 | modelos 3D | ✅ 1.17.0 |
 | 3D-3 | Meter los coches nuevos y su destrucción en el juego | modelos 3D | ✅ 1.17.0 |

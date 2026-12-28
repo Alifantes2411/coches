@@ -32,7 +32,7 @@ Las líneas del código son muy largas (miles de letras). Leer un archivo entero
 
 ## Pruebas
 
-`node tools/run.mjs carrera` (o el nombre de cualquier `tools/*.mjs` que importe TypeScript) · `npm test`, todas · `npm run build` y luego `node tools/e2e.mjs h`, pantallas en un navegador, de la a la w · `tools/play.mjs` abre el juego para hacer fotos.
+`node tools/run.mjs carrera` (o el nombre de cualquier `tools/*.mjs` que importe TypeScript) · `npm test`, todas · `npm run build` y luego `node tools/e2e.mjs h`, pantallas en un navegador, de la a la y · `tools/play.mjs` abre el juego para hacer fotos.
 
 ## Publicar una versión
 

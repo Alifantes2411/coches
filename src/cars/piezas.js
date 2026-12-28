@@ -20,13 +20,14 @@ export function fitRim(T, id) {
 /** Alerón `id` sobre el borde del techo. `M`: medidas de la carrocería (tuning.js); los soportes se estiran hasta tocar la chapa. */
 export function fitWing(M, add, id) {
   const q = P?.wings[id]; if (!q) return; const E = M.edge, w = q.flat ? Math.min(M.T.spec.halfWidth * .80, E.at(-1)[2] + .015) : M.T.spec.halfWidth * .80, [fx, fz] = q.foot, e = E[Math.min(E.length - 1, Math.round(fz * w / .02))], x0 = e[0] + .030 - fx * w, top = E[0][1] + (M.deck ? clamp(q.under * w, .16, .24) : clamp(q.under * w, .10, .15));
+  { let n = 0, k = 0; for (const g of [q.kit, q.feet]) if (g) { const A = g.attributes.position; for (let i = 0; i < A.count; i += 3) if (A.getY(i) < (q.flat ? .02 : .04)) { n++; if (M.top.at(clamp(x0 + A.getX(i) * w, e[0] + .012, 9), Math.abs(A.getZ(i) * w)) === null) k++; } } if (n && k > n * .25) M.mal = 'apoyo'; }
   const roof = (x, z) => M.top.at(clamp(x, e[0] + .012, M.deck ? e[0] + .40 : M.cx + .2), z) ?? e[1]; // por detrás del borde ya no hay chapa: manda el borde
   const at = q.flat ? (x, y, z) => { const X = x0 + x * w, Z = z * w, r = roof(X, Math.max(.09, Math.abs(Z))); return [X, r - .006 + y * w, Z]; } : (x, y, z) => { const X = x0 + x * w, Z = z * w, free = top + (y - q.under) * w; if (y >= q.under || Math.abs(z) > .80) return [X, free, Z]; const t = y / q.under; return [X, roof(X, Math.abs(Z)) * (1 - t) + top * t - .003 * (1 - t), Z]; };
   for (const [g, m] of [[q.kit, 'kit'], [q.feet, 'metal']]) if (g) add({ geo: () => { const o = moved(g, at); return o; } }, m, 0);
 }
 
 /** Dónde sale cada tubo, de lado a lado, con la cola de escape elegida o con la de serie. */
-export const pipesOf = (s, tips) => tips === 'central' ? [-.045, .045] : tips === 'cuatro' ? [-.455, -.365, .365, .455] : tips === 'doble' ? [s.exhaust[2] - .045, s.exhaust[2] + .045] : (s.twin ? [-s.twin, s.twin] : [0]).map(d => s.exhaust[2] + d);
+export const pipesOf = (s, tips) => tips === 'central' ? [-.045, .045] : tips === 'cuatro' ? [-.455, -.365, .365, .455] : tips === 'doble' ? [s.exhaust[2] - .045, s.exhaust[2] + .045] : s.bocas ? s.bocas : (s.twin ? [-s.twin, s.twin] : [0]).map(d => s.exhaust[2] + d);
 const TIPS = { bote: ['bote', s => [s.exhaust[2]]], doble: ['doble', s => [s.exhaust[2]]], central: ['doble', () => [0]], cuatro: ['doble', () => [-.41, .41]] };
 /** Cola de escape bajo el paragolpes: asoma lo justo y no toca el suelo. */
 export function fitTips(M, id) {

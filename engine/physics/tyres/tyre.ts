@@ -10,6 +10,9 @@ const MAX_NORMALISED_SLIP = 8; // más allá la curva ya es plana; evita que el 
 const LEAN: readonly [number, number] = [0.085, 0.13]; // rad: a partir de aquí la rueda apoya de canto, y cuánto más hasta perder la mitad del agarre
 const LOW_SPEED_DAMPING = 0.015; // s, amortigua el muelle de la carcasa con el coche parado
 
+/** Lo que se defiende una goma en un firme. Con nieve encima cuenta cómo va en suelo suelto: los tacos muerden y la lisa patina. */
+export function biteOn(on: TyreParams['surfaceGrip'], m: Pick<SurfaceMaterial, 'id' | 'snow'>): number { const own = on[m.id] ?? 1; return m.snow > 0 ? own + ((on.dirt ?? 1) - own) * m.snow : own; }
+
 export class Tyre {
   // salidas del último cálculo (N, N·m)
   fx = 0; fy = 0; mz = 0;
@@ -64,7 +67,7 @@ export class Tyre {
     // charco: por encima de cierta velocidad el dibujo no da abasto y la goma flota
     this.floating = water > 0 ? Math.min(1, water / 1.8) * smoothstep(0.75, 1.45, Math.abs(vLong) / (15 + 13 * p.tread) * Math.sqrt(water / 2)) : 0;
     const wet = surf.wet > 0 || this.floating > 0 ? (1 - surf.wet * (1 - p.wetGrip)) * (1 - 0.72 * this.floating) : 1;
-    const grip = wet * this.condition() * this.patch * surf.grip * (p.surfaceGrip[surf.id] ?? 1) * (1 - p.loadSensitivity * over) * (1 - 0.6 * edge);
+    const grip = wet * this.condition() * this.patch * surf.grip * biteOn(p.surfaceGrip, surf) * (1 - p.loadSensitivity * over) * (1 - 0.6 * edge);
     const peak = (1 + p.peakLoadShift * over) * surf.slipScale;
     const kp = p.peakSlipRatio * peak, ap = Math.tan(p.peakSlipAngle) * peak;
 

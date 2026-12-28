@@ -14,7 +14,7 @@ const TEMAS = [
   ['Averías, recambios y neumáticos', 'src/almacen.js, src/mantenimiento.js, src/workshop.js, src/ui-almacen.js, src/tyres.js'],
   ['Carrera: parrilla, salida, IA, adelantamientos', 'src/race.js, src/line.js, src/drivers.js'],
   ['Física del coche', 'engine/ (engine/README.md), src/vehicle.js, src/conduccion.js, src/feel/'],
-  ['Imagen final: color, resplandor, desenfoque, calidades', 'src/post.js, src/INFORME-IMAGEN.md, src/light.js, src/themes.js'],
+  ['Imagen final: color, resplandor, desenfoque, calidades y opciones gráficas', 'src/post.js, src/graficos.js, src/INFORME-IMAGEN.md, src/light.js, src/themes.js'],
   ['Efectos: humo, chispas, lluvia, rebufo', 'src/fx.js, src/rain.js, src/estela.js, src/agua.js'],
   ['Coches de Blender: cargar, pintar, romper', 'src/cars/coche-juego.js, coche3d.js, destruccion.js, deforma3d.js, materiales3d.js, archivos3d.js'],
   ['Coches de Blender: hacerlos', 'tools/blender/ (lote.py construye, comun.py exporta, comprueba.py revisa), modelos/ESTADO.md, modelos/registro.json'],

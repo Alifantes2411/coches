@@ -53,6 +53,8 @@ export function adopt(id, T, D) { T.spec = fichaOf(id); T.driver = sinIndice(T.d
 const dot = v => { const t = new THREE.DataTexture(new Uint8Array([v, v, v, 255]), 1, 1); t.needsUpdate = true; return t; }, plain = () => ({ detail: dot(0), aux: dot(255), height: dot(0) }), NONE = { aux: dot(0) };
 const NQ = new THREE.Euler(), BQ = new THREE.Quaternion(), BX = new THREE.Vector3(1, 0, 0), BY = new THREE.Vector3(0, 1, 0);
 /** Piezas sueltas a la medida de un modelo ya cargado, para enseñarlas en la tienda. */
+/** Lo que comparten los coches de un modelo ya cargado. */
+export const modelOf = id => cache[id];
 export const ownParts = { rim: id => cache[id]?.wheel.near || null, wing: (id, w) => { const T = cache[id], k = T && w !== 'serie' ? buildKit(T, { ...stockLook(), spoiler: w }) : null; return k && k.geo; } };
 export function createCar(id, color) {
   if (cache[id]?.nuevo) return crearCoche(cache[id], color); const T = cache[id], { spec, B } = T, root = new THREE.Group(), chassis = new THREE.Group(); root.add(chassis);

@@ -1,5 +1,64 @@
 # Novedades
 
+## 1.17.5
+
+**Trabajar en el taller**
+- Tres oficios nuevos: soldar un escape llevando el soplete con el stick, poner a punto un motor y montar piezas de memoria. Con los de antes son seis, y cada vez salen tres distintos.
+- Un nivel más, Maestro, para quien lleve quince buenos trabajos: es el más difícil y el que más paga. Hay cuatro averías nuevas.
+- Al arreglar tu coche ya no toca siempre lo mismo.
+
+**Actos con aficionados y con tu patrocinador**
+- Ahora se juegan, y lo bien que salgan decide la fama, el dinero y lo contenta que queda la marca. Eliges entre dos.
+- Firmas y fotos: hay cola en la valla y cada persona aguanta lo que aguanta. Unos quieren una firma, otros una foto y otros te preguntan por tu carrera: más vale que sepas en qué puesto vas.
+- Exhibición con tu coche: lleva las vueltas con el gatillo del gas donde pide la grada, sin quemar el motor, y suelta el petardazo cuando te lo pidan.
+- Cuanta más fama tienes, más gente va y más difícil es.
+
+**Tu dorsal, cada temporada**
+- Al empezar la temporada eliges dorsal, y solo entre los que están libres. Los ocupados salen tachados y te dicen quién los lleva. Va del 1 al 999 y se maneja entero con el mando: la cruceta mueve y L1 y R1 cambian de centena.
+- Cada piloto del campeonato tiene el suyo y no hay dos iguales. Lo ves en la clasificación, en su ficha y pintado en su coche. De un año a otro algunos rivales cambian, y los que se retiran dejan el suyo libre.
+- El tuyo se pinta gratis en todos tus coches. Si sigues una partida de antes, te lo pide al abrirla.
+
+**Taller de tuning**
+- 47 accesorios nuevos: 10 alerones, 10 frontales, 9 capós, 7 faldones, 6 traseras, 3 para el techo y 2 juegos de faros.
+- Todos los accesorios están medidos en los 138 coches. El que no encaja bien en uno sale apagado, con «No encaja», y no se puede comprar para ese coche. Si ya lo tenías puesto, se quita y se te devuelve lo que costó.
+- 16 vinilos nuevos: tigre, leopardo, escamas, telaraña, cerezo en flor, zarpazo, pintura que chorrea, brochazos, flechas, facetas, píxeles y más. Cada parte lleva el color que quieras.
+- Los alerones ya no se apoyan en la antena, y las matrículas y los escapes quedan siempre a la vista.
+
+## 1.17.4
+
+**El tiempo, según la época del año**
+- Cada circuito tiene su clima: el frío, el calor y la lluvia de cada semana salen de cómo son allí enero y julio. En el hemisferio sur, el invierno cae en julio.
+- Nieve: en invierno, en la montaña y en el norte. La pista, los pianos, la hierba y los árboles se quedan blancos, caen copos y se frena mucho más tarde. La organización pone las ruedas de tacos, así que no gastas las tuyas. También se puede elegir en una carrera suelta.
+- La Copa del Invierno y el Rally del Norte se corren con nieve.
+
+**Tu equipo**
+- Antes de empezar la carrera eliges a tu gente, y de momento es la familia: padre, madre, hermanos, tíos, abuelos o primos. Uno lleva el equipo, otro las ruedas y otro los recambios. Se puede cambiar después, en «Tu equipo», dentro de «Correr».
+- Antes de cada torneo te dicen qué tiempo va a hacer, qué ruedas llevar y qué recambios meter en el almacén. Entre carreras te dicen qué ruedas van bien en la siguiente.
+- Tus partidas de antes siguen, con tu padre, tu hermano y tu tío en el equipo.
+
+## 1.17.3
+
+**Modo carrera**
+- Nuevos límites de potencia: Amateur, hasta 100 CV; Turismos, hasta 250; Élite, sin límite. Los rivales llevan coches de su nueva categoría. Con las marcas reales, Amateur llega a 110 CV, porque el más flojo de esos coches tiene 101.
+- Cada piloto lleva un coche acorde a su puesto: los de arriba de la clasificación, los más rápidos y con más piezas; los de abajo, los más modestos. Quien sube o baja acaba cambiando de coche.
+- Todos los pilotos tienen 18 años como mínimo, el tuyo también. Las tablas de jóvenes pasan a ser Sub-21 y Sub-25.
+- Empiezas con 3.000 € en vez de 6.000. Los utilitarios de Amateur bajan de precio para que puedas elegir entre varios desde el primer día.
+- Los coches que ya no caben en Amateur cuestan 9.000 € o más, para que no te gastes el primer dinero en uno con el que no puedes puntuar.
+- Tus partidas siguen: conservas dinero, puntos y coches. Si estás en Amateur y ninguno de tus coches cabe en el nuevo límite, la organización te regala uno.
+- La habilidad de tu piloto es la media de sus últimas 24 carreras de torneo oficial, así que una mala tarde ya no la hunde ni una buena la dispara.
+
+**Todo con el mando**
+- El stick derecho sube y baja cualquier pantalla que no quepa entera.
+- En los resultados y en las clasificaciones, a la derecha se pasa a la tabla: arriba y abajo cambias de piloto, ✕ abre su ficha y a la izquierda o con ○ vuelves a los botones. El elegido lleva un marco dorado.
+
+**Arreglado**
+- Los retrovisores ya no son transparentes: en carrera el coche se dibujaba sin el cristal del espejo.
+- Con el sol bajo y de cara se ve la pista: el asfalto seco brilla menos y el destello no la tapa.
+- Después de correr un torneo, el coche dejaba de verse en el taller, en el tuning y en el concesionario. Ya sale siempre.
+- Entre las carreras de un torneo ya no sale «Volver a la oficina». Si quieres dejarlo, con atrás (○ o Esc) te avisa de lo que pierdes; si sigues adelante, cuenta lo que hayas corrido, sumas 0 en lo que falte y ves el resultado final. Vale también desde la pausa, el taller y el menú de antes de la carrera.
+- Después de un golpe ya no se queda sonando un pitido: la chapa suelta suena a roce apagado. La marcha atrás también silba mucho menos.
+- Dentro del torneo ya se ve qué opción está elegida: es la blanca con aro dorado. El botón rojo grande queda apagado mientras no estés en él, y la lista baja sola cuando la opción quedaba escondida.
+
 ## 1.17.2
 
 **Mejorado**

@@ -9,9 +9,9 @@ export function gain(C, d) { const was = C.fame, room = Math.max(0, 1 - was / 10
 const grade = (place, n) => place === 1 ? 0 : place < 4 ? 1 : place <= n / 2 ? 2 : place > n - 3 && n > 6 ? 3 : -1;
 /** Fama por acabar `place` de `n` en una prueba (`race`, `event` o `cup`) de la categoría `cls` y el nivel `lv`. */
 export function earn(C, kind, place, n = 12, cls = C.cat, lv = 1) { const g = grade(place, n), d = g < 0 ? 0 : FAME[kind][g]; return gain(C, d > 0 ? d * FAME.cls[cls] / Math.max(1, lv || 1) ** .4 : d); }
-/** Un acto con aficionados. Cada uno que haces seguido rinde menos: la gente se cansa de verte (`C.buzz`). `style`: lo vistoso que es tu coche, de 0 a 100. */
+/** Un acto con aficionados. Cada uno que haces seguido rinde menos: la gente se cansa de verte (`C.buzz`). `style`: lo vistoso que es tu coche, de 0 a 100; `mult`: lo bien que ha salido (actos.js). */
 export const promoOf = (C, style) => (FAME.promo + style / 160) / (1 + (C.buzz || 0));
-export function promo(C, style) { const d = gain(C, promoOf(C, style)); C.buzz = one(Math.min(6, (C.buzz || 0) + 1)); return d; }
+export function promo(C, style, mult = 1) { const d = gain(C, promoOf(C, style) * mult); C.buzz = one(Math.min(6, (C.buzz || 0) + 1)); return d; }
 /** Una semana más: si no has corrido, la gente se olvida un poco de ti. Quien ya era famoso en redes no baja de quince por eso. */
 export function week(C, raced) { const low = C.pilot?.from === 'redes' ? FAME.floor : 0, d = raced ? C.fame * .0015 : FAME.idle + C.fame * .006; if (C.fame > low) C.fame = one(Math.max(low, C.fame - d)); C.buzz = one(Math.max(0, (C.buzz || 0) - .3)); }
 
