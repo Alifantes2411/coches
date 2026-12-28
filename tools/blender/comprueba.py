@@ -204,27 +204,94 @@ def _borde(U, T):
     return np.unique(v[i[n == 1]])
 
 
-def placas(k):
-    """Matrículas con algo delante: {cuál: parte tapada}."""
+def tapados(k):
+    """Matrículas, emblemas y letreros con algo delante: {cuál: parte tapada}."""
     out = {}
-    for r in ('matricula_del', 'matricula_tras'):
-        C = [m for m in k.mallas if m['r'] == r and m['ve'] != 'basto' and m['tes'] is None and m['mat'] == 'Detail']
+    B = [m for m in k.mallas if m['ve'] != 'basto' and not m['parte'].startswith(('Interior', 'Tire', 'Rim', 'Brake', 'Engine'))]
+    P, o = np.concatenate([m['P'] for m in B]), np.cumsum([0] + [len(m['P']) for m in B])
+    T, de = np.concatenate([m['T'] + a for m, a in zip(B, o)]), np.concatenate([np.full(len(m['T']), str(m['r'])) for m in B])
+    a0, a1 = P[T].min(1), P[T].max(1)
+    for r in ('matricula_del', 'matricula_tras', 'emblema_del', 'emblema_tras', 'rotulo', 'marca_tras'):
+        C = [m for m in B if m['r'] == r and (not r.startswith('matricula') or m['tes'] is None and m['mat'] == 'Detail')]
         if not C:
             continue
-        c = min(C, key=lambda m: len(m['T']))
-        B = [m for m in k.mallas if m['r'] != r and m['ve'] != 'basto' and not m['parte'].startswith(('Glass', 'Interior'))]
-        o = np.cumsum([0] + [len(m['P']) for m in B])
-        P, T, p = np.concatenate([m['P'] for m in B]), np.concatenate([m['T'] + a for m, a in zip(B, o)]), c['P'].mean(0)
-        T = T[((P[T].max(1) > p - .4) & (P[T].min(1) < p + .4)).all(1)]
-        t, n = BVHTree.FromPolygons(P.tolist(), T.tolist(), epsilon=0), c['N'][0] / np.linalg.norm(c['N'][0])
-        rt = np.cross([0, 0, 1.], n)
-        rt /= np.linalg.norm(rt)
-        up = np.cross(n, rt)
-        w, h = np.ptp((c['P'] - p) @ rt) / 2, np.ptp((c['P'] - p) @ up) / 2
-        mal = [t.ray_cast((p + rt * a * w + up * b * h + n * .0005).tolist(), n.tolist(), .25)[0] is not None for a in np.linspace(-.97, .97, 23) for b in np.linspace(-.95, .95, 9)]
-        if np.mean(mal) > .01:
-            out[r] = round(float(np.mean(mal)), 2)
+        F, N = np.concatenate([m['P'][m['T']] for m in C]), np.concatenate([m['N'][m['T']] for m in C]).mean(1)
+        sale = np.sign(F.mean((0, 1))[0])
+        w = np.linalg.norm(np.cross(F[:, 1] - F[:, 0], F[:, 2] - F[:, 0]), axis=1) * (N[:, 0] * sale > .35)          # la cara que se ve
+        if not w.sum():
+            continue
+        c = F.reshape(-1, 3)
+        v = (de != r) & ((a1 > c.min(0) - .2) & (a0 < c.max(0) + .2)).all(1)
+        t, z = BVHTree.FromPolygons(P.tolist(), T[v].tolist(), epsilon=0), np.random.default_rng(3)
+        i, u = z.choice(len(F), 260, p=w / w.sum()), z.random((260, 2))
+        u = np.where(u.sum(1, keepdims=True) > 1, 1 - u, u)
+        q = F[i, 0] + (F[i, 1] - F[i, 0]) * u[:, :1] + (F[i, 2] - F[i, 0]) * u[:, 1:]
+        mal = np.mean([t.ray_cast((p + n * .0006).tolist(), n.tolist(), .06)[0] is not None for p, n in zip(q, N[i] / np.linalg.norm(N[i], axis=1, keepdims=True))])
+        if mal > (.15 if r in ('rotulo', 'marca_tras') else .05):       # el grueso de las letras ya se tapa a sí mismo un poco
+            out[r] = round(float(mal), 2)
     return out
+
+
+def forro(k):
+    """Forro interior que asoma por fuera de su chapa: {pieza: cm² tapados}."""
+    out, z = {}, np.random.default_rng(5)
+    for p in sorted({m['parte'] for m in k.mallas if m['g'] == 'dentro'}):
+        D = [m for m in k.mallas if m['parte'] == p and m['g'] == 'dentro' and m['ve'] != 'basto']
+        C = [m for m in k.mallas if m['parte'] == p and m['g'] == 'cara' and m['ve'] != 'basto']
+        if not D or not C:
+            continue
+        F, N = np.concatenate([m['P'][m['T']] for m in C]), np.concatenate([m['N'][m['T']] for m in C]).mean(1)
+        w = np.linalg.norm(np.cross(F[:, 1] - F[:, 0], F[:, 2] - F[:, 0]), axis=1) / 2
+        n = int(min(12000, w.sum() / 2e-4))
+        i, u = z.choice(len(F), n, p=w / w.sum()), z.random((n, 2))
+        u = np.where(u.sum(1, keepdims=True) > 1, 1 - u, u)
+        q = F[i, 0] + (F[i, 1] - F[i, 0]) * u[:, :1] + (F[i, 2] - F[i, 0]) * u[:, 1:]
+        P, o = np.concatenate([m['P'] for m in D]), np.cumsum([0] + [len(m['P']) for m in D])
+        t = BVHTree.FromPolygons(P.tolist(), np.concatenate([m['T'] + a for m, a in zip(D, o)]).tolist(), epsilon=0)
+        v = N[i] / np.linalg.norm(N[i], axis=1, keepdims=True)
+        mal = np.mean([t.ray_cast((a + b * .0003).tolist(), b.tolist(), .05)[0] is not None for a, b in zip(q, v)]) * w.sum() * 1e4
+        if mal > 3:
+            out[p] = round(float(mal))
+    return out
+
+
+def reves(k, paso=.010, detalle=False):
+    """Mira el coche desde fuera, en doce direcciones: donde lo primero que se ve es el revés de una cara, sin otra que tape a menos de 6 cm, hay un agujero o una cara vuelta. {pieza: cm²}."""
+    B = [m for m in k.mallas if m['ve'] != 'basto']
+    P, o = np.concatenate([m['P'] for m in B]), np.cumsum([0] + [len(m['P']) for m in B])
+    T = np.concatenate([m['T'] + a for m, a in zip(B, o)])
+    N = np.concatenate([m['N'][m['T']].mean(1) for m in B])
+    de = np.concatenate([np.full(len(m['T']), j) for j, m in enumerate(B)])
+    t = BVHTree.FromPolygons(P.tolist(), T.tolist(), epsilon=0)
+    c, out, puntos = (P.min(0) + P.max(0)) / 2, {}, []
+    for az in range(0, 360, 45):
+        for el in ((12, 40) if az % 90 else (12,)):
+            a, e = np.radians(az), np.radians(el)
+            d = -np.array([np.cos(a) * np.cos(e), np.sin(a) * np.cos(e), np.sin(e)])
+            u = np.array([-np.sin(a), np.cos(a), 0])
+            w = np.cross(d, u)
+            q = P - c
+            U, W = (np.arange((q @ v).min(), (q @ v).max(), paso) + paso / 2 for v in (u, w))
+            for x in U:
+                for y in W:
+                    p, n, i, _ = t.ray_cast((c + u * x + w * y - d * 5).tolist(), d.tolist(), 10)
+                    if i is not None and np.dot(n, d) > .15 and N[i] @ d > .15:
+                        m = B[de[i]]
+                        if m['mat'] in ('Glass', 'Lens') or m['parte'].startswith(('Rim', 'Tire', 'Brake')):
+                            continue
+                        q, hondo = p, 0.
+                        for _ in range(6):          # el dibujo se salta los reveses: lo que cuenta es si detrás no hay nada cerca que tape
+                            q, n, i, l = t.ray_cast((np.array(q) + d * 1e-4).tolist(), d.tolist(), 5)
+                            hondo += l if i is not None else 9
+                            if i is None or N[i] @ d < 0:
+                                break
+                        if hondo < .06:
+                            continue
+                        z = (m['parte'], m['tes'] or m['mat'])
+                        out[z] = out.get(z, 0) + paso * paso * 1e4
+                        puntos.append((*np.round(p, 2), *z, m['g'], m['r']))
+    out = {' '.join(z): round(v) for z, v in out.items() if v >= 4}
+    return (out, puntos) if detalle else out
 
 
 def rasgos(k):
@@ -236,9 +303,15 @@ def rasgos(k):
     v = hundido(k, 'labio_tras')
     if v > .12:
         out['labio_hundido'] = (f'{v * 100:.0f} % bajo la chapa', '')
-    v = placas(k)
+    v = tapados(k)
     if v:
-        out['matricula_tapada'] = (v, '')
+        out['tapado'] = (v, '')
+    v = reves(k)
+    if v:
+        out['reves'] = (v, '')
+    v = forro(k)
+    if v:
+        out['forro_asoma'] = (v, '')
     v = rotulos(k)
     if v:
         out['rotulo_pegado'] = (v, '')

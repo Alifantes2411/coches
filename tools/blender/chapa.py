@@ -53,6 +53,40 @@ def tubo(sections, mats=None, angle=35, cap=3):
     return orient_local(M, resample(c, max(12, len(c))))
 
 
+def bajo_chapa(I, M, ratio):
+    """Cara interior de una pieza, aligerada y siempre por debajo de su chapa: en un pliegue cerrado el grosor entero saldría por el otro lado."""
+    import bpy  # trae mathutils
+    from mathutils.bvhtree import BVHTree
+    t = BVHTree.FromPolygons(M.P.tolist(), M.T.tolist(), epsilon=0)
+
+    def fuera(P):
+        """Cuánto le falta a cada punto para quedar 1 mm por dentro de la chapa más cercana, y hacia dónde."""
+        f, n = np.zeros(len(P)), np.zeros_like(P)
+        for i, p in enumerate(P.tolist()):
+            q, m, _, d = t.find_nearest(p, .03)
+            if q is not None:
+                m = np.array(m)
+                f[i], n[i] = max(0, (np.array(p) - np.array(q)) @ m + .001), m
+        return f, n
+
+    def asoma(A):
+        F = A.P[A.T]
+        a = np.linalg.norm(np.cross(F[:, 1] - F[:, 0], F[:, 2] - F[:, 0]), axis=1) > 2e-6
+        return sum((fuera(np.einsum('nij,i->nj', F[a], w))[0] > .0012).sum() for w in ((.34, .33, .33), (.5, .5, 0), (0, .5, .5), (.5, 0, .5)))
+
+    A = aligera(I, ratio)
+    if asoma(A):
+        I = I.copy()
+        for _ in range(4):
+            f, n = fuera(I.P)
+            I.P = I.P - n * (f * 1.05)[:, None]
+        for r in (ratio, min(1, ratio * 2), 1):
+            A = aligera(I, r)
+            if not asoma(A):
+                break
+    return A
+
+
 def aligera(M, ratio, borde=True, minimo=60):
     """Menos triángulos en lo que apenas se ve (caras interiores). Usa el diezmado de Blender y respeta los bordes."""
     import bpy
@@ -269,7 +303,7 @@ class Chapa(Car):
             (s.lr if lado else s.add)(part, m, a)
         if dentro:
             g, s._grupo = s._grupo, 'dentro'
-            (s.lr if lado else s.add)(part, aligera(I, ratio), dentro)
+            (s.lr if lado else s.add)(part, bajo_chapa(I, M, ratio), dentro)
             s._grupo = g
         return M, I
 

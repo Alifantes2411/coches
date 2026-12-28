@@ -1,11 +1,32 @@
 """Superficie de la carrocería: una jaula de cuadros sacada de las líneas del coche (capó, cintura, techo, planta y sección) y subdividida.
 Todo se define para medio coche (y >= 0) y se refleja. x hacia delante, y izquierda, z arriba; el origen, entre los dos ejes y en el suelo."""
 import numpy as np
+from scipy.spatial import cKDTree
 from malla import curve, lerp, smooth, unit, fit, subdivide, from_quads, Mesh
 
 ZONES = {k: i for i, k in enumerate(['frente', 'lado', 'zaga', 'capo', 'luna', 'cabina', 'luneta', 'techo', 'maletero'])}
 Q5 = np.array([0, .28, .56, .80, .93, 1.])      # reparto a lo ancho, del centro al borde
 ROWS = np.array([0, .10, .48, .88, 1.])         # alturas de la cabina, de la cintura al techo
+
+
+def desdobla(S, Q, tags):
+    """En alguna esquina muy cerrada la superficie se pliega y enseña el revés en unos milímetros: se alisa solo ahí hasta que no queda ninguna cara vuelta."""
+    for _ in range(60):
+        M = from_quads(S, Q, tags)
+        F = S[M.T]
+        n = np.cross(F[:, 1] - F[:, 0], F[:, 2] - F[:, 0])
+        a = np.linalg.norm(n, axis=1)
+        mal = (a > 2e-8) & ((n * M.N[M.T].mean(1)).sum(1) < .2 * a)
+        if not mal.any():
+            break
+        v = np.unique([j for L in cKDTree(S).query_ball_point(S[np.unique(M.T[mal])], .022) for j in L])
+        g, k = np.zeros((len(S), 3)), np.zeros((len(S), 1))
+        for p in range(4):
+            for q in (p - 1, (p + 1) % 4):
+                np.add.at(g, Q[:, p], S[Q[:, q]]), np.add.at(k, Q[:, p], 1)
+        S = S.copy()
+        S[v] = (S[v] + g[v] / k[v]) / 2
+    return M
 
 
 class Shape:
@@ -88,7 +109,8 @@ class Shape:
         fr = np.array([0, .06, .19, .33, .47, .61, .75, .88, .96, 1.])
         xs += list(s.xA + (xC - s.xA) * fr)[1:]
         if deck:
-            xs += list(np.linspace(xC, xr, Nd + 1))[1:]
+            brusco = (xC - xr) / Nd > 6 * abs(xs[-1] - xs[-2])       # cabina corta y caja larga: con un salto así entre columnas la superficie se dobla sobre sí misma
+            xs += list(xC + (xr - xC) * np.linspace(0, 1, Nd + 1) ** (1.5 if brusco else 1))[1:]
         cols = [s.column(end=1, q=v) for v in q] + [s.column(x=v) for v in xs[1:-1]] + [s.column(end=-1, q=v) for v in q[::-1]]
         nC, cR = len(cols), m + Nh + Nc + Nd
         for c, col in enumerate(cols):
@@ -244,7 +266,7 @@ class Shape:
                 if k.any() and ((cen[k] - [0, 0, .7]) * f[k]).sum() < 0:
                     QQ[k] = QQ[k][:, ::-1]
         S, q2, g2 = fit(P, QQ, C, GG, levels)
-        M = from_quads(S, q2, g2)
+        M = desdobla(S, q2, g2)
         keep = M.center()[:, 1] > 0
         M = M.take(keep)
         z = np.abs(M.P[:, 1]) < 1e-6

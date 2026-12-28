@@ -33,6 +33,11 @@ class Habitaculo:
         s.wi = h.W - .135                                             # medio ancho útil
         s.xcf = pu['xa'] + o.get('fuego', .10)                         # mamparo
         s.ojo = np.array(o['ojo'])                                    # ojos del piloto: los mismos que usa la cámara interior del juego
+        s.pared = 1.
+        if c['porton']['tipo'] == 'caja' and s.plazas < 4:      # cabina corta: la cabeza y el respaldo no pueden quedar en la pared de atrás
+            xp = float(lerp(h.xg, h.xq, np.clip((s.ojo[2] - h.zg) / (float(np.ravel(h.roof(h.xq))[0]) - h.zg), 0, 1)))
+            s.ojo[0] = max(s.ojo[0], xp + .28)
+            s.pared = s.ojo[0] - xp
         s.xf = o.get('x_del', s.ojo[0] + .155)
         s.x_atras = o.get('x_atras', min(pu.get('xe', pu['xb'] - .75) + (.02 if h.deck else -.05), max(s.xf - .215 - .62 - .10, -h.axle + .10)))   # respaldo trasero
         s.suelo()
@@ -296,7 +301,7 @@ class Habitaculo:
         alto = min(.62, h.roof(xf - .3) - s.zs - .235 - .27)
         depor = s.deportivo
         for sg in (1, -1):
-            s.asiento(xf, sg * o.get('y_del', s.ojo[1]), o['ancho_asiento'] / 2, alto, depor=depor)
+            s.asiento(xf, sg * o.get('y_del', s.ojo[1]), o['ancho_asiento'] / 2, alto, depor=depor, incl=12 if s.pared < .40 else 18)
         s.xresp, s.zresp = xf - .5, s.zs + .7
         if s.plazas < 4:
             return
@@ -494,7 +499,7 @@ class Habitaculo:
             if ((cen - C)[:, :2] * f[:, :2]).sum() < 0:
                 m = Mesh(m.P, -m.N, m.T[:, ::-1])
             s.add(CH, m, a)
-        x0, x1, w = c['caja']['pts'][0][0], c['caja']['pts'][2][0], c['caja']['pts'][0][1]
+        x0, x1, w = c['caja']['pts'][0][0], c['caja']['pts'][2][0], abs(c['caja']['pts'][0][1])
         ny = 15
         y = np.repeat(np.linspace(-w, w, ny), 4)
         dy = np.tile([-.030, -.022, .022, .030], ny)
@@ -505,7 +510,7 @@ class Habitaculo:
         for x in np.linspace(x0 - .22, x1 + .20, 5):     # nervios de las paredes
             s.lr(CH, box((x, w - .012, lerp(zf, h.crest(x), .52)), (.05, .014, (h.crest(x) - zf) * .72), .006), 'caja')
         rw = s.Ra + .035
-        yi = h.W - h.tw - .14
+        yi = h.W - h.tw - .24          # deja dentro del pase el muelle y el amortiguador
         t = np.linspace(0, np.pi, 33)
         S = [np.stack([-h.axle + rw * np.cos(t), np.full(33, q), np.maximum(s.zw + rw * np.sin(t), zf)], 1) for q in (yi, w + .005)]
         M = grid(np.array(S), angle=30)

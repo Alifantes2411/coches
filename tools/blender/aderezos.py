@@ -140,14 +140,14 @@ class Aderezos:
         m = T.take(((v[..., 0].min(1) < half + .03) & (v[..., 1].max(1) > -baja - .03) & (v[..., 1].min(1) < largo + .03)))
         m = imprint(tupida(m, .014), lambda P, N: g(kv(P)), lambda M_: np.ones(len(M_.T), bool), size=.010, band=.002)
         m = m.take(g(kv(m.center())) < 0)
-        filas = (0, .012, -.006, -.016, .030, .055)       # a lo largo del canto: el filo y los reflejos salen rectos
+        filas = (0, .012, -.006, -.012, -baja * .62, -baja * .82, .030, .055)       # a lo largo del canto: el filo y los reflejos salen rectos
         for i, c_ in enumerate(filas):
             m = imprint(m, lambda P, N: kv(P)[:, 1] - c_, lambda M_: np.ones(len(M_.T), bool), size=.012, band=.001, snap=.08, quietos=lambda P: (abs(kv(P)[:, 1:] - np.array(filas[:i] or [9.])) < 1e-4).any(1))
         m = tupida(m, .012)
         v = kv(m.P)
         t = v[:, 1]
         e = np.maximum(0, 1 - (abs(v[:, 0]) / half) ** 7)
-        f = np.where(t > 0, np.clip(1 - t / largo, 0, 1) ** 1.7, np.clip(1 + t / baja, 0, 1) ** .8) * e
+        f = np.where(t > 0, np.clip(1 - t / largo, 0, 1) ** 1.7, smooth(-baja, 0, t)) * e
         filo = np.clip(1 - abs(t) / .012, 0, 1) * e
         P = m.P + m.N * .0016 + np.outer(H * f, EZ) + np.outer(.30 * H * filo, -EX)
         m = Mesh(P, m.N, m.T).both().renormal(42)

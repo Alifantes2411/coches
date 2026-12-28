@@ -64,33 +64,43 @@ class Remates(Aderezos):
         s.saca_placas()
 
     def saca_placas(s):
-        """Las matrículas, por delante de lo que tengan alrededor: un escalón del parachoques o su hoja cromada tapaban media chapa."""
+        """Las matrículas, por delante de lo que tengan alrededor: un escalón del parachoques o su hoja cromada tapaban media chapa. Primero sube o baja un poco; si no basta, sale."""
         import bpy  # trae mathutils
         from mathutils.bvhtree import BVHTree
         for r in ('matricula_del', 'matricula_tras'):
-            for part, L in s.parts.items():
-                mia = [i for i, q in enumerate(L) if q[5] == r]
-                if not mia:
+            part = next((p for p, L in s.parts.items() if any(q[5] == r for q in L)), None)
+            if not part:
+                continue
+            mia = [q for q in s.parts[part] if q[5] == r]
+            c = min((q[0] for q in mia if q[3] is not None), key=lambda m: len(m.T))
+            n = unit(c.N[0])
+            rt = unit(np.cross([0, 0, 1.], n))
+            up, o = np.cross(n, rt), c.P.mean(0)
+            w, h = np.ptp((c.P - o) @ rt) / 2 + .010, np.ptp((c.P - o) @ up) / 2 + .010
+            P, T, de, k = [], [], [], 0
+            for p, L in s.parts.items():
+                if p.startswith(('Glass', 'Interior', 'Tire', 'Rim', 'Brake', 'Door', 'Engine')):
                     continue
-                c = min((L[i][0] for i in mia if L[i][3] is not None), key=lambda m: len(m.T))
-                n = unit(c.N[0])
-                rt = unit(np.cross([0, 0, 1.], n))
-                up, o = np.cross(n, rt), c.P.mean(0)
-                w, h = np.ptp((c.P - o) @ rt) / 2 + .010, np.ptp((c.P - o) @ up) / 2 + .010
-                P, T, k = [], [], 0
-                for i, q in enumerate(L):
+                for q in L:
                     if q[5] != r and q[6] != 'basto':
-                        P.append(q[0].P), T.append(q[0].T + k)
+                        P.append(q[0].P), T.append(q[0].T + k), de.append(np.full(len(q[0].T), p))
                         k += len(q[0].P)
-                P, T = np.concatenate(P), np.concatenate(T)
-                T = T[((P[T].max(1) > o - .4) & (P[T].min(1) < o + .4)).all(1)]
-                t = BVHTree.FromPolygons(P.tolist(), T.tolist(), epsilon=0)
-                d = [t.ray_cast((o + rt * a * w + up * b * h + n * .14).tolist(), (-n).tolist(), .14) for a in np.linspace(-1, 1, 41) for b in np.linspace(-1, 1, 17)]
-                sale = max((.14 - q[3] for q in d if q[0] is not None), default=0.) + .003
-                if sale > .003:
-                    for i in mia:
-                        m = L[i][0]
-                        L[i] = (Mesh(m.P + n * min(sale, .10), m.N, m.T), *L[i][1:])
+            P, T, de = np.concatenate(P), np.concatenate(T), np.concatenate(de)
+            v = ((P[T].max(1) > o - .4) & (P[T].min(1) < o + .4)).all(1)
+            T, de = T[v], de[v]
+            t = BVHTree.FromPolygons(P.tolist(), T.tolist(), epsilon=0)
+            op = []
+            for dz in (0, -.02, .02, -.04, .04, -.06):
+                d = [t.ray_cast((o + up * dz + rt * a * w + up * b * h + n * .14).tolist(), (-n).tolist(), .14) for a in np.linspace(-1, 1, 41) for b in np.linspace(-1, 1, 17)]
+                d = [q for q in d if q[0] is not None]
+                sale = max((.14 - q[3] for q in d), default=0.) + .003
+                op.append((max(sale, .003) + abs(dz) * .25, dz, max(sale, .003), [de[q[2]] for q in d if .14 - q[3] > sale - .015]))
+            _, dz, sale, quien = min(op, key=lambda q: q[0])
+            if sale <= .003 and not dz:
+                continue
+            otra = max(set(quien), key=quien.count) if quien else part
+            s.parts[part] = [q for q in s.parts[part] if q[5] != r]
+            s.parts[otra if otra.startswith('Bumper') else part].extend((Mesh(q[0].P + up * dz + n * (sale if sale > .003 else 0), q[0].N, q[0].T), *q[1:]) for q in mia)       # si la tapa un paragolpes, va en él
 
     def tercera_luz(s):
         """Tercera luz de freno y, en los portones, el limpia de atrás."""
@@ -416,20 +426,18 @@ class Remates(Aderezos):
         Tz = s.region('porton').P
         Tz = Tz[(abs(Tz[:, 1]) < .22) & (Tz[:, 0] < h.B + .35)]
         luz = m.get('luz', 1)
+        labio = s.bajo_labio()
+        if 'tras' in e and e['tras'][0] + e['tras'][1] > labio and not (np.isin(s.lab, ['pilotoT']).any() and not h.deck):       # el emblema, bajo el labio, sin que lo pise
+            e['tras'] = (labio - e['tras'][1], e['tras'][1])
         if 'tras' in e and m.get('pieza', 'Trunk_Lid') == 'Trunk_Lid' and len(Tz) and abs(e['tras'][0] - z) < .16:
             ze, re_ = e['tras']
             if s.c['porton']['tipo'] == 'porton' and s.c.get('limpia_tras', 1):
                 ze = min(ze, min(p_[1] for p_ in s.c['luneta']['pts']) - .064 - re_)
                 e['tras'] = (ze, re_)
                 z = min(z, ze - .001)
-            if s.car.get('lip') and h.deck:       # bajo el labio, sin que lo pise
-                Tn = s.region('porton')
-                k_ = (Tn.N[:, 2] > .50) & (abs(Tn.P[:, 1]) < .06)
-                ze = min(ze, Tn.P[k_][np.argsort(Tn.P[k_, 0])[:4], 2].mean() - .040 - re_)
-                e['tras'] = (ze, re_)
             arriba = ze > z
             if arriba:
-                techo = Tz[:, 2].max() - (.052 if h.deck else .02) - (.02 if s.car.get('lip') and h.deck else 0)
+                techo = min(Tz[:, 2].max() - (.052 if h.deck else .02), labio)
                 falta = (z + .068 + re_ + (.024 if luz else 0)) - ze
                 if falta > 0 and luz:
                     luz, falta = 0, falta - .024
@@ -504,6 +512,17 @@ class Remates(Aderezos):
             with s.rasgo(r.get('rasgo', 'rotulo')):
                 s.rotulo(r.get('pieza', 'Trunk_Lid'), r['t'], p[0] * [1, sg if y > .01 else 0, 1], n[0] * [1, sg, 1], al, r.get('acabado', letra_), fuente=r.get('fuente', ''), lector=s.zagaP, espacio=r.get('espacio', 1.12))
 
+    def bajo_labio(s):
+        """Altura por debajo de la que queda libre la zaga cuando lleva labio; si no lleva, sin límite."""
+        ala = s.ad.get('wing') or s.c.get('aderezos', {}).get('wing') or ['']
+        if not (s.car.get('lip') or ala[0] == 'pato') or s.c['porton']['tipo'] == 'caja':
+            return 9.
+        if s.s.deck:
+            T = s.region('porton')
+            k = (T.N[:, 2] > .50) & (abs(T.P[:, 1]) < .06)
+            return float(T.P[k][np.argsort(T.P[k, 0])[:4], 2].mean() - .044)
+        return min(p[1] for p in s.c['luneta']['pts']) - .078 if s.viejo.alta or ala[0] == 'pato' else 9.
+
     def sitio_rotulo(s, y0, z0, an, al, ocupado):
         """Hueco libre más cercano a (y0, z0) para un letrero de medio ancho `an` y medio alto `al`: entero en la tapa y con aire hasta el cristal, los pilotos, el canto, la matrícula y el emblema."""
         c, h = s.c, s.s
@@ -532,7 +551,7 @@ class Remates(Aderezos):
                 Q = s.region(*reg).both()
                 lejos(np.concatenate([resample(Q.P[l], 600, True) for l in loops(Q.T)]), d)
         if s.car.get('lip') or (s.ad.get('wing') or c.get('aderezos', {}).get('wing') or [''])[0] not in ('', 'gt', 'puente', 'aro'):
-            ok &= g[:, 1] < (h.zT if h.deck else zs[-1]) - (.052 if h.deck else 0)      # el labio tapa el canto de arriba
+            ok &= g[:, 1] < min((h.zT if h.deck else zs[-1]) - (.052 if h.deck else 0), s.bajo_labio())      # el labio tapa el canto de arriba
         for y, z, a, b in ocupado:
             ok &= (abs(g[:, 0] - y) > a) | (abs(g[:, 1] - z) > b)
         A = np.pad(np.cumsum(np.cumsum(ok.reshape(len(zs), len(ys)).astype(int), 0), 1), ((1, 0), (1, 0)))
