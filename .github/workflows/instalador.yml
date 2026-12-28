@@ -1,7 +1,6 @@
 # Crea el instalador, lo prueba en un Windows de verdad (instala, abre, corre, sale, se actualiza y desinstala) y, si pasa, publica la versión en Releases con su número.
 # No se usan artifacts para el instalador: gastan el espacio de Actions. Solo se conservan los instaladores de las tres últimas versiones
 name: Instalador de Windows
-run-name: 'The Last Tenth · ${{ github.event.head_commit.message || github.ref_name }}'
 on:
   push:
     paths: ['package.json', 'escritorio/**', 'tools/escritorio.mjs', 'tools/probar-instalador.mjs', '.github/workflows/instalador.yml']
