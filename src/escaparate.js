@@ -1,4 +1,4 @@
-// Escaparate de la tienda: la muestra grande que gira y las fotos pequeñas de cada pieza. Una pieza suelta se ilumina en un estudio; las que solo se entienden puestas se fotografían en tu coche.
+// Escaparate de la tienda: las fotos pequeñas de cada pieza, y la de la pieza señalada, que gira. Una pieza suelta se ilumina en un estudio; las que solo se entienden puestas se fotografían en tu coche.
 import { garbFrom } from './equipacion.js';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -56,13 +56,15 @@ export class Showcase {
     const p = this.item(id); if (!p) return false; p.o.rotation.set(p.tilt, a, 0); this.sc.add(p.o); this.cam.aspect = aspect; const f = Math.tan(this.cam.fov * PI / 360), d = 1.14 * Math.max(p.tall / f, p.wide / f / aspect) + .35; this.cam.position.set(0, 0, d); this.cam.lookAt(0, 0, 0); this.cam.updateProjectionMatrix(); this.draw(this.sc, this.cam, to); this.sc.remove(p.o); return true;
   }
   draw(scene, cam, to) { const r = this.r, au = r.shadowMap.autoUpdate, ac = r.autoClear, ca = r.getClearAlpha(); r.shadowMap.autoUpdate = false; r.autoClear = true; r.setClearAlpha(0); r.setRenderTarget(to); r.render(scene, cam); r.setClearAlpha(ca); r.shadowMap.autoUpdate = au; r.autoClear = ac; }
-  /** Revela `from` sobre `to`, o sobre la pantalla en el recuadro {x, y, w, h}. */
-  print(from, to, expo, rect) { const r = this.r, u = this.quad.material.uniforms, ac = r.autoClear; u.t.value = from.texture; u.expo.value = expo; r.autoClear = false; r.setRenderTarget(to); if (rect) { r.setViewport(rect.x, innerHeight - rect.y - rect.h, rect.w, rect.h); r.setScissor(rect.x, innerHeight - rect.y - rect.h, rect.w, rect.h); r.setScissorTest(true); } r.render(this.qs, this.qc); if (rect) { r.setScissorTest(false); r.setViewport(0, 0, innerWidth, innerHeight); } r.autoClear = ac; r.setRenderTarget(null); }
-  /** Muestra grande dentro de un recuadro de la pantalla, girando. */
-  live(id, rect, dt) {
-    if (!this.ready || rect.w < 8 || rect.h < 8) return; if (id !== this.on) { this.on = id; this.t = 0; } this.t += dt; const k = Math.min(1.5, this.r.getPixelRatio()), w = Math.round(rect.w * k), h = Math.round(rect.h * k); if (!this.big || this.big.width !== w || this.big.height !== h) { this.big?.dispose(); this.big = this.target(w, h); }
-    const p = this.item(id); if (p && this.studio(id, this.big, rect.w / rect.h, p.spin ? .7 + this.t * .7 : .55 * Math.sin(.9 + this.t * .8))) this.print(this.big, null, 1, rect);
+  /** Revela `from` sobre `to`. */
+  print(from, to, expo) { const r = this.r, u = this.quad.material.uniforms, ac = r.autoClear; u.t.value = from.texture; u.expo.value = expo; r.autoClear = false; r.setRenderTarget(to); r.render(this.qs, this.qc); r.autoClear = ac; r.setRenderTarget(null); }
+  /** La pieza de la tarjeta señalada da vueltas en su sitio: se dibuja aparte y se copia en su `canvas`, sin empezar una vuelta hasta acabar la anterior. */
+  turn(id, canvas, dt) {
+    if (!this.ready) return; if (canvas !== this.on) { this.on = canvas; this.t = 0; } this.t += dt; const p = this.item(id); if (!p || this.spinning) return; this.big ||= this.target(W, H); this.lap ||= new THREE.WebGLRenderTarget(W, H, { depthBuffer: false }); this.studio(id, this.big, W / H, .62 + (p.spin ? this.t * .9 : .55 * Math.sin(this.t * .9))); this.print(this.big, this.lap, 1); this.spinning = true;
+    this.pull(this.lap, W, H).then(img => { this.spinning = false; if (this.on === canvas && canvas.isConnected) canvas.getContext('2d').putImageData(img, 0, 0); }, () => { this.spinning = false; });
   }
+  /** Trae a memoria lo dibujado en `from`, del derecho. */
+  async pull(from, w, h) { const buf = new Uint8Array(w * h * 4), img = new ImageData(w, h); await this.r.readRenderTargetPixelsAsync(from, 0, 0, w, h, buf); for (let y = 0; y < h; y++) img.data.set(buf.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); return img; }
   /** Pide la foto de una tarjeta. `P`: lo que devuelve photo() en tienda.js; se pinta en `canvas` cuando esté. */
   ask(canvas, P, car) { const key = (P.big ? 'g' : '') + (P.solo || (P.model || car) + P.slot + P.color + JSON.stringify(P.car)), hit = this.shots.get(key); canvas.width = P.big ? 2 * W : W; canvas.height = P.big ? 2 * H : H; if (hit) return hit === 1 ? this.want(key).push(canvas) : canvas.getContext('2d').drawImage(hit, 0, 0); this.shots.set(key, 1); this.queue.push({ key, P, list: [canvas] }); }
   want(key) { return (this.queue.find(q => q.key === key) || (this.doing?.key === key ? this.doing : { list: [] })).list; }
@@ -71,7 +73,7 @@ export class Showcase {
     if (!this.ready || this.doing || !this.queue.length) return; while (this.queue.length > 1 && !this.queue[0].list.some(c => c.isConnected)) this.shots.delete(this.queue.shift().key); const seen = this.queue.findIndex(q => q.list.some(c => { const r = c.getBoundingClientRect(); return r.width && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight; })), J = this.doing = this.queue.splice(Math.max(0, seen), 1)[0]; /* primero lo que se ve */ let expo = 1, ok = true; const w = J.P.big ? 2 * W : W, h = J.P.big ? 2 * H : H, to = J.P.big ? this.wide ||= this.target(w, h) : this.small, out = J.P.big ? this.sheet ||= new THREE.WebGLRenderTarget(w, h, { depthBuffer: false }) : this.out;
     if (J.P.solo) ok = this.studio(J.P.solo, to, W / H, .62); else { expo = ['cartel', 'trasera'].includes(J.P.slot) ? .98 : .62; shoot((root, scene, axle) => { const [e, t, f] = EYE[J.P.slot] || EYE.side, k = axle / 1.25, c = this.eye; c.fov = f; c.position.copy(root.localToWorld(new THREE.Vector3(e[0] * k, e[1], e[2]))); c.up.set(0, 1, 0); c.lookAt(root.localToWorld(new THREE.Vector3(t[0] * k, t[1], t[2]))); c.updateProjectionMatrix(); c.updateMatrixWorld(); this.draw(scene, c, to); }, J.P.car, J.P.color, J.P.model, J.P.slot); }
     const done = img => { const c = document.createElement('canvas'); c.width = img?.width || w; c.height = img?.height || h; if (img) c.getContext('2d').putImageData(img, 0, 0); if (this.shots.size > 260) for (const [k, v] of this.shots) if (v !== 1) { this.shots.delete(k); break; } this.shots.set(J.key, c); for (const q of J.list) q.getContext('2d').drawImage(c, 0, 0); this.doing = null; };
-    if (!ok) return this.none(J, done); this.print(to, out, expo); const buf = new Uint8Array(w * h * 4); this.r.readRenderTargetPixelsAsync(out, 0, 0, w, h, buf).then(() => { const img = new ImageData(w, h); for (let y = 0; y < h; y++) img.data.set(buf.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); done(img); }, () => done(null));
+    if (!ok) return this.none(J, done); this.print(to, out, expo); this.pull(out, w, h).then(done, () => done(null));
   }
   /** Sin nada que enseñar: el hueco vacío. */
   none(J, done) { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.fillStyle = '#1b2327'; g.fillRect(0, 0, W, H); g.strokeStyle = '#7f8b90'; g.lineWidth = 7; g.beginPath(); g.arc(W / 2, H / 2, 38, 0, 7); g.moveTo(W / 2 - 27, H / 2 + 27); g.lineTo(W / 2 + 27, H / 2 - 27); g.stroke(); done(g.getImageData(0, 0, W, H)); }
