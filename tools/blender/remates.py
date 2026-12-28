@@ -61,6 +61,36 @@ class Remates(Aderezos):
             s.tercera_luz()
         s.limpia_tras()
         s.aderezos()
+        s.saca_placas()
+
+    def saca_placas(s):
+        """Las matrículas, por delante de lo que tengan alrededor: un escalón del parachoques o su hoja cromada tapaban media chapa."""
+        import bpy  # trae mathutils
+        from mathutils.bvhtree import BVHTree
+        for r in ('matricula_del', 'matricula_tras'):
+            for part, L in s.parts.items():
+                mia = [i for i, q in enumerate(L) if q[5] == r]
+                if not mia:
+                    continue
+                c = min((L[i][0] for i in mia if L[i][3] is not None), key=lambda m: len(m.T))
+                n = unit(c.N[0])
+                rt = unit(np.cross([0, 0, 1.], n))
+                up, o = np.cross(n, rt), c.P.mean(0)
+                w, h = np.ptp((c.P - o) @ rt) / 2 + .010, np.ptp((c.P - o) @ up) / 2 + .010
+                P, T, k = [], [], 0
+                for i, q in enumerate(L):
+                    if q[5] != r and q[6] != 'basto':
+                        P.append(q[0].P), T.append(q[0].T + k)
+                        k += len(q[0].P)
+                P, T = np.concatenate(P), np.concatenate(T)
+                T = T[((P[T].max(1) > o - .4) & (P[T].min(1) < o + .4)).all(1)]
+                t = BVHTree.FromPolygons(P.tolist(), T.tolist(), epsilon=0)
+                d = [t.ray_cast((o + rt * a * w + up * b * h + n * .10).tolist(), (-n).tolist(), .10) for a in np.linspace(-1, 1, 41) for b in np.linspace(-1, 1, 17)]
+                sale = max((.10 - q[3] for q in d if q[0] is not None), default=0.) + .003
+                if sale > .003:
+                    for i in mia:
+                        m = L[i][0]
+                        L[i] = (Mesh(m.P + n * min(sale, .05), m.N, m.T), *L[i][1:])
 
     def tercera_luz(s):
         """Tercera luz de freno y, en los portones, el limpia de atrás."""

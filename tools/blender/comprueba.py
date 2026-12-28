@@ -200,6 +200,29 @@ def _borde(U, T):
     return np.unique(v[i[n == 1]])
 
 
+def placas(k):
+    """Matrículas con algo delante: {cuál: parte tapada}."""
+    out = {}
+    for r in ('matricula_del', 'matricula_tras'):
+        C = [m for m in k.mallas if m['r'] == r and m['ve'] != 'basto' and m['tes'] is None and m['mat'] == 'Detail']
+        if not C:
+            continue
+        c = min(C, key=lambda m: len(m['T']))
+        B = [m for m in k.mallas if m['r'] != r and m['ve'] != 'basto' and not m['parte'].startswith(('Glass', 'Interior'))]
+        o = np.cumsum([0] + [len(m['P']) for m in B])
+        P, T, p = np.concatenate([m['P'] for m in B]), np.concatenate([m['T'] + a for m, a in zip(B, o)]), c['P'].mean(0)
+        T = T[((P[T].max(1) > p - .4) & (P[T].min(1) < p + .4)).all(1)]
+        t, n = BVHTree.FromPolygons(P.tolist(), T.tolist(), epsilon=0), c['N'][0] / np.linalg.norm(c['N'][0])
+        rt = np.cross([0, 0, 1.], n)
+        rt /= np.linalg.norm(rt)
+        up = np.cross(n, rt)
+        w, h = np.ptp((c['P'] - p) @ rt) / 2, np.ptp((c['P'] - p) @ up) / 2
+        mal = [t.ray_cast((p + rt * a * w + up * b * h + n * .0005).tolist(), n.tolist(), .25)[0] is not None for a in np.linspace(-.97, .97, 23) for b in np.linspace(-.95, .95, 9)]
+        if np.mean(mal) > .01:
+            out[r] = round(float(np.mean(mal)), 2)
+    return out
+
+
 def rasgos(k):
     """Lo que tiene el coche actual y le falta al nuevo: {rasgo: (hay, debía haber)}. Los alerones cuentan si se ven, no por estar puestos."""
     out = {r: (k.tiene.get(r, 0), n) for r, n in getattr(k, 'rasgos', {}).items() if k.tiene.get(r, 0) < n}
@@ -209,6 +232,9 @@ def rasgos(k):
     v = hundido(k, 'labio_tras')
     if v > .12:
         out['labio_hundido'] = (f'{v * 100:.0f} % bajo la chapa', '')
+    v = placas(k)
+    if v:
+        out['matricula_tapada'] = (v, '')
     v = rotulos(k)
     if v:
         out['rotulo_pegado'] = (v, '')

@@ -2,7 +2,7 @@
 name: Instalador de Windows
 on:
   push:
-    paths: ['dist/coches.html', 'dist/coches2.js', 'dist/ciudad.js', 'dist/zonas.js', 'dist/musica/**', 'escritorio/**', 'tools/escritorio.mjs', 'tools/probar-instalador.mjs', '.github/workflows/instalador.yml']
+    paths: ['dist/coches.html', 'dist/coches2.js', 'dist/ciudad.js', 'dist/zonas.js', 'dist/musica/**', 'modelos/coches/**', 'modelos/texturas/**', 'tools/coches3d.mjs', 'escritorio/**', 'tools/escritorio.mjs', 'tools/probar-instalador.mjs', '.github/workflows/instalador.yml']
   workflow_dispatch:
 permissions:
   contents: read
