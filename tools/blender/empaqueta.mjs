@@ -8,7 +8,7 @@ const req = createRequire(path.resolve(import.meta.dirname, '../../package.json'
 const { MeshoptEncoder: E, MeshoptSimplifier: S } = await import(pathToFileURL(req.resolve('meshoptimizer')).href); await E.ready; await S.ready; const { cuentaNeumatico } = await import('../../src/cars/formato3d.js');
 const [crudo, salida] = process.argv.slice(2), J = JSON.parse(fs.readFileSync(crudo + '.json', 'utf8')), B = fs.readFileSync(crudo + '.bin');
 // por grupo (cara, piel, dentro, óptica, detalle, rueda, interior, motor, frontal, herraje): cuánto queda y cuánto puede apartarse, en metros
-const NIVEL = [null, [[.40, .003], [.30, .004], [.10, .02], [.36, .003], [.32, .004], [.17, .004], [.13, .012], [.10, .02], [.10, .02], [.2, .01]], [[.085, .014], [.07, .015], [0, 0], [.09, .012], [.08, .015], [.045, .012], [.022, .04], [0, 0], [0, 0], [0, 0]]];
+const NIVEL = [null, [[.29, .004], [.21, .005], [.07, .02], [.18, .005], [.23, .005], [.125, .005], [.09, .014], [.07, .02], [.07, .02], [.14, .012]], [[.074, .015], [.06, .016], [0, 0], [.08, .013], [.07, .016], [.04, .013], [.018, .04], [0, 0], [0, 0], [0, 0]]];
 
 /** Ordena los triángulos de una lista para que comprima bien (y la tarjeta reutilice vértices) sin tocar los números de vértice. */
 function ordena(T) { const u = new Map(), inv = [], Q = new Uint32Array(T.length); for (let i = 0; i < T.length; i++) { let k = u.get(T[i]); if (k === undefined) { k = inv.push(T[i]) - 1; u.set(T[i], k); } Q[i] = k; } const [map, n] = E.reorderMesh(Q, true, true), at = new Uint32Array(n); for (let i = 0; i < map.length; i++) if (map[i] !== 0xffffffff) at[map[i]] = inv[i]; for (let i = 0; i < Q.length; i++) Q[i] = at[Q[i]]; return Q; }
@@ -23,7 +23,7 @@ function lee(p) {
   const [map, n] = E.reorderMesh(T, false, true), V = new Float32Array(n * 12); for (let i = 0; i < p.v; i++) if (map[i] !== 0xffffffff) V.set(V0.subarray(i * 12, i * 12 + 12), map[i] * 12);
   const P = new Float32Array(n * 3), N = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { P[i * 3 + k] = V[i * 12 + k]; N[i * 3 + k] = V[i * 12 + 3 + k]; }
   const niv = [sin(tr.filter(x => x[1] !== 3 && x[1] !== 4), T)];
-  for (const q of [1, 2]) { const out = []; for (const [g, max, a, l] of tr) { let [r, e] = NIVEL[q][g]; if (!r || !se(max, q)) continue; if (max > 2) r = q === 1 ? .9 : .4; const I = T.slice(a, a + l), meta = Math.max(1, Math.round(l / 3 * r)) * 3; out.push(S.simplifyWithAttributes(I, P, 3, N, 3, [.02, .02, .02], null, meta, e, ['ErrorAbsolute', 'Prune', 'Permissive', 'Sparse'])[0]); } const t = new Uint32Array(out.reduce((s, x) => s + x.length, 0)); let w = 0; for (const x of out) { t.set(x, w); w += x.length; } niv.push(t.length ? ordena(t) : t); }
+  for (const q of [1, 2]) { const out = []; for (const [g, max, a, l] of tr) { let [r, e] = NIVEL[q][g]; if (!r || !se(max, q)) continue; if (max > 2) r = q === 1 ? .6 : .3; const I = T.slice(a, a + l), meta = Math.max(1, Math.round(l / 3 * r)) * 3; out.push(S.simplifyWithAttributes(I, P, 3, N, 3, [.02, .02, .02], null, meta, e, ['ErrorAbsolute', 'Prune', 'Permissive', 'Sparse'])[0]); } const t = new Uint32Array(out.reduce((s, x) => s + x.length, 0)); let w = 0; for (const x of out) { t.set(x, w); w += x.length; } niv.push(t.length ? ordena(t) : t); }
   return { V, n, niv };
 }
 class Glb {

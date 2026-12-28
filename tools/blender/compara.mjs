@@ -5,7 +5,7 @@ const LARGO = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(import.met
 const b64 = f => fs.readFileSync(path.join(RAIZ, 'src/assets', f)).toString('base64');
 const B = await abre({ ancho: +ancho, alto: Math.round(ancho * 9 / 16), entrada: 'tools/blender/compara.js', cabeza: ['piezas.bin', ...fs.readdirSync(path.join(RAIZ, 'src/assets/coches')).filter(f => /-/.test(f)).map(f => 'coches/' + f)].map(f => `<script type="text/plain" id="coche-${path.basename(f, '.bin')}">${b64(f)}</script>`).join('') });
 fs.mkdirSync(dir, { recursive: true }); const S = {};
-for (const id of lista.split(/[ ,]+/)) for (const q of cual.split(',')) try {
+for (const id of lista.trim().split(/[ ,]+/)) for (const q of cual.split(',')) try {
   await B.p.evaluate(async ([id, q, b]) => { if (q === 'actual') { (window.GARAJE ??= {})[id] = b; await viejo(id); } else { coches[id] ?? await trae(id); solo(coches[id].raiz); } }, [id, q, q === 'actual' ? b64(`coches/${id}.bin`) : 0]);
   (S[id] ??= {})[q] = await B.p.evaluate(([id, q]) => q === 'actual' ? viejoCuenta(id) : coches[id].cuenta(), [id, q]);
   for (const v of vistas.split(',')) {       // las vistas que empiezan por «ab» (abf34, abr34) son con puertas, capó y portón abiertos: solo las tiene el nuevo

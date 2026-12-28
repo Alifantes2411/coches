@@ -385,9 +385,13 @@ class Chapa(Car):
         u = paso[i]
         L = paso[-1]
         u = np.where(u - paso[ci] > L / 2, u - L, np.where(paso[ci] - u > L / 2, u + L, u))
-        u = np.where(d > ancho, paso[ci], u)
+        # la cuenta se guarda con pocos decimales: cada triángulo resta vueltas enteras del dibujo, y el vidrio limpio va todo al mismo punto
+        u = u / .024
+        u -= np.repeat(np.floor(u.reshape(-1, 3).min(1) / 6) * 6, 3)
+        limpio = np.repeat((d.reshape(-1, 3) > ancho * .999).all(1), 3)
+        u, d = np.where(limpio, 0, u), np.where(limpio, ancho, d)
         osc = s.c.get('lunas_oscuras') and part in ('Glass_R%', 'Glass_Rear', 'Glass_Quarter')
-        uv = en_cristal(u / .024, d / ancho, osc)
+        uv = en_cristal(u, d / ancho, osc)
         G = Mesh(P, N3, np.arange(len(P)).reshape(-1, 3))
         col = None
         if lado == 0:
@@ -511,14 +515,21 @@ class Chapa(Car):
                 mid[:, 1] = lerp(out[:, 1], yi, .5)
                 inn = out - rad * .015
                 inn[:, 1] = yi
+                # en los morros bajos el pase no puede asomar por encima de la aleta: se pega por debajo de la chapa
+                arr = s.M.take((s.M.N[s.M.T].mean(1)[:, 2] > .35) & (abs(s.M.center()[:, 0] - x0) < s.Ra + .25))
+                med = lerp(mid, inn, .5)
+                if len(arr.T):
+                    techo = Patch(arr, lambda P: P[:, :2])
+                    for w in (mid, med, inn):
+                        w[:, 2] = np.minimum(w[:, 2], techo(w[:, :2])[0][:, 2] - .010 - .014)
                 c0 = np.stack([np.full(40, x0), np.full(40, yi), np.full(40, s.zw)], 1)
                 c0 = c0 + (inn - c0) * .25
                 c0[:, 1] = yi - .01
-                s.lrs('Chassis_Core', tira([out, mid, inn, c0], ['forro'] * 3, 30, flip=False, cerrada=False))
+                s.lrs('Chassis_Core', tira([out, mid, med, inn, c0], ['forro'] * 4, 30, flip=False, cerrada=False))
                 # por dentro del coche: chapa del pase de rueda
                 g = .010
-                O2, M2, I2, C2 = out + rad * g - [0, .02, 0], mid + rad * g, inn + rad * g - [0, g, 0], c0 - [0, g, 0]
-                s.lrs('Chassis_Core', tira([O2, M2, I2, C2], ['bajos' if k == 'F' else 'moqueta'] * 3, 30, flip=True, cerrada=False))
+                O2, M2, D2, I2, C2 = out + rad * g - [0, .02, 0], mid + rad * g, med + rad * g, inn + rad * g - [0, g, 0], c0 - [0, g, 0]
+                s.lrs('Chassis_Core', tira([O2, M2, D2, I2, C2], ['bajos' if k == 'F' else 'moqueta'] * 4, 30, flip=True, cerrada=False))
 
     def bajos(s):
         """Suelo por debajo: chapa plana que sigue la planta y esquiva las ruedas."""

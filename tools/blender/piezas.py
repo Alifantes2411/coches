@@ -131,6 +131,12 @@ class Car(Nervios):
             front = [*fA, (min(xa - .05, A0[0] - .0), belt(xa) + .004), tuple(cut(belt(h.xA) + .06)), tuple(cut(rail(h.xwr) - .05)), *up, *fB[::-1]]
             xg0 = A0[0] - .055
             fg = [(xg0 + .02, sill(xg0)), tuple(cut(belt(h.xA) + .075) - [g * .75, 0]), tuple(cut(rail(h.xwr) - .05) - [g * .75, .012])] + [(x, rail(x) - g) for x in np.linspace(A1[0] - .075, xBt + .034, 9)] + [(xb + .030, sill(xb))]
+        xB_ = xBt + .034
+        if A1[0] - .075 < xB_ + .03:        # la luna llega tan atrás que la ventanilla acaba en punta: se cierra donde el pilar alcanza el canto trasero
+            t = np.linspace(0, 1, 200)
+            q = at(np.array([A0[0], A0[1]]), np.array(A1), t[:, None]) - [g * .75, .012]
+            q = q[(q[:, 0] > xB_ + .040) & (q[:, 1] > fg[0][1] + .06)]
+            fg = [fg[0], *[tuple(v) for v in q[::12]], tuple(q[-1]), (xB_ + .004, q[-1, 1] + .010), (xb + .030, sill(xb))]
         out = {'DF': soften(front, d.get('r', .03)), 'GF': soften(fg, d.get('rg', .016))}
         if d.get('puertas', 5) == 5:
             xt, ze = d['xt'], d['ze']

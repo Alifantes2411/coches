@@ -146,7 +146,10 @@ class Remates(Aderezos):
             f = [L(k(t), d) for t, d in ((.055, -.0015), (.062, .0010), (.085, .0018), (.30, .0020), (.62, .0021), (.97, .0021))]
             m = tira(f, ['x'] * 5, 40)[0][0]
             m = m if m.N[:, 1].mean() > 0 else Mesh(m.P, -m.N, m.T[:, ::-1])
-            s.lr('Fender_R%', join([m, disc(f[-1], (0, 1., 0))]), 'Paint')
+            m = join([m, disc(f[-1], (0, 1., 0))])
+            nn = s.costado(m.P[:, [0, 2]])[1]          # brilla con la curva de la aleta, no con la del abanico de triángulos
+            m = Mesh(m.P, np.where((nn * m.N).sum(1)[:, None] > .86, nn, m.N), m.T)
+            s.lr('Fender_R%', m, 'Paint')
             u = np.stack([np.full(7, c[0] + (q[:, 0].min() - c[0]) * .80), c[1] + np.linspace(-.016, .016, 7)], 1)
             s.lr('Fender_R%', sweep(L(u, .0032), .007, .0030, up=(0, 1., 0), round_=3), 'Paint')
 
@@ -285,6 +288,8 @@ class Remates(Aderezos):
             L = np.array(loops(G.T)[0])
             p, n, d = G.P[L], G.N[L], _inward(G, L)
             low = np.nonzero((d[:, 2] > .80) & (p[:, 2] < h.crest(p[:, 0]) + .07))[0]
+            if len(low) < 4:       # ventanilla con el pie en curva: el labio sigue su canto más bajo
+                low = np.nonzero(p[:, 2] < p[:, 2].min() + .03)[0]
             q = p[low]
             o = np.argsort(q[:, 0])
             q, nn = resample(q[o], 18), n[low][o][0]
@@ -432,8 +437,12 @@ class Remates(Aderezos):
                 continue
             z, sg, al = r['z'], np.sign(r['y']), r.get('alto', .026)
             z = min(z, zl - .018 - al / 2) if z < zl + .05 else z
+            B_ = L[abs(L[:, 1]) < .06][:, 2] if r.get('rasgo') == 'marca_tras' else []
+            barra = len(B_) > 3 and np.ptp(B_) > .040 and not ('tras' in e and B_.min() - .02 < e['tras'][0] < B_.max() + .02)
+            if barra:       # con piloto de lado a lado, la marca va escrita encima de él
+                z, al = (B_.min() + B_.max()) / 2, min(al, np.ptp(B_) * .52)
             an = np.ptp(s.letras(r['t'], r.get('espacio', 1.12), r.get('fuente', ''))[0][:, 0]) * al / 2
-            tope = min(T[abs(T[:, 2] - z) < .04][:, 1].max(), np.append(L[abs(L[:, 2] - z) < .03][:, 1], 9).min()) - .022 - an
+            tope = .5 if barra else min(np.append(T[abs(T[:, 2] - z) < .04][:, 1], 0).max(), np.append(L[abs(L[:, 2] - z) < .03][:, 1], 9).min()) - .022 - an
             sg = sg or 1
             zp, y = m['tras'], min(abs(r['y']), tope)
             if m.get('pieza', 'Trunk_Lid') == 'Trunk_Lid' and abs(z - zp) < .066 + al * .6 and y - an < .275:      # junto a la matrícula, sin meterse debajo
@@ -447,7 +456,9 @@ class Remates(Aderezos):
                         z = zp - .070 - al * .6 if zp - .080 - al > Tz[:, 2].min() else zp + .070 + al * .6
             p, n = s.zagaP(np.array([[max(y, .001), z]]))
             letra_ = letra
-            if c.get('dos') and s.bajos_dos(p)[0] < 0:
+            if barra:
+                letra_ = 'letra_clara'
+            elif c.get('dos') and s.bajos_dos(p)[0] < 0:
                 letra_ = 'letra_oscura' if np.dot(ac_.lin(c['dos']['color']), [.21, .72, .07]) > .32 else 'letra_clara'
             with s.rasgo(r.get('rasgo', 'rotulo')):
                 s.rotulo(r.get('pieza', 'Trunk_Lid'), r['t'], p[0] * [1, sg if y > .01 else 0, 1], n[0] * [1, sg, 1], al, r.get('acabado', letra_), fuente=r.get('fuente', ''), lector=s.zagaP, espacio=r.get('espacio', 1.12))
@@ -478,8 +489,8 @@ class Remates(Aderezos):
         if lip and s.c['porton']['tipo'] != 'caja':
             with s.rasgo('labio_tras'):
                 a_ = 'negro_brillo' if lip == 2 else 'Paint'
-                if h.deck:
-                    s.pato(.040 if lip == 2 else .026, .64, a_, largo=.085)
+                if h.deck or s.viejo.alta:
+                    s.pato(.040 if lip == 2 else .026, .64, a_, largo=.085 if h.deck else .11)
                 else:
                     s.visera(.016, .085, .46, a_)
         if A.get('persiana'):
@@ -561,7 +572,7 @@ class Remates(Aderezos):
                 e = np.arange(14) / 14 * 2 * np.pi
                 xs = np.cos(e) * L / 2 - .055 * k ** 1.2
                 sec.append(np.stack([p[0] + xs, w * np.sin(e) * (1 - .4 * np.cos(e)), np.full(14, p[2] - .006 + .062 * k)], 1))
-            s.add('Chassis_Core', tubo(np.array(sec), angle=60), an.get('acabado', 'Paint'))
+            s.add('Chassis_Core', tubo(np.array(sec), angle=60), an.get('acabado', 'negro_brillo'))
 
     def faldillas(s, col='negro', alto=.17, ruedas='FR'):
         """Faldillas de goma detrás de las ruedas, como en los coches de tramos."""

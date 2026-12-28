@@ -341,8 +341,8 @@ def aplica(k):
         Z = [(anillo(0, 0, 1), None)]
         pts, zonas = [], []
         for i in range(3):
-            a, z = v.TA(.5), float(n.zr(v.TY(.17 + i * .33)))
-            z = min(z, float(k.top(n.tras(np.array([[a, z]]))[0], -1)[0]) - .070)
+            a, z, z2 = v.TA(.5), *(float(n.zr(v.TY(.17 + j * .33))) for j in (i, 2))
+            z = min(z, min(z2, float(k.top(n.tras(np.array([[a, z2]]))[0], -1)[0]) - .062) - (2 - i) * .097)       # si la de arriba choca con la cintura, baja la columna entera: nunca se montan
             uv, p = n.redondo(n.tras, k.rv, a, z, .045)
             pts.append(uv)
             t3.append(p)

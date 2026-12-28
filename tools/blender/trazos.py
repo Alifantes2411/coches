@@ -115,8 +115,12 @@ def forma(c, q):
     zq = H - q['dr']
     p = q.get('panza', .70)
     t = np.array([0, .22, .50, .78])
-    capo = [(lerp(F8 - .004, xc, u), zN + (zc - zN) * u ** p) for u in t] + [(xc, zc)]
-    hood = lambda x: np.interp(x, [a for a, _ in capo[::-1]], [b for _, b in capo[::-1]])
+    for _ in range(40):         # la aleta tiene que pasar por encima de la rueda: si el morro queda más bajo que ella, sube y se abomba lo justo
+        capo = [(lerp(F8 - .004, xc, u), zN + (zc - zN) * u ** p) for u in t] + [(xc, zc)]
+        hood = lambda x: np.interp(x, [a for a, _ in capo[::-1]], [b for _, b in capo[::-1]])
+        if hood(ax) >= 2 * R + q.get('luz', .034) + .048 + .052 or p < .30:
+            break
+        zN, p = zN + .0025, p - .012
     techo = [(xw, zw), (lerp(xw, xk, .45), H - (H - zw) * .30), (xk, H), (lerp(xk, xq, .55), H - q['dr'] * q.get('kdr', .28)), (xq, zq)]
     # ---- cintura: cresta del costado
     zA = zc - q.get('hombro', .070)
@@ -127,7 +131,7 @@ def forma(c, q):
     zR = zT - q.get('hombroT', .004)
     k = {'recta': (.25, .50, .75), 'cuña': (.14, .40, .76), 'cadera': (.06, .16, .86), 'arco': (.34, .68, .98), 'escalera': (.02, .06, .97)}[bt]
     dip = {'cadera': (-.010, -.012, .012), 'arco': (.004, .012, .018)}.get(bt, (0, 0, 0))
-    cresta = [(F8 - .05, zN - .022), (lerp(F8, ax, .45), hood(lerp(F8, ax, .45)) - .036), (ax, hood(ax) - lerp(.030, .070, .55)), (xA, zA)]
+    cresta = [(F8 - .05, zN - .022), (lerp(F8, ax, .45), hood(lerp(F8, ax, .45)) - .036), (ax, max(hood(ax) - .052, min(hood(ax) - .006, 2 * R + q.get('luz', .034) + .046))), (xA, max(zA, min(zA + .02, 2 * R + q.get('luz', .034) + .030)))]
     cresta += [(f(u), lerp(zA, zR, v) + e) for u, v, e in zip((.28, .52, .80), k, dip)] + [(B8 + .14, zR), (B8 - .02, zR - .004)]
     g0 = g - q.get('baja', .012)
     bajo = [(F - .17, g0 - .004), (ax, g0), (ax - .45, g0 + .004), (-ax + .45, g0 + .010), (-ax, g0 + .020), (B + .06, g0 + q.get('sube', .045))]
@@ -221,7 +225,12 @@ def cristales(c, q, h, Ra, zw):
         zt = min(rail(up(9)), rail(xT)) - marco * .9 if tipo != 'ojo' else 0
         if tipo in ('cuarto', 'larga', 'tri'):
             z2 = rail(lado(9, m)) - marco * .9
-            L.append([(up(b0), b0), (up(rail(up(9)) - marco), rail(up(9)) - marco * .9), (lado(z2, m), z2), (lado(b1, m), b1)])
+            if lado(z2, m) > up(z2) - .05:        # el techo acaba antes que la puerta: la ventanilla termina en punta, donde se juntan los dos cantos
+                zz = np.linspace(b1 + .02, z2, 60)
+                k = [z for z in zz if lado(z, m) < up(z) - .05 and z < rail(up(z)) - marco * .9]
+                L += [[(up(b0), b0), (up(k[-1]), k[-1]), (lado(k[-1], m), k[-1]), (lado(b1, m), b1)]] if k else []
+            else:
+                L.append([(up(b0), b0), (up(rail(up(9)) - marco), rail(up(9)) - marco * .9), (lado(z2, m), z2), (lado(b1, m), b1)])
         elif tipo == 'pico':        # sube por abajo: la línea de cintura se levanta hacia atrás
             z2 = rail(lado(9, m)) - marco * .9
             b1 = lerp(b0, z2, q.get('pico', .55))

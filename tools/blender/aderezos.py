@@ -63,6 +63,8 @@ class Aderezos:
         xb, zb = np.interp(abs(y), p[:, Y], p[:, X]), np.interp(abs(y), p[:, Y], p[:, Z])
         q, _ = s.en(s.arriba(), xb + .10, y)
         pen = np.clip((zb - q[:, Z]) / (xb - q[:, X] - 1e-9), 0, .32)         # el techo sigue con la caída que trae
+        q, _ = s.en(s.arriba(), xb - c * .95, y)
+        pen = np.minimum(pen, np.maximum(-.12, ((zb - q[:, Z]) - .034 - H * .25) / (c * .95)))      # sobre un cristal tumbado se despega de él
         R = Patch(s.M.take(np.isin(s.zona, [ZONES['luneta'], ZONES['zaga']])), lambda P: P[:, [Y, Z]])
         bajo = R(np.stack([abs(y), zb - .058], 1))[0]
         L = c * (1 - .10 * k ** 2) * (1 - .55 * abs(k) ** 14)
@@ -86,27 +88,25 @@ class Aderezos:
         y = half * k
         D = Patch(s.M.take(np.isin(s.lab, ['porton'])), lambda P: P[:, [X, Y]])
         # canto de la tapa: donde la chapa deja de mirar hacia arriba
-        C = T.center()
-        up = T.N[T.T].mean(1)[:, Z] > .55
-        bx = []
-        for v in np.linspace(0, half, 23):
-            m = up & (abs(C[:, Y] - v) < .035)
-            bx.append(C[m, X].min() if m.any() else np.nan)
-        bx = np.array(bx)
+        ar = T.N[T.T].mean(1)[:, Z] > .50
+        if h.deck and ar.any():
+            D = Patch(T.take(ar), lambda P: P[:, [X, Y]])
+        C, u0 = T.P[np.unique(T.T[ar])] if ar.any() else T.P, np.linspace(0, half, 23)
+        bx = np.array([np.sort(C[abs(C[:, Y] - v) < .045, X])[:3].mean() if (abs(C[:, Y] - v) < .045).any() else np.nan for v in u0])
         if not h.deck:
             zl = min(p[1] for p in s.c['luneta']['pts']) - .040
             half = min(half, T.P[abs(T.P[:, Z] - zl) < .03][:, Y].max() - .010)
             y = half * k
             bx = s.zagaP(np.stack([np.linspace(0, half, 23), np.full(23, zl)], 1))[0][:, X]
         bx = np.where(np.isnan(bx), np.nanmax(bx), bx)
-        for _ in range(4):
-            bx[1:-1] = (bx[:-2] + 2 * bx[1:-1] + bx[2:]) / 4
-        xe = np.interp(abs(y), np.linspace(0, half, 23), bx) + .006
+        liso = lambda u, z: np.stack([u ** 0, u ** 2, u ** 4, u ** 8], 1) @ np.linalg.lstsq(np.stack([u ** 0, u ** 2, u ** 4, u ** 8], 1), z, rcond=None)[0]     # curva pareja y simétrica: el canto no hereda los escalones de la malla
+        xe = np.interp(abs(y), np.linspace(0, half, 23), liso(np.linspace(0, 1, 23), bx)) + .006
         e = (1 - abs(k) ** 7)
         La = largo * (1 - .15 * k ** 2)
         pa, _ = s.en(D, xe + La, y)
         pm, _ = s.en(D, xe + La * .5, y)
         pb, _ = s.en(D, xe + .004, y)
+        pb[:, Z], pm[:, Z] = liso(k, pb[:, Z]), np.maximum(liso(k, pm[:, Z]), pm[:, Z] - .002)
         R = Patch(s.M.take(np.isin(s.zona, [ZONES['zaga']]) & (s.M.center()[:, Y] < half + .1)), lambda P: P[:, [Y, Z]])
         pz = R(np.stack([abs(y), pb[:, Z] - .026], 1))[0] * np.stack([0 * y + 1, np.where(y < 0, -1, 1), 0 * y + 1], 1)
         sube = H * e

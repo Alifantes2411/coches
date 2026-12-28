@@ -178,7 +178,7 @@ class Cara:
             with s.rasgo('faro', 2):
                 bordes = cKDTree(np.concatenate([resample(R.P[L], 160, True) for L in loops(R.T)]))
                 d0 = .012 if red else .024
-                fondo = s.optica(R, a, part, d0, pared, CLARO, collar=('parabola' if s.year < 1996 else 'reflector') if red else 'negro', aro=c.get('aro'), estrias=s.year < 1994)
+                fondo = s.optica(R, a, part, d0, pared, CLARO, collar=('parabola' if s.year < 2012 else 'reflector') if red else 'negro', aro=c.get('aro'), estrias=s.year < 1994)
             # focos: dónde caben detrás de la lente
             Q = []
             for u, v, r in E:
@@ -190,7 +190,7 @@ class Cara:
                 Q.append((p[0] - a * s.tras(R, p[0], a, r * 1.08), r))
             with s.rasgo('faro_foco', 2 * len(Q)):
                 for q, r in Q:
-                    s.proyector(part, q, a, r) if proy and not red else s.parabola(part, q, a, r, mat='parabola' if s.year < 1996 else 'reflector')
+                    s.proyector(part, q, a, r) if proy and not red else s.parabola(part, q, a, r, mat='parabola' if s.year < 2012 else 'reflector')
             # intermitente: en el sitio más despejado, tirando hacia fuera
             if not red:
                 lo, hi = uv.min(0), uv.max(0)
@@ -226,7 +226,7 @@ class Cara:
                     d = d + .0013 * esc * (1 - cerca) * smooth(.008, .016, de)
                 X = np.stack([fondo(M.P[i:i + 1], d[i])[0] for i in range(0)], 0) if 0 else M.P + (R.P.mean(0) - M.P) * (.10 * np.minimum(1, d / .05))[:, None] * (0 if len(Q) else 1) - a * d[:, None]
                 with s.ve(ve_):
-                    s.lr(part, Mesh(X, M.N, M.T).renormal(32), pared if not red else 'parabola' if s.year < 1996 else 'reflector')
+                    s.lr(part, Mesh(X, M.N, M.T).renormal(32), pared if not red else 'parabola' if s.year < 2012 else 'reflector')
             # luz diurna: tubo de led siguiendo el dibujo de la marca, con su canal detrás
             L = [np.array(w) for w in c.get('drl', []) if mio(np.array([np.mean(w, 0)]))[0] or mio(np.array(w)[:1])[0]]
             trozos_ = []
@@ -297,7 +297,7 @@ class Cara:
                 R = R.both()
             uv = rv(R.P)
             P = Patch(s.region('piloto', 'pilotoT'), s.rv)
-            cerca = cKDTree(uv)
+            cerca = cKDTree(np.concatenate([uv, rv(tupida(R, .008).P)]))
             nm = unit(R.N.mean(0))
             a = unit(np.array([-.8, 0, 0]) + nm * .4)
             Z = [(np.asarray(z), k) for z, k in c['zonas'] if not suelto or np.argmin(np.linalg.norm(cen_ - np.asarray(z).mean(0), axis=1)) == ir_]
@@ -518,10 +518,17 @@ class Cara:
                     w2 = (hi[0] - lo[0]) * .48 * (.80 if tipo == 'radiador' else 1)
                     xr = R.P[:, 0].max() - D - .022
                     z0, z1 = lo[1] + (hi[1] - lo[1]) * .04, hi[1] - (hi[1] - lo[1]) * .04
-                    m = grid(np.array([[[xr, y, z] for y in np.linspace(-w2, w2, 3)] for z in (z0, z1)]))
-                    put(m if m.N[:, 0].mean() > 0 else Mesh(m.P, -m.N, m.T[:, ::-1]), 'radiador')
-                    with s.ve('fino'):      # tubos del condensador
-                        put(join([sweep(np.array([[xr + .004, -w2, z], [xr + .004, 0, z], [xr + .004, w2, z]]), .0030, .010, up=FW, round_=3) for z in np.arange(z0 + .006, z1, .0115)]), 'aluminio')
+                    tubos = []
+                    for z in np.arange(z0 + .006, z1, .0115):       # cada tubo llega hasta donde lo tapa la chapa
+                        y = np.linspace(0, w2, 40)
+                        dentro = np.any([(y >= abs(w2) * (2 * t0 - 1) - 1e-6) & (y <= w2 * (2 * t1 - 1) + 1e-6) for t0, t1 in cruces(ip, (-w2, z), (w2, z))] or [y < 0], 0) & (P(np.stack([y, np.full(40, z)], 1))[0][:, 0] > xr + .020)
+                        if dentro[:6].any():
+                            tubos.append((z, y[dentro].max()))
+                    if tubos:
+                        m = grid(np.array([[[xr, y, z] for y in (-w, 0, w)] for z, w in tubos]))
+                        put(m if m.N[:, 0].mean() > 0 else Mesh(m.P, -m.N, m.T[:, ::-1]), 'radiador')
+                        with s.ve('fino'):      # tubos del condensador
+                            put(join([sweep(np.array([[xr + .004, -w, z], [xr + .004, 0, z], [xr + .004, w, z]]), .0030, .010, up=FW, round_=3) for z, w in tubos]), 'aluminio')
                 if s.pos_parrilla is None:
                     s.pos_parrilla = R.P.mean(0)
             if o.get('marco'):   # cerco cromado o negro
