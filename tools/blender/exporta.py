@@ -78,13 +78,39 @@ def masa(k, p):
 DECADA = lambda y: '90s' if y < 2000 else '2000s' if y < 2010 else '2010s' if y < 2020 else '2020s'
 
 
+def ojos(k, L):
+    """Ojos del piloto y lo que hay que bajarlo para que el casco no toque el techo. Los techos nuevos son más bajos que los de antes: la cámara baja hasta caber, pero sin meterse detrás del volante."""
+    import bpy  # noqa: sin él no hay mathutils
+    from mathutils.bvhtree import BVHTree
+    o = np.asarray(k.ojo, float).copy()
+    F = [m for m in L if m['tes'] == 'techo' and m['parte'] == 'Chassis_Core']
+    if not F:
+        return o, 0.                                                # descapotado
+    n = np.cumsum([0] + [len(m['P']) for m in F])
+    t = BVHTree.FromPolygons(np.concatenate([m['P'] for m in F]).tolist(), np.concatenate([m['T'] + a for m, a in zip(F, n)]).tolist(), epsilon=0)
+    libre = forro = 9.
+    for a in np.linspace(0, 2 * np.pi, 13)[:-1]:
+        for r in (0, .06, .115):
+            q = t.ray_cast((o[0] - .085 + r * np.cos(a), o[1] + r * np.sin(a), o[2] - .35), (0, 0, 1))[0]
+            if q is not None:
+                libre = min(libre, q.z - np.sqrt(.139 ** 2 - r * r))      # centro más alto que puede tener el casco
+            q = t.ray_cast((o[0] + .02 + .8 * r * np.cos(a), o[1] + .8 * r * np.sin(a), o[2] - .35), (0, 0, 1))[0]
+            if q is not None:
+                forro = min(forro, q.z)
+    volante = max(m['P'][:, 2].max() for m in L if m['parte'] == 'Steering_Wheel')
+    o[2] = min(o[2], max(libre - .044, min(volante + .12, forro - .085)))      # por encima del aro se ven los relojes
+    return o, round(float(min(0., libre - .012 - (o[2] + .032))), 4)
+
+
 def anclas(k):
     """Puntos del coche que usa el juego, en ejes de glTF: ojos del piloto, volante, relojes, pomo, espejos, colas de escape, matrículas, disco y radios de la llanta."""
     L = [m for m in k.mallas if m.get('ve') != 'blender']
     gl = lambda p: [round(float(v), 4) for v in a_gl(np.asarray(p, float))]
     centro = lambda P: (P.min(0) + P.max(0)) / 2
     R = dict(volante=dict(p=gl(k.pvol), eje=gl(k.avol)), pomo=None, espejos={}, escapes=[], matriculas={}, rayos=int(k.rim.get('n', 5)), llanta=round(float(k.rimr), 4))
-    R['ojo'] = gl(k.ojo)
+    R['ojo'], R['cabeza'] = ojos(k, L)
+    R['ojo'] = gl(R['ojo'])
+    R['arco'] = [round(float(v), 4) for v in (k.Ra, k.zw, k.c.get('archn', 2.0))]      # paso de rueda: radio, altura del centro y exponente (2 = redondo)
     H = 1. / ac.LADO
     for m in L:
         P, U = m['P'], m['UV']

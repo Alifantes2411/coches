@@ -64,6 +64,9 @@ const PINTURA = `
     gSucio = smoothstep(.35, 1., max(roce, max(arruga, golpe)) * .8 + m.a * .45 - .25) * .5; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.055, .047, .038), gSucio); roughnessFactor = mix(roughnessFactor, .9, gSucio);
     gPelado = clamp(max(max(a1, a2), max(fino * .8, max(mate, gSucio))), 0., 1.);
   }`;
+// el techo en negro brillo también se pinta en el taller
+const TECHO = `
+  if (uSkin.y > .5 && abs(vCls - 2.) < .5 && abs(mod(floor(vColor.a * 255. + .5), 64.) - 2.) < .5) { float r = roofAt(vObj, normalize(vON)); vec3 b = vec3(0.); diffuseColor.rgb = mix(diffuseColor.rgb, uSkin.y > 3.5 ? uTonoT : uSkin.y > 2.5 ? vec3(.80) : uSkin.y > 1.5 ? weave(vObj, normalize(vON), b) : vec3(.010), r); }`;
 const DETALLE = `
   if (uDirt > 0. && vCls < 6.5) { float d = polvo(.8) * smoothstep(1.1, .5, vObj.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.215, .172, .125) * .8, d); roughnessFactor = mix(roughnessFactor, .92, d); metalnessFactor *= 1. - d; }
   if (vDano.x + vDano.y + vDano.z > .004) { vec4 m = texture2D(tDesgaste, vCoche.zy * 1.6 + vCoche.x * .9); float g = clamp(max(vDano.x, max(vDano.y * .8, vDano.z)), 0., 1.), r = smoothstep(.12, .6, m.r) * g;
@@ -79,7 +82,7 @@ const CRISTAL = `
       float web = max((1. - smoothstep(fw, fw * 2.4 + .0015, rayo)) * .9, (1. - smoothstep(fw, fw * 2.4 + .001, anillo)) * step(.42, h3(vec3(floor(a * 3.), floor(r * 6.5), 4.))) * .8) * dentro;
       web = max(web, (1. - smoothstep(.02, .10, t.x)) * (1. - smoothstep(.10, .24 * g + .12, r))); web = max(web, .5 * (1. - smoothstep(.0, .09, r)));
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.74, .80, .80), web); diffuseColor.a = max(diffuseColor.a, web * .72); roughnessFactor = mix(roughnessFactor, .7, web); }
-    if (s > .01) { vec2 p = abs(vNormal.x) > 2. ? vCoche.xy : vec2(vCoche.x + vCoche.z, vCoche.y); vec2 t = teselas(p * 58.), b = teselas(p * 21. + 9.); float borde = vMapUv.y > .5 ? (vMapUv.y - .5) * 2. : vMapUv.y * 2.;
+    if (s > .01) { vec2 p = abs(vNormal.x) > 2. ? vCoche.xy : vec2(vCoche.x + vCoche.z, vCoche.y); vec2 t = teselas(p * 58.), b = teselas(p * 21. + 9.); float borde = vMapUv.y > .5 ? (vMapUv.y - .5) * 2. : vMapUv.y * 2.; if (vCls < .5 && borde > .757 && borde < .98) borde = (borde - .76) * 4.5;
       if (s > .5 && borde > .34 + .5 * b.y * b.y - (s - .5) * .5) discard; float web = 1. - smoothstep(.03, .14, t.x); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.66, .74, .73), web * .85 + .1); diffuseColor.a = max(diffuseColor.a, .30 + .5 * web); roughnessFactor = .5; } }`;
 // tulipas de faros y pilotos: grietas y trozos que faltan
 const LENTE = `
@@ -104,11 +107,11 @@ function dañable(m, tipo, T, U = {}, atlas = false) {
   m.onBeforeCompile = s => {
     s.uniforms.tDesgaste = { value: T.desgaste }; Object.assign(s.uniforms, U, m.userData.golpe ? { uGolpe: m.userData.golpe } : null);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + CABEZA_V).replace('#include <begin_vertex>', CUERPO_V);
-    let f = s.fragmentShader.replace('#include <common>', '#include <common>\n' + ({ cristal: 'uniform vec2 uGolpe; uniform vec4 uLuna; uniform float uFranja, uEspejo; uniform vec3 uCol;\n', lente: 'uniform vec3 uTras, uHaz; float gClara = 0.;\n', luz: 'uniform vec3 uTras;\n' }[tipo] ?? '') + (tipo === 'pintura' ? `${CABEZA_F.replace(' uniform vec4 uFit;', '')} ${PIGMENT} float gCarb = 0.; vec3 gBend = vec3(0.);`.replace('// polvo:', () => DRESS + '\n  // polvo:') : CABEZA_F));
+    let f = s.fragmentShader.replace('#include <common>', '#include <common>\n' + ({ cristal: 'uniform vec2 uGolpe; uniform vec4 uLuna; uniform float uFranja, uEspejo; uniform vec3 uCol;\n', lente: 'uniform vec3 uTras, uHaz; float gClara = 0.;\n', luz: 'uniform vec3 uTras;\n' }[tipo] ?? '') + (tipo === 'pintura' ? `${CABEZA_F.replace(' uniform vec4 uFit;', '')} ${PIGMENT} float gCarb = 0.; vec3 gBend = vec3(0.);`.replace('// polvo:', () => DRESS + '\n  // polvo:') : tipo === 'detalle' && atlas ? CABEZA_F.replace(' uniform vec4 uFit;', '').replace('// polvo:', () => DRESS + '\n  // polvo:') : CABEZA_F));
     if (tipo === 'detalle' && atlas) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n varying vec2 vTes;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTes = uv;'); f = f.replace('#include <uv_pars_fragment>', '#include <uv_pars_fragment>\n varying vec2 vTes; vec2 uvD;\n#define vMapUv uvD\n#define vNormalMapUv uvD\n#define vRoughnessMapUv uvD\n#define vMetalnessMapUv uvD').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + ATLAS); }
     if (tipo === 'lente' || tipo === 'luz') { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n varying vec2 vTes;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTes = uv;'); f = f.replace('#include <uv_pars_fragment>', '#include <uv_pars_fragment>\n varying vec2 vTes; vec2 uvD;\n#define vNormalMapUv uvD').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + ATLAS_LENTE).replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace(NITIDEZ[3][1], 'textureGrad( normalMap, uvD, gX, gY )')); }
     const tras = '#include <metalnessmap_fragment>';     // aquí ya existen color, rugosidad y metal
-    f = f.replace(tras, tras + ({ pintura: PINTURA, detalle: DETALLE, cristal: CRISTAL, lente: LENTE, luz: '' }[tipo] ?? ''));
+    f = f.replace(tras, tras + ({ pintura: PINTURA, detalle: atlas ? TECHO + DETALLE : DETALLE, cristal: CRISTAL, lente: LENTE, luz: '' }[tipo] ?? ''));
     if (tipo === 'detalle' && atlas) for (const [k, de, t] of NITIDEZ) f = f.replace(`#include <${k}>`, THREE.ShaderChunk[k].replace(de, `textureGrad( ${t}, uvD, gX, gY )`));
     if (tipo === 'luz') f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + LUZ);
     if (tipo === 'pintura') f = f.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n  #ifdef USE_CLEARCOAT\n material.clearcoat *= (1. - gPelado) * (1. - gDirt * .92);\n #endif').replace('#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>
@@ -135,6 +138,10 @@ export function comun(T, U) {
   C.Detail.normalScale.y = C.Tire.normalScale.y = -1; if (U) Object.defineProperty(U, 'C', { value: C }); else deTodos.set(T, C); return C;
 }
 
+/** Pintura y plásticos para las piezas del taller, que se hacen al vuelo y pueden tener la cara vuelta: se ven por los dos lados. La pintura comparte el color del coche. */
+export function delTaller(paint, def, T, U) {
+  const Paint = material(def, T, U), Detail = dañable(new THREE.MeshStandardMaterial({ name: 'Detail', map: T.detalle_c, normalMap: T.detalle_n, roughnessMap: T.detalle_orm, metalnessMap: T.detalle_orm, roughness: 1, metalness: 1 }), 'detalle', T, U, true); Detail.normalScale.y = -1; Paint.side = Detail.side = THREE.DoubleSide; Paint.color = paint.color; return { Paint, Detail };
+}
 /** Material de un coche a partir de los datos del .glb ({ name, pbrMetallicRoughness, … }). `U`: uniformes del coche. */
 export function material(def, T, U) {
   const c = comun(T, U)[def.name]; if (c) return c; U ??= uniformes();

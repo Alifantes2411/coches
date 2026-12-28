@@ -17,7 +17,7 @@ export async function abre(bytes) {
 export async function abreComun(bytes) { const a = await abre(bytes); return { L: a.json.meshes.map((_, i) => a.malla(i)[0]) }; }
 
 /** Clase de cada pieza para el sombreador (en `fab`): 1 capó, 2 cuerpo (de aquí sale el techo), 3 parabrisas, 4 luneta, 7 lo de dentro. */
-export const CLASE = { Hood: 1, Chassis_Core: 2, Glass_Windshield: 3, Glass_Rear: 4, Interior: 7, Engine: 7, Steering_Wheel: 7 };
+export const CLASE = { Hood: 1, Chassis_Core: 2, Glass_Windshield: 3, Glass_Rear: 4, Glass_Quarter: 4, Interior: 7, Engine: 7, Steering_Wheel: 7 };
 /** Normal en 12 bits (octaedro de 6 + 6). */
 export const cifra = (x, y, z) => { const l = Math.abs(x) + Math.abs(y) + Math.abs(z) || 1; x /= l; y /= l; if (z < 0) { const a = (1 - Math.abs(y)) * (x >= 0 ? 1 : -1), b = (1 - Math.abs(x)) * (y >= 0 ? 1 : -1); x = a; y = b; } return Math.round((x + 1) * 31) * 64 + Math.round((y + 1) * 31); };
 /** La misma cifra con la normal reflejada en x. */

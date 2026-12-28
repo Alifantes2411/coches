@@ -367,10 +367,10 @@ class Habitaculo:
         zr = h.roof(h.xw) - .075
         P = np.array([h.xw + .055, 0, zr - .035])
         s.add(I, sweep(np.stack([[h.xw + .03, 0, h.roof(h.xw) - .035], P]), .012, .012, round_=2), 'negro')
-        R = rot(EY, 12)
+        R = rot(EY, -12)
         s.add(I, box(P + [-.006, 0, -.012], (.022, .225, .062), .010, 4, R=R), 'negro')
         a = unit(np.array([-1., .0, -.21]))
-        s.quad(I, P + [-.006, 0, -.012] + a * .0118, -EY, unit(np.array([-.21, 0, 1.])), .104, .024, a, 'espejo')
+        s.quad(I, P + [-.006, 0, -.012] + a * .0118, -EY, unit(np.array([-.21, 0, 1.])), .1035, .0235, a, 'espejo')
         for sg in (1, -1):
             x = h.xw - .10
             s.add(I, box((x, sg * .33, h.roof(x) - .062 - .018), (.15, .34, .014), .006, 3, R=rot(EY, -10)), 'techo_int')

@@ -4,7 +4,7 @@ import { ZONES } from '../../engine/index.ts';
 import { MODELS } from './modelos.js';
 import { atlasMaps } from './body.js';
 import { paintAside } from './atlas.js';
-import { assemble, cabinFor, specFor } from './inventados/montar.js';
+import { assemble, cabinFor, specFor, sinIndice } from './inventados/montar.js';
 import { drawCluster, clusterOf } from './interior.js';
 import { damageUniforms, damageable, PART } from './damage.js';
 import { bucketMaterial, cutDepth, flakeOf, glassMaterial, lively, packMaterial, paintMaterial, paintUniforms, slice } from './paint.js';
@@ -47,7 +47,7 @@ export function dropModel(id) {
   const T = cache[id]; if (T?.nuevo) { delete cache[id]; delete wait[id]; sueltaModelo(T); return true; } if (!T || !T.trace) return false; delete cache[id]; delete wait[id]; const G = new Set(), add = g => { if (g?.isBufferGeometry) G.add(g); }; [T.B.body, T.B.glass, T.B.lamp, T.B.low.body, T.B.low.glass, T.kit.geo, T.kitLow, T.guts, T.bulbs, T.bowls, T.third, T.bucketGeo, T.tail, ...Object.values(T.shells), ...T.mirrors.map(q => q.geo), ...T.rest.map(q => q.geo), ...Object.values(T.tipGeo || {}), ...(T.kits ? [...T.kits.values()].map(k => k.geo) : [])].forEach(add); T.wheel.group.traverse(o => add(o.geometry)); add(T.wheel.near); add(T.wheel.far); for (const g of G) g.dispose(); for (const t of Object.values(T.B.maps)) t.dispose(); T.wheel.group.getObjectByName('giro').material.map?.dispose(); for (const r of T.rest) { r.mat.map?.dispose(); r.mat.dispose(); } return true;
 }
 /** Completa una plantilla con lo que no se puede guardar: texturas, cuadro vivo y trozos de la malla de piezas. */
-export function adopt(id, T, D) { T.spec = fichaOf(id); T.B.maps = T.B.ext ? plain() : atlasMaps(D || T.B.maps); T.inter.cluster = clusterOf(T.inter.group, id); T.kit.sub = k => slice(T.kit.geo, T.kit.range[k]); return cache[id] = T; }
+export function adopt(id, T, D) { T.spec = fichaOf(id); T.driver = sinIndice(T.driver); T.B.maps = T.B.ext ? plain() : atlasMaps(D || T.B.maps); T.inter.cluster = clusterOf(T.inter.group, id); T.kit.sub = k => slice(T.kit.geo, T.kit.range[k]); return cache[id] = T; }
 
 /** Las carrocerías de artista llevan el color en los vértices: sus texturas son un punto. */
 const dot = v => { const t = new THREE.DataTexture(new Uint8Array([v, v, v, 255]), 1, 1); t.needsUpdate = true; return t; }, plain = () => ({ detail: dot(0), aux: dot(255), height: dot(0) }), NONE = { aux: dot(0) };

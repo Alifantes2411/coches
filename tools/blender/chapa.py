@@ -322,7 +322,8 @@ class Chapa(Car):
         U = s.region('puertaF', 'puertaR', 'lunaF', 'lunaR')
         D, f = .060, .034
         ui = lambda P, N: s.hondo(P, N)
-        s.lrs(CH, s.marco(U, [(-JUNTA, .010), (-JUNTA, D), (f, D), (f, .072), (-JUNTA, .072)], ['junta', 'Paint', 'plastico_int', 'plastico_int']))
+        uf = lambda P, N: np.maximum(.072, ui(P, N) + .006)            # el marco monta sobre el guarnecido: a ras se cruzaban en zigzag
+        s.lrs(CH, s.marco(U, [(-JUNTA, .010), (-JUNTA, D), (f, D), (f, uf), (-JUNTA, uf), (-JUNTA - .014, lambda P, N: ui(P, N) - .004)], ['junta', 'Paint', 'plastico_int', 'plastico_int', 'plastico_int']))
         for L in loops(U.T):
             q = alisa(resample(U.P[L] + _inward(U, L) * (f - .005) - U.N[L] * (D - .007), 110, True))
             _, i = cKDTree(U.P[L]).query(q)
@@ -330,16 +331,16 @@ class Chapa(Car):
         s.pilarB(U, D)
         # parabrisas (y luneta si no va en el portón): asiento del cristal y remate interior
         W = s.region('parabrisas', 'parabrisasN').both()
-        rows = [(-.0015, .003), (-.0015, .011), (.016, .011), (.016, .020), (-.0015, ui)]
-        s.adds(CH, s.marco(W, rows, ['goma', 'goma', 'goma', 'plastico_int']))
+        rows = [(-.0015, .003), (-.0015, .011), (.016, .011), (.016, .020), (-.0015, lambda P, N: ui(P, N) + .003), (-.013, lambda P, N: ui(P, N) + .003), (-.016, lambda P, N: ui(P, N) - .004)]
+        s.adds(CH, s.marco(W, rows, ['goma', 'goma', 'goma', 'plastico_int', 'plastico_int', 'plastico_int']))
         s.cristal('Glass_Windshield', W, .0008, frit=.028)
         if c['porton']['tipo'] != 'porton':
             W = s.region('luneta', 'lunetaN').both()
-            s.adds(CH, s.marco(W, rows, ['goma', 'goma', 'goma', 'plastico_int']))
+            s.adds(CH, s.marco(W, rows, ['goma', 'goma', 'goma', 'plastico_int', 'plastico_int', 'plastico_int']))
             s.cristal('Glass_Rear', W, .0008, frit=.024)
         if (s.lab == 'lunaQ').any():
             W = s.region('lunaQ')
-            s.lrs(CH, s.marco(W, rows, ['goma', 'goma', 'goma', 'plastico_int']))
+            s.lrs(CH, s.marco(W, rows, ['goma', 'goma', 'goma', 'plastico_int', 'plastico_int', 'plastico_int']))
             s.cristal('Glass_Quarter', W, .0012, lado=2, frit=.020)
         s.pieza(CH, s.region('cowl').both(), thick=.012, pinta='plastico', dentro=None, canto=lambda P: 'plastico')
 
@@ -374,9 +375,9 @@ class Chapa(Car):
         borde = np.concatenate(B)
         k = cKDTree(borde)
         paso = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(borde, axis=0), axis=1))])
-        ancho = frit / .40                     # el negro macizo llega a v = .40
+        ancho = frit / .40 if lado != 1 else .015      # el negro macizo llega a v = .40; las de las puertas no llevan banda: su borde solo dice dónde quedan dientes al romperse
         dist = lambda P, N=None: k.query(P)[0]
-        for d in (frit, frit * 1.9, ancho * 1.02):
+        for d in (frit, frit * 1.9, ancho * 1.02) if lado != 1 else (ancho,):
             W = imprint(W, lambda P, N, d=d: dist(P) - d, lambda m: np.ones(len(m.T), bool), size=.030, band=.004)
         G, _ = panel(W, 0, .0012, grueso, back=False)      # el material se ve por las dos caras
         # cada triángulo toma su propio avance para que no salte donde el contorno se cierra
@@ -393,7 +394,8 @@ class Chapa(Car):
         limpio = np.repeat((d.reshape(-1, 3) > ancho * .999).all(1), 3)
         u, d = np.where(limpio, 0, u), np.where(limpio, ancho, d)
         osc = s.c.get('lunas_oscuras') and part in ('Glass_R%', 'Glass_Rear', 'Glass_Quarter')
-        uv = en_cristal(u, d / ancho, osc)
+        v = d / ancho if lado != 1 else np.where(limpio, 1, .765 + .21 * np.minimum(d / ancho, 1))
+        uv = en_cristal(u, v, osc)
         G = Mesh(P, N3, np.arange(len(P)).reshape(-1, 3))
         col = None
         if lado == 0:
@@ -416,7 +418,7 @@ class Chapa(Car):
             M2, I = s.pieza(part, M, lado=True, thick=th, canto=canto, dentro='tarjeta', ratio=.30)
             s.puerta_int = getattr(s, 'puerta_int', {})
             s.puerta_int[k] = I
-            s.cristal(f'Glass_{k}%', s.region(lun), .007, lado=1, frit=.006)
+            s.cristal(f'Glass_{k}%', s.region(lun), .007, lado=1)
 
     # ---------------------------------------------------------------- capó y portón
     def tapas(s):

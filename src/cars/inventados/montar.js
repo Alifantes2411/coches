@@ -16,9 +16,11 @@ export const specFor = id => byId[id] && (specs[id] ||= Object.assign(makeSpec(b
 export const cabinFor = id => cabinOf(byId[id], specFor(id).warpK);
 const share = (g, set) => { const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, set[k] || g.attributes[k]); o.setIndex(g.index); if (g.drawRange.count !== Infinity) o.setDrawRange(g.drawRange.start, g.drawRange.count); o.boundingSphere = g.boundingSphere; return o; };
 const bytes = c => { const q = new THREE.Color(c); return [q.r, q.g, q.b].map(v => Math.round(Math.sqrt(v) * 255)); };
+/** El horno guarda el piloto con índice, y `dressSeat` (src/piloto.js) cuenta los vértices por triángulos: hay que deshacerlo o el cuerpo sale en pedazos. */
+export const sinIndice = D => { if (!D?.geo.index) return D; const geo = D.geo.toNonIndexed(), inside = new THREE.BufferGeometry(); for (const k in geo.attributes) inside.setAttribute(k, geo.attributes[k]); inside.setDrawRange(D.inside.drawRange.start, D.inside.drawRange.count); geo.boundingSphere = inside.boundingSphere = D.geo.boundingSphere; return { ...D, geo, inside }; };
 const suits = {}; /** Piloto con el mono de la marca. */
 export function pilot(D, brand) {
-  if (suits[brand]) return suits[brand]; const [, suit, trim] = TRIM[brand], a = D.geo.attributes.aC, C = a.array.slice(), S = bytes(suit), R = bytes(trim); for (let i = 0; i < C.length; i += 3) { const q = C[i] === 255 && C[i + 1] === 0 && C[i + 2] === 255 ? S : C[i] === 0 && C[i + 1] === 255 && C[i + 2] === 255 ? R : null; if (q) C.set(q, i); }
+  if (suits[brand]) return suits[brand]; D = sinIndice(D); const [, suit, trim] = TRIM[brand], a = D.geo.attributes.aC, C = a.array.slice(), S = bytes(suit), R = bytes(trim); for (let i = 0; i < C.length; i += 3) { const q = C[i] === 255 && C[i + 1] === 0 && C[i + 2] === 255 ? S : C[i] === 0 && C[i + 1] === 255 && C[i + 2] === 255 ? R : null; if (q) C.set(q, i); }
   const set = { aC: new THREE.BufferAttribute(C, 3, true) }; return suits[brand] = { ...D, geo: share(D.geo, set), inside: share(D.inside, set) };
 }
 const cloths = {}; /** Cabina en su sitio, a lo ancho del coche y con la tapicería de la marca. */
