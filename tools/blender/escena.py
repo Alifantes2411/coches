@@ -81,15 +81,19 @@ def materiales(k):
     P = dict(color=ac.lin(pin.get('color', car['color'])), barniz=1., rbarniz=.06, nbarniz='barniz_n')
     P.update({'solida': dict(rough=.48, metal=0.), 'metalizada': dict(rough=.36, metal=.42, normal='pintura_n', fnormal=.38), 'perlada': dict(rough=.34, metal=.24, normal='pintura_n', fnormal=.28), 'mate': dict(rough=.55, metal=.25, barniz=.15, rbarniz=.45)}[tipo])
     f = car.get('stripe') or (car.get('lado') or [['#111214']])[0][0]
-    ll = c.get('llanta_acabado', 'plata')
+    ll = c.get('llanta_acabado', 'tapacubos' if k.rim.get('cap') else 'plata')
     R = {'plata': dict(color=ac.lin('#c3c7ca'), rough=.30, metal=.85), 'pulida': dict(color=ac.lin('#dfe2e5'), rough=.14, metal=1.), 'antracita': dict(color=ac.lin('#4a4d52'), rough=.34, metal=.75), 'negra': dict(color=ac.lin('#17181a'), rough=.28, metal=.3), 'mate': dict(color=ac.lin('#2a2c2f'), rough=.62, metal=.4),
          'oro': dict(color=ac.lin('#b98f3e'), rough=.30, metal=.85), 'bronce': dict(color=ac.lin('#7b5a3a'), rough=.36, metal=.8), 'blanca': dict(color=ac.lin('#e8e9ea'), rough=.32, metal=.05), 'tapacubos': dict(color=ac.lin('#b3b7ba'), rough=.42, metal=.35)}[ll]
+    if k.rim.get('tone') and 'llanta_acabado' not in c:      # el tono del coche actual
+        R = dict(color=ac.lin(k.rim['tone']), rough=.32, metal=k.rim.get('metal', .55 if max(ac.lin(k.rim['tone'])) > .1 else .25))
+    if k.rim.get('paint') and 'llanta_acabado' not in c:
+        R = dict(color=P['color'], rough=.40, metal=.15)
     if c.get('llanta_color'):
         R['color'] = ac.lin(c['llanta_color'])
     return {'Paint': P, 'Paint2': {**P, 'color': ac.lin(f), 'metal': 0., 'rough': .45}, 'Rim': {**R, 'normal': 'barniz_n'},
             'Tire': dict(tex='neumatico_c', normal='neumatico_n', rough=.88), 'Glass': dict(tex='cristal', alfa=1, rough=.02),
             'Lens': dict(alfa=1, rough=.04, normal='lente_n', fnormal=.7), 'Detail': dict(tex='detalle_c', normal='detalle_n', orm='detalle_orm'),
-            'Emissive_Head': dict(color=(.86, .88, .90), rough=.10, metal=.2, emite=(1, .97, .90), normal='lente_n', fnormal=.3), 'Emissive_Tail': dict(color=(.45, .008, .010), rough=.22, emite=(1, .05, .03), normal='lente_n'),
+            'Emissive_Head': dict(color=(.62, .68, .74), rough=.04, metal=.85, emite=(1, .97, .90), normal='lente_n', fnormal=.3), 'Emissive_Tail': dict(color=(.45, .008, .010), rough=.22, emite=(1, .05, .03), normal='lente_n'),
             'Emissive_Turn': dict(color=(.80, .24, .015), rough=.22, emite=(1, .38, .02), normal='lente_n')}
 
 

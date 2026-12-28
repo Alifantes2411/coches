@@ -73,7 +73,7 @@ function dañable(m, tipo, T, U = {}, atlas = false) {
     if (tipo === 'luz') f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + LUZ);
     if (tipo === 'pintura') f = f.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n  #ifdef USE_CLEARCOAT\n material.clearcoat *= 1. - gPelado;\n #endif');
     // en lo transparente el reflejo no se apaga con la opacidad: el vidrio limpio refleja igual que el tintado
-    if (tipo === 'cristal' || tipo === 'lente') f = f.replace('#include <opaque_fragment>', `{ float aR = clamp(max(totalSpecular.r, max(totalSpecular.g, totalSpecular.b)), 0., 1.), aT = diffuseColor.a + (1. - diffuseColor.a) * aR; outgoingLight = (totalDiffuse * diffuseColor.a + totalSpecular) / max(aT, .004); diffuseColor.a = aT; }\n#include <opaque_fragment>`);
+    if (tipo === 'cristal' || tipo === 'lente') f = f.replace('#include <opaque_fragment>', `{ vec3 espejo = totalSpecular * ${tipo === 'cristal' ? '1.9' : '1.35'}; float aR = clamp(max(espejo.r, max(espejo.g, espejo.b)), 0., 1.), aT = diffuseColor.a + (1. - diffuseColor.a) * aR; outgoingLight = (totalDiffuse * diffuseColor.a + espejo) / max(aT, .004); diffuseColor.a = aT; }\n#include <opaque_fragment>`);
     s.fragmentShader = f;
   };
   m.customProgramCacheKey = () => 'coche3d-' + tipo + (atlas ? '-atlas' : ''); m.vertexColors = true; return m;

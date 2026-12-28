@@ -6,6 +6,7 @@ from malla import _inward
 from chapa import tira, tubo, aligera, JUNTA
 from piezas import Patch, X, Y, Z
 from cara import base, coloca, FW
+from forma import ZONES
 
 
 def concha(a, b, c, e=2.4, taper=0., nr=9, n=30, p=2.2):
@@ -40,13 +41,123 @@ class Remates:
 
     def remates(s):
         s.superficies()
-        s.retrovisores()
-        s.tiradores()
+        with s.rasgo('retrovisor', 2):
+            s.retrovisores()
+        with s.rasgo('tirador', 2 * sum((s.lab == a).any() for a in ('puertaF', 'puertaR'))):
+            s.tiradores()
         s.molduras()
-        s.limpias()
-        s.escapes()
+        with s.rasgo('limpia', 2):
+            s.limpias()
+        if s.c['escape']:
+            with s.rasgo('escape', len(s.c['escape']['y'])):
+                s.escapes()
         s.placas()
+        s.deposito()
+        s.cerco_lunas()
+        with s.rasgo('tercera_luz'):
+            s.tercera_luz()
+        s.limpia_tras()
         s.aderezos()
+
+    def tercera_luz(s):
+        """Tercera luz de freno y, en los portones, el limpia de atrás."""
+        h = s.s
+        z0 = max(p[1] for p in s.c['luneta']['pts'])
+        if h.deck and s.c['porton']['tipo'] != 'caja':
+            R, z, part, an = s.zagaP, h.zT - .030, 'Trunk_Lid', .155
+        else:
+            R, z, part, an = Patch(s.M.take(np.isin(s.zona, [ZONES['luneta'], ZONES['techo']])), lambda P: P[:, [Y, Z]]), z0 + .020, 'Trunk_Lid' if s.c['porton']['tipo'] == 'porton' else 'Chassis_Core', .16
+        y = np.linspace(-an, an, 25)
+        p, n = R(np.stack([abs(y), np.full(25, z)], 1))
+        p, n = p * np.stack([0 * y + 1, np.sign(y) + (y == 0), 0 * y + 1], 1), n * np.stack([0 * y + 1, np.sign(y), 0 * y + 1], 1)
+        t = 1 - .4 * abs(y / an) ** 14
+        s.add(part, sweep(p + n * .0008, .021, .006, up=n, taper=t, round_=3), 'negro_brillo')
+        s.add(part, sweep((p + n * .0036)[1:-1], .012, .0045, up=n[1:-1], taper=t[1:-1], round_=3), 'Emissive_Tail')
+
+    def limpia_tras(s):
+        h = s.s
+        if s.c['porton']['tipo'] != 'porton' or not s.c.get('limpia_tras', 1):
+            return
+        L = np.array(s.c['luneta']['pts'])
+        R = Patch(s.M.take(np.isin(s.zona, [ZONES['luneta'], ZONES['zaga']])), lambda P: P[:, [Y, Z]])
+        zb = L[:, 1].min()
+        w = min(.46, L[:, 0].max() - .06)
+        f = lambda y, z, d: (lambda p, n: (p * [1, np.sign(y) or 1, 1], n * [1, np.sign(y) or 1, 1]))(*[a[0] for a in R(np.array([[abs(y), z]]), d)])
+        piv, np_ = f(.030, zb - .034, .0)
+        with s.rasgo('limpia_tras'):
+            put = lambda m, a: s.add('Trunk_Lid', m, a)
+            put(coloca(lathe([(.0003, .024), (.010, .023), (.0155, .016), (.017, .002), (.019, -.002)], 32, angle=45), piv, np_), 'negro')
+            y = np.linspace(-.02, -w, 22)
+            q = [f(b, zb + .034 + .014 * i / 21, .0070) for i, b in enumerate(y)]
+            p, n = np.array([a for a, _ in q]), np.array([b for _, b in q])
+            put(sweep(p, .0055, .010, up=n, round_=3), 'goma')
+            put(sweep((p + n * .0070)[1:-1], .012, .0055, up=n[1:-1], round_=3, taper=1 - .4 * abs(np.linspace(-1, 1, 20)) ** 6), 'negro')
+            a, b = piv + np_ * .017, p[12] + n[12] * .017
+            c = np.stack([a, lerp(a, b, .3) + np_ * .006, lerp(a, b, .7) + np_ * .005, b])
+            put(sweep(resample(c, 14), .015, .009, up=np_, round_=3, taper=np.linspace(1.3, .7, 14)), 'negro')
+
+    def deposito(s):
+        """Tapa del depósito: junta en la aleta trasera, tapa a ras y uñero."""
+        h, o = s.s, s.c['deposito']
+        T = s.region('aletaR')
+        L = lambda q, d=0.: s.costado(q, d)[0]
+        if o['forma'] == 'cuadro':
+            x0, x1 = (-h.axle + v for v in o['x'])
+            zc = h.crest((x0 + x1) / 2)
+            q = soften([(x0, zc + o['z'][0]), (x1, zc + o['z'][0]), (x1, zc + o['z'][1]), (x0, zc + o['z'][1])], .018, .005)
+        else:
+            xc = -h.axle + o['xc']
+            e = np.arange(64) / 64 * 2 * np.pi
+            q = np.stack([xc + .062 * np.cos(e), h.crest(xc) - .078 + .062 * np.sin(e)], 1)
+        # que caiga entera en la aleta, sin pisar la puerta ni el arco
+        for _ in range(30):
+            i = cKDTree(T.P[:, [X, Z]]).query(q)[0].max()
+            d = np.hypot(q[:, 0] + h.axle, q[:, 1] - s.zw).min() - s.Ra
+            if i < .016 and d > .03:
+                break
+            q = q + ([-.008, 0] if d > .03 else [0, .006])
+        c = q.mean(0)
+        k = lambda t: lerp(q, np.repeat(c[None], len(q), 0), t)
+        with s.rasgo('deposito', 2):
+            r = tira([L(q, .0004), L(k(.012), .0004), L(k(.035), -.0025), L(k(.065), -.0025)], ['junta'] * 3, 40)[0][0]
+            r = r if (r.N[:, 1]).mean() > 0 else Mesh(r.P, -r.N, r.T[:, ::-1])
+            s.lr('Fender_R%', r, 'junta')
+            f = [L(k(t), d) for t, d in ((.055, -.0015), (.062, .0010), (.085, .0018), (.30, .0020), (.62, .0021), (.97, .0021))]
+            m = tira(f, ['x'] * 5, 40)[0][0]
+            m = m if m.N[:, 1].mean() > 0 else Mesh(m.P, -m.N, m.T[:, ::-1])
+            s.lr('Fender_R%', join([m, disc(f[-1], (0, 1., 0))]), 'Paint')
+            u = np.stack([np.full(7, c[0] + (q[:, 0].min() - c[0]) * .80), c[1] + np.linspace(-.016, .016, 7)], 1)
+            s.lr('Fender_R%', sweep(L(u, .0032), .007, .0030, up=(0, 1., 0), round_=3), 'Paint')
+
+    def cerco_lunas(s):
+        """Moldura cromada alrededor de las ventanillas laterales."""
+        if not s.c.get('cromo_lunas'):
+            return
+        h = s.s
+        U = s.region(*[a for a in ('puertaF', 'puertaR', 'lunaF', 'lunaR') if (s.lab == a).any()])
+        M = s.M.take(np.isin(s.lab, ['puertaF', 'puertaR', 'lunaF', 'lunaR']) & (s.M.center()[:, 2] > h.crest(s.M.center()[:, 0]) - .004))
+        with s.rasgo('cromo_lunas', 2):
+            for k, reg in (('F', ('puertaF', 'lunaF')), ('R', ('puertaR', 'lunaR'))):
+                m = np.isin(s.lab, reg) & (s.M.center()[:, 2] > h.crest(s.M.center()[:, 0]) + .004)
+                if not m.any():
+                    continue
+                R = s.M.take(m)
+                L = np.array(max(loops(R.T), key=len))
+                p, n, d = R.P[L], R.N[L], _inward(R, L)
+                q = p + d * .011 + n * .0012
+                # solo arriba y al pie: los cantos de los montantes van negros
+                on = (abs(d[:, 2]) > .45)
+                on = np.convolve(np.r_[on[-2:], on, on[:2]], np.ones(5), 'valid') > 2
+                if on.all():
+                    tr = [np.arange(len(L))]
+                else:
+                    i0 = int(np.nonzero(~on & np.roll(on, -1))[0][0]) + 1
+                    o = np.roll(np.arange(len(L)), -i0)
+                    b = np.split(o, np.nonzero(np.diff(on[o].astype(int)))[0] + 1)
+                    tr = [x for x in b if on[x[0]] and len(x) > 6]
+                for x in tr:
+                    w = resample(q[x], max(12, int(np.linalg.norm(np.diff(q[x], axis=0), axis=1).sum() / .02)))
+                    s.lr(f'Door_{k}%', sweep(w, .010, .0045, up=n[x][cKDTree(q[x]).query(w)[1]], round_=3), 'cromo')
 
     # ---------------------------------------------------------------- retrovisores
     def retrovisores(s):
@@ -209,11 +320,19 @@ class Remates:
         q = s.borde_bajo('paraR', -1)
         yb, zb, xb = q[:, 1], q[:, 2], q[:, 0]
         # la boca asoma justo por debajo del borde del paragolpes y sale un par de centímetros por detrás de él
-        z = o.get('z', min(np.interp(abs(np.array(ys)) + r, yb, zb).min(), np.interp(abs(np.array(ys)) - r, yb, zb).min()) - r * 1.12)
-        xe = np.interp(max(abs(np.array(ys))), yb, xb) - o.get('sale', .030)
+        zb0 = min(np.interp(abs(np.array(ys)) + r, yb, zb).min(), np.interp(abs(np.array(ys)) - r, yb, zb).min())
+        dentro = s.year >= 1996                    # los modernos salen por un hueco del faldón; los viejos, por debajo
+        z = o.get('z', zb0 + r * 1.45 if dentro else zb0 - r * 1.05)
+        ps = s.zagaP(np.stack([abs(np.array(ys)), np.full(len(ys), z)], 1))[0]
+        xe = (ps[:, 0].min() if dentro else np.interp(max(abs(np.array(ys))), yb, xb)) - o.get('sale', .026 if dentro else .050)
+        if dentro:
+            for y, p_ in zip(ys, ps):
+                xm = p_[0] - .003
+                s.add('Bumper_Rear', coloca(lathe([(r * 1.12, -.030), (r * 1.16, -.002), (r * 1.26, .0035), (r * 1.36, .001), (r * 1.40, -.030)][::-1], 40, angle=40), np.array([xm, y, z]), (-1., 0, 0)), 'negro_brillo')
+                s.add('Bumper_Rear', coloca(lathe([(.0004, -.004), (r * 1.18, -.004)], 32), np.array([xm, y, z]), (-1., 0, 0)), 'junta')
         for y in ys:
-            prof = [(r * .78, -.10), (r * .82, .0), (r * .90, .002), (r, 0), (r * 1.0, -.10), (r * .9, -.17), (r * .72, -.24)]
-            e = coloca(lathe(prof, 24, angle=40), np.array([xe, y, z]), (-1., 0, 0))
+            prof = [(r * .78, -.10), (r * .84, -.012), (r * .86, -.002), (r * .91, .0022), (r * .97, .0015), (r, -.003), (r * 1.0, -.10), (r * .9, -.17), (r * .72, -.24)]
+            e = coloca(lathe(prof, 48, angle=40), np.array([xe, y, z]), (-1., 0, 0))
             s.add('Chassis_Core', e, o.get('acabado', 'escape'))
             s.add('Chassis_Core', coloca(lathe([(.0004, -.095), (r * .80, -.095)], 20), np.array([xe, y, z]), (-1., 0, 0)), 'junta')
         # línea de escape y silencioso
@@ -229,71 +348,120 @@ class Remates:
         m = c.get('matricula', {})
         z = m.get('del', .60)
         p, n = s.frenteP(np.array([[0.004, z]]))
-        s.placa('Bumper_Front', p[0] + unit(n[0] * [1, 0, 1]) * m.get('sale', .010), n[0] * [1, 0, m.get('incl', .35)])
+        with s.rasgo('matricula_del'):
+            s.placa('Bumper_Front', p[0] + unit(n[0] * [1, 0, 1]) * m.get('sale', .010), n[0] * [1, 0, m.get('incl', .35)])
         z = m.get('tras', .80)
+        e = c.get('emblema', {})
+        Tz = s.region('porton').P
+        Tz = Tz[(abs(Tz[:, 1]) < .22) & (Tz[:, 0] < h.B + .35)]
+        luz = m.get('luz', 1)
+        if 'tras' in e and m.get('pieza', 'Trunk_Lid') == 'Trunk_Lid' and len(Tz) and abs(e['tras'][0] - z) < .16:
+            ze, re_ = e['tras']
+            arriba = ze > z
+            if arriba:
+                techo = Tz[:, 2].max() - (.052 if h.deck else .02)
+                falta = (z + .068 + re_ + (.024 if luz else 0)) - ze
+                if falta > 0 and luz:
+                    luz, falta = 0, falta - .024
+                if falta > 0:
+                    b = min(falta, max(0, z - .068 - Tz[:, 2].min() - .008))
+                    z, falta = z - b, falta - b
+                if falta > 0:
+                    b = min(falta, max(0, techo - re_ - ze))
+                    ze, falta = ze + b, falta - b
+                e['tras'] = (ze, max(.026, re_ - max(0, falta) / 2))
+        m['tras'], m['luz'] = z, luz
         p, n = s.zagaP(np.array([[0.004, z]]))
-        s.placa(m.get('pieza', 'Trunk_Lid'), p[0] + unit(n[0] * [1, 0, 1]) * .008, n[0] * [1, 0, .6])
-        if m.get('luz', 1):   # embellecedor con las luces de la matrícula
+        with s.rasgo('matricula_tras'):
+            s.placa(m.get('pieza', 'Trunk_Lid'), p[0] + unit(n[0] * [1, 0, 1]) * .008, n[0] * [1, 0, .6])
+        if luz:   # embellecedor con las luces de la matrícula
             q, nn = s.zagaP(np.stack([np.linspace(.0, .27, 9), np.full(9, z + .082)], 1))
             q = np.concatenate([(q * [1, -1, 1])[::-1][:-1], q])
             nn = np.concatenate([(nn * [1, -1, 1])[::-1][:-1], nn])
             s.add(m.get('pieza', 'Trunk_Lid'), sweep(q + nn * .006, .026, .026, up=nn, taper=1 - .5 * abs(np.linspace(-1, 1, 17)) ** 10), m.get('acabado', 'Paint'))
-        e = c.get('emblema', {})
         if 'del' in e:
             q = e['del']
             P = s.capoP if q[0] == 'capo' else s.frenteP
             p, n = P(np.array([[q[1], .004]]) if q[0] == 'capo' else np.array([[.004, q[1]]]), q[3] if len(q) > 3 else 0)
-            s.emblema('Hood' if q[0] == 'capo' else e.get('pieza', 'Grille_Insert'), p[0] * [1, 0, 1], n[0] * [1, 0, 1], q[2])
+            with s.rasgo('emblema_del'):
+                s.emblema('Hood' if q[0] == 'capo' else e.get('pieza', 'Grille_Insert'), p[0] * [1, 0, 1], n[0] * [1, 0, 1], q[2])
         if 'tras' in e:
             q = e['tras']
             p, n = s.zagaP(np.array([[.004, q[0]]]))
-            s.emblema('Trunk_Lid', p[0] * [1, 0, 1], n[0] * [1, 0, 1], q[1])
+            e_ = np.arange(12) / 12 * 2 * np.pi      # si la chapa hace escalón, se apoya en lo más salido
+            pa, _n = s.zagaP(np.stack([abs(q[1] * np.cos(e_)), q[0] + q[1] * np.sin(e_)], 1))
+            p = p + n * max(0, ((pa * np.stack([0 * e_ + 1, np.sign(np.cos(e_)), 0 * e_ + 1], 1) - p) @ (n[0] * [1, 0, 1])).max())
+            with s.rasgo('emblema_tras'):
+                s.emblema('Trunk_Lid', p[0] * [1, 0, 1], n[0] * [1, 0, 1], q[1])
         # nombres: se arriman al borde de la tapa sin pisar los pilotos
         T, L = s.region('porton').P, s.region('piloto').P
         for r in c.get('rotulos', []):   # texto, y (+ derecha del coche visto por detrás), z, alto
             z, sg, al = r['z'], np.sign(r['y']), r.get('alto', .026)
-            an = np.ptp(s.letras(r['t'], fuente=r.get('fuente', ''))[0][:, 0]) * al / 2
+            an = np.ptp(s.letras(r['t'], r.get('espacio', 1.12), r.get('fuente', ''))[0][:, 0]) * al / 2
             tope = min(T[abs(T[:, 2] - z) < .04][:, 1].max(), np.append(L[abs(L[:, 2] - z) < .03][:, 1], 9).min()) - .022 - an
-            y = min(abs(r['y']), tope)
-            p, n = s.zagaP(np.array([[max(y, .001), z]]))
             sg = sg or 1
-            s.rotulo(r.get('pieza', 'Trunk_Lid'), r['t'], p[0] * [1, sg if y > .01 else 0, 1], n[0] * [1, sg, 1], al, r.get('acabado', 'cromo'), fuente=r.get('fuente', ''), lector=s.zagaP)
+            zp, y = m['tras'], min(abs(r['y']), tope)
+            if m.get('pieza', 'Trunk_Lid') == 'Trunk_Lid' and abs(z - zp) < .066 + al * .6 and y - an < .275:      # junto a la matrícula, sin meterse debajo
+                y = .278 + an
+                if y > tope:
+                    k = max(.62, (tope + an - .278) / 2 / an) if tope + an > .278 else 0
+                    if k >= .70:
+                        al, an, y = al * k, an * k, .278 + an * k
+                    else:
+                        y = min(abs(r['y']), tope)
+                        z = zp - .070 - al * .6 if zp - .080 - al > Tz[:, 2].min() else zp + .070 + al * .6
+            p, n = s.zagaP(np.array([[max(y, .001), z]]))
+            with s.rasgo(r.get('rasgo', 'rotulo')):
+                s.rotulo(r.get('pieza', 'Trunk_Lid'), r['t'], p[0] * [1, sg if y > .01 else 0, 1], n[0] * [1, sg, 1], al, r.get('acabado', 'cromo'), fuente=r.get('fuente', ''), lector=s.zagaP, espacio=r.get('espacio', 1.12))
 
     # ---------------------------------------------------------------- aderezos: alerón, tomas, faldones, aletines
     def aderezos(s):
         h, c = s.s, s.c
         A = {**s.ad, **c.get('aderezos', {})}
         if A.get('wing') and A['wing'][0] == 'puente':
-            s.puente(*A['wing'][1:])
+            with s.rasgo('aleron'):
+                s.puente(*A['wing'][1:])
         if A.get('scoop'):
-            s.toma_capo(A['scoop'])
+            with s.rasgo('toma_capo'):
+                s.toma_capo(A['scoop'])
         for o in A.get('rejillas', []):
-            s.rejilla_capo(o)
+            with s.rasgo('rejilla_capo', 2):
+                s.rejilla_capo(o)
         if A.get('split'):
-            s.labio(A['split'], A.get('kit_acabado', 'negro'))
+            with s.rasgo('labio_del'):
+                s.labio(A['split'], A.get('kit_acabado', 'negro'))
         if A.get('skirt'):
-            s.faldon(A['skirt'], A.get('kit_acabado', 'negro'))
+            with s.rasgo('faldon'):
+                s.faldon(A['skirt'], A.get('kit_acabado', 'negro'))
         if A.get('estribo'):
             s.estribo(*A['estribo'])
         if A.get('fins'):
-            s.difusor(A['fins'])
+            with s.rasgo('difusor'):
+                s.difusor(A['fins'])
         if A.get('aleta'):
-            s.aletines(A['aleta'])
+            with s.rasgo('aletines'):
+                s.aletines(A['aleta'])
         if A.get('focos'):
             n, r, z, half = A['focos'] if not c.get('focos') else c['focos']
             ys = [half * (i * 2 + 1) / (n - 1) for i in range(n // 2)] if n > 2 else [half]
-            s.focos('Grille_Insert', [(sg * y, z) for y in ys for sg in (1, -1)], r)
+            with s.rasgo('foco', n):
+                s.focos('Grille_Insert', [(sg * y, z) for y in ys for sg in (1, -1)], r)
         if A.get('faldillas'):
             s.faldillas(*A['faldillas'])
         for o in A.get('reflectantes', []):      # tiras pegadas: dict(pts=[(y, z)…], alto, acabado, pieza)
-            L = resample(np.array(o['pts'], float), 14)
-            p, n = s.zagaP(L)
+            if 'ang' in o:
+                a0, a1, z_ = o['ang']
+                p, n = s.pasa.tras(np.stack([np.linspace(a0, a1, 14), np.full(14, z_)], 1))
+            else:
+                p, n = s.zagaP(resample(np.array(o['pts'], float), 14))
             s.lr(o.get('pieza', 'Bumper_Rear'), sweep(p + n * .002, .005, o.get('alto', .018), up=np.repeat([[0, 0, 1.]], 14, 0), taper=1 - .30 * abs(np.linspace(-1, 1, 14)) ** 16), o.get('acabado', 'rojo_reflex'))
         for y, z in A.get('ganchos', []):      # cinta de remolque: lazo de tela roja que sale del paragolpes trasero
             p, n = s.zagaP(np.array([[abs(y), z]]))
             q = p[0] * [1, np.sign(y) or 1, 1]
             L = q + np.array([[.02, 0, 0], [-.030, 0, .004], [-.060, 0, -.018], [-.066, 0, -.050], [-.052, 0, -.074], [-.034, 0, -.060], [-.020, 0, -.030], [.02, 0, -.012]])
             s.add('Bumper_Rear', sweep(resample(L, 18), .030, .0035, up=np.repeat([[0, 1., 0]], 18, 0) if 0 else np.repeat([[1., 0, .3]], 18, 0), round_=False), 'cinta')
+        s._rasgo = 'antena'
+        s.tiene['antena'] = 1
         an = c.get('antena', {'tipo': 'varilla'})
         x = an.get('x', h.xq + .16 if not h.deck else h.xq + .10)
         p, n = s.techoP(np.array([[x, .002]]))
@@ -370,8 +538,8 @@ class Remates:
     def toma_capo(s, q):
         """Toma de aire del capó: labio, boca con rejilla y caída suave hacia el parabrisas."""
         h = s.s
-        x0, L, w, H = q[:4]
-        X1, X0 = h.xA + s.c.get('tomaX', .30) + L, h.xA + s.c.get('tomaX', .30)
+        X0, L, w, H = q[:4]
+        X1 = X0 + L
         nu, nv = 22, 26
         u, v = np.linspace(0, 1, nu), np.linspace(-1, 1, nv)
         U, V = np.meshgrid(u, v, indexing='ij')
@@ -410,25 +578,44 @@ class Remates:
         for i in range(1, 12):
             j = int(i * (nv - 1) / 12)
             a, b = sue[j] + [-.018, 0, 0], ins[j] + [-.018, 0, 0]
-            if b[2] - a[2] > .008:
-                s.add('Hood', box((a + b) / 2, (.010, .0035, b[2] - a[2])), 'negro')
+            if b[2] - a[2] > .010:
+                s.add('Hood', box((a + b) / 2 + [0, 0, .002], (.010, .0035, b[2] - a[2] - .003)), 'negro')
         zz = np.linspace(.25, .75, 2)
         for t in zz:
             q3 = lerp(sue, ins, t)[2:-2] + [-.016, 0, 0]
             s.add('Hood', sweep(q3, .004, .003, round_=False), 'negro')
 
     def rejilla_capo(s, o):
-        """Salidas de aire del capó: lamas negras a ras, a los dos lados."""
-        h = s.s
+        """Salidas de aire del capó: cuna negra a ras y lama del color del coche levantada por detrás, a los dos lados."""
         x0, n, y0, y1 = o['x'], o.get('n', 4), o['y0'], o['y1']
+        w = o.get('ancho', .026)
         for i in range(n):
-            y = np.linspace(y0, y1, 8)
+            y = np.linspace(y0, y1, 15)
             x = x0 - i * o.get('paso', .034) - (y - y0) * o.get('sesgo', .25)
-            p, nn = s.capoP(np.stack([x, y], 1), .0015)
-            M = sweep(p, o.get('ancho', .022), .004, up=nn, round_=False)
-            s.add('Hood', M, 'junta'), s.add('Hood', M.mirror(), 'junta')
-            M = sweep(p + [.010, 0, .003], .006, .010, up=nn)
-            s.add('Hood', M, 'Paint'), s.add('Hood', M.mirror(), 'Paint')
+            p, nn = s.capoP(np.stack([x, y], 1))
+            pa, _ = s.capoP(np.stack([x + w * .5, y], 1))
+            pb, _ = s.capoP(np.stack([x - w * .5, y], 1))
+            t = np.linspace(0, 1, 15)[:, None]
+            rec = lerp(p[0], p[-1], t)
+            nm = unit(nn.mean(0))
+            alza = lambda q: max(0, ((q - rec) @ nm).max())
+            c = rec + nm * (max(alza(p), alza(pa), alza(pb)) + .0008)
+            e = 1 - abs(np.linspace(-1, 1, 15)) ** 8 * .55
+            up = np.repeat(nm[None], 15, 0)
+            M = sweep(c, w, .0022, up=up, round_=3, taper=e)
+            s.lr('Hood', M, 'junta')
+            # lama: nace a ras por delante y sube hacia atrás
+            fw = unit(np.cross(p[-1] - p[0], nm))
+            fw = fw if fw[0] > 0 else -fw
+            a_, b_ = c + fw * w * .30 + nm * .0014, c - fw * w * .42 + nm * .0085
+            m_ = lerp(a_, b_, .5) + nm * .0016
+            k = (e[:, None] - 1) * .5
+            cen = c.mean(0)
+            aj = lambda q: q + (q - cen) * 0
+            S = np.stack([aj(a_), aj(m_), aj(b_), aj(b_) - nm * .0022, aj(m_) - nm * .0022], 1)
+            S[0] = lerp(S[0], c[0], .75)
+            S[-1] = lerp(S[-1], c[-1], .75)
+            s.lr('Hood', tubo(S, angle=40), 'Paint')
 
     def borde_bajo(s, reg, frente=1):
         """Borde inferior del paragolpes, de lado a lado, ordenado."""
@@ -438,11 +625,12 @@ class Remates:
         h = s.s
         z = h.zchin if frente > 0 else h.zdif
         b = np.array([h.bottom(x) for x in p[:, 0]])
-        q = p[(p[:, 2] < np.minimum(b, z) + .012 + .02) & (p[:, 0] * frente > h.axle)]
+        libre = np.hypot(p[:, 0] - h.axle * frente, p[:, 2] - s.zw) > s.Ra + .022
+        q = p[(p[:, 2] < np.minimum(b, z) + .012 + .02) & (p[:, 0] * frente > h.axle) & (p[:, 1] > 1.5e-3) & libre]
         q = q[np.argsort(q[:, 1])]
         # una sola línea: en cada ancho, el punto más salido (en el centro puede haber varios casi iguales)
         ys = np.concatenate([[0], np.linspace(.02, q[:, 1].max(), 40)])
-        L = [q[abs(q[:, 1] - y) < .022] for y in ys]
+        L = [q[abs(q[:, 1] - max(y, .03)) < .022] for y in ys]
         L = [a[np.argmax(a[:, 0] * frente)] if len(a) else None for a in L]
         q = np.array([[a[0], y, a[2]] for a, y in zip(L, ys) if a is not None])
         for _ in range(2):

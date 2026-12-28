@@ -150,27 +150,17 @@ def neumatico(ancho=2048, alto=512, tipo='calle', semilla=1):
             d.rectangle((0, min(V(a, s), V(b, s)), ancho, max(V(a, s), V(b, s))), fill=g)
         for k in range(0, ancho, 8):
             d.line((k, V(.238, s), k, V(.256, s)), fill=168, width=3)
-    F = lambda px: fuente(px)
-    for s in (0, 1):
-        for k in (0, 1):
-            for txt, u, q, px in (('RODAL', .13, .160, 60), ('185/60 R15 84H' if tipo != 'tierra' else '285/60 R20 112T', .37, .158, 34), ('TUBELESS RADIAL', .36, .108, 18)):
-                m = Image.new('L', (520, 70), 0)
-                ImageDraw.Draw(m).text((260, 35), txt, font=F(px), fill=255, anchor='mm')
-                b = m.getbbox()
-                m = m.crop(b)
-                m = m.resize((int(m.width * 1.25), m.height))
-                if s == 0:
-                    m = m.rotate(180)
-                H.paste(205, (int(((u + .5 * k) % 1) * ancho - m.width / 2), int(V(q, s) - m.height / 2)), m)
     h = gaussian_filter(np.asarray(H, float) / 255 * .012, .8, mode=('nearest', 'wrap'))
     esc = (np.pi * .62) / ancho          # metros por píxel, aproximado
     gy, gx = np.gradient(h, esc * 1.0)
     n = np.stack([-gx * .55, gy * .55, np.ones_like(h)], -1)
     n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    n[:, :int(ancho * .012)] = [0, 0, 1]      # franja lisa: de ahí toman el color los tacos y las letras modelados
     N = Image.fromarray(np.uint8(np.clip(n * .5 + .5, 0, 1) * 255 + .5))
     # color: goma gastada y polvorienta en la pisada, casi negra en las ranuras y mate en el flanco
     v = (np.arange(alto) + .5) / alto
     pisa = np.clip((np.minimum(v, 1 - v) - .27) / .03, 0, 1)[:, None]
     ran = np.clip((h / .012 * 255 - 60) / 70, 0, 1)
     g = (30 + 12 * pisa) * (.30 + .70 * ran) + np.clip(h / .012 * 255 - 158, 0, 60) * .22 * (1 - pisa)
+    g[:, :int(ancho * .012)] = 40
     return N, Image.fromarray(np.uint8(np.clip(g[..., None] * [1, .985, .96], 0, 255)))

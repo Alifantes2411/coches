@@ -125,7 +125,7 @@ class Montaje:
         acab = {**ac.ACABADOS, **s.acabados}
         s.mallas = []
         for parte, L in s.parts.items():
-            for m, mat, col, uv, g in L:
+            for m, mat, col, uv, g, ra, ve in L:
                 if not len(m.T):
                     continue
                 P, N, T, U = suelda(m, uv)
@@ -147,10 +147,11 @@ class Montaje:
                         tes, tin = acab[mat]
                         if tin:       # la tesela neutra es clara: el tinte la lleva al color pedido
                             tinte[:3] *= np.clip(np.array(ac.lin(tin)) / np.array(ac.lin(ac.TESELAS[tes][0][1])), 0, 1)
-                s.mallas.append(dict(parte=dest, mat=name, tes=tes, tinte=tinte, g=g, P=P, N=N, T=T, UV=U, AO=np.ones(len(P))))
+                s.mallas.append(dict(parte=dest, mat=name, tes=tes, tinte=tinte, g=g, P=P, N=N, T=T, UV=U, AO=np.ones(len(P)), r=ra, ve=ve))
         R = {}
         for m in s.mallas:
-            R.setdefault(m['parte'], {}).setdefault(m['mat'], []).append(m)
+            if m['ve'] not in ('basto', 'blender') or m['mat'] == 'Tire':
+                R.setdefault(m['parte'], {}).setdefault(m['mat'], []).append(m)
         une = lambda L: dict(P=np.concatenate([m['P'] for m in L]), N=np.concatenate([m['N'] for m in L]), T=np.concatenate([m['T'] + o for m, o in zip(L, np.cumsum([0] + [len(m['P']) for m in L]))]))
         s.piezas = {p: {k: une(L) for k, L in q.items()} for p, q in R.items()}
         s.herr = {}
@@ -168,6 +169,8 @@ class Montaje:
         porque allí no hay un material que los repita. En el juego lo hace el propio material y no hace falta cortar nada."""
         out = {}
         for d in s.mallas:
+            if d['ve'] == 'basto':
+                continue
             M, uv = Mesh(d['P'], d['N'], d['T']), d['UV']
             ao = d['AO']
             if uv is None:
@@ -192,7 +195,7 @@ class Montaje:
     def oclusion(s, rayos=28, distancia=.30, suelo=.30):
         """Oclusión ambiental por vértice sobre el coche montado: juntas, huecos y bajos tienen fondo. En la cara de fuera de la chapa se mide sin los
         añadidos (molduras, tiradores, rótulos) y se promedia en unos centímetros: así no sale un dentado que siga los triángulos."""
-        L = [m for m in s.mallas if m['mat'] not in ('Glass', 'Lens')]       # lo transparente no tapa
+        L = [m for m in s.mallas if m['mat'] not in ('Glass', 'Lens') and m['ve'] != 'basto']       # lo transparente no tapa
         o = np.cumsum([0] + [len(d['P']) for d in L])
         P, N = np.concatenate([d['P'] for d in L]), np.concatenate([d['N'] for d in L])
         T = np.concatenate([d['T'] + a for d, a in zip(L, o)])
@@ -233,6 +236,18 @@ class Montaje:
             if d['parte'] in ('Interior', 'Steering_Wheel'):      # dentro no llega casi luz: se aclara para que se lea
                 ao = .28 + .72 * ao
             d['AO'] = .25 + .75 * ao if d['mat'] == 'Rim' else ao
+        # las versiones sencillas de los niveles ligeros toman la sombra de la pieza fina que tienen encima
+        from scipy.spatial import cKDTree
+        k = {}
+        for m in s.mallas:
+            if m['ve'] == 'basto' and m['mat'] not in ('Glass', 'Lens'):
+                p = m['parte']
+                if p not in k:
+                    q = [d for d in L if d['parte'] == p]
+                    k[p] = (cKDTree(np.concatenate([d['P'] for d in q])), np.concatenate([d['AO'] for d in q])) if q else None
+                if k[p]:
+                    dd, j = k[p][0].query(m['P'], k=min(6, len(k[p][1])))
+                    m['AO'] = np.reshape(k[p][1][j], (len(m['P']), -1)).mean(1)
         return s
 
 

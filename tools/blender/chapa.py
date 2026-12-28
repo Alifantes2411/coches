@@ -1,5 +1,6 @@
 """Chapa: convierte cada zona recortada de la superficie en una pieza con junta, canto redondeado, vuelta y cara interior,
 y construye lo que hay detrás (marcos de puerta, pilares, vano motor, maletero, pasos de rueda y bajos)."""
+from contextlib import contextmanager
 import numpy as np
 from scipy.spatial import cKDTree
 from malla import *
@@ -135,7 +136,16 @@ class Chapa(Car):
         if mesh is not None and len(mesh.T):
             if s._mete is not None:
                 mesh = s.adentro(mesh, s._mete)
-            s.parts.setdefault(part, []).append((mesh, mat, col, uv, s._grupo))
+            s.parts.setdefault(part, []).append((mesh, mat, col, uv, s._grupo, s._rasgo, s._ve))
+
+    def fina(s, part, M, mat, basta=None, col=None, lado=True, matb=None):
+        """Pieza muy detallada para el coche completo y, si se da, otra sencilla para los niveles ligeros."""
+        f = s.lr if lado else s.add
+        with s.ve('fino'):
+            f(part, M, mat, col)
+        if basta is not None:
+            with s.ve('basto'):
+                f(part, basta, matb or mat, col)
 
     def adentro(s, M, margen):
         """Mete hacia dentro lo que asomaría por la chapa. Lo que cuelga por debajo no se toca."""
@@ -183,7 +193,24 @@ class Chapa(Car):
         return t.query(np.stack([P[:, 0], abs(P[:, 1]), P[:, 2]], 1))[0] < tol
 
     PINTA = {0: 'Paint', 1: 'Paint2', 2: 'negro_brillo', 3: 'plastico', 4: 'negro', 5: 'carbono'}
-    _mete, _grupo = None, 'piel'
+    _mete, _grupo, _rasgo, _ve = None, 'piel', None, None
+
+    @contextmanager
+    def rasgo(s, r, n=1):
+        """Lo que se añada dentro queda etiquetado como el rasgo `r` del coche; al salir se apunta que hay `n` más."""
+        a, s._rasgo = s._rasgo, r
+        q = sum(map(len, s.parts.values()))
+        yield
+        s._rasgo = a
+        if sum(map(len, s.parts.values())) > q:
+            s.tiene[r] = s.tiene.get(r, 0) + n
+
+    @contextmanager
+    def ve(s, k):
+        """Dónde se dibuja lo que se añada dentro: 'fino' solo en el coche completo, 'escaparate' solo al mirarlo parado, 'basto' solo en los niveles ligeros."""
+        a, s._ve = s._ve, k
+        yield
+        s._ve = a
 
     def reparte(s, part, M, lado=False, pinta=None):
         """Añade la cara de fuera separada por acabados."""

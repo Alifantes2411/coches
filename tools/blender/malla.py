@@ -549,9 +549,13 @@ def sweep(path, w, h, up=None, closed=False, round_=True, taper=None, angle=40):
     if round_ == 2:
         a = np.arange(8) / 8 * 2 * np.pi
         c = np.stack([np.cos(a), np.sin(a)], 1) * .5
+    if round_ == 3:      # perfil fino de cantos redondos, para lo que se ve de cerca
+        a = np.arange(14) / 14 * 2 * np.pi + .2
+        q = abs(np.cos(a)) ** 3.4 + abs(np.sin(a)) ** 3.4
+        c = np.stack([np.cos(a), np.sin(a)], 1) * .5 / q[:, None] ** (1 / 3.4)
     k = np.ones(n) if taper is None else np.asarray(taper, float)
     X = p[:, None] + s[:, None] * (c[:, 0] * w)[None, :, None] * k[:, None, None] + u[:, None] * (c[:, 1] * h)[None, :, None] * k[:, None, None]
-    return orient_local(grid(X, closed_u=closed, closed_v=True, angle=angle if round_ != 2 else 80, cap=None if closed else 3), p)
+    return orient_local(grid(X, closed_u=closed, closed_v=True, angle=angle if round_ not in (2, 3) else 80, cap=None if closed else 3), p)
 
 
 def orient_local(M, path):
@@ -585,3 +589,38 @@ def disc(poly3, normal=None):
     if normal is not None and (M.N[-1] @ np.asarray(normal)) < 0:
         M = Mesh(M.P, -M.N, M.T[:, ::-1])
     return M
+
+
+def tupida(M, size, vueltas=9):
+    """Parte las aristas más largas que `size` hasta que la malla queda pareja (para dar relieve fino)."""
+    for _ in range(vueltas):
+        E = _tri_edges(M.T)
+        L = np.linalg.norm(M.P[E[:, 0]] - M.P[E[:, 1]], axis=1)
+        k = L > size * 1.35
+        if not k.any():
+            break
+        M, _i = _split(M, E[k], np.full(k.sum(), .5), None)
+    return M
+
+
+def trozos(M):
+    """Partes sueltas de una malla."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    if not len(M.T):
+        return []
+    E = np.concatenate([M.T[:, [0, 1]], M.T[:, [1, 2]]])
+    _, c = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), shape=(len(M.P),) * 2), directed=False)
+    c = c[M.T[:, 0]]
+    return [M.take(c == i) for i in np.unique(c)]
+
+
+def relieve(M, alto, angle=None):
+    """Mueve cada punto `alto` metros por su normal y recalcula normales."""
+    return Mesh(M.P + M.N * np.reshape(alto, (-1, 1)), M.N, M.T, M.G).renormal(angle)
+
+
+def celdillas(u, v, paso):
+    """Cojines de `paso` metros: 0 en las juntas, 1 en el centro."""
+    a, b = (u / paso) % 1 * 2 - 1, (v / paso) % 1 * 2 - 1
+    return (1 - a * a) * (1 - b * b)

@@ -21,9 +21,10 @@ SALIDA = os.path.join(ac.RAIZ, 'modelos/coches')
 
 
 def nivel(m):
-    """Hasta qué nivel de detalle se ve una malla: lo pequeño no llega a los coches lejanos."""
+    """En qué niveles se ve una malla: 0, 1 o 2, del completo hasta ese; 3 y 4, solo en los ligeros (1, o 1 y 2); 5, solo en el escaparate."""
     e = np.sort(np.ptp(m['P'], 0))[2]
-    return 2 if m['g'] == 'optica' or e > .11 else 1 if e > .022 else 0
+    n = 2 if m['g'] == 'optica' or e > .11 else 1 if e > .022 else 0
+    return {'fino': 0, 'basto': 2 + max(1, n), 'escaparate': 5}.get(m.get('ve'), n)
 
 
 class Comunes:
@@ -53,7 +54,7 @@ class Comunes:
         """Pieza común que vale para esta malla: (número, matriz). Si no hay, la apunta como candidata."""
         if m['g'] in PROPIOS or m['mat'] == 'Glass':
             return None
-        clave = hashlib.md5(m['T'].tobytes() + (np.round(m['UV'] * 2048).astype(np.int32).tobytes() if m['UV'] is not None else b'') + m['g'].encode()).hexdigest()
+        clave = hashlib.md5(m['T'].tobytes() + (np.round(m['UV'] * 2048).astype(np.int32).tobytes() if m['UV'] is not None else b'') + f"{m['g']}{m.get('ve')}".encode()).hexdigest()
         tol = 1.2e-3 if m['g'] == 'rueda' else 4e-4
         for i in s.k.get(clave, []):
             M = s.ajusta(s.L[i], m, tol)
@@ -61,7 +62,7 @@ class Comunes:
                 return i, M
         if not nueva:
             return None
-        s.L.append({**{a: m[a] for a in ('P', 'N', 'T', 'UV', 'AO', 'g')}, 'usos': 0, 'coches': set(), 'nivel': nivel(m)})
+        s.L.append({**{a: m[a] for a in ('P', 'N', 'T', 'UV', 'AO', 'g', 've')}, 'usos': 0, 'coches': set(), 'nivel': nivel(m)})
         s.k.setdefault(clave, []).append(len(s.L) - 1)
         return len(s.L) - 1, np.eye(3, 4)
 
@@ -135,7 +136,7 @@ def crudo(k, C, ruta):
         return idx.setdefault(q, len(idx)) if q in idx or not pal.append(q) else 0
     por, piezas = {}, [p for p in k.piezas]
     for m in k.mallas:
-        if m['parte'] not in cop and m['mat'] != 'Tire':
+        if m['parte'] not in cop and m['ve'] != 'blender':
             por.setdefault(m['parte'], []).append(m)
     prop = {}
     pivs = {p: v for _, _, v, p, _ in arbol(k) if p}
@@ -149,7 +150,7 @@ def crudo(k, C, ruta):
                 A = C.L[i]
                 g = float(np.clip(m['AO'].mean() / max(.05, A['AO'].mean()), .4, 1.9))
                 Mg = np.concatenate([GL @ M[:, :3] @ GL.T, (GL @ (M[:, 3] - pivs[p]))[:, None]], 1)
-                inst.append([A['n'], piezas.index(p), c, min(nivel(m), 2), round(g * 128), Mg.ravel().tolist()])
+                inst.append([A['n'], piezas.index(p), c, nivel(m), round(g * 128), Mg.ravel().tolist()])
             else:
                 J.setdefault((m['mat'], m['UV'] is not None), []).append(malla_gl(m, c, pivs[p]))
         for (mat, uv), Q in J.items():
@@ -165,10 +166,9 @@ def crudo(k, C, ruta):
     for n, pa, v, p, ex in arbol(k):
         ex = dict(ex or {})
         if p in cop:
-            ex.update(copia=f'{R}_{cop[p][0]}', refleja=cop[p][1])
-        if p and p.startswith('Tire'):
-            ex.pop('copia', None), ex.pop('refleja', None)
-            ex['neumatico'] = [k.s.R, k.rimr, k.s.tw]
+            ex.update(copia=f'{R}_{cop[p][0]}', **{('vuelta' if cop[p][1] == 'vuelta' else 'refleja'): bool(cop[p][1])})
+        if p == 'Tire_FL':
+            ex['neumatico'] = [k.s.R, k.rimr, k.s.tw, k.banda]
         nodos.append(dict(nombre=n, padre=pa, pos=a_gl(v).tolist(), extras=ex or None, prims=prop.get(p) if p and p not in cop else None))
     json.dump(dict(raiz=R, ficha=F, materiales=_mats(k), nodos=nodos, paleta=pal, piezas=piezas, mats=MATS, inst=inst, escala=[ac.TESELAS[t][1] for t in ac.ORDEN]), open(ruta + '.json', 'w'))
     open(ruta + '.bin', 'wb').write(b''.join(E.B))
@@ -200,7 +200,7 @@ def main(tmp, ids):
         k = coches[i] = carga(os.path.join(tmp, i + '.pkl'))
         cop = copias(k.piezas)
         for m in k.mallas:
-            if m['parte'] in cop or m['mat'] == 'Tire':
+            if m['parte'] in cop or m['ve'] == 'blender':
                 continue
             r = C.busca(m)
             if r:

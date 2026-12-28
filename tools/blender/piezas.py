@@ -9,6 +9,13 @@ from nervios import Nervios, desplaza, afina
 X, Y, Z = 0, 1, 2
 
 
+def contorno(pts, r=.02):
+    """Distancia a un contorno o a varios a la vez (faros redondos dobles, pilotos de tres círculos)."""
+    L = pts if np.ndim(pts[0]) == 2 else [pts]
+    F = [sdf(soften(p, r) if r else np.asarray(p, float)) for p in L]
+    return F[0] if len(F) == 1 else lambda q: np.min([f(q) for f in F], 0)
+
+
 class Patch:
     """Trozo de superficie leído por dos coordenadas (u, v): devuelve punto y normal."""
 
@@ -31,7 +38,7 @@ class Patch:
 class Car(Nervios):
     def __init__(s, forma, cfg):
         s.s, s.c = Shape(forma), cfg
-        s.parts = {}
+        s.parts, s.tiene = {}, {}
         h = s.s
         s.Ra, s.zw = cfg.get('Ra', h.R + .035), cfg.get('zw', h.R + .006)
 
@@ -136,9 +143,13 @@ class Car(Nervios):
                 out['GQ' if i == 0 else f'GQ{i}'] = soften(p, d.get('rq', .03))
         return out
 
-    def medida(s, modo, P):
+    def medida(s, modo, P, sesgo=0., morro=None):
         """Coordenada en la que se miden las franjas."""
-        return P[:, Z] - s.s.crest(P[:, X]) if modo == 'cintura' else abs(P[:, Y]) if modo == 'ancho' else P[:, Z] if modo == 'alto' else P[:, X]
+        if modo == 'cintura' and morro:
+            x0, x1, d = morro
+            x = np.minimum(P[:, X], x1)
+            return P[:, Z] - s.s.crest(x) - d * smooth(x0, x1, x) + sesgo * (P[:, X] - s.s.B)
+        return P[:, Z] - s.s.crest(P[:, X]) + sesgo * (P[:, X] - s.s.B) if modo == 'cintura' else abs(P[:, Y]) if modo == 'ancho' else P[:, Z] if modo == 'alto' else P[:, X]
 
     def cut(s):
         h, c = s.s, s.c
@@ -172,7 +183,7 @@ class Car(Nervios):
         cut('hr', lambda P: P[:, X] - cow(P) - c.get('cowl', .055), zone('capo'), size=.040)
         # morro
         f = c['faro']
-        fl = sdf(soften(f['pts'], f.get('r', .02)))
+        fl = contorno(f['pts'], f.get('r', .02))
         cut('lamp', lambda P: fl(s.fv(P)), zone('frente', 'lado'), size=.016)
         for i, o in enumerate(c['tomas']):
             p = np.array(o['pts'], float)
@@ -184,11 +195,13 @@ class Car(Nervios):
             cut(f'in{i}', lambda P, g=g, fn=fn: g(fn(P)), zone('frente', 'lado') if o.get('centro', 1) == 0 else zone('frente'), size=.018)
         for i, st in enumerate(c.get('franjas', [])):
             for j, e in enumerate(st['lim']):
-                cut(f'fr{i}{j}', lambda P, e=e, st=st: s.medida(st['modo'], P) - e, zone(*st['zonas']), size=.05)
+                cut(f'fr{i}{j}', lambda P, e=e, st=st: s.medida(st['modo'], P, st.get('sesgo', 0.), st.get('morro')) - e, zone(*st['zonas']), size=.05)
             for j, (x0, sesgo) in enumerate(st.get('fin', [])):       # remates inclinados: (x en la cintura, avance por metro bajado)
                 cut(f'fx{i}{j}', lambda P, x0=x0, sesgo=sesgo: P[:, X] - x0 - sesgo * (P[:, Z] - h.crest(P[:, X])), zone(*st['zonas']), size=.05)
         # línea de cintura (separa el marco de la ventanilla del cuerpo de la puerta) y borde del revestido de plástico
         cut('cinta', lambda P: P[:, Z] - h.crest(P[:, X]) - .006, zone('cabina', 'lado'), size=.05)
+        if c.get('dos'):      # bajos de otro color
+            cut('dos', lambda P: P[:, Z] - h.crest(P[:, X]) - c['dos']['dz'], band, size=.05)
         rv = c.get('revestido')
         if rv:
             zr = lambda P: h.bottom(P[:, X]) + rv[1] if np.isscalar(rv[1]) else curve(rv[1], P[:, X])
@@ -197,7 +210,7 @@ class Car(Nervios):
         s.glass_front(cut, zone)
         # zaga
         t = c['piloto']
-        tl = sdf(soften(t['pts'], t.get('r', .02)))
+        tl = contorno(t['pts'], t.get('r', .02))
         cut('tail', lambda P: tl(s.rv(P)), zone('zaga', 'lado'), size=.016)
         cut('br', lambda P: P[:, Z] - curve(c['corteR'], s.sr(P)), zone('zaga', 'lado'), size=.035)
         for i, o in enumerate(c.get('traseras', [])):     # huecos del paragolpes trasero: mismo formato que las tomas, visto desde detrás
@@ -278,9 +291,9 @@ class Car(Nervios):
             if k in v:
                 lab[g['cabina'] & (v[k] < 0)] = n
         # morro
-        lab[(g['frente'] | g['lado']) & (x > 0) & (v['lamp'] < 0)] = 'faro'
         for i, o in enumerate(c['tomas']):
             lab[(g['frente'] | g['lado']) & (x > 0) & (v[f'in{i}'] < 0)] = f'toma{i}'
+        lab[(g['frente'] | g['lado']) & (x > 0) & (v['lamp'] < 0)] = 'faro'
         lab[g['luna'] & (v['ws'] < 0)] = 'parabrisasN'
         # zaga
         k = {'tapa': g['zaga'] | g['maletero'], 'porton': g['zaga'] | g['luneta'], 'caja': g['zaga']}[c['porton']['tipo']]
@@ -309,6 +322,8 @@ class Car(Nervios):
             if 'fin' in f:
                 m &= (v[f'fx{i}0'] > 0) & (v[f'fx{i}1'] < 0)
             A[m] = f.get('acabado', 1)
+        if c.get('dos'):
+            A[zona('lado', 'frente', 'zaga') & (v['dos'] < 0)] = 1
         if c.get('techo2'):
             A[zona('techo') | (zona('cabina', 'luna', 'luneta') & (s.lab == 'chasis'))] = c['techo2'] if c['techo2'] is not True else 1
         if c.get('capo5'):

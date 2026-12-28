@@ -105,12 +105,13 @@ def _mats(k):
 
 
 def copias(Z):
-    """Qué piezas no hace falta guardar: las de la derecha son el reflejo de las de la izquierda y las cuatro ruedas comparten neumático y llanta."""
+    """Qué piezas no hace falta guardar: las de la derecha son el reflejo de las de la izquierda y las cuatro ruedas comparten neumático y llanta
+    (las de la derecha, con media vuelta: así las letras y el emblema no salen al revés)."""
     out = {}
     for a in ('Tire', 'Rim'):
         for w in ('FR', 'RL', 'RR'):
             if f'{a}_{w}' in Z and f'{a}_FL' in Z:
-                out[f'{a}_{w}'] = (f'{a}_FL', w.endswith('R'))
+                out[f'{a}_{w}'] = (f'{a}_FL', 'vuelta' if w.endswith('R') else False)
     for p in Z:
         q = p[:-1] + 'L'
         if p.endswith('R') and p not in out and q in Z and set(Z[p]) == set(Z[q]) and all(abs(len(Z[p][m]['T']) - len(Z[q][m]['T'])) <= 170 for m in Z[p]):

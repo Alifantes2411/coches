@@ -22,11 +22,13 @@ class Coche(Chapa, Cara, Ruedas, Remates, Habitaculo, Mecanica, Montaje):
             from fichas import FORMAS
             from equipo import EQUIPO
             forma, equipo = FORMAS[id], EQUIPO[id]
-        super().__init__(forma, equipo)
+        import copy
+        super().__init__(forma, copy.deepcopy(equipo))
         c = s.car = CARROS[id]
         s.id, s.year = id, c['year']
-        cara = {**CAT['face'][c['brand']], **c.get('f', {})}
-        s.f_lamp, s.f_tail = cara['lamp'], cara['tail']
+        import identidad
+        identidad.aplica(s)
+        s.f_lamp, s.f_tail = s.viejo.f['lamp'], s.viejo.f['tail']
         r = c.get('rim') or ['kro1', .21]
         s.rim, s.rimr = {**CAT['rims'][r[0]], **s.c.get('llanta', {})}, r[1]
         s.deportivo = s.c.get('deportivo', c['motor']['hp'] >= 190)
@@ -34,7 +36,7 @@ class Coche(Chapa, Cara, Ruedas, Remates, Habitaculo, Mecanica, Montaje):
         s.imarca = MARCAS.index(c['brand'])
         s.plazas = s.c.get('plazas', 5)
         s.acabados = {'asiento': ('tela', s.c.get('interior', {}).get('tela', '#6d6f72')), **s.c.get('acabados', {})}
-        s.estria = s.c.get('faro', {}).get('estria', 'estrias' if s.year < 1998 else 'lisa')
+        s.estria = s.c.get('faro', {}).get('estria', 'estrias' if s.year < 1994 else 'lisa')
 
     def ejes_bisagra(s):
         """Eje real de cada bisagra: justo por delante del borde fijo y a ras de la chapa, para que al abrir nada se cruce."""

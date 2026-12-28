@@ -14,20 +14,20 @@
 "error": null,
 "paso": "exportar",
 "lod0": {
-"triangulos": 380632,
-"guardados": 165133,
-"vertices": 212092,
-"comunes": 564
+"triangulos": 867762,
+"guardados": 289647,
+"vertices": 380986,
+"comunes": 612
 },
 "lod1": {
-"triangulos": 86472
+"triangulos": 124796
 },
 "lod2": {
-"triangulos": 18562
+"triangulos": 29367
 },
 "bytes_lod": 1054768,
 "segundos": 24.4,
-"bytes": 721656,
+"bytes": 1037507,
 "triangulos": 380568
 },
 "kaminari": {
@@ -45,20 +45,20 @@
 "error": null,
 "paso": "exportar",
 "lod0": {
-"triangulos": 347519,
-"guardados": 157740,
-"vertices": 199659,
-"comunes": 523
+"triangulos": 742882,
+"guardados": 289377,
+"vertices": 392621,
+"comunes": 476
 },
 "lod1": {
-"triangulos": 78750
+"triangulos": 111191
 },
 "lod2": {
-"triangulos": 16875
+"triangulos": 25242
 },
 "bytes_lod": 997424,
 "segundos": 23.3,
-"bytes": 715274,
+"bytes": 1075658,
 "triangulos": 347455
 },
 "praline": {
@@ -67,20 +67,20 @@
 "error": null,
 "paso": "exportar",
 "lod0": {
-"triangulos": 332080,
-"guardados": 136994,
-"vertices": 178150,
-"comunes": 473
+"triangulos": 744769,
+"guardados": 220883,
+"vertices": 324042,
+"comunes": 491
 },
 "lod1": {
-"triangulos": 71943
+"triangulos": 100512
 },
 "lod2": {
-"triangulos": 15359
+"triangulos": 23439
 },
 "bytes_lod": 894036,
 "segundos": 19.9,
-"bytes": 623699,
+"bytes": 889931,
 "triangulos": 332016
 }
 }

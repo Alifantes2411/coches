@@ -53,26 +53,48 @@ def coloca(M, p, a):
     return Mesh(M.P @ R.T + p, M.N @ R.T, M.T, M.G)
 
 
-class Cara:
-    def optica(s, reg, f, dirv, part, hondo, pared, lente, collar='negro'):
-        """Caja de una óptica: lente a ras, junta, paredes y fondo. Devuelve la función que hunde un punto hasta el fondo."""
-        R = s.region(reg)
-        c = R.P.mean(0)
-        fondo = lambda P: P + (c - P) * [.10, .10, .10] + dirv * hondo
-        lens, back = panel(inset(R, .0016), 0, .0022, .0035)
-        if lente is not None:
-            s.lr(part, join([lens]), 'Lens', lente)
-        bd = lambda a, h: (lambda p, n, d: p + d * a - n * h)
-        rows = [bd(-.0014, .0045), bd(-.0014, .010), bd(.0045, .010), bd(.0060, .016), lambda p, n, d: fondo(p + d * .008)]
-        s.lrs(part, s.marco(R, rows, ['junta', collar, collar, pared]))
-        I = inset(R, .007)
-        I = Mesh(fondo(I.P), I.N, I.T)
-        s.lr(part, aligera(I, .35), pared)
-        if reg == 'faro':
-            s._fondo_faro = I.P
-        return R, fondo
+def cuenco(prof, n=48, angle=35, wobble=None):
+    """Pieza torneada abierta que mira hacia +y (aros, reflectores, cristales): da igual en qué sentido venga el perfil."""
+    M = lathe(prof, n, angle=angle, wobble=wobble)
+    f = np.cross(M.P[M.T[:, 1]] - M.P[M.T[:, 0]], M.P[M.T[:, 2]] - M.P[M.T[:, 0]])
+    return M if f[:, 1].sum() > 0 else Mesh(M.P, -M.N, M.T[:, ::-1], M.G)
 
-    def tras(s, R, p, a, r, off=.004, n=16):
+
+def bola(M, f):
+    """Lo de fuera de un contorno f(P) < 0, con el corte limpio."""
+    M = imprint(M, lambda P, N: f(P), lambda m: np.ones(len(m.T), bool), size=.0045, band=.001)
+    return M.take(f(M.center()) > 0)
+
+
+class Cara:
+    def optica(s, R, a, part, d0, pared, lente, collar='negro', aro=None, estrias=False, rebaje=.10):
+        """Caja de una óptica: lente a ras, junta y paredes hasta la máscara. `a`: hacia dónde mira. Devuelve la función que mete un punto hasta la máscara."""
+        c = R.P.mean(0)
+        fondo = lambda P, d=d0: P + (c - P) * rebaje * min(1, d / .05) - a * d
+        lens, dentro_ = panel(inset(R, .0016), 0, .0022, .0035)
+        if lente is not None:
+            s.lr(part, lens, 'Lens', lente)
+            if estrias:       # vidrio prensado: acanalado por dentro, como los faros de antes
+                I = tupida(dentro_, .0042)
+                s.fina(part, relieve(I, .0011 * abs(np.sin(I.P[:, 1] / .0105 * np.pi)) * smooth(.0, .012, abs(I.P[:, 1]))), 'Lens', col=(*lente[:3], lente[3] * .7))
+        bd = lambda q, h: (lambda p, n, d: p + d * q - n * h)
+        rows = [bd(-.0014, .0045), bd(-.0014, .010), bd(.0045, .010), bd(.0060, .013), lambda p, n, d: fondo(p + d * .006)]
+        s.lrs(part, s.marco(R, rows, ['junta', collar, collar, pared]))
+        for L in loops(R.T):       # goma redonda entre la óptica y la chapa
+            L = np.array(L)
+            q = R.P[L] - R.N[L] * .0022 - _inward(R, L) * .0012
+            s.fina(part, sweep(resample(q, max(40, int(np.linalg.norm(np.diff(q, axis=0), axis=1).sum() / .007)), True), .0030, .0030, up=a, closed=True, round_=2), 'goma')
+            if aro:
+                ac_, w = aro
+                q = R.P[L] - _inward(R, L) * (w * .18) + R.N[L] * .0015
+                m = max(48, int(np.linalg.norm(np.diff(q, axis=0), axis=1).sum() / .009))
+                q = resample(q, m, True)
+                u = R.N[L][cKDTree(R.P[L]).query(q)[1]]
+                with s.rasgo('faro_aro' if part.startswith('Head') else 'piloto_aro', 2):
+                    s.lr(part, sweep(q, w, .012, up=u, closed=True, round_=3), ac_)
+        return fondo
+
+    def tras(s, R, p, a, r, off=.004, n=20):
         """Cuánto hay que retirar un círculo (centro p, eje a, radio r) para que quede detrás de la lente."""
         t = cKDTree(R.P)
         k = np.arange(n) / n * 2 * np.pi
@@ -85,151 +107,285 @@ class Cara:
                 return h
         return .16
 
+    # ---------------------------------------------------------------- piezas de luz sueltas
+    def parabola(s, part, q, a, r, mat='reflector', gajos=16, filas=5, put=None):
+        """Reflector de facetas abombadas con su bombilla y su capuchón."""
+        put = put or (lambda M, m: s.lr(part, M, m))
+        cu = r * .82
+        t = np.linspace(0, 1, filas * 5 + 1)
+        n = gajos * 6
+        ang = np.arange(n) / n * 2 * np.pi
+        rad, hz = r * (1 - t * .80), -cu * (1 - (1 - t * .80) ** 2) / .96
+        T_, A_ = np.meshgrid(t, ang, indexing='ij')
+        alto = .035 * r * (1 - ((T_ * filas) % 1 * 2 - 1) ** 2) * (1 - ((A_ / (2 * np.pi) * gajos) % 1 * 2 - 1) ** 2) * (T_ > 0) * (T_ < 1)
+        RR = np.repeat(rad[:, None], n, 1) + 0 * alto
+        X = np.stack([RR * np.cos(A_), np.repeat(hz[:, None], n, 1) + alto, RR * np.sin(A_)], -1)
+        M = grid(X, closed_v=True, angle=24)
+        if M.N[:, 1].mean() < 0:
+            M = Mesh(M.P, -M.N, M.T[:, ::-1])
+        basta = lathe([(r, 0), (r * .8, -cu * .37), (r * .5, -cu * .76), (r * .2, -cu)], 26, angle=60)
+        with s.ve('fino'):
+            put(coloca(M, q, a), mat)
+        with s.ve('basto'):
+            put(coloca(basta if basta.N[:, 1].mean() > 0 else Mesh(basta.P, -basta.N, basta.T[:, ::-1]), q, a), mat)
+        put(coloca(cuenco([(r * 1.075, -.006), (r * 1.075, .0005), (r * 1.04, .0022), (r, .0010), (r * .985, -.003)], 56, angle=40), q, a), 'cromo')
+        # casquillo y bombilla halógena con la punta tapada
+        put(coloca(cuenco([(r * .21, -cu * .98), (r * .20, -cu * .80), (r * .13, -cu * .74)], 24, angle=40), q, a), 'reflector')
+        w = min(.0085, r * .20)
+        L = [(w * np.sin(x), -cu * .30 - (1 - np.cos(x)) * w * .8 + w * .8) for x in np.linspace(0, np.pi / 2, 5)]
+        put(coloca(cuenco([(.0002, L[0][1])] + L[1:] + [(w, -cu * .78)], 20, angle=60), q, a), 'Emissive_Head')
+        put(coloca(cuenco([(.0002, -cu * .30 + w * .95), (w * .8, -cu * .30 + w * .7), (w * 1.12, -cu * .30), (w * 1.12, -cu * .44)], 20, angle=50), q, a), 'cepillado')
+
+    def proyector(s, part, q, a, r, put=None, aro='cromo'):
+        """Proyector: lente de cristal en su casquillo, con aro estriado y visera por dentro."""
+        put = put or (lambda M, m: s.lr(part, M, m))
+        n = 64
+        put(coloca(cuenco([(r * 1.07, -.010), (r * 1.07, .000), (r * 1.03, .0028), (r * .97, .0028), (r * .94, .0008), (r * .90, -.0040)], n, angle=40), q, a), aro)
+        dientes = lathe([(r * .90, -.0040), (r * .86, -.0055), (r * .80, -.0060), (r * .765, -.0045), (r * .75, -.0010)], 120, angle=20, wobble=lambda i, j: .0009 * ((j % 4) < 2) * (i > 0) * (i < 4))
+        with s.ve('fino'):
+            put(coloca(dientes, q, a), 'negro_brillo')
+        with s.ve('basto'):
+            put(coloca(cuenco([(r * .90, -.0040), (r * .80, -.0060), (r * .75, -.0010)], 24), q, a), 'negro_brillo')
+        put(coloca(cuenco([(r * .75, -.0010), (r * .735, .0008), (r * .715, -.0004)], n, angle=50), q, a), 'cromo')
+        t = np.linspace(0, np.pi / 2 * .985, 13)
+        D = lathe([(r * .72 * np.cos(x), r * .40 * np.sin(x) - .0012) for x in t], n, angle=85)
+        put(coloca(D if D.N[:, 1].mean() > 0 else Mesh(D.P, -D.N, D.T[:, ::-1]), q, a), 'Emissive_Head')
+
     # ---------------------------------------------------------------- faros
     def faros(s):
-        h, c, f = s.s, s.c, s.f_lamp
+        c, f = s.c['faro'], s.f_lamp
         part = 'Headlight_%'
-        R = s.region('faro')
-        uv = s.fv(R.P)
-        lo, hi = uv.min(0), uv.max(0)
-        P = Patch(R, s.fv)
-        dirv = unit(-R.N.mean(0) + np.array([-.35, 0, 0]))
-        claro = ac.rgb(f.get('wall', '#d3d8dc'))[0] > 120
-        pared = 'lampara_clara' if claro else 'lampara_negra'
-        R, fondo = s.optica('faro', s.fv, dirv, part, c['faro'].get('hondo', .070), pared, CLARO)
-        at = lambda u, v: P(np.array([[lerp(lo[0], hi[0], u), lerp(lo[1], hi[1], v)]]))
-        proy = s.year >= 2009 or f.get('proyector')
-        for i, e in enumerate(f.get('el', [])):
-            u, v, r = e[:3]
-            u, v = c['faro'].get('el', {}).get(i, (u, v))
-            r *= c['faro'].get('kr', 1.0)
-            p, n = at(u, v)
-            a = unit(FW * .86 + n[0] * .14)
-            q = p[0] - a * s.tras(R, p[0], a, r * 1.06)
-            cu = r * .95
-            bowl = lathe([(r * 1.05, -.004), (r * 1.045, .0), (r, .0005), (r * .97, -.004), (r * .90, -cu * .20), (r * .72, -cu * .52), (r * .52, -cu * .74)], 40, angle=50)
-            s.lr(part, coloca(bowl, q, a), 'reflector')
-            s.lr(part, coloca(lathe([(r * 1.05, -.004), (r * 1.06, -.05)], 32), q, a), pared)
-            if proy:   # proyector: lente de cristal en su casquillo
-                s.lr(part, coloca(lathe([(r * .80, -cu * .40), (r * .80, .002), (r * .70, .003), (r * .66, -.002)], 32, angle=30), q, a), 'negro_brillo')
-                dome = [(r * .68 * np.cos(t), r * .42 * np.sin(t) - .004) for t in np.linspace(0, np.pi / 2 * .97, 8)]
-                s.lr(part, coloca(lathe(dome, 32, angle=80), q, a), 'Emissive_Head')
-            else:      # parábola con bombilla y su capuchón
-                s.lr(part, coloca(lathe([(r * .52, -cu * .74), (r * .30, -cu * .90), (.0005, -cu * .96)], 32, angle=80), q, a), 'Emissive_Head')
-                s.lr(part, coloca(orient(lathe([(.0004, -cu * .9), (.0075, -cu * .9), (.0082, -cu * .34), (.0060, -cu * .24), (.0004, -cu * .22)], 14, angle=40)), q, a), 'reflector')
-        # luz diurna: tubo de led siguiendo el dibujo de la marca
-        for L in f.get('drl', []):
-            w = np.array([[lerp(lo[0], hi[0], lerp(.04, .96, u)), lerp(lo[1], hi[1], lerp(.05, .95, v))] for u, v in L])
-            w = resample(w, 40)
-            for _ in range(5):
-                w[1:-1] = (w[:-2] + 2 * w[1:-1] + w[2:]) / 4
-            p, n = P(w, -.017)
-            s.lr(part, sweep(p, c['faro'].get('drlw', .011), .008, up=n), 'Emissive_Head')
-            p, n = P(w, -.026)
-            s.lr(part, sweep(p, c['faro'].get('drlw', .011) * 1.9, .010, up=n), 'negro_brillo')
-        # intermitente
-        u, v = c['faro'].get('turn', (.90, .62))
-        p, n = at(u, v)
-        r = c['faro'].get('rturn', .021)
-        a = unit(FW * .55 + n[0] * .45)
-        q = p[0] - a * s.tras(R, p[0], a, r * 1.05)
-        s.lr(part, coloca(lathe([(r * 1.06, -.006), (r * 1.05, 0), (r, 0), (r * .86, -.007), (r * .5, -.014)], 28, angle=50), q, a), 'reflector')
-        s.lr(part, coloca(lathe([(r * .86, -.007), (r * .62, .001), (r * .30, .005), (.0004, .006)], 24, angle=70), q, a), 'Emissive_Turn')
+        T = trozos(s.region('faro'))
+        claro = c.get('claro', True)
+        pared = ('faro_espejo' if s.year < 2010 else 'reflector') if claro else 'lampara_media'
+        proy = s.year >= 2012 or (s.year >= 1999 and f.get('clear', 1) < .6)
+        s.tiene['faro'] = 0
+        for R in T:
+            uv = s.fv(R.P)
+            P = Patch(R, s.fv)
+            nm = unit(R.N.mean(0))
+            a = unit(FW * .84 + nm * .16)
+            mio = lambda q: cKDTree(uv).query(q)[0] < .012
+            E = [e for e in c['el'] if mio(e[:2])]
+            red = c.get('redondos') and len(R.P) and True
+            with s.rasgo('faro', 2):
+                bordes = cKDTree(np.concatenate([resample(R.P[L], 160, True) for L in loops(R.T)]))
+                d0 = .012 if red else .024
+                fondo = s.optica(R, a, part, d0, pared, CLARO, aro=c.get('aro'), estrias=s.year < 1994)
+            # focos: dónde caben detrás de la lente
+            Q = []
+            for u, v, r in E:
+                p, n = P(np.array([[u, v]]))
+                if red:
+                    r = c['redondos'][int(np.argmin([np.hypot(u - k[0], v - k[1]) for k in c['redondos']]))][2] * .86
+                else:
+                    r = min(r * 1.05, bordes.query(p[0])[0] * .92)
+                Q.append((p[0] - a * s.tras(R, p[0], a, r * 1.08), r))
+            with s.rasgo('faro_foco', 2 * len(Q)):
+                for q, r in Q:
+                    (s.proyector if proy and not red else s.parabola)(part, q, a, r)
+            # intermitente: en el sitio más despejado, tirando hacia fuera
+            if not red:
+                lo, hi = uv.min(0), uv.max(0)
+                g = np.stack(np.meshgrid(np.linspace(lo[0], hi[0], 46), np.linspace(lo[1], hi[1], 24)), -1).reshape(-1, 2)
+                g = g[cKDTree(uv).query(g)[0] < .010]
+                pp = P(g)[0]
+                libre = bordes.query(pp)[0] - .004
+                for q, r in Q:
+                    w = pp - q
+                    libre = np.minimum(libre, np.linalg.norm(w - (w @ a)[:, None] * a, axis=1) - r * 1.12)
+                k = int((np.minimum(libre, .021) + .010 * (g[:, 0] - lo[0]) / (hi[0] - lo[0])).argmax())
+                rt = float(np.clip(libre[k], .008, .021))
+                qt = pp[k] - a * s.tras(R, pp[k], a, rt * 1.05)
+                with s.rasgo('intermitente', 2):
+                    s.lr(part, coloca(cuenco([(rt * 1.06, -.006), (rt * 1.05, 0), (rt, 0), (rt * .86, -.007), (rt * .5, -.012)], 40, angle=50), qt, a), 'reflector')
+                    s.lr(part, coloca(cuenco([(rt * .86, -.007), (rt * .66, .000), (rt * .34, .0045), (.0004, .0055)], 32, angle=70), qt, a), 'Emissive_Turn')
+                Q.append((qt, rt))
+            # máscara: sigue la lente por detrás, se acerca a cada foco y lleva escalones finos
+            for ve_, paso in (('fino', .0036 if len(Q) else .006), ('basto', .016)):
+                M = tupida(inset(R, .0060), paso)
+                rho = lambda P_, q: np.linalg.norm((P_ - q) - ((P_ - q) @ a)[:, None] * a, axis=1)
+                for q, r in Q:
+                    M = bola(M, lambda P_, q=q, r=r: rho(P_, q) - r * 1.055)
+                de = bordes.query(M.P)[0]
+                d = d0 + .020 * smooth(.006, .045, de) * (0 if red else 1)
+                cerca = np.zeros(len(M.P))
+                for q, r in Q:
+                    w = smooth(r * 1.55 + .006, r * 1.06, rho(M.P, q))
+                    d = lerp(d, np.maximum(.006, (M.P - q) @ a + .0008), w)
+                    cerca = np.maximum(cerca, w)
+                if ve_ == 'fino' and s.year >= 2010:
+                    esc = abs(((M.P[:, 2] - .25 * M.P[:, 1]) / .0085) % 1 * 2 - 1)
+                    d = d + .0013 * esc * (1 - cerca) * smooth(.008, .016, de)
+                X = np.stack([fondo(M.P[i:i + 1], d[i])[0] for i in range(0)], 0) if 0 else M.P + (R.P.mean(0) - M.P) * (.10 * np.minimum(1, d / .05))[:, None] * (0 if len(Q) else 1) - a * d[:, None]
+                with s.ve(ve_):
+                    s.lr(part, Mesh(X, M.N, M.T).renormal(32), pared if not red else 'reflector')
+            # luz diurna: tubo de led siguiendo el dibujo de la marca, con su canal detrás
+            L = [np.array(w) for w in c.get('drl', []) if mio(np.array([np.mean(w, 0)]))[0] or mio(np.array(w)[:1])[0]]
+            with s.rasgo('faro_drl', 2 if L else 0):
+                for w in L:
+                    w = resample(w, 72)
+                    for _ in range(7):
+                        w[1:-1] = (w[:-2] + 2 * w[1:-1] + w[2:]) / 4
+                    w = np.clip(w, lo + .010, hi - .010)
+                    ww = c.get('drlw', .0105)
+                    p, n = P(w, -.0135)
+                    s.lr(part, sweep(p, ww, .008, up=n, round_=3), 'Emissive_Head')
+                    p, n = P(w, -.0185)
+                    s.lr(part, sweep(p, ww * 1.75, .009, up=n, round_=3), 'negro_brillo')
+                if c.get('anillo') and red:
+                    for q, r in Q[:1]:
+                        e = np.arange(80) / 80 * 2 * np.pi
+                        B = base(a)
+                        s.lr(part, sweep(q + a * .004 + (B[:, 0] * np.cos(e)[:, None] + B[:, 2] * np.sin(e)[:, None]) * r * 1.09, .011, .007, up=a, closed=True, round_=3), 'Emissive_Head')
+            # en los faros redondos el intermitente va suelto, debajo
+            if red and R is T[-1] and (R.P[:, 1].mean() >= max(t.P[:, 1].mean() for t in T) - 1e-6):
+                s.inter_suelto(R)
+        if c.get('redondos') and s.tiene.get('intermitente', 0) == 0:
+            s.inter_suelto(max(T, key=lambda t: t.P[:, 1].mean()))
+
+    def inter_suelto(s, R):
+        """Intermitente de tulipa naranja en el paragolpes, debajo del faro redondo."""
+        F = s.region('paraF', 'aletaF')
+        y, z = R.P[:, 1].mean() + .012, R.P[:, 2].min() - .050
+        k = cKDTree(F.P[:, 1:]).query([y, z])[1]
+        L = Patch(F, lambda P: P[:, [1, 2]])
+        q = soften([(y - .042, z - .014), (y + .042, z - .014), (y + .042, z + .014), (y - .042, z + .014)], .010, .005)
+        filas = [L(lerp(q, q.mean(0), t), d)[0] for t, d in ((-.10, -.001), (-.08, .006), (.05, .008), (.10, .005))]
+        tapa = [L(lerp(q, q.mean(0), t), d)[0] for t, d in ((.10, .005), (.18, .011), (.45, .0135), (.93, .0145))]
+        with s.rasgo('intermitente', 2):
+            for f, m in ((filas, 'cromo' if s.year < 1990 else 'negro'), (tapa, 'Emissive_Turn')):
+                g = tira(f, ['x'] * 3, 50)[0][0]
+                if (g.N[:, 0]).mean() < 0:
+                    g = Mesh(g.P, -g.N, g.T[:, ::-1])
+                s.lr('Bumper_Front' if 0 else 'Headlight_%', g, m)
+            s.lr('Headlight_%', disc(tapa[-1], FW), 'Emissive_Turn')
 
     # ---------------------------------------------------------------- pilotos
     def pilotos(s):
-        h, c, t = s.s, s.c, s.f_tail
+        c = s.c['piloto']
         part = 'Taillight_%'
-        R = s.region('piloto')
-        uv = s.rv(R.P)
-        lo, hi = uv.min(0), uv.max(0)
-        P = Patch(R, s.rv)
-        dirv = unit(-R.N.mean(0) + np.array([.3, 0, 0]))
-        zonas = [(np.array(z, float) * (hi - lo) + lo, k) for z, k in c['piloto'].get('zonas', t.get('zones', []))]
-        zonas = [(soften(z, c['piloto'].get('rz', .008), .006) if len(z) < 20 else z, k) for z, k in zonas]
-        R0, fondo = s.optica('piloto', s.rv, dirv, part, .050, 'lampara_clara', None)
-        # la lente se parte por el dibujo de las zonas y cada una lleva su color
-        M = inset(R, .0016)
-        fs = [sdf(z) for z, _ in zonas]
-        for g in fs:
-            M = imprint(M, lambda P_, N_, g=g: g(s.rv(P_)), lambda m: np.ones(len(m.T), bool), size=.013, band=.003)
-        C = M.center()
-        G = np.zeros(len(M.T), int)
-        for i, g in enumerate(fs):
-            G[g(s.rv(C)) < 0] = i + 1
-        M.G = G
-        fondo_c = c['piloto'].get('fondo', 'red')
-        tono = {'red': ROJO, 'white': HUMO, 'amber': AMBAR}
-        lens, _ = panel(M, 0, .0022, .0035)
-        cuerpo = panel(M, 0, .0022, .0035, back=False)[0]
-        nb = len(M.T)
-        for i in range(len(zonas) + 1):
-            k = fondo_c if i == 0 else zonas[i - 1][1]
-            sel = np.arange(len(cuerpo.T)) < nb
-            sel = (sel & (cuerpo.G == i)) | (~sel & (i == 0))
-            if sel.any():
-                s.lr(part, cuerpo.take(sel), 'Lens', tono.get(k, ROJO))
-        # detrás de cada zona, su reflector con anillos y la luz
-        blancas = 0
-        for i, (z, k) in enumerate(zonas):
-            cen = (z.min(0) + z.max(0)) / 2
-            z = resample(z, 28, True)
-            filas = []
-            for j, q in enumerate(np.linspace(.94, .06, 7)):
-                p, n = P(cen + (z - cen) * q, -.016 - (.006 if j % 2 else 0) - .010 * (1 - q))
-                filas.append(p)
-            L = tira(filas, ['x'] * (len(filas) - 1), 30)
-            m = L[0][0]
-            nn, _ = P(cen[None], 0), 0
-            if (m.N.mean(0) @ nn[1][0]) < 0:
-                m = Mesh(m.P, -m.N, m.T[:, ::-1])
-            tapa = disc(filas[-1], nn[1][0])
-            m = join([m, tapa])
-            if k == 'red':
-                s.lr(part, m, 'Emissive_Tail')
-            elif k == 'amber':
-                s.lr(part, m, 'Emissive_Turn')
-            else:
-                # zona clara: media intermitente y media marcha atrás (solo en un lado; en el otro, antiniebla)
-                blancas += 1
-                ancho = z[:, 0].max() - z[:, 0].min()
-                a, b = m.copy(), m.copy()
-                cu = s.rv(m.center())[:, 0]
-                far = cu > cen[0]
-                s.lr(part, m.take(far), 'Emissive_Turn')
-                s.add(part.replace('%', 'L'), m.take(~far), 'blanco_reflex')
-                s.add(part.replace('%', 'R'), m.take(~far).mirror(), 'blanco_reflex')
-        if not blancas and not any(k == 'amber' for _, k in zonas):
-            pass
+        todo = lambda m: np.ones(len(m.T), bool)
+        tono = {'red': ROJO, 'white': (.70, .74, .78, .16), 'amber': AMBAR, 'orange': AMBAR}
+        for R in trozos(s.region('piloto')):
+            uv = s.rv(R.P)
+            P = Patch(R, s.rv)
+            nm = unit(R.N.mean(0))
+            a = unit(np.array([-.8, 0, 0]) + nm * .4)
+            Z = [(np.asarray(z), k) for z, k in c['zonas'] if cKDTree(uv).query(np.asarray(z).mean(0))[0] < .02]
+            with s.rasgo('piloto', 2):
+                s.optica(R, a, part, .020, 'lampara_clara', None, aro=c.get('aro'), rebaje=.04)
+            fs = [sdf(z) for z, _ in Z]
+            # la lente se parte por el dibujo de las zonas y cada una lleva su color
+            M = inset(R, .0016)
+            for g in fs:
+                M = imprint(M, lambda P_, N_, g=g: g(s.rv(P_)), todo, size=.010, band=.002)
+            C = M.center()
+            G = np.zeros(len(M.T), int)
+            for i, g in enumerate(fs):
+                G[g(s.rv(C)) < 0] = i + 1
+            M.G = G
+            cuerpo = panel(M, 0, .0022, .0035, back=False)[0]
+            nb = len(M.T)
+            for i in range(len(Z) + 1):
+                sel = np.arange(len(cuerpo.T)) < nb
+                sel = (sel & (cuerpo.G == i)) | (~sel & (i == 0))
+                if sel.any():
+                    with s.rasgo('piloto_lente', 0):
+                        s.lr(part, cuerpo.take(sel), 'Lens', tono['red' if i == 0 else Z[i - 1][1]])
+            # fondo: por zonas, con prismas de verdad; rojo donde alumbra rojo, espejo donde va la marcha atrás
+            for ve_, paso in (('fino', .0036), ('basto', .018)):
+                D = tupida(inset(R, .0060), paso)
+                for g in fs:
+                    D = imprint(D, lambda P_, N_, g=g: g(s.rv(P_)), todo, size=paso, band=.001)
+                q = s.rv(D.P)
+                C = s.rv(D.center())
+                G = np.zeros(len(D.T), int)
+                for i, g in enumerate(fs):
+                    G[g(C) < 0] = i + 1
+                hz = np.full(len(D.P), .0195)
+                for i, g in enumerate(fs):
+                    v = -g(q)
+                    cen = Z[i][0].mean(0)
+                    if ve_ == 'fino':
+                        rel = .0016 * celdillas(q[:, 0], q[:, 1], .0105) if s.year < 2008 else .0022 * abs(((q[:, 1] - cen[1]) / .011) % 1 * 2 - 1)
+                    else:
+                        rel = 0
+                    hz = np.where(v > 0, .0195 + .007 * smooth(0, .018, v) - rel, hz)
+                X = Mesh(D.P + (R.P.mean(0) - D.P) * .04 - a * hz[:, None], D.N, D.T, G).renormal(30)
+                with s.ve(ve_):
+                    for i in range(len(Z) + 1):
+                        m = X.take(X.G == i)
+                        if len(m.T):
+                            k = 'red' if i == 0 else Z[i - 1][1]
+                            with s.rasgo('piloto_zona', 2 if i and ve_ == 'fino' else 0):
+                                s.lr(part, m, 'lampara_roja' if i == 0 else 'Emissive_Tail' if k == 'red' else 'Emissive_Turn' if k in ('amber', 'orange') else 'reflector')
+            # bombillas detrás de lo claro: marcha atrás e intermitente
+            hay = any(k in ('amber', 'orange') for _, k in Z)
+            for z, k in Z:
+                if k != 'white':
+                    continue
+                lo, hi = z.min(0), z.max(0)
+                w, e = hi - lo, int(np.argmax(hi - lo))
+                r = float(np.clip(min(w) * .30, .007, .016))
+                pos = [lo + w / 2] if hay or w[e] < r * 4.4 else [lo + w * np.where(np.arange(2) == e, t, .5) for t in (.30, .72)]
+                for j, u in enumerate(pos):
+                    p, n = P(np.array([u]))
+                    b = p[0] - a * .024
+                    s.lr(part, coloca(cuenco([(r * 1.35, .0005), (r * 1.25, .0020), (r * 1.05, .0010), (r * 1.0, -.004)], 32, angle=40), b, a), 'cromo')
+                    m = coloca(cuenco([(r * 1.0, -.002), (r * .86, r * .42), (r * .5, r * .74), (.0003, r * .84)], 28, angle=80), b, a)
+                    tr = len(pos) == 2 and j == 1 or len(pos) == 1 and not hay
+                    s.lr(part, m, 'Emissive_Turn' if tr else 'lampara_clara', uv=np.zeros((len(m.P), 2)) if tr else None)
+            L = [np.array(w) for w in c.get('led', [])] if s.year >= 2008 else []
+            with s.rasgo('piloto_led', 2 * len(L)):
+                for w in L:
+                    w = resample(w, 60)
+                    for _ in range(4):
+                        w[1:-1] = (w[:-2] + 2 * w[1:-1] + w[2:]) / 4
+                    p, n = P(w, -.0090)
+                    s.lr(part, sweep(p, .0085, .006, up=n, round_=3), 'Emissive_Tail')
 
     # ---------------------------------------------------------------- parrillas y tomas
-    def malla_hueco(s, poly, f, P, hondo, tipo, o):
-        """Lo que llena una toma: lamas, rombos, panal o rejilla fina, siguiendo la curva del frontal."""
+    def malla_hueco(s, poly, P, hondo, tipo, o, fino=True):
+        """Lo que llena una toma: lamas, rombos, panal, malla de alambre, postes…, siguiendo la curva del frontal."""
         lo, hi = poly.min(0), poly.max(0)
         w, hh = hi - lo
         L = []
-        barra = lambda a, b, gr, al, k=None: L.append(sweep(P(np.linspace(a, b, k or max(4, int(np.linalg.norm(np.subtract(b, a)) / .05) + 2)), -hondo)[0], gr, al, up=P(np.linspace(a, b, k or max(4, int(np.linalg.norm(np.subtract(b, a)) / .05) + 2)))[1], round_=False))
+        paso = .016 if fino else .05
 
-        def recta(a, b, gr, al):
+        def barra(a, b, gr, al, forma, caida=0.):
+            n = max(4, int(np.linalg.norm(np.subtract(b, a)) / paso) + 2)
+            q = np.linspace(a, b, n)
+            q[:, 1] -= caida * (1 - (2 * np.linspace(0, 1, n) - 1) ** 2)
+            p, N = P(q, -hondo)
+            L.append(sweep(p, gr, al, up=N, round_=forma if fino else False))
+
+        def recta(a, b, gr, al, forma=3, caida=0.):
             a, b = np.array(a, float), np.array(b, float)
             for t0, t1 in cruces(poly, a, b):
-                barra(a + (b - a) * t0, a + (b - a) * t1, gr, al)
+                barra(a + (b - a) * t0, a + (b - a) * t1, gr, al, forma, caida)
         n = o.get('n', 0)
         if tipo == 'lamas':
             n = n or max(2, int(hh / .045))
             for i in range(n):
-                v = lerp(lo[1], hi[1], (i + .5) / n)
-                recta((lo[0] - .01, v), (hi[0] + .01, v), o.get('al', .011), .026)
+                v = lerp(lo[1], hi[1], (i + 1) / (n + 1))
+                recta((lo[0] - .01, v), (hi[0] + .01, v), o.get('al', .011), .024)
             for y in o.get('postes', []):
                 for sg in (1, -1):
                     recta((sg * y, lo[1] - .01), (sg * y, hi[1] + .01), .008, .014)
+        elif tipo == 'onda':
+            v = lerp(lo[1], hi[1], .5)
+            recta((lo[0] - .01, v), (hi[0] + .01, v), o.get('al', .009), .020, 3, .012)
+        elif tipo == 'postes':
+            for i in range(n):
+                x = lerp(lo[0], hi[0], (i + 1) / (n + 1))
+                recta((x * (.8 if o.get('abanico') else 1), lo[1] - .01), (x, hi[1] + .01), o.get('al', .006), .018)
         elif tipo == 'rombos':
-            d = o.get('paso', .034)
-            k = np.arange(-(w + hh) / d - 2, (w + hh) / d + 2)
-            for i in k:
+            d = max(o.get('paso', .034), .020)
+            for i in np.arange(-(w + hh) / d - 2, (w + hh) / d + 2):
                 x = lo[0] + w / 2 + i * d
                 for sg in (1, -1):
-                    recta((x - sg * hh * .55, lo[1] - .005), (x + sg * hh * .55, hi[1] + .005), o.get('al', .0052), .010)
+                    recta((x - sg * hh * .55, lo[1] - .005), (x + sg * hh * .55, hi[1] + .005), o.get('al', .0052), .010 if sg > 0 else .008, 2)
         elif tipo == 'panal':
             d = o.get('paso', .030)
             r = d / np.sqrt(3)
@@ -239,14 +395,27 @@ class Cara:
                     cy = lo[1] + (j + (.5 if i % 2 else 0)) * d
                     for q in range(3):
                         a0, a1 = np.radians(60 * q), np.radians(60 * q + 60)
-                        recta((cx + r * np.cos(a0), cy + r * np.sin(a0)), (cx + r * np.cos(a1), cy + r * np.sin(a1)), .0050, .010)
-        elif tipo == 'fina':
-            d = o.get('paso', .020)
+                        recta((cx + r * np.cos(a0), cy + r * np.sin(a0)), (cx + r * np.cos(a1), cy + r * np.sin(a1)), .0050, .010, 2)
+        elif tipo == 'fina':       # malla de alambre
+            d = o.get('paso', .0105) if fino else .030
+            g = .0022 if fino else .0045
             for v in np.arange(lo[1] + d / 2, hi[1], d):
-                recta((lo[0] - .01, v), (hi[0] + .01, v), .0045, .006)
-            for x in np.arange(-(w / 2) + d / 2, w / 2, d * 1.6):
-                recta((x, lo[1] - .01), (x, hi[1] + .01), .0035, .005)
+                recta((lo[0] - .01, v), (hi[0] + .01, v), g, g, 2)
+            for x in np.arange(-int(w / 2 / (d * 1.4)), int(w / 2 / (d * 1.4)) + 1) * d * 1.4 + (lo[0] + hi[0]) / 2:
+                recta((x, lo[1] - .01), (x, hi[1] + .01), g, g, 2)
+        elif tipo == 'puntos':     # hileras de botones
+            d = o.get('paso', .030)
+            f = sdf(poly)
+            for j in range(int(hh / (d * .92)) + 1):
+                for i in range(-int(w / d) - 1, int(w / d) + 2):
+                    q = np.array([[(i + (j % 2) * .5) * d, lo[1] + d * .5 + j * d * .92]])
+                    r = d * .40 * lerp(1.0, .5, (q[0, 1] - lo[1]) / hh)
+                    if f(q)[0] < -r * .8:
+                        p, N = P(q, -hondo)
+                        L.append(coloca(cuenco([(r, 0), (r * .92, r * .30), (r * .55, r * .52), (.0003, r * .60)] if fino else [(r, 0), (.0003, r * .5)], 14 if fino else 6, angle=70), p[0], N[0]))
         return join(L)
+
+    RELLENO = {'lamas': 'lamas', 'hex': 'fina', 'radiador': 'fina', 'malla': 'rombos', 'panal': 'panal', 'postes': 'postes', 'onda': 'onda', 'puntos': 'puntos'}
 
     def tomas(s):
         h, c = s.s, s.c
@@ -262,49 +431,72 @@ class Cara:
             f = s.yv if o.get('capo') else s.yz
             P = Patch(R, f)
             poly = o['poly']
+            ra = o.get('rasgo', 'boca' if i else 'parrilla')
             part = o.get('pieza', 'Grille_Insert' if i == 0 else 'Bumper_Front')
             put = (lambda m, a, col=None, part=part: s.add(part, m, a, col)) if cen else (lambda m, a, col=None, part=part: s.lr(part, m, a, col))
             D = o.get('hondo', .055)
             tipo = o['tipo']
-            if tipo.startswith('niebla'):
-                s.niebla(R, P, poly, o, put)
-                continue
-            marco = o.get('marco')
-            rows = [(-JUNTA, .004), (-JUNTA, .012), (.003, .014), (.012, D)]
-            for m, a in s.marco(R, rows, ['junta', 'negro', 'negro']):
-                put(m, a)
-            if marco:   # cerco cromado o negro
-                a, w, al = marco
-                for L in loops(R.T):
-                    L = np.array(L)
-                    q = R.P[L] + _inward(R, L) * (w * .5 + .001) - R.N[L] * (.002 - al * .4)
-                    q = resample(q, max(60, int(np.linalg.norm(np.diff(q, axis=0), axis=1).sum() / .02)), True)
-                    _, k = cKDTree(R.P[L]).query(q)
-                    put(sweep(q, w, al, up=R.N[L[k]], closed=True), a)
-            ip = offset_poly(poly, -.004)
-            for b in o.get('barras', []):   # barras grandes: (altura relativa, grueso, acabado)
-                v = lerp(ip[:, 1].min(), ip[:, 1].max(), b[0])
-                for t0, t1 in cruces(ip, (ip[:, 0].min() - .01, v), (ip[:, 0].max() + .01, v)):
+            with s.rasgo(ra, 1 if cen else 2):
+                if tipo.startswith('niebla'):
+                    s.niebla(R, P, poly, o, put)
+                    continue
+                for m, a in s.marco(R, [(-JUNTA, .004), (-JUNTA, .012), (.003, .014), (.012, D)], ['junta', 'negro', 'negro']):
+                    put(m, a)
+                ip = offset_poly(poly, -.004)
+                pat = s.RELLENO.get(tipo)
+                hm = o.get('hmalla', .020)
+                if o.get('placa') or tipo == 'ranuras':      # placa con ranuras a lo ancho
+                    K = inset(R, .004)
+                    K = Mesh(K.P - K.N * .010, K.N, K.T)
+                    lo, hi = poly.min(0), poly.max(0)
+                    zm = (hi[0]) * .46
+                    for j in range(o.get('n', 3)):
+                        y = lerp(lo[1], hi[1], .15 + .70 * j / max(1, o.get('n', 3) - 1))
+                        b = o.get('ancho', .03) / 2
+                        g = sdf(soften([(-zm, y - b), (zm, y - b), (zm, y + b), (-zm, y + b)], .010, .006))
+                        K = bola(K, lambda P_, g=g: g(f(P_)))
+                    put(panel(K, 0, .002, .008)[0], 'negro_brillo')
+                elif pat:
+                    for ve_, fi in (('fino', True), ('basto', False)):
+                        with s.ve(ve_):
+                            put(s.malla_hueco(ip, P, hm, pat, o, fi), o.get('acabado', 'negro'))
+                # fondo: negro, con el radiador detrás cuando se ve
+                back = Mesh(R.P * [1, .97, 1] - [D, 0, 0], R.N, R.T)
+                put(aligera(back, .3), 'junta')
+                if tipo in ('radiador', 'malla', 'hex') and cen:
+                    lo, hi = R.P[:, 1:].min(0), R.P[:, 1:].max(0)
+                    w2 = (hi[0] - lo[0]) * .48 * (.80 if tipo == 'radiador' else 1)
+                    xr = R.P[:, 0].max() - D - .022
+                    z0, z1 = lo[1] + (hi[1] - lo[1]) * .04, hi[1] - (hi[1] - lo[1]) * .04
+                    m = grid(np.array([[[xr, y, z] for y in np.linspace(-w2, w2, 3)] for z in (z0, z1)]))
+                    put(m if m.N[:, 0].mean() > 0 else Mesh(m.P, -m.N, m.T[:, ::-1]), 'radiador')
+                    with s.ve('fino'):      # tubos del condensador
+                        put(join([sweep(np.array([[xr + .004, -w2, z], [xr + .004, 0, z], [xr + .004, w2, z]]), .0030, .010, up=FW, round_=3) for z in np.arange(z0 + .006, z1, .0115)]), 'aluminio')
+                if s.pos_parrilla is None:
+                    s.pos_parrilla = R.P.mean(0)
+            if o.get('marco'):   # cerco cromado o negro
+                a, w, al = o['marco']
+                with s.rasgo(ra + '_marco'):
+                    for L in loops(R.T):
+                        L = np.array(L)
+                        if len(L) < 12:
+                            continue
+                        q = R.P[L] + _inward(R, L) * (w * .30) + R.N[L] * .0015
+                        q = resample(q, max(80, int(np.linalg.norm(np.diff(q, axis=0), axis=1).sum() / .010)), True)
+                        _, k = cKDTree(R.P[L]).query(q)
+                        put(sweep(q, w, al, up=R.N[L[k]], closed=True, round_=3), a)
+            with s.rasgo(ra + '_barra', len(o.get('barras', []))):
+                for b in o.get('barras', []):   # barras grandes: (altura relativa, grueso, acabado)
+                    v = lerp(ip[:, 1].min(), ip[:, 1].max(), b[0])
                     a0, a1 = ip[:, 0].min() - .01, ip[:, 0].max() + .01
-                    q = np.linspace(a0 + (a1 - a0) * t0, a0 + (a1 - a0) * t1, 26)
-                    p, n = P(np.stack([q, np.full(26, v)], 1), -.010)
-                    put(sweep(p, b[1], .016, up=n), b[2])
-            pat = {'sonrisa': None, 'lamas': 'lamas', 'hex': 'fina', 'radiador': 'fina', 'malla': 'rombos', 'panal': 'panal'}[tipo]
-            if pat:
-                put(s.malla_hueco(ip, f, P, o.get('hmalla', .022), pat, o), o.get('acabado', 'negro'))
-            # fondo: radiador con sus tubos, o negro
-            back = Mesh(R.P * [1, .97, 1] - [D, 0, 0], R.N, R.T)
-            put(aligera(back, .3), 'junta')
-            if tipo in ('radiador', 'malla', 'hex') and cen:
-                lo, hi = R.P[:, 1:].min(0), R.P[:, 1:].max(0)
-                x0 = R.P[:, 0].min() if R.P[:, 0].max() - R.P[:, 0].min() < .25 else np.percentile(R.P[:, 0], 35)
-                w2 = (hi[0] - lo[0]) * .48
-                ys = np.linspace(-w2, w2, 3)
-                xr = R.P[:, 0].max() - D - .03
-                m = grid(np.array([[[xr, y, z] for y in ys] for z in (lo[1], hi[1])]))
-                put(m if m.N[:, 0].mean() > 0 else Mesh(m.P, -m.N, m.T[:, ::-1]), 'radiador')
-            if s.pos_parrilla is None:
-                s.pos_parrilla = R.P.mean(0)
+                    for t0, t1 in cruces(ip, (a0, v), (a1, v)):
+                        q = np.linspace(a0 + (a1 - a0) * t0, a0 + (a1 - a0) * t1, 60)
+                        p, n = P(np.stack([q, np.full(60, v)], 1), -.006)
+                        put(sweep(p, b[1], .018, up=n, round_=3), b[2])
+            if o.get('partida'):
+                with s.rasgo(ra + '_partida'):
+                    p, n = P(np.stack([np.full(16, .0005), np.linspace(ip[:, 1].min(), ip[:, 1].max(), 16)], 1), -.004)
+                    put(sweep(p, o['partida'], .018, up=n, round_=3), 'negro_brillo')
 
     def traseras(s):
         """Huecos del paragolpes trasero: salidas de aire, antinieblas y catadióptricos."""
@@ -331,35 +523,51 @@ class Cara:
             put(Mesh(I.P - I.N * D, I.N, I.T), 'junta')
             pat = {'lamas': 'lamas', 'malla': 'rombos', 'fina': 'fina', 'panal': 'panal'}.get(tipo)
             if pat:
-                put(s.malla_hueco(offset_poly(o['poly'], -.004), s.yz, P, o.get('hmalla', .012), pat, o), o.get('acabado', 'negro'))
+                for ve_, fi in (('fino', True), ('basto', False)):
+                    with s.ve(ve_):
+                        put(s.malla_hueco(offset_poly(o['poly'], -.004), P, o.get('hmalla', .012), pat, o, fi), o.get('acabado', 'negro'))
 
     def niebla(s, R, P, poly, o, put):
+        """Antiniebla: hueco, aro, reflector y cristal prensado."""
         cen = poly.mean(0)
         r = o.get('r_foco', min(np.ptp(poly[:, 0]), np.ptp(poly[:, 1])) * .36)
         L = []
         for k in (o.get('focos') or [cen]):
             p, n = P(np.array([k]))
             a = unit(FW * .8 + n[0] * .2)
-            t = s.tras(R, p[0], a, r * 1.2, .003)
+            t = s.tras(R, p[0], a, r * 1.10, .001)
             L.append((p[0] - a * t, a, t))
-        D = max(.05, max(t for _, _, t in L) + r * .5)
-        for m, a in s.marco(R, [(-JUNTA, .004), (-JUNTA, .012), (.004, .014), (.014, D)], ['junta', 'negro', 'negro']):
+        D = max(.045, max(t for _, _, t in L) + r * .5)
+        for m, a in s.marco(R, [(-JUNTA, .004), (-JUNTA, .012), (.002, .014), (.010, D)], ['junta', 'negro', 'negro']):
             put(m, a)
-        I = inset(R, .012)
+        I = inset(R, .010)
         put(Mesh(I.P - I.N * D, I.N, I.T), 'negro')
         led = o.get('led', s.year >= 2014)
         for q, a, _ in L:
-            put(coloca(lathe([(r * 1.02, -.030), (r * 1.14, 0), (r * 1.10, .004), (r * 1.02, .003), (r, -.002)], 40, angle=40), q, a), o.get('aro', 'cromo' if not led else 'negro_brillo'))
+            put(coloca(cuenco([(r * 1.02, -.030), (r * 1.12, -.002), (r * 1.10, .0030), (r * 1.04, .0045), (r * .985, .0030), (r * .97, -.002)], 72, angle=45), q, a), o.get('aro', 'cromo' if not led else 'negro_brillo'))
             if led:
-                put(coloca(lathe([(r, -.004), (r * .7, -.010), (.0004, -.012)], 32, angle=60), q, a), 'lampara_negra')
+                put(coloca(cuenco([(r, -.004), (r * .7, -.010), (.0004, -.012)], 48, angle=60), q, a), 'lampara_negra')
                 for j in range(4):
                     g = j * np.pi / 2 + np.pi / 4
                     B = base(a)
                     c = q + (B[:, 0] * np.cos(g) + B[:, 2] * np.sin(g)) * r * .46
-                    put(coloca(lathe([(r * .30, -.008), (r * .28, -.003), (r * .18, .000), (.0004, .0015)], 18, angle=60), c, a), 'blanco_reflex')
+                    put(coloca(cuenco([(r * .36, -.009), (r * .34, -.002), (r * .28, -.004), (r * .16, -.0085)], 28, angle=40), c, a), 'cromo')
+                    put(coloca(cuenco([(r * .20, -.008), (r * .17, -.003), (r * .10, -.0008), (.0004, .0002)], 20, angle=70), c, a), 'blanco_reflex')
             else:
-                put(coloca(lathe([(r, -.002), (r * .88, -r * .30), (r * .55, -r * .58), (r * .2, -r * .70), (.0004, -r * .72)], 40, angle=70), q, a), 'reflector')
-                put(coloca(lathe([(.0004, -r * .15), (r * .18, -r * .17), (r * .22, -r * .60)], 18, angle=40), q, a), 'blanco_reflex')
+                # cuenco cromado con su bombilla y cristal abombado delante; de lejos, un disco claro
+                with s.ve('fino'):
+                    tt = np.linspace(.96, .16, 12)
+                    cu = r * .62
+                    put(coloca(cuenco([(r * x, -.002 - cu * (1 - (x / .96) ** 2)) for x in tt], 64, angle=70), q, a), 'faro_espejo')
+                    put(coloca(cuenco([(r * .20, -cu * .96), (r * .19, -cu * .62), (r * .12, -cu * .56)], 24, angle=40), q, a), 'cepillado')
+                    put(coloca(cuenco([(r * .115, -cu * .60), (r * .12, -cu * .30), (r * .085, -cu * .16), (.0003, -cu * .10)], 20, angle=70), q, a), 'lampara_clara')
+                    put(coloca(cuenco([(r * .30, -cu * .14), (r * .27, -cu * .05), (r * .14, -cu * .00), (.0003, cu * .015)], 24, angle=60), q, a), 'cromo')
+                    n = 72
+                    M = cuenco([(r * .985 * x, .0060 * (1 - x ** 2) - .0010) for x in np.linspace(1, 0.004, 9)], n, angle=80)
+                    put(coloca(M, q, a), 'Lens')
+                B = cuenco([(r * .975, -.001), (r * .5, .0030), (.0003, .0040)], 24, angle=70)
+                with s.ve('basto'):
+                    put(coloca(B, q, a), 'lampara_clara')
 
     # ---------------------------------------------------------------- focos auxiliares
     def focos(s, part, L, r, acab='negro'):
@@ -369,7 +577,7 @@ class Cara:
             i = cKDTree(M.P[:, 1:]).query([abs(y), z])[1]
             p = np.array([M.P[i, 0] + .012, y, z])
             a = FW
-            put = lambda pr, ac, n=40, an=40: s.add(part, coloca(lathe(pr, n, angle=an), p, a), ac)
+            put = lambda pr, ac, n=40, an=40: s.add(part, coloca(cuenco(pr, n, angle=an), p, a), ac)
             put([(r * .30, -.060), (r * .62, -.055), (r * .94, -.022), (r * 1.03, .004), (r * 1.03, .018), (r * .97, .020), (r * .955, .012)], acab)
             put([(r * .955, .012), (r * .90, -.004), (r * .60, -.022), (r * .36, -.030)], 'reflector', an=70)
             put([(r * .36, -.030), (r * .2, -.026), (.0004, -.024)], 'Emissive_Head', 24, 70)
@@ -417,10 +625,11 @@ class Cara:
             T = T[:, ::-1]
         s.add(part, Mesh(P, np.repeat(n[None], len(P), 0), T), 'Detail', uv=np.concatenate(UV))
 
-    def emblema(s, part, p, n, r=.042, grueso=.006):
+    def emblema(s, part, p, n, r=.042, grueso=.006, lado=False):
         """Emblema de la marca: su silueta con canto metálico y el dibujo encima, algo abombado."""
         n = unit(np.asarray(n, float))
         right = unit(np.cross([0, 0, 1.], n))
+        add = s.lr if lado else s.add
         up = np.cross(n, right)
         cont = s.silueta_emblema()
         k = len(cont)
@@ -429,7 +638,7 @@ class Cara:
         m = lados[0][0]
         if ((m.P - p) * m.N).sum(1).mean() < 0:
             m = Mesh(m.P, -m.N, m.T[:, ::-1])
-        s.add(part, m, 'emblema_canto')
+        add(part, m, 'emblema_canto')
         q = np.concatenate([cont * t for t in (.97, .60, .25)] + [np.zeros((1, 2))])
         z = grueso + .0022 * (1 - (q ** 2).sum(1))
         i, j = np.arange(k), (np.arange(k) + 1) % k
@@ -439,7 +648,7 @@ class Cara:
         f = np.cross(PP[T[:, 1]] - PP[T[:, 0]], PP[T[:, 2]] - PP[T[:, 0]]) @ n
         T[f < 0] = T[f < 0][:, ::-1]
         N = unit(n + right * q[:, :1] * .10 + up * q[:, 1:] * .10)
-        s.add(part, Mesh(PP, N, T), 'Detail', uv=ac.recorte(f'emblema{s.imarca}', (q[:, 0] + 1) / 2, (q[:, 1] + 1) / 2))
+        add(part, Mesh(PP, N, T), 'Detail', uv=ac.recorte(f'emblema{s.imarca}', (q[:, 0] + 1) / 2, (q[:, 1] + 1) / 2))
 
     def silueta_emblema(s):
         if not hasattr(s, '_sil'):

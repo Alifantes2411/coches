@@ -14,6 +14,10 @@ export function refleja(g) {
   const r = new THREE.BufferGeometry(); for (const k of ['uv', 'color']) r.setAttribute(k, g.attributes[k]); const P = g.attributes.position.array.slice(), N = g.attributes.normal.array.slice(); for (let i = 0; i < P.length; i += 3) P[i] = -P[i]; for (let i = 0; i < N.length; i += 4) N[i] = -N[i];
   r.setAttribute('position', new THREE.BufferAttribute(P, 3)); r.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); const J = g.index.array.slice(); for (let i = 0; i < J.length; i += 3) { const t = J[i + 1]; J[i + 1] = J[i + 2]; J[i + 2] = t; } r.setIndex(new THREE.BufferAttribute(J, 1)); return r;
 }
+/** Copia con media vuelta alrededor de la vertical: la rueda derecha a partir de la izquierda, sin poner del revés las letras del neumático ni el emblema de la llanta. */
+export function mediaVuelta(g) {
+  const r = new THREE.BufferGeometry(); for (const k of ['uv', 'color']) r.setAttribute(k, g.attributes[k]); r.setIndex(g.index); for (const [k, n, norm] of [['position', 3, false], ['normal', 4, true]]) { const A = g.attributes[k].array.slice(); for (let i = 0; i < A.length; i += n) { A[i] = -A[i]; A[i + 2] = -A[i + 2]; } r.setAttribute(k, new THREE.BufferAttribute(A, n, norm)); } return r;
+}
 const cercania = { Glass: 2, Lens: 1 }, EJE = new THREE.Vector3(), GIRO = new THREE.Quaternion(), V1 = new THREE.Vector3();
 const malla = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = mat.name !== 'Glass' && mat.name !== 'Lens'; m.receiveShadow = true; m.renderOrder = cercania[mat.name] ?? 0; return m; };
 const deColor = (a, T, mat) => n => mat[n] ??= material(a.materiales[n] ?? { name: n }, T);
@@ -24,7 +28,7 @@ export class Coche3D {
     this.archivo = a; this.ficha = a.nodos[0].extras; this.piezas = {}; this.pivotes = {}; this.abiertas = {}; this.meta = {}; this.mat = mat; this.luces = { Head: 0, Tail: 0, Turn: 0 };
     const M = deColor(a, T, mat), G = a.completo(), geo = {}, O = a.nodos.map(n => { const o = new THREE.Object3D(); o.name = n.name; if (n.translation) o.position.fromArray(n.translation); o.userData = { ...n.extras }; return o; }); a.nodos.forEach((n, i) => n.children?.forEach(c => O[i].add(O[c]))); this.raiz = O[0];
     for (const p in a.piezas) {
-      const z = a.piezas[p], de = z.copia ?? p, L = []; for (const m in G[de] ?? {}) { const k = de + m, g = geo[k] ??= geometria(G[de][m]), q = malla(z.refleja ? geo[k + 'r'] ??= refleja(g) : g, M(m)); O[z.i].add(q); L.push(q); }
+      const z = a.piezas[p], de = z.copia ?? p, L = []; for (const m in G[de] ?? {}) { const k = de + m, g = geo[k] ??= geometria(G[de][m]), q = malla(z.refleja ? geo[k + 'r'] ??= refleja(g) : z.vuelta ? geo[k + 'v'] ??= mediaVuelta(g) : g, M(m)); O[z.i].add(q); L.push(q); }
       this.piezas[p] = { nombre: p, nodo: O[z.i], centro: new THREE.Vector3(...z.centro), mallas: L };
     }
     for (const o of O) if (o.userData.pivote_de) { const k = o.userData.pivote_de; this.pivotes[k] = o; o.userData.reposo = { p: o.position.clone(), q: o.quaternion.clone() }; if (this.piezas[k]) this.piezas[k].pivote = o; }
