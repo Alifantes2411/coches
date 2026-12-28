@@ -1,4 +1,19 @@
-# Informe de la mejora de imagen (1.12.0)
+# Informe de la mejora de imagen (1.12.0 y 1.17.0)
+
+## Lo que añade la 1.17.0
+
+| Qué | Cómo | Dónde | Se quita en |
+|---|---|---|---|
+| Color de cine | Virado partido después de la curva fílmica: sombras hacia el azul, luces hacia el ámbar, sin cambiar el brillo. Con cielo cubierto se queda en un tercio | `TONES` y `split()` en `post.js` | Efectos → Color |
+| Luz en el aire | Con el sol de cara, lo que está lejos se enciende hacia él, según la distancia | `veil` en `post.js` | Efectos → Luz en el aire |
+| Aire caliente | Con sol y asfalto seco, lo que queda entre 60 y 900 m ondula un par de píxeles | `shimmer()` en `post.js` | Efectos → Aire caliente |
+| Desenfoque según la velocidad | El obturador se abre hasta 1,9 veces entre 85 y 215 km/h | `shut` en `post.js` | Efectos → Desenfoque |
+| Halo de las luces | 0,10 de noche, 0,07 con lluvia y 0,06 al sol; antes, 0,055 siempre | `setWorld` en `main.js` | Efectos → Resplandor |
+| Humo y polvo | Nube con jirones que se hace sombra a sí misma; el polvo de la tierra dura más y tapa más | `textures.js`, `fx.js`, `WheelSurfaceVFX.js` | Opciones → Efectos en la pista |
+
+Todo son cuentas dentro de pasadas que ya existían: no hay ninguna pasada nueva.
+
+# Lo de la 1.12.0
 
 Qué se ha cambiado, con qué valores, qué se ha descartado y cómo se deshace. La física, los controles, los trazados, los menús y la identidad del juego no se han tocado, salvo la página nueva de efectos y el botón de mirar atrás.
 

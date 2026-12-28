@@ -29,5 +29,5 @@ Colores: `#f6f6f2` y `#ffc73a`, los mismos `--ink` y `--sel` de los menús. El l
 - `productName: "Coches"` y `name` de `escritorio/package.json`: de ahí sale la carpeta `%APPDATA%\Coches`, donde están las partidas y los ajustes.
 - La clave `juego-carreras` de los ajustes y las de las partidas.
 - `Coches.exe`, la carpeta `Programs\Coches` y las claves `Software\Coches` y `Uninstall\Coches`: así se instala encima y no al lado.
-- `Coches-Instalador.exe` y el repositorio de `escritorio/actualizar.cjs`: las versiones ya instaladas buscan justo ese nombre.
+- `Coches-Instalador.exe` y el repositorio de `escritorio/actualizar.cjs`: las versiones ya instaladas, hasta la 1.16.4, buscan justo ese nombre. Desde la 1.17.0 vale también `The-Last-Tenth-<versión>-Instalador.exe`.
 - La palabra «coches» cuando habla de coches («103 coches, 87 circuitos»): no vale un buscar y reemplazar.

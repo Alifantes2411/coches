@@ -39,19 +39,26 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `src/cantera.js` 33 l. Herramientas de obra para levantar monumentos sobre las mallas de ciudad.js: prismas, cuerpos de revolución, huecos con jambas, linternas, estatuas y estanques. **Tiene:** PI, inside, grey, obra, verde
 - `src/carga.js` 39 l. Pantallas de carga: al abrir el juego y al cambiar de circuito. El trazado se dibuja a medida que avanza la carga. **Tiene:** first, card, progress
 - `src/carrera.js` 278 l. Modo carrera: partida con dinero, coches comprados, precios, límites de cada motor, licencias y torneos. Sin dependencias gráficas. **Tiene:** START, partPrice, gradeNow, gradeText, NEEDS, arrivals, lockOf, LICENSE, powerOf, fitting, roomOf, arcadeIn, newCareer, cleanCareer, garage, SAVES, inUse, cleanSaves, listSaves, pickSave, dropSave, settle, buyCar, resale, sellCar, ORIGINS, AGES, cleanName,…
+- `src/cars/archivos3d.js` 15 l. De dónde salen los coches de Blender: un guion por coche en la carpeta coches3d, al lado de coches.html (los hace tools/coches3d.mjs). Cargados como guiones valen igual desde el disco que… **Tiene:** abre3d
 - `src/cars/atlas.js` 52 l. Atlas de detalles de la carrocería: cuatro vistas (costado, techo, frente y zaga) dibujadas en un lienzo por capas. **Tiene:** S, viewsOf, atlasUV, Sketch, paintAtlas, atlasMaps, paintAside, NAMES
 - `src/cars/body.js` 251 l. Carrocería: superficie implícita (siluetas lateral, en planta y frontal fundidas) -> malla lisa **Tiene:** smooth, lerp, curve, table, archD, makeField, meshField, buildBody
 - `src/cars/c3.js` 74 l. Citroën C3 (1.ª generación, restyling 2005-2009), 5 puertas (medidas calcadas de fotos reales) **Tiene:** C3
-- `src/cars/car.js` 194 l. Monta un coche completo: carrocería, cristales, faros, ruedas, interior y luces. Las mallas llegan hechas (horno.js); aquí se visten. **Tiene:** loadModel, isLoaded, dropModel, adopt, ownParts, createCar, drawCluster, MODELS
+- `src/cars/car.js` 183 l. Monta un coche completo: carrocería, cristales, faros, ruedas, interior y luces. Las mallas llegan hechas (horno.js); aquí se visten. **Tiene:** loadModel, fallos, isLoaded, dropModel, adopt, ownParts, createCar, drawCluster, MODELS
 - `src/cars/clio.js` 63 l. Renault Clio II fase 2 (2001), 3 puertas. Contornos leídos sobre fotos reales proyectadas en el volumen (vistas en metros; 'fan' y 'fanR' en ángulo, altura). **Tiene:** CLIO
+- `src/cars/coche-juego.js` 238 l. Los coches de Blender dentro del juego. Da lo mismo que `createCar` de car.js (color, taller, ruedas, luces, daños…) montado sobre Coche3D (nivel 0) y CocheLigero (1 y 2). **Tiene:** modelo3d, sueltaModelo, crearCoche
+- `src/cars/coche3d.js` 114 l. Coches modelados en Blender: monta en Three.js lo que lee `formato3d.js` y da funciones sencillas para abrir puertas, capó y portón, girar ruedas y **Tiene:** geometria, refleja, mediaVuelta, aparta, mallas0, mallasN, variante, sueltaMallas, Coche3D, CocheLigero, cargaCoche, cargaNiveles, abreCoche, abreComun
 - `src/cars/common.js` 46 l. Estilos de acabado compartidos por el atlas (h = relieve en metros) **Tiene:** ST, circle, bump, archPath, widthOf, windowCut, tailLamp, LENS, headLamp, mirrorZ, fan, fanR, Z0, rectP
+- `src/cars/comunes.js` 22 l. Lo que comparten los coches de siempre (car.js) y los de Blender (coche-juego.js): acabados del taller, corona del disco al rojo y fogonazo del escape. **Tiene:** FINISH, CAL, GILT, SHADE, glowRing, flameGeo, flameMaterial
 - `src/cars/corsa.js` 61 l. Opel Corsa C (2001), 3 puertas. Contornos leídos sobre fotos reales proyectadas en el volumen. **Tiene:** CORSA
 - `src/cars/damage.js` 109 l. Daños visibles. La deformación se calcula en la tarjeta gráfica a partir de los mismos números que usa la física **Tiene:** PART, damageUniforms, regionOf, damageable
+- `src/cars/deforma3d.js` 171 l. Cálculo de la deformación de los coches 3D. `nucleo` es una función cerrada, sin nada de fuera, para poder ejecutarla en un Worker (se le pasa su propio texto): el hilo del juego **Tiene:** nucleo, puertoAqui, preparaHilo
 - `src/cars/delta.js` 89 l. Lancia Delta HF Integrale Evoluzione (1991-1992), 5 puertas. Contornos leídos sobre fotos reales (medidas en metros). **Tiene:** DELTA
+- `src/cars/destruccion.js` 195 l. Destrucción de los coches 3D: mueve los vértices de verdad a partir de cada golpe (punto, dirección, fuerza y forma de lo golpeado) y los va acumulando. **Tiene:** FORMAS, CUPO, Destruccion, desdeZonas, preparaHilo
 - `src/cars/driver.js` 95 l. Piloto sentado: mono, arnés, guantes y casco integral. Una sola malla con huesos: los brazos siguen al volante, la mano derecha va a la palanca al cambiar y la cabeza mira hacia la curva. **Tiene:** driverTemplate, Driver
 - `src/cars/espejo.js` 29 l. Los coches de medidas libres se guardan a medias: solo el lado derecho (z > 0). Aquí se separa esa mitad al hornear y se rehace la otra al cargar. **Tiene:** flip, both, merge, pairs
 - `src/cars/externo.js` 37 l. Coches cuya carrocería es de un artista 3D (créditos en el README). tools/coche3d.mjs deja el modelo en src/assets/modelos3d; **Tiene:** supply, dress
 - `src/cars/fiesta.js` 68 l. Ford Fiesta Mk4 restyling (2000), 3 puertas (medidas calcadas de fotos reales) **Tiene:** FIESTA
+- `src/cars/formato3d.js` 127 l. Lectura de los coches modelados en Blender (modelos/coches/*.glb.gz, los escribe tools/blender/empaqueta.mjs). Aquí solo hay datos: nada de Three.js, así que vale también en un Worker o en… **Tiene:** abre, abreComun, CLASE, cifra, cifraEspejo, neumatico, cuentaNeumatico, Archivo, marcaDe, abreCoche
 - `src/cars/guts.js` 35 l. Lo que hay debajo de la chapa: radiador, traviesas, motor y escape (se ven al soltarse piezas). **Tiene:** buildGuts, buildUnder
 - `src/cars/hornear.js` 67 l. Guarda la plantilla de un coche en el formato que lee horno.js. Solo lo usa tools/hornear.mjs. **Tiene:** IDS, ALL, bake, write, THREE
 - `src/cars/horno.js` 38 l. Lee los coches horneados: mallas, atlas y árbol de piezas que tools/hornear.mjs dejó en src/assets/coches. **Tiene:** unpack, read
@@ -65,19 +72,20 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `src/cars/inventados/datos.js` 128 l. Catálogo de coches inventados: carrocería, medidas propias, color, motor y precio. De aquí salen la forma (fabrica.js), la física (tools/fisica.mjs) y el concesionario. **Tiene:** CARS, byId
 - `src/cars/inventados/fabrica.js` 138 l. Convierte un coche del catálogo inventado en una ficha como las de los coches dibujados a mano: medidas, dibujo del atlas y piezas en relieve. **Tiene:** makeSpec
 - `src/cars/inventados/marcas.js` 21 l. Las dieciséis marcas inventadas: de dónde son, a qué se dedican y sus colores. Nada de esto existe: nombres, emblemas e historias son del juego. **Tiene:** BRANDS, BRAND_IDS
-- `src/cars/inventados/montar.js` 48 l. Arma un coche inventado al cargarlo: refleja la mitad guardada y le pone cabina, piloto, ruedas y mecánica de las que comparten todos. **Tiene:** specFor, cabinFor, assemble
+- `src/cars/inventados/montar.js` 50 l. Arma un coche inventado al cargarlo: refleja la mitad guardada y le pone cabina, piloto, ruedas y mecánica de las que comparten todos. **Tiene:** specFor, cabinFor, sinIndice, pilot, assemble
 - `src/cars/inventados/nuevos.js` 75 l. Los veinticinco coches de la versión 1.15: cada uno con su silueta, su cara, su zaga y sus aderezos. Inspirados en épocas y estilos, no en ningún modelo real. **Tiene:** more
+- `src/cars/materiales3d.js` 163 l. Materiales de los coches modelados en Blender (tools/blender). Todos leen las mismas diez texturas; por coche solo cambian la pintura, la llanta y las luces. **Tiene:** TEXTURAS, cargaTexturas, uniformes, comun, delTaller, material
 - `src/cars/mats.js` 46 l. Materiales con nombre: la malla horneada guarda solo [nombre, datos] y el juego lo vuelve a crear al cargar. **Tiene:** define, mat, cv, SHEET, crestMat
 - `src/cars/mini.js` 91 l. Mini Cooper S R53 (2002), 3 puertas. Contornos leídos sobre fotos reales (medidas en metros). **Tiene:** MINI
 - `src/cars/modelos.js` 13 l. Fichas de los diez modelos. **Tiene:** MODELS
 - `src/cars/neon.js` 49 l. Neón: tubos bajo el coche, aros en las ruedas y luz en la cabina, con un color por zona. La luz del suelo se calcula tubo a tubo, con la sombra de las ruedas. **Tiene:** neonLight
 - `src/cars/p206.js` 70 l. Peugeot 206, 3 puertas (medidas calcadas de fotos reales: metros, x adelante, y arriba) **Tiene:** P206
-- `src/cars/paint.js` 155 l. Materiales de la carrocería: pintura con escamas metálicas y barniz, cristales con serigrafía, faros, pilotos y piezas sueltas. **Tiene:** RELIEF, lively, flakeOf, bucketMaterial, paintUniforms, paintMaterial, cutDepth, glassMaterial, pack, slice, coarse, packMaterial, PART
+- `src/cars/paint.js` 157 l. Materiales de la carrocería: pintura con escamas metálicas y barniz, cristales con serigrafía, faros, pilotos y piezas sueltas. **Tiene:** RELIEF, PIGMENT, DRESS, H31, BEADS, lively, flakeOf, bucketMaterial, paintUniforms, paintMaterial, cutDepth, glassMaterial, pack, slice, coarse, packMaterial, PART
 - `src/cars/piezas.js` 40 l. Llantas, alerones, colas de escape y muestras de mecánica de otros autores (créditos en el README). Los prepara tools/piezas.mjs; aquí se ajustan a la medida de cada coche. **Tiene:** fitRim, fitWing, pipesOf, fitTips, samplePart, sampleRim
 - `src/cars/plantilla.js` 151 l. Esculpe un coche a partir de su ficha: carrocería, piezas en relieve, faros, espejos, interior, ruedas y piloto. **Tiene:** sculpt
 - `src/cars/polo.js` 58 l. Volkswagen Polo IV (2002), 3 puertas. Contornos leídos sobre fotos reales proyectadas en el volumen. **Tiene:** POLO
 - `src/cars/punto.js` 56 l. Fiat Punto HGT (1999-2001), 3 puertas. Contornos leídos sobre fotos reales proyectadas en el volumen. **Tiene:** PUNTO
-- `src/cars/tuning.js` 213 l. Piezas del taller de tuning. No hay una por coche: se mide la carrocería de cada modelo y se generan encima, así encajan en todos. **Tiene:** ownPaint, PARTS3D, tipsOf, neonPath, buildKit
+- `src/cars/tuning.js` 217 l. Piezas del taller de tuning. No hay una por coche: se mide la carrocería de cada modelo y se generan encima, así encajan en todos. **Tiene:** ownPaint, PARTS3D, tipsOf, neonPath, buildKit
 - `src/cars/vinilos.js` 65 l. Vinilos: se dibujan en un lienzo con tres tiras (costado derecho, costado izquierdo y desarrollo de morro a zaga) que la pintura proyecta sobre el coche. **Tiene:** wrapTexture
 - `src/cars/wheel.js` 91 l. Ruedas: neumático con dibujo y flanco rotulado, llanta por campo implícito, disco ventilado y pinza. Eje = Z, cara exterior +Z. **Tiene:** rimMaterial, rimPaint, REF, buildWheel
 - `src/catalogo.js` 32 l. Los coches del juego: los diez de marcas reales y los de las dieciséis marcas inventadas. Opciones, «Marcas reales», decide cuáles salen. Sin dependencias gráficas. **Tiene:** SHOP, REAL_IDS, COLORS, NAMES, useReal, ids, known, brands, crestOf, modelOf
@@ -131,14 +139,14 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `src/parts.js` 50 l. Piezas del garaje: qué hay montado en cada coche, qué cambia y con qué salen los rivales. Sin dependencias gráficas. **Tiene:** ROWS, SETTINGS, cleanBuild, choices, withPart, knobs, turnKnob, changes, sheetOf, roadOf, stockRivals, rivalBuild, shuffle, rivalsFor, withTyres, dropOf
 - `src/patrocinio.js` 139 l. Los patrocinadores del modo carrera: marcas con su carácter, la negociación por turnos y el contrato, con su objetivo y lo contentas que están contigo. Sin dependencias gráficas. **Tiene:** BRANDS, NAMES, GOALS, goalFor, progress, mood, wageOf, raced, eventDone, appear, week, renew, fit, terms, open, pitch, sign, ARGS, Deal, clean
 - `src/piloto.js` 156 l. Pilotos de pie: mono ignífugo con pliegues, cinturón, botas, guantes y casco integral con visera de espejo. Cada país tiene su equipación, que también llevan puesta dentro del coche. **Tiene:** Pilot, flagReady, POSE_IDS, dressSeat
-- `src/post.js` 192 l. Imagen final: dibuja la escena en alto rango con antialias y le aplica lo que haría una cámara de verdad: **Tiene:** MOVERS, QUALITY, EFFECTS, Post
+- `src/post.js` 198 l. Imagen final: dibuja la escena en alto rango con antialias y le aplica lo que haría una cámara de verdad: **Tiene:** MOVERS, QUALITY, EFFECTS, TONES, Post
 - `src/race.js` 146 l. Carrera: parrilla, semáforo, vueltas, posiciones e IA. **Tiene:** lapsOf, lapsFor, KNOCK, FULL, spotOf, SKILL, skillOf, LEVELS, Race, LENGTHS, cleanLength
 - `src/rain.js` 26 l. Lluvia: gotas estiradas alrededor de la cámara. Todo se mueve en la tarjeta gráfica; aquí solo se acumula lo que han caído y hacia dónde van. **Tiene:** Rain
 - `src/sabias.js` 59 l. Aragón en dos líneas: lo que cuentan las pantallas de carga de sus tres circuitos y la guía. Textos propios sobre hechos conocidos, sin copiar de ninguna parte. **Tiene:** TEMAS, FACTS
 - `src/tareas.js` 86 l. Lo que se puede hacer en una semana del modo carrera, además de correr: unas cosas están siempre y otras solo algunas semanas. Sin dependencias gráficas. **Tiene:** newPrep, cleanPrep, wage, jobs, startJob, endJob, scout, scouted, aimName, lesson, VALE, valeOff, TASKS, TRADE_OF, costOf, tasksNow, taskBlocked, act
 - `src/teclado.js` 48 l. Teclado en pantalla para escribir sin teclado: se maneja con el mando, con las flechas o con el ratón, y mientras está abierto se puede seguir tecleando en uno de verdad. **Tiene:** Keyboard
 - `src/temporada.js` 23 l. Los circuitos de cada torneo según la categoría. En Amateur, los trazados más fáciles del país y de los vecinos; en Turismos entran las calles de la zona y las carreteras; en Élite, lo más… **Tiene:** hardOf, planOf, TITLES
-- `src/textures.js` 14 l. Texturas pequeñas dibujadas al arrancar; las fotográficas están en assets.js. **Tiene:** rng, canvasTex, makeTextures
+- `src/textures.js` 15 l. Texturas pequeñas dibujadas al arrancar; las fotográficas están en assets.js. **Tiene:** rng, canvasTex, makeTextures
 - `src/themes.js` 87 l. Ambiente de cada circuito: luz, cielo, relieve, vegetación y gradas (posición en fracción de vuelta, lado -1 izquierda, longitud, filas). **Tiene:** THEMES, themeFor
 - `src/tienda.js` 148 l. Tienda de piezas: qué hay en cada estante, qué se prueba al mirar cada pieza y qué cambia en el coche. Sin dependencias gráficas. **Tiene:** goods, wearing, worn, effects, classMove, photo, nowName, PAINTS, tinted, paintNow, ROOMS, places, bay, ways, clashes, nowOf, carBars, notable, perLap, SLIPPY, bestBuy, alike, quote
 - `src/torneos.js` 31 l. Torneos que se pueden correr cuando se quiera, fuera del modo carrera: los clásicos, uno por país, los de rally y los de ciudad. Solo datos. **Tiene:** KINDS, CUPS, cupOf
@@ -150,7 +158,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `src/ui-carrera.js` 93 l. Páginas del modo carrera: comprar, carreras, garaje, tienda, taller y tuning. Usan las mismas filas que el resto del menú (ui.js). **Tiene:** eur, cupOf, careNote, careerPages, enterCareer
 - `src/ui-datos.js` 95 l. Calendario de pared, central de estadísticas y prueba contra el fantasma. Las tres comparten la forma: los mandos a la izquierda y el lienzo a la derecha. **Tiene:** calendar, LINES, evolution, trend, times, guidePages, placeRow, dataPages, chronoPages, lengthRow, eur
 - `src/ui-hub.js` 207 l. Central del modo carrera: mosaico con fotos, próxima prueba, noticias y clasificación; y las páginas de la clasificación, los pilotos, los torneos de la temporada y el ascenso. **Tiene:** wetNote, carShot, photoOf, myShot, soloOf, frame, develop, hubPages, pilotCard, pilotSheet, rivals, diffText, yearNote, yearGap, byRank, final, visit, leave, tableRow, tiles, flip, hop, trialSheet, resultOf
-- `src/ui-inicio.js` 104 l. Portada, torneos, galería de circuitos y opciones por apartados: los mismos mosaicos con fotos del modo carrera. **Tiene:** gallery, startPages
+- `src/ui-inicio.js` 105 l. Portada, torneos, galería de circuitos y opciones por apartados: los mismos mosaicos con fotos del modo carrera. **Tiene:** gallery, startPages
 - `src/ui-marcas.js` 48 l. Concesionario: se elige la marca en una tira y el mapa del mundo vuela al país del que es. A la izquierda, sus coches. **Tiene:** brandsPage, brands, pickBrand, modelsPage, models, pickModel, turnColor
 - `src/ui-oficio.js` 56 l. El taller por dentro: se elige un encargo, se hace con las manos (con mando, teclado o ratón) y se cobra según cómo quede. Los juegos están en oficio.js; aquí se pintan y se les da la… **Tiene:** shopFloor
 - `src/ui-pasos.js` 22 l. Preparar una carrera por pasos: qué se corre, con qué coche, cómo y, al final, un resumen con todos los datos antes de salir. Lo usan todas las carreras, dentro y fuera del modo carrera. **Tiene:** flowOf, before, onward, steps, chosen, facts, strip, summary
@@ -193,7 +201,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `engine/physics/brakes/brakes.ts` 32 l. Frenos: reparto entre ejes, calentamiento y pérdida de fuerza por temperatura. El límite de adherencia lo pone el neumático. **Tiene:** Brakes
 - `engine/physics/chassis/hull.ts` 48 l. Carrocería contra el suelo cuando el coche vuelca: ocho esquinas (bajos y techo) que golpean, rozan y lo dejan parado de lado, boca arriba o de pie. **Tiene:** Hull
 - `engine/physics/chassis/rigidBody.ts` 62 l. Sólido rígido de 6 grados de libertad. Acumula fuerzas en ejes mundo e integra con Euler semiimplícito. **Tiene:** RigidBody
-- `engine/physics/damage/damage.ts` 151 l. **Tiene:** ZONE, ZONES, ZONE_AT, Part, PARTS, Damage
+- `engine/physics/damage/damage.ts` 192 l. **Tiene:** ZONE, ZONES, ZONE_AT, MAX_HITS, Hit, Part, PARTS, Damage, SAVED
 - `engine/physics/drivetrain/driveline.ts` 90 l. **Tiene:** Driveline
 - `engine/physics/drivetrain/engine.ts` 31 l. Motor: par por interpolación de régimen, llenado con retardo (admisión o turbo), apoyo eléctrico, retención, ralentí y corte. **Tiene:** Engine
 - `engine/physics/drivetrain/gearbox.ts` 38 l. Caja de cambios manual pilotada: corte de par, cambio de relación y reenganche del embrague. **Tiene:** Gearbox
@@ -235,7 +243,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `engine/tests/scenarios/weather.test.ts` 56 l. Clima y firmes: tierra, agua, viento y rebufo sobre coches de verdad.
 - `engine/tests/unit/chassis.test.ts` 36 l.
 - `engine/tests/unit/components.test.ts` 86 l.
-- `engine/tests/unit/damage.test.ts` 43 l.
+- `engine/tests/unit/damage.test.ts` 61 l.
 - `engine/tests/unit/dependencies.test.ts` 26 l. Hace cumplir la matriz de dependencias del README: cada carpeta solo importa lo permitido.
 - `engine/tests/unit/drivetrain.test.ts` 36 l.
 - `engine/tests/unit/math.test.ts` 16 l.
@@ -253,25 +261,69 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `tools/actualizar.mjs` 19 l. Prueba la descarga de actualizaciones contra un servidor de mentira: node tools/actualizar.mjs
 - `tools/arcade.mjs` 33 l. Conducción arcade: node tools/run.mjs arcade. Comprueba que se maneja como debe, que es igual para todos y que la realista no la nota.
 - `tools/balance.mjs` 9 l. recuperación: choca contra el muro y sale marcha atrás
-- `tools/blender/equipo.py` 51 l. Equipamiento y juntas de cada coche: puertas, cara, zaga, llantas y remates. Medidas en metros. **Tiene:** O
+- `tools/blender/acabados.py` 592 l. Texturas propias, generadas por código y compartidas por todos los coches. **Tiene:** rgb, lin, fuente, ruido, celdas, norm, _liso, _grano, _cuero, _tela, _moqueta, _bajos, _cepillado, _fundido, _carbono, _malla, _panal, _radiador, _estrias, _prismas, _disco, _etiqueta, _perf, tesela, recorte, doblar, en_tesela, _u8, _srgb, atlas, _relojes,…
+- `tools/blender/aderezos.py` 458 l. Remates con nombre propio que llevaban los coches del juego: alerones, viseras, tomas, ollares, bacas, rueda de repuesto, parachoques cromados, barras de luz… **Tiene:** cerrado, ala, Aderezos, prepara
+- `tools/blender/aprobado.py` 37 l. Compara los coches con las fotos de las hojas aprobadas: misma cámara, misma luz. **Tiene:** lee, cambio
+- `tools/blender/banco.js` 24 l. Banco de pruebas de los coches 3D en Three.js: lo usan `banco.mjs` (comprobaciones y fotos) y la demostración.
+- `tools/blender/banco.mjs` 13 l. Abre los coches exportados en un Chromium de verdad. Se usa como biblioteca: `import { abre } from './banco.mjs'`. **Tiene:** abre
+- `tools/blender/cajas.py` 94 l. Cada pieza que se suelta, en su sitio: que su caja no se salga de lo razonable, que no invada la de la vecina y que el lado derecho sea el espejo del izquierdo. **Tiene:** cajas, invade, clase, medidas, revisa
+- `tools/blender/cara.py` 829 l. Cara y zaga: faros, pilotos, parrillas y tomas, antinieblas, matrículas, emblema y rótulos. **Tiene:** dentro, cruces, base, coloca, cuenco, bola, Cara
+- `tools/blender/caras.py` 162 l. Dibujo de la cara, la zaga y el costado de los 125 coches que salen del generador. Una entrada por coche; las formas y coordenadas se explican en rostros.py. **Tiene:** C, alas, ancha, barras2, ranuras, onda
+- `tools/blender/chapa.py` 665 l. Chapa: convierte cada zona recortada de la superficie en una pieza con junta, canto redondeado, vuelta y cara interior, **Tiene:** tira, alisa, tubo, bajo_chapa, aligera, justos, Chapa
+- `tools/blender/coche.py` 175 l. Un coche entero: junta la chapa, la cara, las ruedas, los remates, el interior y la mecánica a partir de su ficha. **Tiene:** Coche
+- `tools/blender/compara.js` 15 l. El coche actual y el nuevo en la misma escena, con la misma luz, la misma cámara y el mismo golpe.
+- `tools/blender/compara.mjs` 18 l. Coche ACTUAL y NUEVO juntos, con la misma cámara y la misma luz: `node tools/blender/compara.mjs salida "id id…" [vistas] [ancho]`. Escribe <salida>/<id>_<vista>_{actual,nuevo}.png y cuenta…
+- `tools/blender/comprueba.py` 330 l. Comprobaciones de un coche ya construido: despiece completo, medidas de la ficha, mallas sanas y piezas que se abren sin atravesar nada. **Tiene:** junta, choca, lejos, aperturas, mallas, medidas, fuera, faros_tapados, asoma, hundido, rotulos, _borde, tapados, forro, reves, rasgos, todo
+- `tools/blender/comun.py` 247 l. Prepara los coches para el juego. Lo que se repite de unos a otros (asientos, volante, motor, llantas, frenos, muelles, bisagras, tornillos…) se guarda una sola vez en **Tiene:** nivel, marca, Comunes, abre_ejes, simetria, Escribe, malla_gl, crudo, crudo_comun, node, main
+- `tools/blender/demo/demo.js` 40 l. Demostración del piloto: página suelta, sin servidor. La monta `demo.mjs` con los tres coches y las texturas dentro.
+- `tools/blender/demo/demo.mjs` 8 l. Monta la demostración en un solo archivo HTML: `node tools/blender/demo/demo.mjs praline,kaminari,correcaminos modelos/piloto/demostracion.html`
+- `tools/blender/empaqueta.mjs` 84 l. Escribe el .glb de un coche (o el de las piezas comunes) a partir de lo que deja comun.py. glTF 2.0 con EXT_meshopt_compression y todo el archivo en gzip.
+- `tools/blender/equipo.py` 52 l. Equipamiento y juntas de cada coche: puertas, cara, zaga, llantas y remates. Medidas en metros. **Tiene:** O
+- `tools/blender/escena.py` 141 l. Lleva un coche montado a Blender: mismos materiales que saldrán en el .glb, con la misma jerarquía de pivotes. **Tiene:** _img, _normal, _por, material, materiales, malla, suelta
+- `tools/blender/estudio.py` 155 l. Plató fotográfico: luz de estudio propia (cajas de luz calculadas, sin HDRI ajeno) y cámaras fijas para comparar coches. **Tiene:** to_bl, softboxes, scene, bsdf, floor, add, shoot, hoja
+- `tools/blender/exporta.py` 219 l. Árbol de nodos, ficha y .blend de trabajo de un coche. Los datos para el juego los prepara `comun.py` y los escribe `empaqueta.mjs`. **Tiene:** arbol, masa, ojos, anclas, ficha, _mats, copias, blend
 - `tools/blender/fichas.py` 52 l. Fichas de forma de los coches: líneas de diseño, sección, caras y equipamiento. Medidas en metros.
-- `tools/blender/forma.py` 255 l. Superficie de la carrocería: una jaula de cuadros sacada de las líneas del coche (capó, cintura, techo, planta y sección) y subdividida. **Tiene:** Shape
-- `tools/blender/malla.py` 584 l. Núcleo de malla: subdivisión con pliegues, cortes por contorno y acabado de piezas (junta, canto, grosor). **Tiene:** unit, smooth, lerp, curve, _edges, catmull, subdivide, fit, Mesh, join, from_quads, _mid, _split, _tri_edges, refine, imprint, soften, sdf, offset_poly, loops, _inward, ribbon, inset, panel, sheet, grid, orient, box, rot, turn, lathe, sweep, orient_local,…
-- `tools/blender/piezas.py` 257 l. Despiece de la carrocería: corta la superficie por sus juntas y da a cada pieza canto, grosor y fondo. **Tiene:** Patch, Car
+- `tools/blender/forma.py` 277 l. Superficie de la carrocería: una jaula de cuadros sacada de las líneas del coche (capó, cintura, techo, planta y sección) y subdividida. **Tiene:** desdobla, Shape
+- `tools/blender/genera.py` 131 l. Junta forma, puertas, cristales, cara y remates de un coche a partir de su clase, su marca, su año y sus decisiones de dibujo. **Tiene:** llanta, ficha, equipo, juntas
+- `tools/blender/habitaculo.py` 532 l. Interior: suelo, salpicadero, relojes, volante, asientos, consola, paneles de puerta y bandeja o caja de carga. **Tiene:** cojin, hacia, Habitaculo, _inward_plano
+- `tools/blender/hace_reparto.py` 31 l. Escribe modelos/reparto.json y modelos/reparto.md: qué arquetipo lleva cada uno de los 128 coches y qué rasgos conserva del coche que ya había en el juego.
+- `tools/blender/hojas.py` 28 l. Hojas de imágenes rotuladas: `hoja(ruta, filas, titulo)` con filas = [[(archivo, rótulo), …], …]. **Tiene:** hoja
+- `tools/blender/identidad.py` 607 l. Identidad de cada coche: lee en la ficha del catálogo (la misma con la que se dibuja el coche actual del juego) la cara, la zaga y los remates, los pasa a **Tiene:** cabina, anillo, Viejo, media, Nuevo, libra_rueda, aplica, _area, _libra_toma, rasgos
+- `tools/blender/juego.js` 26 l. Los coches tal como los usa el juego (createCar de car.js), en la escena de pruebas. Con `window.SIN_COCHES3D`, los de siempre.
+- `tools/blender/juego.mjs` 10 l. Fotos de los coches con la interfaz del juego: `COCHES=carpeta node tools/blender/juego.mjs salida casos.json [ancho] [nuevo,actual]`. Casos: [{ n: nombre, id, v: vista | "puesto" | [ojo,…
+- `tools/blender/lote.py` 99 l. Genera coches por lotes. Cada coche va por pasos (construir, comprobar y, si se pide, dibujar) y un fallo se apunta en el registro sin parar el resto. **Tiene:** apunta, guarda, carga, coche
+- `tools/blender/luz.js` 13 l. Luz de exterior hecha con código para mirar los coches: cielo con horizonte marcado, suelo oscuro y unas nubes suaves que dibujan la chapa. **Tiene:** entorno
+- `tools/blender/malla.py` 646 l. Núcleo de malla: subdivisión con pliegues, cortes por contorno y acabado de piezas (junta, canto, grosor). **Tiene:** unit, smooth, lerp, curve, _edges, catmull, subdivide, fit, Mesh, join, from_quads, _mid, _split, _tri_edges, refine, imprint, soften, sdf, offset_poly, loops, _inward, ribbon, inset, panel, sheet, grid, orient, box, rot, turn, lathe, sweep, orient_local,…
+- `tools/blender/materiales.py` 167 l. Materiales compartidos. Casi todo lo que no es pintura, cristal ni luz va en un solo material, `Detail`, con una paleta en textura: **Tiene:** casilla, recorte, rgb, lin, fuente, atlas, neumatico
+- `tools/blender/mecanica.py` 342 l. Lo que hay debajo de la chapa: motor, radiador, traviesas, suspensión y transmisión. Formas sencillas pero en su sitio. **Tiene:** Mecanica
+- `tools/blender/montaje.py` 274 l. Junta todo lo que forma un coche en piezas con pocos materiales: reparte coordenadas de textura en metros, tintes y oclusión ambiental. **Tiene:** eje_caras, caja_uv, cuadricula, junta, suelda, voltea, Montaje, luz
+- `tools/blender/nervios.py` 165 l. Relieve de la chapa: líneas de carácter, hombros, conchas, domos del capó y labios de los pasos de rueda. **Tiene:** desplaza, afina, polilinea, cresta, Nervios
+- `tools/blender/parrilla.mjs` 22 l. Parrilla de 12 con los coches ACTUALES y con los NUEVOS en las mismas condiciones (misma escena, luz, cámara de carrera y reparto de detalle): triángulos, llamadas y tiempo por fotograma.
+- `tools/blender/piezas.py` 444 l. Despiece de la carrocería: corta la superficie por sus juntas y da a cada pieza canto, grosor y fondo. **Tiene:** contorno, Patch, Car
+- `tools/blender/piloto.py` 22 l. Renders finales y `.blend` del piloto a partir de los coches ya generados: python piloto.py <carpeta con los .pkl> <salida> id…
+- `tools/blender/prueba.mjs` 46 l. Prueba automática de los coches 3D exportados, en Chromium con Three.js: `node tools/blender/prueba.mjs praline,kaminari,…`. Sale con error si algo falla.
+- `tools/blender/remates.py` 996 l. Remates exteriores: retrovisores, tiradores, limpias, escape, molduras, alerón, tomas del capó, faldones, aletines, antena y bajos vistos. **Tiene:** concha, perfil_ala, Remates
+- `tools/blender/reparto.py` 157 l. Reparto de los 128 coches: arquetipo de cada uno y las decisiones de dibujo que lo hacen distinto de los demás. **Tiene:** C
+- `tools/blender/rostros.py` 154 l. Cara, zaga y costado de cada coche: rasgos de su marca, hechos como los haría su época y colocados sobre su propia forma. **Tiene:** rect, Lienzo, trap, hexa, oval, bigote, sube, escudo, corazon, T, lateral, niebla, costado, capo
+- `tools/blender/ruedas.py` 347 l. Ruedas: neumático, llanta de radios o tapacubos, disco y pinza. Se dibujan con el buje en el origen, el eje en y y la cara de fuera hacia +y. **Tiene:** sm, neumatico, gira_y, llanta, base, freno, banda, Ruedas
+- `tools/blender/siluetas.py` 110 l. Hoja de siluetas: perfil en negro y a escala de cada coche, sacado de su ficha sin construir el modelo, y medida de parecido entre todos. **Tiene:** perfil, dibuja, medida, fichas, principal
+- `tools/blender/trazos.py` 274 l. De unas pocas decisiones de diseño (altura, capó, luna, caída del techo, zaga, cintura, morro…) a la ficha de forma y a los cortes de puertas y cristales. **Tiene:** forma, cristales, _atras, ventanas
 - `tools/blender/ver.py` 81 l. Vista rápida: python ver.py <coche,…> [vistas] [carpeta] **Tiene:** to_bl, scene, add, mat, floor, shoot
 - `tools/busca.mjs` 10 l. Busca en el código sin soltar líneas enteras (las hay de miles de letras): node tools/busca.mjs texto [archivo o carpeta] [letras alrededor]. Con -f nombre enseña la función o constante…
 - `tools/capturas.mjs` 58 l. Capturas para el repositorio: node tools/capturas.mjs <carpeta> menus | podio | zaragoza | aragon | copa <alcaniz|riglos> | carga | pista | taller | golpe <circuito> <coche> | rally…
-- `tools/carrera.mjs` 120 l. Pruebas del modo carrera: partida, tiendas, límites, categorías y premios. node tools/run.mjs carrera
+- `tools/carrera.mjs` 126 l. Pruebas del modo carrera: partida, tiendas, límites, categorías y premios. node tools/run.mjs carrera
+- `tools/carrera3d.mjs` 60 l. Una carrera de verdad con los coches de Blender: cargar, correr, chocar fuerte, piezas sueltas, puertas y capó, cámara interior, fantasma, taller, menú y memoria.
 - `tools/carteles.mjs` 13 l. Fotos del concesionario, hechas con el propio juego: node tools/carteles.mjs [ids…]. Guarda src/assets/carteles.json. Antes hay que tener dist/coches.html montado.
 - `tools/choques.mjs` 31 l. Banco de choques en las dos conducciones: node tools/run.mjs choques. Que nadie se atraviese, que un roce no haga trompo, que un golpe en la zaga sí, y que volcar sea posible, raro y con…
 - `tools/circuitos.mjs` 61 l. Dibuja los circuitos nuevos del campeonato (src/paises.js) → engine/data/tracks/mundo.json. Cada uno sale siempre igual de su nombre.
 - `tools/coche3d.mjs` 130 l. Convierte un coche hecho por un artista 3D (GLB de Sketchfab) en la carrocería de un coche del juego y la guarda en src/assets/modelos3d.
+- `tools/coches3d.mjs` 16 l. Hace dist/coches3d: un guion por coche de Blender (modelos/coches/*.glb.gz) y otro con las piezas y las texturas comunes. La carpeta no se guarda en git: la generan `npm run build` y el… **Tiene:** hazCoches3d
 - `tools/derrapes.mjs` 16 l. Carrera en arcade con siete rivales y sus toques, llevada como con teclado (todo o nada) y como con mando: nadie debe dar la vuelta sin tirar del freno de mano. node tools/run.mjs derrapes…
 - `tools/dificultad.mjs` 14 l. Mide lo difícil que es cada circuito, de 0 a 100, y lo guarda en src/assets/dificultad.json: con eso se reparten los torneos por categorías (src/mundo.js). node tools/run.mjs dificultad
 - `tools/e2e.mjs` 321 l. Prueba del juego con un mando de PS5 simulado: node tools/e2e.mjs a (menús y mando) | t (música y sonidos) | b [circuito] [easy|normal|hard] [clima] (carrera completa con gatillos y stick)…
 - `tools/economia.mjs` 40 l. Equilibrio del modo carrera: jugadores que conducen siempre a un nivel fijo viven varias temporadas con las reglas de verdad (tienda, grados, almacén, neumáticos, golpes, torneos y premios). **Tiene:** life
 - `tools/eje.mjs` 4 l. node tools/run.mjs eje <pista.json>: el eje que de verdad traza el motor con esa pista, un punto cada dos metros. Lo usa recursos/zaragoza.py para medir los anchos donde caen y no donde los…
-- `tools/escritorio.mjs` 27 l. Prepara el programa para Windows: node tools/escritorio.mjs → dist/instalador/Coches-Instalador.exe. Necesita makensis (paquete nsis). Con «linux» deja solo la carpeta para probarlo aquí
+- `tools/escritorio.mjs` 28 l. Prepara el programa para Windows: node tools/escritorio.mjs → dist/instalador/The-Last-Tenth-<versión>-Instalador.exe. Necesita makensis (paquete nsis). Con «linux» deja solo la carpeta…
 - `tools/fama.mjs` 27 l. Tu fama: cuánto se tarda en ganarla según cómo corras, los actos con aficionados y las entrevistas.   node tools/run.mjs fama
 - `tools/feel.mjs` 111 l. Pruebas de las sensaciones al volante, sin navegador: npm test, o suelto con
 - `tools/fisica.mjs` 32 l. Fichas de física de los coches inventados, sacadas de su forma y de su motor (inventados/datos.js y cuerpos.js):  node tools/run.mjs fisica
@@ -310,6 +362,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `tools/tacto.mjs` 22 l. Mide el tacto de conducción en una explanada: node tools/run.mjs tacto [coches]
 - `tools/taller.js` 34 l. Banco de pruebas de los coches inventados (solo desarrollo): esculpe, monta y retrata. **Tiene:** ready, size, build, shot, D
 - `tools/taller.mjs` 10 l. node tools/taller.mjs <salida.png> <id,id…|marca> <vista,vista…> [ancho]: hoja de contactos de los coches inventados, sin hornear
+- `tools/tienda3d.mjs` 27 l. Pasa por todas las opciones del taller y de Personalizar con un coche de Blender: ninguna falla y las que se ven, se ven.
 - `tools/trackcheck.mjs` 6 l. Resumen de un circuito y sus coordenadas:  node tools/run.mjs trackcheck <circuito> [salida.json]
 - `tools/trompos.mjs` 11 l. Conduce como una persona con mando (gas a tope o nada, frena tarde, corrige con retraso) y cuenta derrapes y trompos: node tools/run.mjs trompos [circuito] [coche…]   (AL: cuánto apura, 1… **Tiene:** pilota
 - `tools/urbanos.mjs` 38 l. node tools/run.mjs urbanos medir <trozo> <de cuántos> <carpeta>: da vueltas de verdad con la IA en los dos tipos de conducción; urbanos unir <carpeta>: las apunta en src/assets/tiempos*.json **Tiene:** trace

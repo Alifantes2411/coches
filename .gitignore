@@ -1,6 +1,5 @@
 node_modules
-dist/instalador/
-dist/coches3d/
+dist/
 prueba/
 __pycache__
 modelos/registro.json.lock

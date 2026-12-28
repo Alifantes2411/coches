@@ -1,35 +1,67 @@
-# Crea el instalador y lo prueba en un Windows de verdad: instala, abre, corre, sale, se actualiza y desinstala
+# Crea el instalador, lo prueba en un Windows de verdad (instala, abre, corre, sale, se actualiza y desinstala) y, si pasa, publica la versión en Releases con su número.
+# No se usan artifacts para el instalador: gastan el espacio de Actions. Solo se conservan los instaladores de las tres últimas versiones
 name: Instalador de Windows
+run-name: 'The Last Tenth · ${{ github.event.head_commit.message || github.ref_name }}'
 on:
   push:
-    paths: ['dist/coches.html', 'dist/coches2.js', 'dist/ciudad.js', 'dist/zonas.js', 'dist/musica/**', 'modelos/coches/**', 'modelos/texturas/**', 'tools/coches3d.mjs', 'escritorio/**', 'tools/escritorio.mjs', 'tools/probar-instalador.mjs', '.github/workflows/instalador.yml']
+    paths: ['package.json', 'escritorio/**', 'tools/escritorio.mjs', 'tools/probar-instalador.mjs', '.github/workflows/instalador.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: instalador
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
 jobs:
   crear:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    outputs: { version: '${{ steps.sube.outputs.version }}', etiqueta: '${{ steps.sube.outputs.etiqueta }}' }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: npm ci
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq nsis
+      - run: node tools/version.mjs
+      - run: npm run build
       - run: node tools/escritorio.mjs
-      - uses: actions/upload-artifact@v5
-        with: { name: Coches-Instalador, path: dist/instalador/Coches-Instalador.exe, compression-level: 0, retention-days: 30, if-no-files-found: error }
+      - name: Subir el instalador en un borrador
+        id: sube
+        run: |
+          V=$(node -p "require('./package.json').version"); T=v$V
+          # si esa versión ya está publicada, esto es solo una comprobación y no la toca
+          if [ "$(gh release view "$T" --json isDraft --jq .isDraft 2>/dev/null)" = false ]; then T=v$V-prueba; fi
+          gh release delete "$T" --yes 2>/dev/null || true
+          (cd dist && zip -qr "$RUNNER_TEMP/The-Last-Tenth-$V-navegador.zip" coches.html coches2.js ciudad.js zonas.js musica coches3d)
+          node tools/version.mjs --novedades > "$RUNNER_TEMP/notas.md"
+          gh release create "$T" "dist/instalador/The-Last-Tenth-$V-Instalador.exe" "$RUNNER_TEMP/The-Last-Tenth-$V-navegador.zip" --draft --target "$GITHUB_SHA" --title "The Last Tenth $V" --notes-file "$RUNNER_TEMP/notas.md"
+          echo "version=$V" >> "$GITHUB_OUTPUT"; echo "etiqueta=$T" >> "$GITHUB_OUTPUT"
   probar:
     needs: crear
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
-      - uses: actions/download-artifact@v6
-        with: { name: Coches-Instalador, path: baja }
-      - run: node tools/probar-instalador.mjs baja/Coches-Instalador.exe
+      - run: gh release download "${{ needs.crear.outputs.etiqueta }}" --pattern '*.exe' --dir baja
+      - run: node tools/probar-instalador.mjs "baja/The-Last-Tenth-${{ needs.crear.outputs.version }}-Instalador.exe"
       - uses: actions/upload-artifact@v5
         if: always()
-        with: { name: capturas, path: prueba, retention-days: 7 }
+        continue-on-error: true
+        with: { name: 'capturas-${{ needs.crear.outputs.version }}', path: prueba, retention-days: 3 }
+  publicar:
+    needs: [crear, probar]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Publicar la versión y borrar los instaladores viejos
+        env: { T: '${{ needs.crear.outputs.etiqueta }}' }
+        run: |
+          case "$T" in *-prueba) gh release delete "$T" --yes; exit 0;; esac
+          gh release edit "$T" --draft=false --latest
+          gh release list --exclude-drafts --limit 100 --json tagName --jq '.[3:][].tagName' | while read -r v; do
+            gh release view "$v" --json assets --jq '.assets[].name' | grep -E 'Instalador\.exe$|navegador\.zip$' | while read -r a; do gh release delete-asset "$v" "$a" --yes; done
+          done

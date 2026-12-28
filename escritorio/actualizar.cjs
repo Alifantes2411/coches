@@ -1,6 +1,6 @@
 // Actualiza el programa desde las versiones publicadas en GitHub: mira cuál es la última, la baja, comprueba que es el archivo original y abre su instalador
 const fs = require('fs'), path = require('path'), { createHash } = require('crypto'), { spawn } = require('child_process');
-const REPO = 'Alifantes2411/coches-descargas', NOMBRE = 'Coches-Instalador.exe', nums = v => String(v).replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+const REPO = 'Alifantes2411/coches-descargas', NOMBRE = 'Coches-Instalador.exe', VALE = /^(?:Coches|The-Last-Tenth-\d+\.\d+\.\d+)-Instalador\.exe$/, nums = v => String(v).replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
 /** ¿Es `a` posterior a `b`? Compara número a número: 1.10.0 es posterior a 1.9.0. */
 const posterior = (a, b) => { const A = nums(a), B = nums(b); for (let i = 0; i < 3; i++) if ((A[i] || 0) !== (B[i] || 0)) return (A[i] || 0) > (B[i] || 0); return false; };
 class Actualizador {
@@ -19,7 +19,7 @@ class Actualizador {
   async buscar() {
     const d = await this.ultima().catch(e => { if (e.fija) throw e; return this.ultima(); }); // un corte suelto se reintenta una vez sin molestar
     this.nueva = null; if (!/^v?\d+(\.\d+){0,2}$/i.test(d.tag_name) || !posterior(d.tag_name, this.version)) return { actual: this.version, nueva: '', mb: 0 };
-    const a = (d.assets || []).find(a => a.name === NOMBRE), suma = /^sha256:([0-9a-f]{64})$/.exec(a?.digest || '')?.[1]; if (!suma || a.state === 'starter') throw Error('La versión nueva aún se está publicando. Prueba en unos minutos');
+    const a = (d.assets || []).find(a => VALE.test(a.name)), suma = /^sha256:([0-9a-f]{64})$/.exec(a?.digest || '')?.[1]; if (!suma || a.state === 'starter') throw Error('La versión nueva aún se está publicando. Prueba en unos minutos');
     this.nueva = { version: String(d.tag_name).replace(/^v/i, ''), url: a.browser_download_url, bytes: a.size, suma }; return { actual: this.version, nueva: this.nueva.version, mb: Math.round(a.size / 1e6) };
   }
   limpiar() { try { fs.rmSync(this.dir, { recursive: true, force: true }); } catch { } } // si el instalador aún se está cerrando, se borra la próxima vez

@@ -1,6 +1,6 @@
 # Pendientes
 
-Estado: ⬜ por hacer · 🔧 en marcha · 🧪 programado y probado, saldrá en la próxima versión · ✅ hecho · 💬 espera tu decisión
+Estado: ⬜ por hacer · 🔧 en marcha · 🧪 programado y probado, sale en la 1.17.0 · ✅ hecho · 💬 espera tu decisión
 
 | N.º | Qué | Reparto | Estado |
 |--:|---|---|:-:|

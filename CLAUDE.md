@@ -28,8 +28,7 @@ Las líneas del código son muy largas (miles de letras). Leer un archivo entero
 - Cada archivo empieza con una línea de comentario que dice qué es: de ahí sale `MAPA.md`. `npm run build` lo rehace.
 - Partidas guardadas: una partida vieja tiene que poder abrirse siempre (`cleanSaves` en `src/carrera.js`).
 - Marcas, coches y logotipos, siempre inventados (los 10 coches reales son la excepción que ya existía).
-- `dist/` solo se guarda en git al publicar una versión. `dist/coches3d/` nunca: se genera desde `modelos/coches/`.
-- `dist/coches.html` no puede llegar a 104 millones de bytes: GitHub rechaza archivos de más de 100 MiB. Los `.glb.gz` de los coches se suben una vez y solo si cambian.
+- `dist/` no se guarda en git: son unos 95 MB por versión y sale entero de `npm run build`; GitHub lo construye al publicar. Los `.glb.gz` de `modelos/coches/` sí van en git, pero solo se suben si cambian. Ningún archivo puede pasar de 100 MiB.
 
 ## Pruebas
 
@@ -40,7 +39,7 @@ Las líneas del código son muy largas (miles de letras). Leer un archivo entero
 1. `node tools/version.mjs 1.17.0`: el número sale en la portada del juego, en el programa, en el instalador, en el nombre del archivo, en la etiqueta y en la página de GitHub. **Siempre.**
 2. Su apartado al principio de `NOVEDADES.md`; es el texto de la página de GitHub.
 3. `npm run build`, `npm test` y todas las letras de `e2e`.
-4. Commit «Versión 1.17.0: …» con `dist/` y push. GitHub crea el instalador, lo prueba en Windows y, si pasa, publica la versión en *Releases*.
+4. Commit «Versión 1.17.0: …» y push. Al cambiar el número de `package.json`, GitHub construye el juego, crea el instalador, lo prueba en Windows y, si pasa, publica en *Releases* el instalador y la versión para navegador.
 5. Al usuario, el enlace de descarga, cuando ya se haya comprobado que está.
 
 En GitHub tienen que quedar siempre al menos 5 GB libres: el propio proceso deja los instaladores de las tres últimas versiones y borra los demás. No subas instaladores como *artifact*.

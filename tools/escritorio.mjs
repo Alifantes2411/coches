@@ -1,4 +1,4 @@
-// Prepara el programa para Windows: node tools/escritorio.mjs → dist/instalador/Coches-Instalador.exe. Necesita makensis (paquete nsis). Con «linux» deja solo la carpeta para probarlo aquí
+// Prepara el programa para Windows: node tools/escritorio.mjs → dist/instalador/The-Last-Tenth-<versión>-Instalador.exe. Necesita makensis (paquete nsis). Con «linux» deja solo la carpeta para probarlo aquí
 import fs from 'fs'; import path from 'path'; import { createHash } from 'crypto'; import { execFileSync as run } from 'child_process'; import { hazCoches3d } from './coches3d.mjs';
 const V = '45.8.2', SUM = { win32: '995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3', linux: 'fac4e412c83c71d4fe78c098aba46486db84e76e7511bce28dfe914ee2c737a3' }; // sumas del paquete oficial electron@45.8.2 (checksums.json)
 const so = process.argv[2] === 'linux' ? 'linux' : 'win32', OUT = path.resolve('dist/instalador'), APP = `${OUT}/${so}`, zip = `${OUT}/electron-${V}-${so}-x64.zip`, version = JSON.parse(fs.readFileSync('escritorio/package.json')).version;
@@ -22,6 +22,6 @@ vi.outputToResourceEntries(res.entries); res.outputResource(P); fs.writeFileSync
 const dirs = [], files = []; (function walk(d) { for (const e of fs.readdirSync(path.join(APP, d), { withFileTypes: true })) { const r = path.join(d, e.name); if (e.isDirectory()) { dirs.push(r); walk(r); } else files.push(r); } })(''); const win = s => s.replaceAll('/', '\\'), at = d => '$INSTDIR' + (d ? '\\' + win(d) : '');
 fs.writeFileSync(OUT + '/instalar.nsh', ['', ...dirs].map(d => `SetOutPath "${at(d)}"\n` + files.filter(f => path.dirname(f) === (d || '.')).map(f => `File "${APP}/${f}"`).join('\n')).join('\n') + '\n');
 fs.writeFileSync(OUT + '/borrar.nsh', files.map(f => `Delete "${at(f)}"`).join('\n') + '\nDelete "$INSTDIR\\Desinstalar.exe"\n' + dirs.reverse().map(d => `RMDir "${at(d)}"`).join('\n') + '\nRMDir "$INSTDIR"\n');
-const kb = Math.round(files.reduce((s, f) => s + fs.statSync(`${APP}/${f}`).size, 0) / 1024), exe = OUT + '/Coches-Instalador.exe';
+const kb = Math.round(files.reduce((s, f) => s + fs.statSync(`${APP}/${f}`).size, 0) / 1024), exe = `${OUT}/The-Last-Tenth-${version}-Instalador.exe`; for (const f of fs.readdirSync(OUT)) if (/Instalador\.exe$/.test(f)) fs.rmSync(`${OUT}/${f}`);
 run('makensis', ['-V2', '-INPUTCHARSET', 'UTF8', `-DSALIDA=${exe}`, `-DVERSION=${version}`, `-DKB=${kb}`, `-DICONO=${path.resolve('escritorio/icono.ico')}`, `-DLISTA=${OUT}/instalar.nsh`, `-DLISTA_BORRAR=${OUT}/borrar.nsh`, 'escritorio/instalador.nsi'], { stdio: 'inherit' });
 console.log(exe, (fs.statSync(exe).size / 1048576).toFixed(0) + ' MB; instalado', (kb / 1024).toFixed(0) + ' MB');

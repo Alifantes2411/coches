@@ -6,6 +6,7 @@ SetCompressorDictSize 64
 !include "FileFunc.nsh"
 !define CLAVE "Software\Microsoft\Windows\CurrentVersion\Uninstall\Coches"
 Name "The Last Tenth"
+Caption "The Last Tenth ${VERSION}"
 OutFile "${SALIDA}"
 RequestExecutionLevel user ; se instala solo para ti: no pide permisos de administrador
 InstallDir "$LOCALAPPDATA\Programs\Coches"
@@ -19,6 +20,7 @@ VIAddVersionKey "LegalCopyright" ""
 !define MUI_ICON "${ICONO}"
 !define MUI_UNICON "${ICONO}"
 !define MUI_ABORTWARNING
+!define MUI_WELCOMEPAGE_TITLE "The Last Tenth ${VERSION}"
 !define MUI_PAGE_CUSTOMFUNCTION_PRE saltar
 !insertmacro MUI_PAGE_WELCOME
 !define MUI_PAGE_CUSTOMFUNCTION_PRE saltar
