@@ -6,7 +6,7 @@ Estado: ⬜ por hacer · 🔧 en marcha · 🧪 programado y probado, saldrá en
 |--:|---|---|:-:|
 | 1 | En carrera, Start → Opciones avisa de que vas a salir, y «Seguir» lleva al menú de iniciar la carrera | sencillo | 🧪 |
 | 2 | Más acciones semanales; trabajar en el taller es una prueba y se cobra según cómo la hagas | complejo | 🧪 |
-| 3 | Patrocinadores: firma como negociación con tensión, y apartado propio con objetivos y lo que quiere cada marca | complejo | 🔧 |
+| 3 | Patrocinadores: firma como negociación con tensión, y apartado propio con objetivos y lo que quiere cada marca | complejo | 🧪 |
 | 4 | Modo difícil, más difícil | complejo | 🧪 |
 | 5 | Inventario en el garaje (piezas de repuesto, neumáticos…): en mitad de un torneo solo se arregla con lo que haya | complejo | 🧪 |
 | 6 | Lo roto en un premio no se arregla solo al terminar la carrera | complejo | 🧪 |
