@@ -2,7 +2,7 @@
 import { sexRow, vestir, wornBy } from './ui-vestir.js';
 import { PALETTE } from './ui.js';
 import * as CR from './carrera.js';
-import { shopPages } from './ui-tienda.js';
+import { shopPages } from './ui-taller.js';
 import { final, hubPages, leave, rivals, wetNote } from './ui-hub.js';
 import { LEVELS, lapsFor } from './race.js';
 import { LENGTHS, LENGTH_NEW } from './duracion.js';
@@ -11,6 +11,7 @@ import { endWeek } from './ui-avisos.js';
 import { previa, report } from './ui-previa.js';
 import { hurtNote, storePages } from './ui-almacen.js';
 import { weekPage } from './ui-semana.js';
+import { sponsorPages } from './ui-patro.js';
 import { before, onward } from './ui-pasos.js';
 import { NATIONS, firstNames, flag, lastNames, nationName } from './drivers.js';
 import { URBAN, countryOf, landOf } from './paises.js';
@@ -58,7 +59,7 @@ export function careerPages(ui, link, go) {
     'c-calendario': { title: 'Calendario', back: 'c-hub', pared: true, wall: () => calendar(ui), rows: [{ kind: 'html', html: () => `<p class="aviso" aria-live="polite">${ui.news || `Temporada ${C.season}. Los torneos y las copas gastan ${CR.RACING} acciones; las demás carreras, ${CR.SINGLE}.`}</p><p class="note">Acciones de esta semana ${dots}</p>` },
       { kind: 'pick', label: 'Mes', slim: true, lr: true, text: () => cap(CR.MONTHS[ui.mes ?? CR.dateOf(C.week).m]), move: d => { ui.mes = ((ui.mes ?? CR.dateOf(C.week).m) + d + 12) % 12; } }, { ...link('Los 24 torneos', 'Fechas, circuitos y tus resultados', 'c-temporada'), tarea: true }, { ...link('Qué hacer esta semana', 'Carreras, taller, aficionados y patrocinadores', 'c-tareas'), tarea: true },
       go(`Pasar a la ${CR.weekText(C.week + 1)}`, week)] },
-    'c-ofertas': C.offers.length ? { title: 'Patrocinio', back: 'c-tareas', rows: [nota(`Con ${C.fame} de fama te ofrecen esto. Puedes tener dos patrocinadores a la vez.`), ...C.offers.map((d, i) => ({ kind: 'link', text: d.name, sub: `${eur(d.pay)} cada semana${d.win ? ` y ${eur(d.win)} por victoria` : ''}, ${d.weeks} semanas`, act: () => { if (S.deal(i)) { ui.news = `Firmas con ${d.name} por ${d.weeks} semanas.`; ui.open('c-tareas'); } } }))] } : null,
+    ...sponsorPages(ui),
     'c-informe': ui.page === 'c-informe' && C.world ? report(ui) : null,
     'c-pais': !C.world ? null : { title: countryOf(ui.world.country)?.name || '', back: 'mapa', rows: [...(q => { const e = CR.WORLD.countryEvent(CR.absOf(C), q.id, C.ran.includes('gp'), C.cat); return [nota(`Aquí se corre un torneo puntuable de tres carreras en la <b>${CR.weekText(e.abs % CR.YEAR)}</b>${e.abs === CR.absOf(C) ? ', que es esta' : ''}.`), { kind: 'html', html: () => ui.roundList(e.rounds) }, { kind: 'link', text: e.name, sub: 'Puntos, premios y rivales', act: () => { ui.gp = e.abs; ui.gpFrom = 'c-pais'; ui.open('c-gp'); } }]; })(countryOf(ui.world.country)), ...CR.cupsIn(ui.world.country).map(cupLink), ...[...(countryOf(ui.world.country)?.tracks || []).map(t => t[0]), ...URBAN.map(u => u.id).filter(t => landOf(t).id === ui.world.country)].flatMap(t => placeRow(ui, t, 'c-pais')), { ...link('Volver a la oficina', 'Coches, talleres y calendario', 'c-hub') }], ...(q => q ? { flag: flag(q.flag) } : {})(countryOf(ui.world.country)) },
     'c-carreras': C.pilot && C.world ? (() => { const now = ui.raceTab ||= 'retos', K = { retos: CR.challenges(C), sueltas: CR.loose(C), copas: Object.values(CR.CUPS) }, open = q => q.loose ? !CR.looseBlocked(C, q) : !CR.blocked(C, q), state = q => { const b = q.loose ? CR.looseBlocked(C, q) : CR.blocked(C, q), n = q.loose ? CR.SINGLE : CR.RACING; return b === 'corrido' ? 'Ya corrida' : b === 'fecha' ? cap(CR.weekText(CR.nextDate(C, q))) : b === 'acciones' ? 'Sin acciones' : b === 'dinero' ? 'No te llega' : b === 'limite' ? CR.clubGarage(C, q.cv).length ? 'Cambia de coche' : 'Te falta un coche así' : `Gasta ${n === 1 ? '1 acción' : `${n} acciones`}`; };
@@ -84,8 +85,8 @@ export function careerPages(ui, link, go) {
 }
 /** Prepara el coche que se enseña y el borrador al entrar en una página. Devuelve la página a la que de verdad se va. */
 export function enterCareer(ui, page) {
-  const S = ui.o.career, C = ui.o.cfg.career, has = CR.garage(C), bench = ['c-taller', 'c-tuning', 'c-pieza'].includes(page), office = ui.page === 'c-hub' || !ui.page.startsWith('c-'); ui.sure = false; if (!['c-ranking', 'c-jovenes', 'c-rival'].includes(page)) leave(ui); if (page === 'c-ranking' && ui.page !== 'c-rival' && ui.page !== 'c-hub' && ui.seen === undefined) ui.seen = C.cat; if (page === 'c-hub') ui.gp = null; if (page === 'c-calendario') ui.mes = null; if (!C.pilot && !['c-vestir', 'c-duracion'].includes(page)) page = 'c-piloto'; if (page === 'c-hub' && ui.page !== 'c-hub') ui.news = '';
-  if ((['c-garaje', 'c-taller', 'c-tuning', 'c-pieza', 'c-cuidado', 'c-almacen', 'c-gomas'].includes(page) || page.startsWith('c-crono')) && !has.length) page = 'c-marcas'; if (page === 'c-ofertas' && !C.offers.length) page = 'c-tareas'; if (page === 'c-calendario' || page === 'c-tareas' && ui.page !== 'c-ofertas' && !Object.values(CR.TASKS).some(t => t.page?.(C) === ui.page)) ui.news = ''; if (page === 'c-ascenso' && ui.page !== page) ui.upFrom = ['c-tareas', 'c-temporada'].includes(ui.page) ? ui.page : 'c-hub'; if (/^c-(copa|gp)-fin$/.test(page) && (!has.length || (page === 'c-gp-fin' ? CR.over(C) : CR.looseBlocked(C, cupOf(ui, C)) === 'limite'))) page = page.replace('fin', 'coche');
+  const S = ui.o.career, C = ui.o.cfg.career, has = CR.garage(C), bench = ['c-taller', 'c-tuning'].includes(page), office = ui.page === 'c-hub' || !ui.page.startsWith('c-'); ui.sure = false; if (!['c-ranking', 'c-jovenes', 'c-rival'].includes(page)) leave(ui); if (page === 'c-ranking' && ui.page !== 'c-rival' && ui.page !== 'c-hub' && ui.seen === undefined) ui.seen = C.cat; if (page === 'c-hub') ui.gp = null; if (page === 'c-calendario') ui.mes = null; if (!C.pilot && !['c-vestir', 'c-duracion'].includes(page)) page = 'c-piloto'; if (page === 'c-hub' && ui.page !== 'c-hub') ui.news = '';
+  if ((['c-garaje', 'c-taller', 'c-tuning', 'c-cuidado', 'c-almacen', 'c-gomas'].includes(page) || page.startsWith('c-crono')) && !has.length) page = 'c-marcas'; if (page === 'c-calendario' || page === 'c-tareas' && ui.page !== 'c-patro' && !Object.values(CR.TASKS).some(t => t.page?.(C) === ui.page)) ui.news = ''; if (page === 'c-ascenso' && ui.page !== page) ui.upFrom = ['c-tareas', 'c-temporada'].includes(ui.page) ? ui.page : 'c-hub'; if (/^c-(copa|gp)-fin$/.test(page) && (!has.length || (page === 'c-gp-fin' ? CR.over(C) : CR.looseBlocked(C, cupOf(ui, C)) === 'limite'))) page = page.replace('fin', 'coche');
   if (page === 'c-garaje' && office || !['c-comprar', 'c-ficha', 'c-marcas', 'c-modelos', 'c-garaje', 'c-cuidado', 'c-almacen', 'c-gomas', 'c-piloto'].includes(page) && !bench || bench && office || !['c-comprar', 'c-ficha', 'c-marcas', 'c-modelos'].includes(page) && !has.includes(ui.view)) ui.view = C.model || ui.view; ui.view ||= CR.browse(ui.o.IDS, CR.FILTERS)[0];
   if (bench && has.length) { if (ui.page === 'c-garaje' || ui.page.endsWith('-coche') || office) ui.from = office ? 'c-hub' : ui.page; ui.draft = S.fresh(ui.view); S.draft(ui.draft); /* lo que se estaba probando sin pagar se queda en la tienda */ } else { ui.draft = null; S.draft(null); S.aim(null); } return page;
 }
