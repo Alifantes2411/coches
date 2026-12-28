@@ -29,7 +29,7 @@ export function life(level, seed, years, watch) {
   }
   out.cat = G.cat; return out;
 }
-const WHO = [[.78, 'como un rival medio de Amateur en normal'], [.84, 'como el mejor de Amateur en normal'], [.9, 'como el mejor de Élite en normal'], [.96, 'más rápido que nadie en normal']]; // aprovecha ese tanto por uno del agarre
+const WHO = (L => process.env.SOLO ? L.filter(q => process.env.SOLO.split(',').includes(String(q[0]))) : L)([[.78, 'como un rival medio de Amateur en normal'], [.84, 'como el mejor de Amateur en normal'], [.9, 'como el mejor de Élite en normal'], [.96, 'más rápido que nadie en normal']]); // aprovecha ese tanto por uno del agarre
 console.log(`Dificultad: ${HARD}`);
 if (BEST) for (const who of ['mejor', .96]) { const W = []; console.log(who === .96 ? '\nMás rápido que cualquier rival (0.96)' : '\nTan rápido como el mejor rival de cada torneo'); for (let i = 0; i < N; i++) { const w = []; life(who, 11 + i * 17, 1, w); W.push(w); } console.log('  torneo  gana carreras  gana torneos  mi coche  rivales  el mejor'); for (const k of [0, 1, 2, 3, 5, 7, 9, 11, 15]) { const S = W.map(w => w[k]).filter(Boolean), P = S.flatMap(q => q.P); console.log(`  ${String(k + 1).padStart(5)}  ${(f(P.filter(p => p === 1).length / P.length * 100) + ' %').padStart(11)}  ${(f(S.filter(q => q.final === 1).length / S.length * 100) + ' %').padStart(12)}  ${f(avg(S.map(q => q.my))).padStart(8)}  ${f(avg(S.map(q => q.rivals))).padStart(7)}  ${f(avg(S.map(q => q.top))).padStart(8)}`); } }
 else for (const [level, name] of WHO) {
