@@ -1,6 +1,6 @@
-// Lo que vales como piloto, medido por cómo corres: un ojo que mira cada carrera de los torneos (ritmo, salidas, adelantamientos, golpes, frenadas, lluvia, gomas) y las notas de tu ficha, con el mismo carácter que tienen los rivales. El primer torneo te pone la nota; los demás la van moviendo poco a poco. Sin dependencias gráficas.
-import { PUSH } from './conduccion.js';
-import { HANDS, TEMPERS, lapOf, levelFor, timed } from './mundo.js';
+// Lo que vales como piloto, medido por cómo corres: un ojo que mira cada carrera de los torneos (ritmo, salidas, adelantamientos, golpes, frenadas, lluvia, gomas) y las notas de tu ficha, con el mismo carácter que tienen los rivales. El primer torneo te pone la nota, los dos siguientes la afinan y los demás la van moviendo poco a poco. Sin dependencias gráficas.
+import { HANDS, TEMPERS, handsOf, levelFor, levelOf, timed } from './mundo.js';
+import { Race } from './race.js';
 const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v)), mean = L => L.reduce((a, b) => a + b, 0) / L.length, median = L => { const s = [...L].sort((a, b) => a - b), n = s.length; return n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2; }, num = (v, d = 1) => v.toFixed(d).replace('.', ','), many = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 /** Las notas, de 0 a 100: las que se ven, con su nombre, y otras tres que solo sirven para el carácter (def: aguantar a quien te persigue; ner: fallar con alguien detrás; cal: guardarse para el final). */
 export const MARKS = { s: 'Habilidad', g: 'Potencial', st: 'Salida', reg: 'Regularidad', pel: 'Pelea', lim: 'Limpieza', fre: 'Frenada', llu: 'Con lluvia', gom: 'Neumáticos' };
@@ -9,25 +9,37 @@ const HIDDEN = ['def', 'ner', 'cal'], ALL = [...Object.keys(MARKS), ...HIDDEN];
 export const newForm = () => ({ n: 0, v: {}, t: null, q: [], h: [], last: null });
 
 // ---------- el ojo: mira al jugador en cada paso de la carrera y no toca nada ----------
+const CUTS = 12;
+/** Lo que tarda un coche en cada tramo de la carrera. */
+class Splits { constructor(v, len) { Object.assign(this, { v, len, at: 0, t0: NaN, L: [] }); }
+  step(t, dt) { const x = this.v.prog / this.len * CUTS, k = Math.floor(x); if (k <= this.at) return; const v = Math.max(1, this.v.vx) / this.len * CUTS, now = t - Math.min(dt, (x - k) / v); if (k === this.at + 1 && now > this.t0) this.L[this.at] = now - this.t0; this.at = k; this.t0 = now; } }
+/** Cuánto más rápido vas que él, en %. De cada sitio de la pista se queda con tu mejor pasada (la mejor de cada tres, si hay más), contra la suya de esa misma vuelta: los dos llevan las gomas, los golpes y la lluvia igual, y lo que pierdes tapado por otro no cuenta. Luego quita los sitios raros y hace la media de los demás. */
+function faster(me, he) { const at = Array.from({ length: CUTS }, () => []); me.L.forEach((t, k) => { if (t && k > 1 && he.L[k]) at[k % CUTS].push(100 * (he.L[k] / t - 1)); }); const best = at.filter(L => L.length).map(L => mean(L.sort((a, b) => b - a).slice(0, Math.ceil(L.length / 3)))).sort((a, b) => a - b); return best.length < 6 ? undefined : mean(best.slice(Math.floor(best.length / 4), Math.floor(best.length * .85))); }
+/** De esa diferencia a la nota: [lo que saca de media quien vale lo mismo que el de referencia, lo que añade cada punto de nota, algo por encima de lo medido para que una carrera rara no dispare la nota]. Medido con pilotos de nivel conocido corriendo de verdad en nueve circuitos; en normal basta con la cuenta de HANDS. */
+const SCALE = { real: [-.51, .034], arcade: [-.14, .034] };
+/** Un piloto medio, con manos conocidas, que corre a la vez que tú sin que se le vea: tu mismo coche, circuito y tiempo, pero sin nadie delante. Tu ritmo sale de compararte con él, y así no cuentan ni el coche ni los atascos. */
+const PACER = { i: 0, s: 50, g: 50, q: 200, a: 25, t: 'constante', fa: 12 };
 export class Eye {
-  constructor(R, me) { Object.assign(this, { R, me, off: 0, walls: 0, won: 0, lost: 0, held: 0, near: 0, slips: 0, free: 0, calm: 0, dec: 0, decT: 0, lock: 0, wet: 0, wetT: 0, tick: 0, pos: 0, grid: R.cars.indexOf(me) + 1, first: null, late: null, hit: 0, was: false, chased: false }); this.pos = this.grid; this.worn = R.cars.map(c => c.v.tyreState); }
+  /** `entry`: con qué sale el jugador, {model, build}. */
+  constructor(R, me, entry) { const hands = handsOf(PACER, R.level, () => .5); this.ref = timed(hands.k, R.level); this.hurt = ''; this.G = new Race(R.T, [{ model: entry.model, build: entry.build, hands }], R.laps, R.level, Object.create(R.weather, { update: { value() { } } }), me.v.arcade); this.mine = new Splits(me.v, R.T.len); this.his = new Splits(this.G.cars[0].v, R.T.len); Object.assign(this, { R, me, off: 0, walls: 0, won: 0, lost: 0, held: 0, near: 0, slips: 0, free: 0, calm: 0, dec: 0, decT: 0, lock: 0, wet: 0, wetT: 0, tick: 0, pos: 0, grid: R.cars.indexOf(me) + 1, first: null, late: null, hit: 0, was: false, chased: false }); this.pos = this.grid; this.worn = R.cars.map(c => c.v.tyreState); }
+  shadow(dt) { const G = this.G; if (G.cars[0].done) return false; if (G.state === 'grid') G.begin(); G.step(dt); this.his.step(G.t, dt); return true; }
   step(dt) {
-    const { R, me } = this, v = me.v; if (R.state !== 'race' || me.done || me.out) return;
+    const { R, me } = this, v = me.v; if (R.state !== 'grid') this.shadow(dt); if (R.state === 'race' && !me.done) this.mine.step(R.t, dt); if (R.state !== 'race' || me.done || me.out) return;
     const T = R.T, out = Math.abs(v.pr.lat) > T.w[v.pr.i] + .6; if (out) this.off += dt; if (out && !this.was) this.slip(); this.was = out; this.wet += R.weather.wet * dt; this.wetT += dt;
     if (v.hit > .3 && this.hit < .15 && !Object.values(me.touchAt).some(t => R.t - t < .4)) { this.walls++; this.slip(); } this.hit = v.hit;
     if (v.brk > .3 && v.vx > 12 && !out) { this.decT += dt; this.dec += clamp(-v.ax / (v.p.stop * (1 - R.weather.wet * .1) * 9.81), 0, 1.2) * dt; if (v.sim.tyres.some(t => t.slipRatio < -.4)) this.lock += dt; }
     if (++this.tick % 24) return; // lo demás, diez veces por segundo
+    const dmg = v.sim.damage.save(), sum = String(dmg); if (sum !== this.hurt) { this.hurt = sum; this.G.cars[0].v.sim.damage.load(dmg); } // los golpes que llevas, él también
     const h = dt * 24, gap = o => o.v.prog - v.prog, L = R.cars.filter(c => c !== me && !c.out && !c.done); this.chased = L.some(o => gap(o) < 0 && gap(o) > -16); if (this.chased) this.held += h; else this.calm += h; if (L.some(o => gap(o) > 0 && gap(o) < 25)) this.near += h;
     if (R.t < 9) this.pos = me.pos; else { this.first ??= me.pos; const d = this.pos - me.pos; if (d && L.every(o => Math.abs(gap(o)) > 3)) { if (d > 0) this.won += d; else this.lost -= d; this.pos = me.pos; } } // un adelantamiento cuenta cuando los coches ya se han separado
     if (this.late === null && v.prog > R.laps * T.len * .66) this.late = me.pos;
   }
   slip() { if (this.chased) this.slips++; else this.free++; }
-  /** Lo que se apunta al acabar: las notas que se han podido medir y los datos con los que se explican. `prOf(coche)`: sus PR. */
-  read(prOf) {
-    const { R, me } = this, arc = !!me.v.arcade, wet = this.wetT ? this.wet / this.wetT : 0, id = R.T.data.id, km = Math.max(2, me.v.prog / 1000), push = arc && R.level === 'hard' ? PUSH : 1, v = {}, D = { km };
-    // ritmo: qué manos hacen falta para dar esa vuelta con ese coche, sacadas de lo que han hecho los demás con los suyos
-    const kOf = c => timed(c.ai.k, R.level) * push * (1 + (c.ai.mood.wet - 1) * Math.min(1, wet * 1.5)), L = R.cars.filter(c => c !== me && c.best && c.ai);
-    if (me.best && L.length > 2) { const c = median(L.map(o => o.best / lapOf(id, prOf(o), kOf(o), arc))), k = .84 * (lapOf(id, prOf(me), .84, arc) * c / me.best) ** (1 / HANDS) / push; D.dif = 100 * (1 - me.best / (lapOf(id, prOf(me), median(L.map(kOf)), arc) * c)); v.pace = clamp(levelFor(k, R.level), 12, 99); }
+  /** Lo que se apunta al acabar: las notas que se han podido medir y los datos con los que se explican. */
+  read() {
+    const { R, me } = this, wet = this.wetT ? this.wet / this.wetT : 0, km = Math.max(2, me.v.prog / 1000), v = {}, D = { km };
+    // ritmo: qué manos hacen falta para dar tu vuelta, sabiendo la que da con las suyas el piloto de referencia
+    for (let i = 0; i < 240 * 400 && this.his.at < this.mine.at && this.shadow(1 / 240); i++); const raw = faster(this.mine, this.his), hard = R.level === 'hard', K = SCALE[me.v.arcade ? 'arcade' : 'real']; if (raw !== undefined) { const dif = D.dif = raw - K[0]; v.pace = clamp(hard ? levelOf(PACER) + dif / K[1] : levelFor(this.ref * (1 + dif / 100) ** (1 / HANDS), R.level), 5, 99); }
     const F = me.times.slice(1); if (F.length > 1 && !R.knock) { D.reg = (mean(F) / Math.min(...F) - 1) * 100; v.reg = clamp(100 * Math.exp(-D.reg / 2), 5, 99); }
     if (me.go) { D.q = me.go.q; D.gain = this.grid - (this.first ?? me.pos); v.st = clamp(12 + D.q * 55 + D.gain * 7, 5, 99); }
     D.won = this.won; D.lost = this.lost; if (this.won + this.lost || this.held > 8 || this.near > 12) v.pel = clamp(46 + Math.min(6, this.won) * 9 - this.lost * 9 + Math.min(18, this.held / 4), 5, 99);
@@ -56,11 +68,12 @@ const WHY = {
 function join(Q) { const v = {}, D = {}, at = (f, k) => Q.map(q => q[f][k]).filter(Number.isFinite); for (const k of ['pace', 'reg', 'st', 'pel', 'lim', 'fre', 'gom', ...HIDDEN]) { const L = at('v', k); if (L.length) v[k] = mean(L); } for (const k of ['won', 'lost', 'hits', 'off', 'gain']) D[k] = at('D', k).reduce((a, b) => a + b, 0); for (const k of ['dif', 'reg', 'q', 'dec', 'lock', 'gom']) { const L = at('D', k); if (L.length) D[k] = mean(L); } return { v, D }; }
 /** Apunta una carrera de un torneo. */
 export const note = (F, r) => { if (r?.v && r.D) F.q = [...F.q, r].slice(-6); };
-/** Se acaba el torneo: el primero pone las notas y los siguientes las mueven un tercio de lo que se separan, seis puntos como mucho, o doce la que te está enseñando un veterano (`taught`). Devuelve lo que ha cambiado, o nada si no se ha podido medir el ritmo. */
+/** Se acaba el torneo: el primero pone las notas, el segundo y el tercero las corrigen bastante (hasta 16 y 11 puntos) y los siguientes las mueven un tercio de lo que se separan, seis puntos como mucho, o doce la que te está enseñando un veterano (`taught`). Devuelve lo que ha cambiado, o nada si no se ha podido medir el ritmo. */
 export function judge(F, abs, age = 25, taught = '') {
   const Q = F.q; F.q = []; if (!Q.length) return null; const { v: N, D } = join(Q), paced = Q.filter(q => Number.isFinite(q.v.pace)), dry = paced.filter(q => !q.D.wet), rain = paced.filter(q => q.D.wet), was = { ...F.v }, old = F.t, first = !F.n, pace = dry.length ? mean(dry.map(q => q.v.pace)) : N.pace; delete N.pace; if (pace === undefined && first) return null;
   if (pace !== undefined) { N.s = clamp(pace * .84 + ((N.reg ?? 50) + (N.fre ?? 50) + (N.pel ?? 50) + (N.lim ?? 50)) * .04, 5, 99); if (rain.length) N.llu = clamp(50 + (mean(rain.map(q => q.v.pace)) - (dry.length ? pace : F.v.s ?? pace)) * 1.5, 5, 99); }
-  for (const k of ALL) if (N[k] !== undefined) F.v[k] = F.v[k] === undefined ? N[k] : F.v[k] + clamp((N[k] - F.v[k]) * (k === taught ? .6 : .34), -6, k === taught ? 12 : 6);
+  const [part, cap] = F.n === 1 ? [.5, 16] : F.n === 2 ? [.4, 11] : [.34, 6]; // el segundo y el tercero corrigen una primera medición mala; después, poco a poco
+  for (const k of ALL) if (N[k] !== undefined) F.v[k] = F.v[k] === undefined ? N[k] : F.v[k] + clamp((N[k] - F.v[k]) * (k === taught ? .6 : part), -cap, k === taught ? Math.max(12, cap) : cap);
   if (N.s !== undefined) { const goal = Math.min(99, Math.max(...paced.map(q => q.v.pace), N.s + 2) + clamp((28 - age) * .9, 0, 9)); F.v.g = F.v.g === undefined ? goal : F.v.g + clamp((goal - F.v.g) * .25, -2, 3); } F.v.g = Math.max(F.v.g, F.v.s); for (const k in F.v) F.v[k] = +F.v[k].toFixed(1);
   F.n++; F.t = temperFrom(F.v, F.t); F.h = [...F.h, [abs, Math.round(F.v.s), Math.round(F.v.g), Math.round(F.v.st ?? 0)]].slice(-24);
   F.last = { abs, first, t: old && old !== F.t ? old : null, L: Object.keys(MARKS).filter(k => N[k] !== undefined || k === 'g' && N.s !== undefined).map(k => ({ k, was: was[k] === undefined ? null : Math.round(was[k]), now: Math.round(F.v[k]), why: WHY[k](D) })) }; return { ...F.last, raw: N };
