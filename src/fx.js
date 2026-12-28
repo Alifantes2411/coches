@@ -10,7 +10,7 @@ export const PUFF = { rubber: 0, grass: 1, gravel: 2, steam: 3, engine: 4, crash
 const CLOUD = [
   { c: [.72, .73, .75], life: [1.0, 1.1], size: [.50, 2.5], up: [.35, .75] }, { c: [.21, .18, .10], life: [.8, .5], size: [.5, 2.0], up: [.5, .7] }, { c: [.46, .39, .29], life: [.9, .8], size: [.5, 2.3], up: [.5, .8] },
   { c: [.80, .82, .84], life: [.8, .5], size: [.5, 2.0], up: [.5, .7] }, { c: [.10, .10, .105], life: [.8, .5], size: [.5, 2.0], up: [.5, .7] }, { c: [.42, .38, .33], life: [.8, .5], size: [.5, 2.0], up: [.5, .7] },
-  { c: [.40, .30, .20], life: [1.3, 1.5], size: [.55, 2.8], up: [.35, .8] }, { c: [.62, .66, .70], life: [.38, .42], size: [.40, 3.3], up: [.9, 1.5] },
+  { c: [.39, .30, .21], life: [1.15, 1.3], size: [.55, 2.7], up: [.35, .8] }, { c: [.62, .66, .70], life: [.38, .42], size: [.40, 3.3], up: [.9, 1.5] },
 ];
 /** Marcas: goma, hierba levantada y surco en la grava (color lineal). */
 export const MARK = { rubber: 0, grass: 1, gravel: 2, dirt: 3 };
