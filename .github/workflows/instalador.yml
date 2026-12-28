@@ -8,7 +8,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: instalador
+  group: instalador-${{ github.ref }} # cada rama, su cola: GitHub cancela lo que espera cuando llega otro de la misma cola
 env:
   GH_TOKEN: ${{ github.token }}
   GH_REPO: ${{ github.repository }}
@@ -31,7 +31,7 @@ jobs:
         run: |
           V=$(node -p "require('./package.json').version"); T=v$V
           # si esa versión ya está publicada, esto es solo una comprobación y no la toca
-          if [ "$(gh release view "$T" --json isDraft --jq .isDraft 2>/dev/null)" = false ]; then T=v$V-prueba; fi
+          if [ "$(gh release view "$T" --json isDraft --jq .isDraft 2>/dev/null)" = false ]; then T=v$V-prueba-$GITHUB_RUN_ID; fi
           gh release delete "$T" --yes 2>/dev/null || true
           (cd dist && zip -qr "$RUNNER_TEMP/The-Last-Tenth-$V-navegador.zip" coches.html coches2.js ciudad.js zonas.js musica coches3d)
           node tools/version.mjs --novedades > "$RUNNER_TEMP/notas.md"
@@ -59,7 +59,7 @@ jobs:
       - name: Publicar la versión y borrar los instaladores viejos
         env: { T: '${{ needs.crear.outputs.etiqueta }}' }
         run: |
-          case "$T" in *-prueba) gh release delete "$T" --yes; exit 0;; esac
+          case "$T" in *-prueba-*) gh release delete "$T" --yes; exit 0;; esac
           gh release edit "$T" --draft=false --latest
           gh release list --exclude-drafts --limit 100 --json tagName --jq '.[3:][].tagName' | while read -r v; do
             gh release view "$v" --json assets --jq '.assets[].name' | grep -E 'Instalador\.exe$|navegador\.zip$' | while read -r a; do gh release delete-asset "$v" "$a" --yes; done
