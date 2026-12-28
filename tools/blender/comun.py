@@ -17,7 +17,7 @@ from exporta import a_gl, arbol, copias, ficha, NOMBRE, _mats
 PROPIOS = ('cara', 'piel', 'dentro')          # la chapa y lo que la sigue es siempre de cada coche
 MATS = ['Paint', 'Paint2', 'Glass', 'Lens', 'Emissive_Head', 'Emissive_Tail', 'Emissive_Turn', 'Emissive_Reverse', 'Tire', 'Rim', 'Detail']
 LENTES = ['lisa', 'estrias', 'prismas', 'lineas']
-SALIDA = os.path.join(ac.RAIZ, 'modelos/coches')
+SALIDA = os.environ.get('SALIDA') or os.path.join(ac.RAIZ, 'modelos/coches')
 
 
 def nivel(m):
@@ -25,6 +25,19 @@ def nivel(m):
     e = np.sort(np.ptp(m['P'], 0))[2]
     n = 2 if m['g'] == 'optica' or e > .11 else 1 if e > .022 else 0
     return {'fino': 0, 'basto': 2 + max(1, n), 'escaparate': 5}.get(m.get('ve'), n)
+
+
+def marca(m):
+    """Lo que el juego tiene que poder distinguir dentro de una malla: 1 alerón de serie (se quita al montar otro), 2 cola de escape (tiembla y se cambia),
+    3 tercera luz de freno (no luce con las de posición) y pinza de freno (se pinta)."""
+    r, t = m['r'], m['tes']
+    if r in ('aleron', 'labio_tras') and m['parte'] in ('Trunk_Lid', 'Chassis_Core', 'Bumper_Rear') and m['g'] not in ('cara', 'piel', 'dentro'):
+        return 1
+    if r == 'escape' and m['parte'] == 'Chassis_Core' and t != 'hierro':
+        return 2
+    if r == 'tercera_luz' and m['mat'] == 'Emissive_Tail' or m['parte'].startswith('Brake_Disc') and t in ('metal_claro', 'claro'):
+        return 3
+    return 0
 
 
 class Comunes:
@@ -132,7 +145,7 @@ def crudo(k, C, ruta):
 
     def color(m, tes):
         t = -1 if tes is None else ac.ORDEN.index(tes) if m['mat'] == 'Detail' else LENTES.index(tes)
-        q = (MATS.index(m['mat']), t, *np.round(m['tinte'], 4).tolist())
+        q = (MATS.index(m['mat']), t, *np.round(m['tinte'], 4).tolist(), *([marca(m)] if marca(m) else []))
         return idx.setdefault(q, len(idx)) if q in idx or not pal.append(q) else 0
     por, piezas = {}, [p for p in k.piezas]
     for m in k.mallas:
@@ -195,9 +208,9 @@ def node(ruta):
 
 def main(tmp, ids):
     from lote import carga, apunta
-    C, coches = Comunes(), {}
-    for i in ids:
-        k = coches[i] = carga(os.path.join(tmp, i + '.pkl'))
+    C, trae = Comunes(), lambda i: carga(os.path.join(tmp, i + '.pkl'))
+    for i in ids:                     # dos vueltas, con un solo coche en memoria: primero lo que se repite y luego cada archivo
+        k = trae(i)
         cop = copias(k.piezas)
         for m in k.mallas:
             if m['parte'] in cop or m['ve'] == 'blender':
@@ -216,10 +229,11 @@ def main(tmp, ids):
     crudo_comun(C, os.path.join(tmp, 'comun'))
     r = node(os.path.join(tmp, 'comun'))
     print('comun', n, 'piezas de', len(C.L), json.dumps(r), flush=True)
-    for i, k in coches.items():
-        crudo(k, C, os.path.join(tmp, i))
+    for i in ids:
+        crudo(trae(i), C, os.path.join(tmp, i))
         r = node(os.path.join(tmp, i))
-        apunta(i, paso='exportar', **{a: r[a] for a in ('lod0', 'lod1', 'lod2', 'bytes')})
+        if 'SALIDA' not in os.environ:
+            apunta(i, paso='exportar', **{a: r[a] for a in ('lod0', 'lod1', 'lod2', 'bytes')})
         print(i, json.dumps(r), flush=True)
 
 

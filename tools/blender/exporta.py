@@ -78,6 +78,42 @@ def masa(k, p):
 DECADA = lambda y: '90s' if y < 2000 else '2000s' if y < 2010 else '2010s' if y < 2020 else '2020s'
 
 
+def anclas(k):
+    """Puntos del coche que usa el juego, en ejes de glTF: ojos del piloto, volante, relojes, pomo, espejos, colas de escape, matrículas, disco y radios de la llanta."""
+    L = [m for m in k.mallas if m.get('ve') != 'blender']
+    gl = lambda p: [round(float(v), 4) for v in a_gl(np.asarray(p, float))]
+    centro = lambda P: (P.min(0) + P.max(0)) / 2
+    R = dict(volante=dict(p=gl(k.pvol), eje=gl(k.avol)), pomo=None, espejos={}, escapes=[], matriculas={}, rayos=int(k.rim.get('n', 5)), llanta=round(float(k.rimr), 4))
+    R['ojo'] = gl(k.ojo)
+    H = 1. / ac.LADO
+    for m in L:
+        P, U = m['P'], m['UV']
+        if m['parte'] == 'Interior' and U is not None and len(P) == 4:
+            c = U.mean(0)
+            for n, (x0, y0, x1, y1) in ac.REC.items():
+                if n.startswith('relojes') and x0 * H < c[0] < x1 * H and y0 * H < c[1] < y1 * H:
+                    u, v = U[:, 0] - c[0], U[:, 1] - c[1]          # hacia dónde crecen el ancho y el alto del dibujo
+                    q = P - P.mean(0)
+                    dx, dy = (q * u[:, None]).sum(0) / abs(u).sum() * 2, (q * -v[:, None]).sum(0) / abs(v).sum() * 2
+                    R['relojes'] = dict(c=gl(P.mean(0)), x=gl(dx), y=gl(dy))
+        elif m['parte'] == 'Interior' and abs(centro(P)[1]) < .02 and all(abs(np.ptp(P, 0) - [.048, .043, .058]) < [.006, .003, .006]):
+            R['pomo'] = gl(centro(P))
+        elif m['tes'] == 'espejo':
+            R['espejos'][{'Interior': 'C', 'SideMirror_L': 'L', 'SideMirror_R': 'R'}[m['parte']]] = gl(centro(P))
+        elif m['r'] == 'escape' and m['parte'] == 'Chassis_Core' and m['tes'] not in ('hierro', 'hueco'):
+            R['escapes'].append(gl([P[:, 0].min(), *centro(P)[1:]]))
+        elif m['r'] in ('matricula_del', 'matricula_tras') and len(P) > 3:
+            q = R['matriculas'].setdefault(m['r'][10:], [P.min(0), P.max(0)])
+            q[0], q[1] = np.minimum(q[0], P.min(0)), np.maximum(q[1], P.max(0))
+    R['matriculas'] = {a: gl((b[0] + b[1]) / 2) for a, b in R['matriculas'].items()}
+    D = [m['P'] - [k.s.axle, k.via, k.s.R] for m in L if m['parte'] == 'Brake_Disc_FL' and m['UV'] is not None]
+    if D:
+        D = max(D, key=lambda P: P[:, 1].max())
+        r = np.hypot(D[:, 0], D[:, 2])
+        R['disco'] = [round(float(v), 4) for v in (r.min(), r.max(), D[:, 1].max())]
+    return R
+
+
 def ficha(k):
     """Manifiesto del coche: lo mismo que viaja en los `extras` del nodo raíz, más las medidas de cada pieza."""
     h, c, car = k.s, k.c, k.car
@@ -96,7 +132,7 @@ def ficha(k):
     R = c.get('reparto', {})
     return dict(id=k.id, nombre=car['name'], marca=car['brand'], modelo=car['model'], anio=car['year'], decada=DECADA(car['year']), categoria=car['body'], arquetipo=R.get('arquetipo'), arquetipo_nombre=R.get('nombre'), ejes=dict(delante='+Z', arriba='+Y', izquierda='+X'), unidad='m',
                 medidas=dict(largo=round(h.F - h.B, 3), ancho=round(2 * k.car['dims']['W'], 3), batalla=round(2 * h.axle, 3), radio_rueda=h.R, ancho_rueda=h.tw, morro=h.F, zaga=h.B, via=round(2 * k.via, 3), alto=round(float(max(d['P'][:, 2].max() for p in ('Chassis_Core',) for m, d in k.piezas[p].items() if m == 'Paint')), 3)),
-                piezas=P, triangulos=k.tris(), llamadas=sum(len(q) for q in k.piezas.values()))
+                anclas=anclas(k), piezas=P, triangulos=k.tris(), llamadas=sum(len(q) for q in k.piezas.values()))
 
 
 def _mats(k):

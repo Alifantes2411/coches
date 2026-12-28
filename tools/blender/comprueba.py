@@ -117,12 +117,12 @@ def fuera(k):
 def faros_tapados(k):
     """Parte de cada faro en la que, al mirar de frente por la lente, se ve antes una pieza de dentro del coche que el propio faro."""
     L = [(m['P'], m['T']) for m in k.mallas if m['parte'] == 'Headlight_L' and m['mat'] == 'Lens' and m['ve'] != 'basto']
-    M = [m for m in k.mallas if m['parte'] in ('Headlight_L', 'Chassis_Core', 'Engine', 'Grille_Insert') and m['mat'] != 'Lens' and m['ve'] != 'basto' and m['g'] != 'cara' and m['tes'] != 'hueco']
+    M = [m for m in k.mallas if m['parte'] in ('Headlight_L', 'Chassis_Core', 'Engine', 'Grille_Insert') and m['mat'] != 'Lens' and m['ve'] != 'basto' and m['g'] != 'cara'] + [m for m in k.mallas if m['parte'] in ('Fender_FL', 'Bumper_Front', 'Hood') and m['tes'] == 'hueco']
     if not L:
         return 0.
     o = np.cumsum([0] + [len(m['P']) for m in M])
     t = BVHTree.FromPolygons(np.concatenate([m['P'] for m in M]).tolist(), np.concatenate([m['T'] + a for m, a in zip(M, o)]).tolist(), epsilon=0)
-    de = np.concatenate([np.full(len(m['T']), m['parte'] == 'Headlight_L') for m in M])
+    de = np.concatenate([np.full(len(m['T']), m['parte'] == 'Headlight_L' or m['tes'] == 'hueco') for m in M])       # el fondo negro de la cuenca es del faro, no lo tapa
     C = np.concatenate([p[q].mean(1) for p, q in L])
     C, mal, n = C[::max(1, len(C) // 500)], 0, 0
     for d in ((-1, 0, -.08), (-.92, .30, -.12), (-.92, -.30, -.12)):
