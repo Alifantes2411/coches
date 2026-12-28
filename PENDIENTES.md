@@ -39,6 +39,10 @@ Estado: ⬜ por hacer · 🔧 en marcha · 🧪 programado y probado, sale en la
 | 33 | El modo carrera empieza con 3.000 € | sencillo | ✅ 1.17.3 |
 | 34 | Los coches vuelven a verse en el taller y en el concesionario después de un torneo | sencillo | ✅ 1.17.3 |
 | 35 | Cada piloto, con un coche acorde a su clasificación | complejo | ✅ 1.17.3 |
+| 38 | Subir y bajar las pantallas con el stick derecho e ir a los pilotos de la tabla con el mando, con lo elegido bien marcado | complejo | ✅ 1.17.3 |
+| 39 | Retrovisores transparentes al correr | sencillo | ✅ 1.17.3 |
+| 40 | Circuitos en los que el sol de cara no deja ver la pista | sencillo | ✅ 1.17.3 |
+| 41 | La habilidad del piloto, media de sus últimas 24 carreras | sencillo | ✅ 1.17.3 |
 | 36 | El clima, según la época del año, y nieve | complejo | ⬜ |
 | 37 | Elegir equipo antes de empezar: de momento, alguien de la familia que da consejos de ruedas y recambios | complejo | ⬜ |
 | 3D-1 | Piloto de 3 coches rehechos en Blender: el doble de polígonos o más, texturas de verdad, puertas, capó y portón que se abren, y deformación según el golpe | modelos 3D | ✅ 1.17.0 |

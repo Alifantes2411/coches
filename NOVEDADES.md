@@ -9,8 +9,15 @@
 - Empiezas con 3.000 € en vez de 6.000. Los utilitarios de Amateur bajan de precio para que puedas elegir entre varios desde el primer día.
 - Los coches que ya no caben en Amateur cuestan 9.000 € o más, para que no te gastes el primer dinero en uno con el que no puedes puntuar.
 - Tus partidas siguen: conservas dinero, puntos y coches. Si estás en Amateur y ninguno de tus coches cabe en el nuevo límite, la organización te regala uno.
+- La habilidad de tu piloto es la media de sus últimas 24 carreras de torneo oficial, así que una mala tarde ya no la hunde ni una buena la dispara.
+
+**Todo con el mando**
+- El stick derecho sube y baja cualquier pantalla que no quepa entera.
+- En los resultados y en las clasificaciones, a la derecha se pasa a la tabla: arriba y abajo cambias de piloto, ✕ abre su ficha y a la izquierda o con ○ vuelves a los botones. El elegido lleva un marco dorado.
 
 **Arreglado**
+- Los retrovisores ya no son transparentes: en carrera el coche se dibujaba sin el cristal del espejo.
+- Con el sol bajo y de cara se ve la pista: el asfalto seco brilla menos y el destello no la tapa.
 - Después de correr un torneo, el coche dejaba de verse en el taller, en el tuning y en el concesionario. Ya sale siempre.
 - Entre las carreras de un torneo ya no sale «Volver a la oficina». Si quieres dejarlo, con atrás (○ o Esc) te avisa de lo que pierdes; si sigues adelante, cuenta lo que hayas corrido, sumas 0 en lo que falte y ves el resultado final. Vale también desde la pausa, el taller y el menú de antes de la carrera.
 - Después de un golpe ya no se queda sonando un pitido: la chapa suelta suena a roce apagado. La marcha atrás también silba mucho menos.
