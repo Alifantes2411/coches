@@ -56,14 +56,14 @@ const WHY = {
 function join(Q) { const v = {}, D = {}, at = (f, k) => Q.map(q => q[f][k]).filter(Number.isFinite); for (const k of ['pace', 'reg', 'st', 'pel', 'lim', 'fre', 'gom', ...HIDDEN]) { const L = at('v', k); if (L.length) v[k] = mean(L); } for (const k of ['won', 'lost', 'hits', 'off', 'gain']) D[k] = at('D', k).reduce((a, b) => a + b, 0); for (const k of ['dif', 'reg', 'q', 'dec', 'lock', 'gom']) { const L = at('D', k); if (L.length) D[k] = mean(L); } return { v, D }; }
 /** Apunta una carrera de un torneo. */
 export const note = (F, r) => { if (r?.v && r.D) F.q = [...F.q, r].slice(-6); };
-/** Se acaba el torneo: el primero pone las notas y los siguientes las mueven un tercio de lo que se separan, seis puntos como mucho. Devuelve lo que ha cambiado, o nada si no se ha podido medir el ritmo. */
-export function judge(F, abs, age = 25) {
+/** Se acaba el torneo: el primero pone las notas y los siguientes las mueven un tercio de lo que se separan, seis puntos como mucho, o doce la que te está enseñando un veterano (`taught`). Devuelve lo que ha cambiado, o nada si no se ha podido medir el ritmo. */
+export function judge(F, abs, age = 25, taught = '') {
   const Q = F.q; F.q = []; if (!Q.length) return null; const { v: N, D } = join(Q), paced = Q.filter(q => Number.isFinite(q.v.pace)), dry = paced.filter(q => !q.D.wet), rain = paced.filter(q => q.D.wet), was = { ...F.v }, old = F.t, first = !F.n, pace = dry.length ? mean(dry.map(q => q.v.pace)) : N.pace; delete N.pace; if (pace === undefined && first) return null;
   if (pace !== undefined) { N.s = clamp(pace * .84 + ((N.reg ?? 50) + (N.fre ?? 50) + (N.pel ?? 50) + (N.lim ?? 50)) * .04, 5, 99); if (rain.length) N.llu = clamp(50 + (mean(rain.map(q => q.v.pace)) - (dry.length ? pace : F.v.s ?? pace)) * 1.5, 5, 99); }
-  for (const k of ALL) if (N[k] !== undefined) F.v[k] = F.v[k] === undefined ? N[k] : F.v[k] + clamp((N[k] - F.v[k]) * .34, -6, 6);
+  for (const k of ALL) if (N[k] !== undefined) F.v[k] = F.v[k] === undefined ? N[k] : F.v[k] + clamp((N[k] - F.v[k]) * (k === taught ? .6 : .34), -6, k === taught ? 12 : 6);
   if (N.s !== undefined) { const goal = Math.min(99, Math.max(...paced.map(q => q.v.pace), N.s + 2) + clamp((28 - age) * .9, 0, 9)); F.v.g = F.v.g === undefined ? goal : F.v.g + clamp((goal - F.v.g) * .25, -2, 3); } F.v.g = Math.max(F.v.g, F.v.s); for (const k in F.v) F.v[k] = +F.v[k].toFixed(1);
   F.n++; F.t = temperFrom(F.v, F.t); F.h = [...F.h, [abs, Math.round(F.v.s), Math.round(F.v.g), Math.round(F.v.st ?? 0)]].slice(-24);
-  return F.last = { abs, first, t: old && old !== F.t ? old : null, L: Object.keys(MARKS).filter(k => N[k] !== undefined || k === 'g' && N.s !== undefined).map(k => ({ k, was: was[k] === undefined ? null : Math.round(was[k]), now: Math.round(F.v[k]), why: WHY[k](D) })) };
+  F.last = { abs, first, t: old && old !== F.t ? old : null, L: Object.keys(MARKS).filter(k => N[k] !== undefined || k === 'g' && N.s !== undefined).map(k => ({ k, was: was[k] === undefined ? null : Math.round(was[k]), now: Math.round(F.v[k]), why: WHY[k](D) })) }; return { ...F.last, raw: N };
 }
 export function cleanForm(raw) {
   const F = newForm(), n = Number.isFinite; if (!raw || typeof raw !== 'object') return F; for (const k of ALL) if (n(raw.v?.[k])) F.v[k] = +clamp(raw.v[k]).toFixed(1); F.n = n(raw.n) && raw.n > 0 ? Math.min(9999, Math.round(raw.n)) : 0; if (!F.n || F.v.s === undefined) return newForm(); F.v.g = Math.max(F.v.g ?? 0, F.v.s); F.t = TEMPERS[raw.t] ? raw.t : temperFrom(F.v);

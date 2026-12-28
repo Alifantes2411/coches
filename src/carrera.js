@@ -13,11 +13,13 @@ import * as FAMA from './fama.js';
 import * as FOE from './enemigo.js';
 import * as CARE from './mantenimiento.js';
 import * as BOX from './almacen.js';
+import * as TAR from './tareas.js';
 import { GRADES, NEED, RISE, gradeAt, gradeOf, needFor } from './grados.js';
 import { YEAR, dateOf, from48 } from './calendario.js';
 import { cleanLength } from './duracion.js';
 import { CLASSES, catOf, classOf, classText, nextCat, prevCat } from './mundo.js';
 export { NOTE as TYRE_NOTE } from './tyres.js';
+export { TASKS, TRADE_OF, act, aimName, costOf, endJob, jobs, scout, scouted, startJob, taskBlocked, tasksNow, wage } from './tareas.js';
 export { BOX, CARE, CLASSES, YEAR, catOf, classOf, classText, nextCat, prevCat };
 export const START = 6000; // € para empezar: da para un utilitario y poco más
 export { carPrice, limitOf, brandOf, brands };
@@ -54,7 +56,7 @@ const legal = (id, b, cat) => { const q = PARTS.cleanBuild(id, b); return q && c
 
 // ---------- partida ----------
 export const arcadeIn = C => C.drive === 'arcade';
-export const newCareer = () => ({ stat: NUM.newStat(), form: VAL.newForm(), yr: YEAR, length: 'corta', money: START, model: null, owned: {}, builds: {}, colors: {}, looks: {}, cups: {}, races: 0, wins: 0, pilot: null, season: 1, week: 0, acts: ACTS, ran: [], pace: 0, fame: 0, buzz: 0, talk: FAMA.newTalk(), deals: [], offers: [], pts: [], tours: { P: 0, T: 0, X: 0 }, best: 0, cat: 'P', lic: [], end: null, world: null, drive: 'real', care: {}, box: { lv: 0, p: {} }, sets: {}, dmg: {}, paid: {}, foe: null, rub: {}, laps: {} });
+export const newCareer = () => ({ stat: NUM.newStat(), form: VAL.newForm(), yr: YEAR, length: 'corta', money: START, model: null, owned: {}, builds: {}, colors: {}, looks: {}, cups: {}, races: 0, wins: 0, pilot: null, season: 1, week: 0, acts: ACTS, ran: [], prep: TAR.newPrep(), fame: 0, buzz: 0, talk: FAMA.newTalk(), deals: [], offers: [], pts: [], tours: { P: 0, T: 0, X: 0 }, best: 0, cat: 'P', lic: [], end: null, world: null, drive: 'real', care: {}, box: { lv: 0, p: {} }, sets: {}, dmg: {}, paid: {}, foe: null, rub: {}, laps: {} });
 /** Partidas de cuando el año tenía 48 semanas: cada fecha pasa a la que le toca en el de 52. */
 function modern(raw) {
   if (raw.yr === YEAR) return raw; let R; try { R = structuredClone(raw); } catch { return raw; } const L = v => Array.isArray(v) ? v.filter(Array.isArray) : [], go = v => L(v).forEach(q => { q[0] = from48(q[0]); }); if (Number.isFinite(R.week)) R.week = from48(R.week % 48); go(R.pts); if (R.end) R.end.abs = from48(R.end.abs); if (R.foe) R.foe.since = from48(R.foe.since); if (Array.isArray(R.ran)) R.ran = R.ran.map(k => typeof k === 'string' ? k.replace(/^([skdq])(\d+)/, (_, a, w) => a + from48(+w)) : k);
@@ -62,7 +64,7 @@ function modern(raw) {
 }
 export function cleanCareer(raw, length) {
   const C = newCareer(); if (!raw || typeof raw !== 'object') return C; raw = modern(raw); C.length = cleanLength(raw.length || length); const n = (v, d = 0) => Number.isFinite(v) && v >= 0 ? Math.min(1e9, Math.round(v)) : d; C.money = n(raw.money, START); C.races = n(raw.races); C.stat = NUM.cleanStat(raw.stat, TRACKS); C.form = VAL.cleanForm(raw.form); C.wins = n(raw.wins);
-  C.drive = cleanDrive(raw.drive); C.pilot = cleanPilot(raw.pilot); C.season = n(raw.season, 1) || 1; C.week = n(raw.week) % YEAR; C.acts = Math.min(ACTS, n(raw.acts, ACTS)); C.pace = Math.min(100, n(raw.pace)); C.fame = Number.isFinite(raw.fame) ? +Math.max(0, Math.min(100, raw.fame)).toFixed(1) : 0; C.buzz = Number.isFinite(raw.buzz) ? Math.max(0, Math.min(6, raw.buzz)) : 0; C.talk = FAMA.cleanTalk(raw.talk); C.ran = (Array.isArray(raw.ran) ? raw.ran : []).filter(k => CUPS[k] || /^(gp|tt|s\d+-\d|[kdq]\d+)$/.test(k));
+  C.drive = cleanDrive(raw.drive); C.pilot = cleanPilot(raw.pilot); C.season = n(raw.season, 1) || 1; C.week = n(raw.week) % YEAR; C.acts = Math.min(ACTS, n(raw.acts, ACTS)); C.prep = TAR.cleanPrep(raw.prep); C.fame = Number.isFinite(raw.fame) ? +Math.max(0, Math.min(100, raw.fame)).toFixed(1) : 0; C.buzz = Number.isFinite(raw.buzz) ? Math.max(0, Math.min(6, raw.buzz)) : 0; C.talk = FAMA.cleanTalk(raw.talk); C.ran = (Array.isArray(raw.ran) ? raw.ran : []).filter(k => CUPS[k] || /^(gp|tt|s\d+-\d|[kdq]\d+)$/.test(k));
   const deals = (L, max) => (Array.isArray(L) ? L : []).filter(d => SPONSORS.includes(d?.name) && n(d.weeks)).slice(0, max).map(d => ({ name: d.name, weeks: Math.min(16, n(d.weeks)), pay: Math.min(1000, n(d.pay)), win: Math.min(3000, n(d.win)) })); C.deals = deals(raw.deals, 2); C.offers = deals(raw.offers, 2);
   for (const id in SHOP) if (Array.isArray(raw.owned?.[id])) {
     C.owned[id] = [...new Set(raw.owned[id].filter(p => typeof p === 'string' && (COST[p] || SLOTS.some(s => LOOK[s].list.some(q => p === `${s}:${q.id}`)))))]; const b = legal(id, raw.builds?.[id], raw.cat), l = cleanLook(raw.looks?.[id]); if (b) C.builds[id] = b; if (l) C.looks[id] = l; if (/^#[0-9a-f]{6}$/i.test(raw.colors?.[id])) C.colors[id] = raw.colors[id];
@@ -97,7 +99,7 @@ const lookCost = key => { const [s, i] = key.split(':'); return LOOK[s] ? option
 
 // ---------- piloto ----------
 export const ORIGINS = {
-  karting: ['Karting', 'Sabe hacer una vuelta rápida: sale dos puestos más adelante aunque no entrene.'], taller: ['Mecánico', 'Trabajar en el taller le da un 50 % más de dinero.'],
+  karting: ['Karting', 'Da clases en la escuela de karts donde empezó: puede hacerlo todas las semanas y le pagan el doble.'], taller: ['Mecánico', 'Trabajar en el taller le da un 50 % más de dinero.'],
   redes: ['Famoso en redes', 'Empieza con 30 de fama, lo que otros tardan un año en ganar: los patrocinadores pagan más desde el principio.'], ahorros: ['Ahorrador', 'Empieza con 1.500 € más.'],
 };
 export const AGES = [16, 45];
@@ -109,44 +111,22 @@ export function draftPilot(nat, rnd = Math.random) { const pick = L => L[Math.fl
 /** Un nombre de ese país que cuadre con hombre o mujer. */
 export function nameFor(nat, sex, not = '') { const L = firstNames(nat).filter(n => womanName(n) === (sex === 'm')), K = L.filter(n => n !== not); return (K.length ? K : L.length ? L : firstNames(nat))[Math.floor(Math.random() * (K.length || L.length || firstNames(nat).length))]; }
 /** Ficha al piloto y fija para siempre la conducción, `raw.drive`, y lo que duran las carreras, `raw.length`. Una partida anterior a los pilotos conserva dinero y coches, y no vuelve a cobrar la ayuda inicial. */
-export function signPilot(C, raw, seed) { const p = cleanPilot(raw); if (!p || C.pilot) return false; const fresh = !C.races && !garage(C).length; C.pilot = p; if (p.from === 'karting') C.pace = Math.max(C.pace, 30); if (p.from === 'redes') C.fame = Math.max(C.fame, 30); if (p.from === 'ahorros' && fresh) C.money += 1500; C.drive = cleanDrive(raw.drive); C.length = cleanLength(raw.length); C.world = M.newWorld(seed, absOf(C), arcadeIn(C)); return true; }
+export function signPilot(C, raw, seed) { const p = cleanPilot(raw); if (!p || C.pilot) return false; const fresh = !C.races && !garage(C).length; C.pilot = p; if (p.from === 'redes') C.fame = Math.max(C.fame, 30); if (p.from === 'ahorros' && fresh) C.money += 1500; C.drive = cleanDrive(raw.drive); C.length = cleanLength(raw.length); C.world = M.newWorld(seed, absOf(C), arcadeIn(C)); return true; }
 
 // ---------- calendario: se pasa semana a semana y en cada una caben unas pocas acciones ----------
 export const ACTS = 3, RACING = 2, SINGLE = 1; // acciones por semana y las que gastan un torneo y una carrera suelta
 export { MONTHS, dateOf, daysText, monthSize, monthStart, shortDays, weekText } from './calendario.js';
 export const SPONSORS = ['Aceites Lubrimar', 'Agua del Valle', 'Baterías Trueno', 'Bujías Chispa', 'Frenos Tormes', 'Neumáticos Rodal', 'Talleres Hermanos Gil'];
-export const wage = C => C.pilot?.from === 'taller' ? 220 : 150;
-/** Puesto de salida en los torneos: entrenar sube el ritmo y cada semana sin hacerlo se pierde un poco. */
-export const gridPlace = (C, n = M.GRID) => Math.max(2, n - Math.floor(C.pace / 15));
+/** Puesto de salida cuando no se hace la clasificación: por la general. Los de categorías más altas van delante y, entre los de la misma, los que llevan más puntos. `L`: los rivales; devuelve tu puesto entre todos. */
+export function gridPlace(C, L) { const at = new Map(); CLASSES.forEach((c, i) => { for (const q of standing(C, c.id)) at.set(q.p.i, i * 1e4 - q.pos); }); const me = at.get(0) ?? -1e9; return 1 + L.filter(p => p && (at.get(p.i) ?? -1e9) > me).length; }
 /** Dos ofertas distintas: una paga más cada semana y la otra, cada victoria. Siempre las mismas para una semana y una fama. */
-function pitch(C) { const s = (C.season * YEAR + C.week) * 7 + C.acts, free = SPONSORS.filter(n => !C.deals.some(d => d.name === n)), r10 = v => Math.round(v / 10) * 10, at = i => free[(s * 3 + i) % free.length]; const k = SPONSOR[C.cat]; return [{ name: at(0), weeks: 8, pay: r10((30 + C.fame) * k), win: 0 }, { name: at(1), weeks: 8, pay: r10((15 + C.fame * .4) * k), win: r10((40 + C.fame) * k) }]; }
+export function pitch(C) { const s = (C.season * YEAR + C.week) * 7 + C.acts, free = SPONSORS.filter(n => !C.deals.some(d => d.name === n)), r10 = v => Math.round(v / 10) * 10, at = i => free[(s * 3 + i) % free.length]; const k = SPONSOR[C.cat]; return [{ name: at(0), weeks: 8, pay: r10((30 + C.fame) * k), win: 0 }, { name: at(1), weeks: 8, pay: r10((15 + C.fame * .4) * k), win: r10((40 + C.fame) * k) }]; }
 const SPONSOR = { P: 1, T: 1.7, X: 3 }; // cuanto más alta la categoría, más pagan
-/** Lo que se puede hacer en una semana, además de correr. La pantalla de la semana (ui-semana.js) pinta una tarjeta por cada una sin saber cuáles son: para añadir otra basta con ponerla aquí.
- *  name   Título de la tarjeta.
- *  icon   Icono de iconos.js.
- *  foto   Foto de fondo: {track: circuito}, {solo: 'part:…' | 'rim:…'} (una pieza), 'coche' (el tuyo) o 'piloto' (el tuyo). Sin foto sale el icono en grande.
- *  note   (C) => qué es y para qué sirve, en una frase corta.
- *  gain   (C) => qué ganas, en tres o cuatro palabras: «+150 €», «Fama 12 → 15». Opcional.
- *  cost   Acciones que gasta; si no se dice, 1.
- *  can    (C) => por qué no se puede hacer ahora, o '' si se puede. Que falten acciones no hace falta decirlo: ya se mira aparte.
- *  run    (C) => la hace y devuelve lo que ha pasado, en una frase. Las acciones las descuenta `act`.
- *  page   (C) => página a la que lleva la tarjeta en vez de hacerla al momento, o '' si se hace sin más: un minijuego, unas ofertas. Desde esa página se llama luego a `act`, y si deja escrito `ui.news` sale en la pantalla de la semana al volver. Una tarea con `page` se puede abrir aunque no queden acciones. Opcional. */
-export const TASKS = {
-  entrenar: { name: 'Entrenar en pista', icon: 'volante', foto: { track: 'sierra' }, note: () => 'Sales más adelante si no haces la clasificación.', gain: C => `Ahora sales el ${gridPlace(C)}.º`, can: C => C.pace < 100 ? '' : 'Ya tienes el mejor ritmo', run(C) { const was = gridPlace(C); C.pace = Math.min(100, C.pace + 10); const now = gridPlace(C); return now < was ? `Has mejorado: ahora sales el ${now}.º.` : `Buen entrenamiento. Sigues saliendo el ${now}.º, pero estás más cerca de subir un puesto.`; } },
-  trabajar: { name: 'Trabajar en el taller', icon: 'llave', foto: { solo: 'part:Turbo_Kit_HighBoost' }, note: () => 'Una jornada arreglando los coches de otros. Dinero seguro.', gain: C => `+${wage(C)} €`, can: () => '', run(C) { C.money += wage(C); return `Una jornada en el taller: ganas ${wage(C)} €.`; } },
-  promo: { name: 'Acto con aficionados', icon: 'casco', foto: 'piloto', note: C => C.buzz >= 1.5 ? 'La gente ya te ha visto mucho: deja pasar unas semanas.' : 'Fotos y firmas. Con más fama, los patrocinadores pagan más.', gain: C => `${FAMA.promoOf(C, styleOf(C.looks[C.model])) > .5 ? 'Un poco de fama' : 'Casi nada de fama'}, ahora ${Math.round(C.fame)}`, can: C => C.fame < 100 ? '' : 'Ya tienes toda la fama', run(C) { const style = styleOf(C.looks[C.model]), tired = C.buzz >= 1.5, d = FAMA.promo(C, style); return `${tired ? 'Ha venido poca gente: ya te tienen muy vista la cara' : 'Fotos, firmas y muchas preguntas'}. Fama: +${String(d).replace('.', ',')}.${style > 40 && !tired ? ' Tu coche ha llamado la atención.' : ''}`; } },
-  patro: { name: 'Buscar patrocinador', icon: 'moneda', foto: 'coche', note: C => C.offers.length ? 'Dos marcas esperan tu respuesta. Elige antes de pasar de semana.' : C.deals.length ? `Tienes a ${C.deals.map(d => `${d.name}, ${d.weeks} ${d.weeks === 1 ? 'semana' : 'semanas'}`).join(', y a ')}.` : 'Sales a llamar puertas y vuelves con dos ofertas.', gain: C => C.offers.length ? 'Ver las ofertas' : 'Dinero cada semana', can: C => C.deals.length > 1 ? 'Ya tienes dos patrocinadores' : '', page: C => C.offers.length ? 'c-ofertas' : '', run(C) { C.offers = pitch(C); return 'Dos marcas quieren verte en su coche. Elige una.'; } },
-};
-export const costOf = t => t.cost || 1;
-/** Por qué no se puede hacer una acción de la semana, o '' si se puede. */
-export const taskBlocked = (C, id) => { const t = TASKS[id]; return !t ? 'No existe' : t.page?.(C) ? '' : t.can(C) || (C.acts < costOf(t) ? C.acts ? `Necesitas ${costOf(t)} acciones` : 'Sin acciones esta semana' : ''); };
-/** Hace una acción de la semana. Devuelve lo que ha pasado, o nada si no se puede. */
-export function act(C, id) { const t = TASKS[id]; if (!t || C.acts < costOf(t) || t.can(C) || id === 'patro' && C.offers.length) return ''; const text = t.run(C); C.acts -= costOf(t); return text; }
 export function signDeal(C, i) { const d = C.offers[i]; if (!d || C.deals.length > 1) return false; C.deals.push({ ...d }); C.offers = []; return true; }
 /** Pasa a la semana siguiente: cobran los contratos, caducan los que acaban y vuelven las acciones. */
 export function nextWeek(C) {
   const cat = C.cat, was = C.world ? myRank(C).pos : 0; if (C.world) { const me = { ...meIn(C), pr: level0(C).pr }; M.live(C.world, absOf(C), false, me); if (me.fell) demote(C, me.fell, 0); FOE.week(C, absOf(C), standing(C)); C.pts = C.pts.filter(q => q[0] >= absOf(C) + 1 - YEAR); }
-  CARE.age(C); const out = { pay: 0, ended: [], season: false }; for (const d of C.deals) { out.pay += d.pay; if (--d.weeks < 1) out.ended.push(d.name); } C.money += out.pay; C.deals = C.deals.filter(d => d.weeks > 0); C.offers = []; const raced = C.ran.length > 0; C.ran = []; C.acts = ACTS; C.pace = Math.max(C.pilot?.from === 'karting' ? 30 : 0, C.pace - 2); FAMA.week(C, raced);
+  CARE.age(C); const out = { pay: 0, ended: [], season: false }; for (const d of C.deals) { out.pay += d.pay; if (--d.weeks < 1) out.ended.push(d.name); } C.money += out.pay; C.deals = C.deals.filter(d => d.weeks > 0); C.offers = []; const raced = C.ran.length > 0; C.ran = []; C.acts = ACTS; C.prep.did = []; FAMA.week(C, raced);
   if (++C.week >= YEAR) { C.week = 0; C.season++; out.season = true; if (C.pilot) C.pilot.age = Math.min(99, C.pilot.age + 1); } if (C.world) { out.wk = C.world.wk; out.pos = [was, myRank(C).pos]; NUM.week(C.stat, absOf(C), myRank(C), C.cat); out.moved = cat !== C.cat; FAMA.press(C, absOf(C), cat !== C.cat ? { kinds: ['baja'], odds: .8 } : { odds: absOf(C) - C.talk.at > 2 ? .2 : 0 }); } return out;
 }
 
@@ -167,10 +147,10 @@ export function bill(C, id, draft) {
   for (const [slot] of PARTS.ROWS) if (now[slot] !== next[slot]) items.push({ key: next[slot], name: COMPONENTS[next[slot]].name, price: slot === 'tyres' ? BOX.bestSet(C, id, next[slot]) >= 0 ? 0 : COST[next[slot]] : next[slot] === stock[slot] || own.includes(next[slot]) ? 0 : COST[next[slot]] || 0, own: slot === 'tyres' ? BOX.bestSet(C, id, next[slot]) >= 0 : own.includes(next[slot]) });
   for (const s of SLOTS) if (L0[s] !== L1[s]) { const q = option(s, L1[s]), key = `${s}:${q.id}`; items.push({ key, name: `${LOOK[s].name}: ${q.name[0].toLowerCase() + q.name.slice(1)}`, price: own.includes(key) ? 0 : q.price, own: own.includes(key) }); }
   if (draft.color && draft.color !== C.colors[id]) items.push({ key: '', name: 'Pintura', price: PAINT }); if (L0.num !== L1.num && L1.num) items.push({ key: '', name: `Dorsal ${L1.num}`, price: NUMBER });
-  const free = JSON.stringify([C.builds[id]?.settings || {}, L0.num, TONES.map(k => L0[k])]) !== JSON.stringify([draft.build?.settings || {}, L1.num, TONES.map(k => L1[k])]); return { items, total: items.reduce((n, q) => n + q.price, 0), changed: items.length > 0 || free, lock: items.map(q => q.price ? lockOf(C, id, q.key) : '').find(Boolean) || '' };
+  const free = JSON.stringify([C.builds[id]?.settings || {}, L0.num, TONES.map(k => L0[k])]) !== JSON.stringify([draft.build?.settings || {}, L1.num, TONES.map(k => L1[k])]); const off = TAR.valeOff(C, items); if (off) items.push({ key: '', name: 'Vale de la tienda', price: -off, vale: true }); return { items, total: items.reduce((n, q) => n + q.price, 0), changed: items.length > 0 || free, lock: items.map(q => q.price > 0 ? lockOf(C, id, q.key) : '').find(Boolean) || '' };
 }
 export function pay(C, id, draft) {
-  const b = bill(C, id, draft); if (!b.changed || b.lock || b.total > C.money || powerOf(id, draft.build) > roomOf(C, id)) return false; C.money -= b.total; for (const q of b.items) if (COMPONENTS[q.key]?.slot === 'tyres') BOX.swapTo(C, id, q.key); else if (q.key && q.price && !C.owned[id].includes(q.key)) C.owned[id].push(q.key);
+  const b = bill(C, id, draft); if (!b.changed || b.lock || b.total > C.money || powerOf(id, draft.build) > roomOf(C, id)) return false; C.money -= b.total; if (b.items.some(q => q.vale)) C.prep.vale = 0; for (const q of b.items) if (COMPONENTS[q.key]?.slot === 'tyres') BOX.swapTo(C, id, q.key); else if (q.key && q.price && !C.owned[id].includes(q.key)) C.owned[id].push(q.key);
   const build = PARTS.cleanBuild(id, draft.build), look = cleanLook(draft.look); if (build) C.builds[id] = build; else delete C.builds[id]; if (look) C.looks[id] = look; else delete C.looks[id]; if (draft.color) C.colors[id] = draft.color; return true;
 }
 
@@ -222,7 +202,8 @@ export function eventDone(C, gp, T, level) {
   const cls = gp.cls, abs = gp.ev.abs, was = M.ranking(C.world, abs - 1, meIn(C), cls).find(q => !q.p.i)?.pos || myRank(C, cls).pos, before = new Map(gp.G[gp.lv - 1].map(p => { const y = M.yearAgo(p ? p.r : C.pts, abs); return [p ? p.i : 0, y && y.cls === cls ? y.pts : null]; })), all = M.playEvent(C.world, gp.ev, gp.cls, gp.G, T), mine = all[gp.lv - 1], place = (mine.forEach(e => { e.old = before.get(e.p ? e.p.i : 0) ?? null; e.diff = e.total - (e.old || 0); }), mine.findIndex(e => !e.p) + 1), me = mine[place - 1], money = prize(TOUR.final, place, level, gp.cls), top = all[0][0]; M.BOOK.logWin(C.world.h, gp.ev.abs, gp.cls, top.p || meIn(C), top.total); if (place === 1 && gp.lv > 1) M.BOOK.logWin(C.world.h, gp.ev.abs, gp.cls, meIn(C), me.total, gp.lv); C.pts.push([absOf(C), me.total, gp.cls, place, gp.lv, me.old ?? -1]); const g0 = gradeNow(C).g; C.tours[gp.cls]++; const grade = gradeNow(C).g > g0 ? gradeNow(C).g : 0; C.money += money; const fame = FAMA.earn(C, 'event', place, mine.length, gp.cls, gp.lv), q0 = mine.findIndex(e => e.p && e.p.i === C.foe?.i) + 1; FAMA.press(C, absOf(C), { kinds: FAMA.moods(C, place, mine.length, { foe: q0, hits: C.talk.hits }), l: countryIn(gp.ev), p: place, odds: place === 1 || C.talk.hits > 5 ? .6 : .42 }); C.talk.hits = 0;
   { const q = mine.findIndex(e => e.p && e.p.i === C.foe?.i) + 1; if (q) FOE.speak(C, absOf(C), place < q ? 'pierde' : 'gana', countryIn(gp.ev)); else FOE.spark(C, absOf(C), standing(C), countryIn(gp.ev)); }
   const now = myRank(C, C.cat).pos, name = fullName(C), cat = catOf(gp.cls).name; C.best = Math.min(C.best || 999, now); M.report(C.world, absOf(C), 'tu', place === 1 ? `¡${name} gana ${gp.ev.the}!` : place < 4 ? `${name}, al podio en ${gp.ev.the}` : `${name} acaba ${place}.º en ${gp.ev.the}`, `${me.total} puntos${me.old != null ? `, ${me.diff < 0 ? `${-me.diff} menos que` : me.diff ? `${me.diff} más que` : 'los mismos que'} el año pasado` : ''}. ${now < was ? `Sube del ${was}.º al ${now}.º de ${cat}.` : now > was ? `Baja al ${now}.º de ${cat}.` : `Sigue ${now}.º de ${cat}.`}`, 'tu');
-  return { form: VAL.judge(C.form, abs, C.pilot.age), grade, fame, place, old: me.old, diff: me.diff, races: me.pts, extra: me.extra, pts: me.total, money, from: was, to: now, table: mine };
+  const form = VAL.judge(C.form, abs, C.pilot.age, C.prep.aim?.k), taught = TAR.lesson(C, form); if (form) { form.lesson = taught; delete form.raw; }
+  return { form, grade, fame, place, old: me.old, diff: me.diff, races: me.pts, extra: me.extra, pts: me.total, money, from: was, to: now, table: mine };
 }
 // ---------- récords de los circuitos ----------
 export const recordOf = (C, track, cls = C.cat) => M.recordOf(C.world?.rec, track, cls, arcadeIn(C));

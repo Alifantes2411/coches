@@ -5,6 +5,7 @@ import { driveName } from './conduccion.js';
 import { mySolo } from './ui-vestir.js';
 import { myShot, wetNote } from './ui-hub.js';
 import { eur } from './ui-carrera.js';
+import { shopFloor } from './ui-oficio.js';
 const W = CR.WORLD, many = (n, a, b) => `${n} ${n === 1 ? a : b}`, cap = s => s[0].toUpperCase() + s.slice(1), away = d => d === 1 ? 'la semana que viene' : `dentro de ${d} semanas`;
 /** Foto de una acción (`foto` de CR.TASKS), con la forma que usan los mosaicos. */
 const picture = (ui, f) => { const C = ui.o.cfg.career; return f === 'piloto' ? { shot: { solo: mySolo(C.pilot), big: true } } : f === 'coche' ? C.model ? { shot: myShot(ui, true) } : { track: 'costa' } : f?.solo ? { shot: { solo: f.solo } } : f?.track ? f : null; };
@@ -19,7 +20,7 @@ function races(ui) {
     return { tag: q.kind ? 'Reto' : q.loose ? `Carrera suelta, ${W.clubText(q.cv)}` : 'Copa', P: one ? { track: q.rounds[0].track } : { tracks: q.rounds.map(t => t.track) }, plan: one ? q.rounds[0].track : null, cost: q.loose ? CR.SINGLE : CR.RACING, name: q.name, note: { elim: 'Cada poco cae el último, hasta que solo queda uno.', duelo: 'Uno contra uno, y los dos ponéis dinero.', cuatro: 'Cuatro ponéis dinero y el ganador se lo lleva casi todo.' }[q.kind] || (one ? `${o.track(q.rounds[0].track).name}, ${w}.` : `${q.rounds.length} carreras: ${names(q)}.`), gain: q.bet ? q.n > 2 ? 'Hasta 3 o 4 veces tu apuesta' : 'El doble de tu apuesta' : `Hasta ${top}`, no: REASON(C, q, b), act: () => { ui.cup = q.id; ui.cupFrom = 'c-tareas'; ui.open('c-copa'); } }; });
   return [...out, ...L.filter(q => !q.no), ...L.filter(q => q.no)];
 }
-const tasks = ui => { const C = ui.o.cfg.career; return Object.entries(CR.TASKS).map(([k, t]) => { const no = CR.taskBlocked(C, k), page = t.page?.(C); return { k, tag: '', icon: t.icon, P: picture(ui, t.foto), cost: page && k === 'patro' ? 0 : CR.costOf(t), name: t.name, note: t.note(C), gain: t.gain?.(C), no, act: () => { if (no) { ui.o.ping(null); ui.news = `${no}.`; return ui.draw(); } if (page) return ui.open(page); const r = ui.o.career.act(k); if (!r) return; ui.news = r; const next = t.page?.(C); if (next) ui.open(next); else ui.draw(); } }; }); };
+const tasks = ui => { const C = ui.o.cfg.career; return CR.tasksNow(C).map(k => { const t = CR.TASKS[k], no = CR.taskBlocked(C, k), page = t.page?.(C); return { k, tag: '', icon: t.icon, P: picture(ui, t.foto), cost: page ? 0 : CR.costOf(t), name: t.name, note: t.note(C), gain: t.gain?.(C), no, act: () => { if (no) { ui.o.ping(null); ui.news = `${no}.`; return ui.draw(); } if (page) return ui.open(page); if (t.play) return shopFloor(ui, k, text => { ui.news = text; ui.draw(); }); const r = ui.o.career.act(k); if (!r) return; ui.news = r; const next = t.page?.(C); if (next) ui.open(next); else ui.draw(); } }; }); };
 /** Lo de dentro de una tarjeta. */
 const face = q => `<span class="gasto${q.no ? ' no' : ''}">${q.cost ? '<i></i>'.repeat(q.cost) + many(q.cost, 'acción', 'acciones') : 'Gratis'}</span><span class="pie"><b>${q.name}</b><small>${q.note}</small>${q.gain ? `<strong class="gana">${q.gain}</strong>` : ''}${q.no ? `<em class="cerrada">${q.no}</em>` : ''}</span>`;
 export function weekPage(ui, dots) {
