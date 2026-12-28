@@ -1,3 +1,4 @@
+// El juego: arranque y carga, partida y opciones guardadas, garaje, bucle de cada fotograma, cámaras de menú y paso entre menú, carrera, taller y podio.
 import * as THREE from 'three';
 import { ambient, Sun, LiveCube, LIVE, fogCode } from './light.js';
 import { EFFECTS, Post, QUALITY } from './post.js';
