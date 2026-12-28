@@ -1,6 +1,6 @@
 // Mantenimiento de los coches del modo carrera: el aceite, los frenos y lo demás se gastan con los kilómetros de carrera. Pasarse de la revisión quita fiabilidad, y con ella potencia, frenada y seguridad de acabar bien. Sin dependencias gráficas.
 import { YEAR } from './calendario.js';
-import { carPrice, electric } from './catalogo.js';
+import { carPrice, electric } from './catalogo.js'; import { perk } from './plantilla.js';
 /** life: km de carrera entre revisiones; price: € en un utilitario; weight: puntos de fiabilidad que se pierden al dejarlo; power y stop: lo que quita de potencia y de frenada; week: lo que envejece parado, en revisiones por semana.
    fail: la avería, con la potencia y la frenada que quedan hasta arreglarla. */
 export const CARE = [
@@ -28,7 +28,7 @@ export function stateOf(C, id, q) { const w = wear(C, id, q.id), left = Math.rou
 /** Partes que ya tocan o están rotas. */
 export const due = (C, id) => careOf(id).filter(q => isBad(C, id, q.id) || wear(C, id, q.id) >= 1);
 /** Cambiarlo cuesta más en un coche caro, y mucho más si ya se ha roto. */
-export const servicePrice = (C, id, q) => Math.round(q.price * cap(Math.sqrt(carPrice(id) / 7000), .8, 2.6) * (isBad(C, id, q.id) ? 2.6 : 1) / 5) * 5;
+export const servicePrice = (C, id, q) => Math.round(q.price * cap(Math.sqrt(carPrice(id) / 7000), .8, 2.6) * (isBad(C, id, q.id) ? 2.6 : 1) * (1 - perk(C, 'mecanico', 'taller')) / 5) * 5;
 export function service(C, id, k) { const q = careOf(id).find(q => q.id === k), p = q && servicePrice(C, id, q); if (!q || !C.owned[id] || p > C.money || !wear(C, id, k) && !isBad(C, id, k)) return false; C.money -= p; const B = book(C, id); delete B.w[k]; B.bad = B.bad.filter(b => b !== k); return true; }
 /** Lo que conviene hacer de una vez: lo roto, lo que toca y lo que está a punto. */
 export function overhaul(C, id) { const L = careOf(id).filter(q => isBad(C, id, q.id) || wear(C, id, q.id) >= .7); return { list: L, price: L.reduce((n, q) => n + servicePrice(C, id, q), 0) }; }

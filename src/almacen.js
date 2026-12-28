@@ -5,7 +5,7 @@ import { careOf, isBad, nameOf, service, servicePrice, wear } from './mantenimie
 import { carPrice } from './catalogo.js';
 import { LENGTHS } from './duracion.js';
 import { choices, withPart } from './parts.js';
-import { SHORT } from './tyres.js';
+import { SHORT } from './tyres.js'; import { perk } from './plantilla.js';
 const cap = (v, a, b) => Math.max(a, Math.min(b, v)), JOB = Object.fromEntries(JOBS.map(j => [j.part, j]));
 /** Lo que arregla un recambio, en daño de esa parte (0..1): un golpe fuerte pide dos o tres. */
 export const FIX = .35;
@@ -28,8 +28,8 @@ export function setDamage(C, id, list) { if (!C.owned[id]) return; const L = (li
 /** Todo lo que se puede arreglar o cambiar en un coche: [{k, name, hit, level, need, have, size, hours, state, tone, cost, spare}]. `hit`: es de golpes y no de mantenimiento; `level`: 0, entero; `need`: recambios que hacen falta; `cost`: lo que cobra el taller por dejarlo nuevo; `spare`: lo que vale un recambio. */
 export function parts(C, id) {
   const d = damageOf(C, id), r = rateOf(C, id), have = k => C.box.p[id]?.[k] || 0;
-  return [...JOBS.map(j => { const l = d.partLevel(j.part), on = l >= .01; return { k: j.part, ...KITS[j.part], hit: true, level: l, need: on ? Math.max(1, Math.ceil((l - .05) / FIX)) : 0, have: have(j.part), state: !on ? 'Entero' : l < .3 ? 'Golpe leve' : l < .65 ? 'Golpe fuerte' : 'Destrozado', effect: on ? j.effect(d) : '', tone: !on ? '#6fdf92' : l < .3 ? '#ffc73a' : l < .65 ? '#ff9a3a' : '#ff5a3e', left: 1 - l, cost: price(j, d, r), spare: Math.max(10, Math.round(j.full * r * .3 / 10) * 10) }; }),
-    ...careOf(id).map(q => { const w = wear(C, id, q.id), bad = isBad(C, id, q.id); return { k: q.id, name: nameOf(q, id), size: 1, hours: 1, hit: false, level: w, need: bad || w >= 1 ? 1 : 0, have: have(q.id), state: bad ? q.fail.name : w >= 1 ? 'Toca cambiarlo' : w >= .7 ? 'Toca pronto' : 'Bien', effect: '', tone: bad || w >= 1.3 ? '#ff5a3e' : w >= 1 ? '#ff9a3a' : w >= .7 ? '#ffc73a' : '#6fdf92', left: cap(1 - w, 0, 1), cost: w || bad ? servicePrice(C, id, q) : 0, spare: servicePrice({ care: {} }, id, q) }; })];
+  return [...JOBS.map(j => { const l = d.partLevel(j.part), on = l >= .01; return { k: j.part, ...KITS[j.part], hit: true, level: l, need: on ? Math.max(1, Math.ceil((l - .05) / FIX)) : 0, have: have(j.part), state: !on ? 'Entero' : l < .3 ? 'Golpe leve' : l < .65 ? 'Golpe fuerte' : 'Destrozado', effect: on ? j.effect(d) : '', tone: !on ? '#6fdf92' : l < .3 ? '#ffc73a' : l < .65 ? '#ff9a3a' : '#ff5a3e', left: 1 - l, cost: price(j, d, r * (1 - perk(C, 'mecanico', 'taller'))), spare: Math.max(10, Math.round(j.full * r * .3 * (1 - perk(C, 'piezas', 'pieza')) / 10) * 10) }; }),
+    ...careOf(id).map(q => { const w = wear(C, id, q.id), bad = isBad(C, id, q.id); return { k: q.id, name: nameOf(q, id), size: 1, hours: 1, hit: false, level: w, need: bad || w >= 1 ? 1 : 0, have: have(q.id), state: bad ? q.fail.name : w >= 1 ? 'Toca cambiarlo' : w >= .7 ? 'Toca pronto' : 'Bien', effect: '', tone: bad || w >= 1.3 ? '#ff5a3e' : w >= 1 ? '#ff9a3a' : w >= .7 ? '#ffc73a' : '#6fdf92', left: cap(1 - w, 0, 1), cost: w || bad ? servicePrice(C, id, q) : 0, spare: Math.round(servicePrice({ care: {} }, id, q) * (1 - perk(C, 'piezas', 'pieza')) / 5) * 5 }; })];
 }
 export const partOf = (C, id, k) => parts(C, id).find(q => q.k === k);
 /** Golpes que quitan rendimiento o se ven mucho, para avisar. */
@@ -88,7 +88,7 @@ export function buySet(C, id, t, cost, on) {
 /** Pone un tipo de goma desde el taller: el juego que ya tengas o uno nuevo, que ya se ha pagado. */
 export function swapTo(C, id, t) { const S = setsOf(C, id), i = bestSet(C, id, t); if (i >= 0) S.on = i; else { S.L.push({ t, w: 0 }); const old = S.on; S.on = S.L.length - 1; if (S.L[old].w >= .8 || freeOf(C) < 0) junk(C, id, old); } }
 /** Gasta las gomas puestas con los km de una carrera; `long`: cuántas veces más larga que la corta. */
-export function roll(C, id, km, long = 1) { if (!C.owned[id] || !(km > 0)) return; const q = mounted(C, id); q.w = Math.min(1, Math.round((q.w + km / long / LIFE[q.t]) * 1e3) / 1e3); }
+export function roll(C, id, km, long = 1) { if (!C.owned[id] || !(km > 0)) return; const q = mounted(C, id); q.w = Math.min(1, Math.round((q.w + km / long / LIFE[q.t] * (1 - perk(C, 'ruedas', 'dura'))) * 1e3) / 1e3); }
 
 // ---------- partidas guardadas ----------
 /** Deja limpios los daños, los recambios y los juegos de ruedas. En las partidas de antes, cada tipo de goma comprado pasa a ser un juego nuevo. */

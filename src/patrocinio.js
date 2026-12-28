@@ -1,5 +1,5 @@
 // Los patrocinadores del modo carrera: marcas con su carácter, la negociación por turnos y el contrato, con su objetivo y lo contentas que están contigo. Sin dependencias gráficas.
-import * as M from './mundo.js'; import * as C0 from './carrera.js'; import { FAME } from './fama.js'; import { styleOf } from './aspecto.js';
+import * as M from './mundo.js'; import * as C0 from './carrera.js'; import { FAME } from './fama.js'; import { styleOf } from './aspecto.js'; import { perk } from './plantilla.js';
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), hash = (a, b) => { let t = Math.imul(a | 0, 0x9E3779B1) ^ Math.imul((b | 0) + 0x6D2B79F5, 0x85EBCA77); t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 2 ** 32; }, r5 = v => Math.max(0, Math.round(v / 5) * 5), many = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 /** Las marcas. `mix`: en qué gasta el dinero (cada semana, por victoria y al cumplir el objetivo); `goals`: lo que puede pedir; `love`: lo que más le importa; `like`: caracteres que le gustan; `mark`: la nota de tu ficha que mira; `calm`: cuánto aguanta negociando; `bluff`: cuántas de sus «últimas ofertas» lo son de mentira; `fame`: la que hace falta para que te reciba. */
 export const BRANDS = {
@@ -37,7 +37,7 @@ export function progress(C, d) { if (!d.goal) return null; const G = GOALS[d.goa
 const moodOf = s => s >= 80 ? ['Encantados', '#6fdf92'] : s >= 55 ? ['Contentos', '#b9d95a'] : s >= 30 ? ['Con dudas', '#ffc73a'] : ['A punto de irse', '#ff5a3e'];
 export const mood = d => moodOf(d.sat);
 /** Lo que pagan esta semana: un 20 % más si están encantados y la mitad si están a punto de irse. */
-export const wageOf = d => r5(d.pay * (d.sat >= 80 ? 1.2 : d.sat < 30 ? .5 : 1));
+export const wageOf = (d, C) => r5(d.pay * (d.sat >= 80 ? 1.2 : d.sat < 30 ? .5 : 1) * (1 + perk(C, 'prensa', 'marca')));
 const please = (C, d, v) => { d.sat = Math.round(clamp(d.sat + v, 0, 100)); };
 /** Se acaba una carrera de torneo y, en `eventDone`, el torneo entero: suma para el objetivo y cambia lo contentos que están. */
 export function raced(C, place, eye, hits) { for (const d of C.deals) { const k = d.goal?.k; if (k === 'ganar' && place === 1 || k === 'podio' && place < 4) d.at++; if (k === 'pasar') d.at += eye?.D.won || 0; if (k === 'limpio') d.at += eye?.D.hits ?? hits ?? 0; const B = BRANDS[d.name], won = eye?.D.won || 0, bang = eye?.D.hits ?? hits ?? 0; please(C, d, { ganar: place === 1 ? 5 : place > 3 ? -2 : 0, podio: place < 4 ? 3 : place > 7 ? -2 : 0, pasar: won > 2 ? 3 : won ? 0 : -2, limpio: bang > 4 ? -5 : bang > 1 ? -1 : 3 }[B.love] || 0); } }
@@ -49,7 +49,7 @@ const book = (C, name) => C.brands[name] ||= { ok: 0, bad: 0, no: 0 };
 export function week(C, missed) {
   const out = { pay: 0, ended: [], log: [] }, abs = C0.absOf(C), next = [];
   for (const d of C.deals) {
-    if (missed) please(C, d, -8); else please(C, d, d.sat > 60 ? -1 : 0); out.pay += wageOf(d); d.weeks--; const B = book(C, d.name), q = progress(C, d); if (d.weeks > 0 && d.sat > 0) { next.push(d); continue; } out.ended.push(d.name);
+    if (missed) please(C, d, -8); else please(C, d, d.sat > 60 ? -1 : 0); out.pay += wageOf(d, C); d.weeks--; const B = book(C, d.name), q = progress(C, d); if (d.weeks > 0 && d.sat > 0) { next.push(d); continue; } out.ended.push(d.name);
     if (d.sat <= 0) { B.bad++; B.no = abs + 26; const lost = Math.min(C.fame, 1.5); C.fame = +(C.fame - lost).toFixed(1); out.log.push({ name: d.name, good: false, short: `${d.name} rompe el contrato`, text: `${d.name} rompe el contrato: hacía semanas que no estaban contentos. No querrán verte en medio año.` }); continue; }
     if (d.owe) { B.bad++; please(C, d, -12 * d.owe); out.log.push({ name: d.name, good: false, short: `${d.name}: sin premio`, text: `Se acaba el contrato con ${d.name} y ${d.owe === 1 ? 'faltaba un acto que prometiste' : `faltaban ${d.owe} actos que prometiste`}. Te quedas sin el premio.` }); } else if (q?.ok) { B.ok++; C.money += d.bonus; out.log.push({ name: d.name, good: true, gain: d.bonus, short: `Premio de ${d.name}`, text: `Contrato cumplido con ${d.name}${d.bonus ? `: te pagan el premio, ${d.bonus} €` : ''}.` }); } else if (q) { B.bad++; if (d.sat < 40) B.no = abs + 12; out.log.push({ name: d.name, good: false, short: `${d.name}: sin premio`, text: `Se acaba el contrato con ${d.name} sin llegar al objetivo: ${GOALS[d.goal.k].text(d.goal.n).toLowerCase()}. Te quedas sin el premio.` }); } else out.log.push({ name: d.name, good: true, short: `Fin del contrato con ${d.name}`, text: `Se acaba el contrato con ${d.name}.` });
     if (d.sat >= 45) d.again = true;
