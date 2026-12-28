@@ -19,9 +19,8 @@ MARCAS = CAT['brands'] if isinstance(CAT['brands'], list) else list(CAT['brands'
 class Coche(Chapa, Cara, Ruedas, Remates, Habitaculo, Mecanica, Montaje):
     def __init__(s, id, forma=None, equipo=None):
         if forma is None:
-            from fichas import FORMAS
-            from equipo import EQUIPO
-            forma, equipo = FORMAS[id], EQUIPO[id]
+            import genera
+            forma, equipo = genera.ficha(id)
         import copy
         super().__init__(forma, copy.deepcopy(equipo))
         c = s.car = CARROS[id]
@@ -30,7 +29,7 @@ class Coche(Chapa, Cara, Ruedas, Remates, Habitaculo, Mecanica, Montaje):
         identidad.aplica(s)
         s.f_lamp, s.f_tail = s.viejo.f['lamp'], s.viejo.f['tail']
         r = c.get('rim') or ['kro1', .21]
-        s.rim, s.rimr = {**CAT['rims'][r[0]], **s.c.get('llanta', {})}, r[1]
+        s.rim, s.rimr = {**CAT['rims'][r[0]], **s.c.get('llanta', {})}, s.c.get('llanta_r', r[1] if len(r) > 1 else .21)
         s.deportivo = s.c.get('deportivo', c['motor']['hp'] >= 190)
         s.ad = c.get('ad', {})
         s.imarca = MARCAS.index(c['brand'])

@@ -28,7 +28,10 @@ def perfil_ala(c, e, n=9):
     return np.concatenate([up, dn])
 
 
-class Remates:
+from aderezos import Aderezos
+
+
+class Remates(Aderezos):
     def superficies(s):
         """Lectores de la chapa: costado (x, z), capó (x, y), zaga y tapa."""
         band = np.isin(s.zona, [1, 0, 2])
@@ -66,7 +69,7 @@ class Remates:
         if h.deck and s.c['porton']['tipo'] != 'caja':
             R, z, part, an = s.zagaP, h.zT - .030, 'Trunk_Lid', .155
         else:
-            R, z, part, an = Patch(s.M.take(np.isin(s.zona, [ZONES['luneta'], ZONES['techo']])), lambda P: P[:, [Y, Z]]), z0 + .020, 'Trunk_Lid' if s.c['porton']['tipo'] == 'porton' else 'Chassis_Core', .16
+            R, z, part, an = Patch(s.M.take(np.isin(s.zona, [ZONES['luneta'], ZONES['techo']]) & (s.M.center()[:, 0] < h.xq + .12)), lambda P: P[:, [Y, Z]]), z0 + .020, 'Trunk_Lid' if s.c['porton']['tipo'] == 'porton' else 'Chassis_Core', .16
         y = np.linspace(-an, an, 25)
         p, n = R(np.stack([abs(y), np.full(25, z)], 1))
         p, n = p * np.stack([0 * y + 1, np.sign(y) + (y == 0), 0 * y + 1], 1), n * np.stack([0 * y + 1, np.sign(y), 0 * y + 1], 1)
@@ -411,7 +414,7 @@ class Remates:
             with s.rasgo('emblema_tras'):
                 s.emblema('Trunk_Lid', p[0] * [1, 0, 1], n[0] * [1, 0, 1], q[1])
         # nombres: se arriman al borde de la tapa sin pisar los pilotos
-        T, L = s.region('porton').P, s.region('piloto').P
+        T, L = s.region('porton').P, s.region('piloto', 'pilotoT').P
         import acabados as ac_
         claro = np.dot(ac_.lin(s.c.get('pintura', {}).get('color', s.car['color'])), [.21, .72, .07]) > .32
         letra = 'letra_oscura' if claro else 'letra_clara'
@@ -434,13 +437,57 @@ class Remates:
             with s.rasgo(r.get('rasgo', 'rotulo')):
                 s.rotulo(r.get('pieza', 'Trunk_Lid'), r['t'], p[0] * [1, sg if y > .01 else 0, 1], n[0] * [1, sg, 1], al, r.get('acabado', letra), fuente=r.get('fuente', ''), lector=s.zagaP, espacio=r.get('espacio', 1.12))
 
+    def kit(s):
+        return {'gloss': 'negro_brillo', 'paint': 'Paint'}.get(s.ad.get('kit'), s.c.get('aderezos', {}).get('kit_acabado', 'negro'))
+
     # ---------------------------------------------------------------- aderezos: alerón, tomas, faldones, aletines
     def aderezos(s):
         h, c = s.s, s.c
         A = {**s.ad, **c.get('aderezos', {})}
-        if A.get('wing') and A['wing'][0] == 'puente':
+        W = A.get('wing')
+        tono = {'gloss': 'negro_brillo', 'paint': 'Paint', 'black': 'negro'}
+        wm = tono.get(A.get('wingM') or A.get('tint'), 'Paint')
+        if W:
             with s.rasgo('aleron'):
-                s.puente(*A['wing'][1:])
+                if W[0] == 'puente':
+                    s.puente(*W[1:], acab=wm)
+                elif W[0] == 'gt':
+                    s.gt(*W[1:], inc=A.get('inc', .12), acab=wm)
+                elif W[0] == 'aro':
+                    s.aro(*W[1:], acab=wm)
+                elif W[0] == 'visera':
+                    s.visera(*W[1:], acab=wm, gurney=bool(A.get('gurney')))
+                else:
+                    s.pato(W[1], W[3], acab=wm)
+        lip = s.car.get('lip')
+        if lip and s.c['porton']['tipo'] != 'caja':
+            with s.rasgo('labio_tras'):
+                a_ = 'negro_brillo' if lip == 2 else 'Paint'
+                if h.deck:
+                    s.pato(.040 if lip == 2 else .026, .64, a_, largo=.085)
+                else:
+                    s.visera(.016, .085, .46, a_)
+        if A.get('persiana'):
+            with s.rasgo('persiana'):
+                s.persiana(A['persiana'], tono.get(A.get('persianaM'), 'negro'))
+        if A.get('snorkel'):
+            with s.rasgo('snorkel'):
+                s.snorkel(*A['snorkel'], acab=tono.get(A.get('tint'), 'Paint'))
+        if A.get('canard'):
+            with s.rasgo('canard'):
+                s.canards()
+        s.huecos()
+        f, v = s.viejo.f, s.viejo
+        if v.golpes:
+            s.golpes()
+        if A.get('baca') or (f.get('rack') or v.q.get('rack')) and not v.alta and v.cola != 'pickup':
+            s.baca(A.get('baca') or 'negro')
+        if (f.get('spare') or v.q.get('spare')) and v.cola == 'box':
+            s.repuesto()
+        if f.get('beam'):
+            s.barra_luz(f['beam'])
+        if f.get('steel') and v.q.get('clad'):
+            s.protector()
         if A.get('scoop'):
             with s.rasgo('toma_capo'):
                 s.toma_capo(A['scoop'])
@@ -449,10 +496,10 @@ class Remates:
                 s.rejilla_capo(o)
         if A.get('split'):
             with s.rasgo('labio_del'):
-                s.labio(A['split'], A.get('kit_acabado', 'negro'))
+                s.labio(A['split'], s.kit())
         if A.get('skirt'):
             with s.rasgo('faldon'):
-                s.faldon(A['skirt'], A.get('kit_acabado', 'negro'))
+                s.faldon(A['skirt'], s.kit())
         if A.get('estribo'):
             s.estribo(*A['estribo'])
         if A.get('fins'):
@@ -518,7 +565,7 @@ class Remates:
                 M = Mesh(M.P, -M.N, M.T[:, ::-1])
             s.lr('Fender_F%' if w == 'F' else 'Chassis_Core', panel(M, 0, .0005, .004)[0], col)
 
-    def puente(s, H=.17, cu=.165, half=.62):
+    def puente(s, H=.17, cu=.165, half=.62, acab='Paint'):
         """Alerón de puente: ala con perfil sobre dos pies, en la tapa del maletero."""
         h = s.s
         T = s.region('porton').both()
@@ -536,7 +583,7 @@ class Remates:
             q = F * [1 - .10 * abs(k[i]) ** 6, 1]
             u, v = q[:, 0] * np.cos(inc) + q[:, 1] * np.sin(inc) * -1, -q[:, 0] * np.sin(inc) + q[:, 1] * np.cos(inc)
             S.append(np.stack([cen[i, 0] + u, np.full(len(F), cen[i, 1]), cen[i, 2] + v], 1))
-        s.add('Trunk_Lid', tubo(np.array(S), angle=50), 'Paint')
+        s.add('Trunk_Lid', tubo(np.array(S), angle=50), acab)
         for sg in (1, -1):
             y = sg * half * .80
             sec = []
@@ -546,13 +593,13 @@ class Remates:
                 w = .013 * (1 + 1.2 * (1 - t) ** 6)
                 e = np.arange(16) / 16 * 2 * np.pi
                 sec.append(np.stack([x + .030 * (1 - t) + np.cos(e) * L / 2, y + sg * .006 * t + np.sin(e) * w, np.full(16, zz)], 1))
-            s.add('Trunk_Lid', tubo(np.array(sec), angle=60), 'Paint')
+            s.add('Trunk_Lid', tubo(np.array(sec), angle=60), acab)
             # chapa de los extremos
             L = np.array([[.62, -.026], [-.56, -.036], [-.60, .034], [.44, .026]]) * [cu, 1]
             L = soften(L, .008, .006)
             a = np.stack([x - .02 + L[:, 0], np.full(len(L), sg * (half - .001)), z0 + H - .008 + L[:, 1]], 1)
             b = a + [0, sg * .009, 0]
-            s.add('Trunk_Lid', orient_local(grid(np.stack([a, b]), closed_v=True, angle=40, cap=3), resample(np.stack([a.mean(0), b.mean(0)]), 4)), 'Paint')
+            s.add('Trunk_Lid', orient_local(grid(np.stack([a, b]), closed_v=True, angle=40, cap=3), resample(np.stack([a.mean(0), b.mean(0)]), 4)), acab)
         s.freno3 = dict(part='Trunk_Lid', p=np.array([x - cu * .52, 0, z0 + H + .004]), w=.30)
 
     def toma_capo(s, q):

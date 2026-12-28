@@ -269,7 +269,7 @@ ACABADOS = {
     'manguito': ('goma', None), 'bateria': ('etiqueta', None), 'deposito': ('claro', '#dcdcd4'), 'tapon': ('claro', '#d8b21a'), 'azul_tapon': ('claro', '#1f58b0'), 'cobre': ('metal_claro', '#b06a42'),
     'cinta': ('tela', '#b3121a'), 'faldilla': ('claro_mate', '#b3121a'), 'ambar': ('reflectante', '#f07a08'), 'rojo_reflex': ('reflectante', '#a00a0c'), 'blanco_reflex': ('reflectante', '#eef1f3'),
     'espejo': ('espejo', None), 'antena': ('satin', None), 'tuerca': ('cromo', None), 'letra_clara': ('claro', '#e9edf0'), 'letra_oscura': ('claro', '#15171a'), 'llanta_plata': ('metal_claro', '#c9cdd1'), 'puerta_int': ('grano', None), 'faro_espejo': ('cromo', '#dfe9f2'), 'cardan': ('hierro', '#b0b2b5'), 'amortiguador': ('claro', '#c9a21a'), 'muelle': ('claro', '#9a1c1c'),
-    'emblema_canto': ('cromo', None), 'caja': ('bajos', None), 'suela': ('cepillado', '#9a9ea2'), 'rejilla': ('malla', None), 'panal': ('panal', None), 'altavoz': ('altavoz', None), 'carbono': ('carbono', None), 'cepillado': ('cepillado', None),
+    'franja2': ('claro', '#d8261c'), 'franja3': ('claro', '#f0b010'), 'emblema_canto': ('cromo', None), 'caja': ('bajos', None), 'suela': ('cepillado', '#9a9ea2'), 'rejilla': ('malla', None), 'panal': ('panal', None), 'altavoz': ('altavoz', None), 'carbono': ('carbono', None), 'cepillado': ('cepillado', None),
 }
 
 

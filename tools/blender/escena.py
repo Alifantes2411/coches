@@ -80,7 +80,7 @@ def materiales(k):
     tipo = pin.get('tipo', 'metalizada')
     P = dict(color=ac.lin(pin.get('color', car['color'])), barniz=1., rbarniz=.06, nbarniz='barniz_n')
     P.update({'solida': dict(rough=.48, metal=0.), 'metalizada': dict(rough=.36, metal=.42, normal='pintura_n', fnormal=.38), 'perlada': dict(rough=.34, metal=.24, normal='pintura_n', fnormal=.28), 'mate': dict(rough=.55, metal=.25, barniz=.15, rbarniz=.45)}[tipo])
-    f = car.get('stripe') or (car.get('lado') or [['#111214']])[0][0]
+    f = car.get('stripe') or (car.get('lado') or [car.get('dos') or ['#111214']])[0][0]
     ll = c.get('llanta_acabado', 'tapacubos' if k.rim.get('cap') else 'plata')
     R = {'plata': dict(color=ac.lin('#c3c7ca'), rough=.30, metal=.85), 'pulida': dict(color=ac.lin('#dfe2e5'), rough=.14, metal=1.), 'antracita': dict(color=ac.lin('#4a4d52'), rough=.34, metal=.75), 'negra': dict(color=ac.lin('#17181a'), rough=.28, metal=.3), 'mate': dict(color=ac.lin('#2a2c2f'), rough=.62, metal=.4),
          'oro': dict(color=ac.lin('#b98f3e'), rough=.30, metal=.85), 'bronce': dict(color=ac.lin('#7b5a3a'), rough=.36, metal=.8), 'blanca': dict(color=ac.lin('#e8e9ea'), rough=.32, metal=.05), 'tapacubos': dict(color=ac.lin('#b3b7ba'), rough=.42, metal=.35)}[ll]

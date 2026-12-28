@@ -207,7 +207,8 @@ def cristales(c, q, h, Ra, zw):
             t = lambda z: pil0[0] + (pil1[0] - pil0[0]) * (z - pil0[1]) / (pil1[1] - pil0[1])
             L.append([(xv + .045, b), (t(b + .012) - .045, b), (t(b + .03) - .050, b + .012), (xv + .045, zI - .055 * (zI - b) / .3 - .02)])
     # custodia: el cristal fijo de detrás
-    tipo = q.get('custodia', None if cinco else 'cuarto')
+    hueco = tr - xR
+    tipo = q.get('custodia', ('larga' if hueco > .34 and not h.deck and c['body'] in ('suv', 'gransuv', 'familiar') else None) if cinco else 'cuarto')
     lado = lambda z, m: lerp(xR, xT, np.clip((z - belt(xR)) / (rail(xT) - belt(xR)), 0, 1.1)) + m
     m = q.get('pilarC_ancho', .075)
     if tipo:

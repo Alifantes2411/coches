@@ -88,6 +88,11 @@ def medidas(k):
     return {a: [round(float(x), 3) for x in b] for a, b in r.items() if abs(b[0] - b[1]) > .03}
 
 
+def rasgos(k):
+    """Lo que tiene el coche actual y le falta al nuevo: {rasgo: (hay, debía haber)}."""
+    return {r: (k.tiene.get(r, 0), n) for r, n in getattr(k, 'rasgos', {}).items() if k.tiene.get(r, 0) < n}
+
+
 def todo(k):
     puertas = ['Door_RL', 'Door_RR', 'Glass_RL', 'Glass_RR'] if (k.lab == 'puertaR').any() else []
-    return dict(faltan=[p for p in OBLIGA + puertas if p not in k.piezas], medidas=medidas(k), mallas=mallas(k), aperturas=aperturas(k))
+    return dict(rasgos=rasgos(k), faltan=[p for p in OBLIGA + puertas if p not in k.piezas], medidas=medidas(k), mallas=mallas(k), aperturas=aperturas(k))

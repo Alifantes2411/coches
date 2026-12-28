@@ -175,17 +175,15 @@ class Nuevo:
         return s._punto(s.tras, q, s.k.rv, lambda p: s.k.top(p, -1), margen)
 
     def redondo(s, P, leer, a, z, r, n=40):
-        """Círculo visto de frente, de radio r, centrado en (ángulo, altura nueva)."""
-        c = P(np.array([[a, z]]))[0][0]
+        """Círculo de radio r centrado en (ángulo, altura nueva), redondo mirado de frente a la chapa, como en el coche actual."""
+        d = .02
+        c, izq, der = (P(np.array([[a + e, z]]))[0][0] for e in (0, -d, d))
+        t = unit((der - izq) * [1, 1, 0])
         e = np.arange(n) / n * 2 * np.pi
-        L = np.stack([c[1] + r * np.cos(e), z + r * np.sin(e)], 1)
-        # el punto de la chapa con esa y y esa z: se busca el ángulo por bisección
-        lo, hi = np.full(n, max(0, a - .55)), np.full(n, a + .55)
-        for _k in range(26):
-            m = (lo + hi) / 2
-            y = P(np.stack([m, L[:, 1]], 1))[0][:, 1]
-            lo, hi = np.where(y < L[:, 0], m, lo), np.where(y < L[:, 0], hi, m)
-        p = P(np.stack([(lo + hi) / 2, L[:, 1]], 1))[0]
+        q = c + np.outer(r * np.cos(e), t) + np.outer(r * np.sin(e), [0, 0, 1.])
+        tras = P is s.tras
+        an = np.arctan2(q[:, 1], (s.xr - q[:, 0]) if tras else (q[:, 0] - s.xf))
+        p = P(np.stack([an, q[:, 2]], 1))[0]
         return leer(p), p
 
 
@@ -294,6 +292,8 @@ def aplica(k):
         M = media(P)
         M[:, 0] *= lat
         ancho = M[:, 0].max()
+        if G.get('wide') and p3:           # no pasa de la esquina: acaba justo por fuera de los faros
+            M[:, 0] *= min(1., (max(float(p[:, 1].max()) for p in p3) + .022) / ancho)
         if not G.get('wide') and ancho > lampin - .030:
             M[:, 0] *= (lampin - .030) / ancho
         Z = n.zf(M[:, 1])
@@ -336,14 +336,16 @@ def aplica(k):
         T.append(dict(pts=anillo(v.ZF(y) * lat, float(n.zf(v.MV(b))), r * 1.10), centro=0, r=0., tipo='niebla', r_foco=r * .92, clara=1, rasgo='niebla', pieza='Bumper_Front'))
     c['tomas'] = [_libra_toma(k, n, o) for o in T] + c.get('tomas_extra', [])
     # ---- pilotos
-    t = f['tail']
+    t, t3 = f['tail'], []
     if t.get('dots'):
         Z = [(anillo(0, 0, 1), None)]
         pts, zonas = [], []
         for i in range(3):
             a, z = v.TA(.5), float(n.zr(v.TY(.17 + i * .33)))
             z = min(z, float(k.top(n.tras(np.array([[a, z]]))[0], -1)[0]) - .070)
-            pts.append(n.redondo(n.tras, k.rv, a, z, .045)[0])
+            uv, p = n.redondo(n.tras, k.rv, a, z, .045)
+            pts.append(uv)
+            t3.append(p)
             zonas.append((n.redondo(n.tras, k.rv, a, z, .038, 28)[0], 'white' if i == 1 else 'red'))
         c['piloto'] = dict(pts=pts, r=0, zonas=zonas, abs=1, aro=('cromo', .007), led=[])
     else:
@@ -364,13 +366,19 @@ def aplica(k):
             if not libra_rueda(k, p, uv, -h.axle, .030).any():
                 break
             esc *= .97
+        t3.append(p)
+        if t.get('bar'):
+            uv[A2[:, 0] < .02, 0] = -.02
         def zona(z):
             Q = U(z)
             if t.get('bar'):
                 Q[:, 0] = np.where(z[:, 0] < .05, .010, Q[:, 0])
             Q = soften(Q, .003, .008) if len(Q) < 20 else Q
             Q[:, 0] = a0 + (Q[:, 0] - a0) * esc
-            return n.piloto(Q)[0]
+            u_ = n.piloto(Q)[0]
+            if t.get('bar'):
+                u_[Q[:, 0] < .02, 0] = -.02
+            return u_
         def linea(z):
             Q = U(z)
             Q[:, 0] = np.maximum(.010, a0 + (Q[:, 0] - a0) * esc)
@@ -423,10 +431,13 @@ def aplica(k):
         i = ex[:, 2].argmin()
         xm = float(ex[i, 0])
         morro = (h.xc - .10, xm, max(0., float(ex[i, 2]) - .014 - max(l[2] for l in car['lado']) * kz0 - float(h.crest(xm))))
+    tonos = {}
     for col, y0, y1, *w in (car.get('lado') or []) if not car.get('plain') else []:
+        tonos.setdefault(col, (1, 6, 7)[min(len(tonos), 2)])
         kz = (h.crest(0) - h.bottom(0)) / (v.b - v.g)
-        fr.append(dict(zonas=('lado', 'frente', 'zaga'), modo='cintura', lim=(y0 * kz, y1 * kz), sesgo=(w[0] if w else 0) / (v.F - v.B) * kz, morro=morro, color=col, fin=[(h.B + .13, -.3), (h.F - .22, -.3)], rasgo='franja'))
+        fr.append(dict(zonas=('lado', 'frente', 'zaga'), modo='cintura', lim=(y0 * kz, y1 * kz), sesgo=(w[0] if w else 0) / (v.F - v.B) * kz, morro=morro, color=col, acabado=tonos[col], fin=[(h.B + .13, -.3), (h.F - .22, -.3)], rasgo='franja'))
     c['franjas'] = fr
+    c['acabados'] = {**{{6: 'franja2', 7: 'franja3'}[a]: ('claro', col) for col, a in tonos.items() if a > 1}, **c.get('acabados', {})}
     if car.get('dos') and not car.get('plain'):
         col, y, *fil = car['dos']
         c['dos'] = dict(color=col, dz=y * (h.crest(0) - h.bottom(0)) / (v.b - v.g), filete=fil[0] if fil else None)
@@ -487,6 +498,11 @@ def aplica(k):
     cab = CABINA[cabina(car)]
     c['interior'] = {**dict(tela=TELA[car['brand']], aire=cab['aire'], cubo=cab['cubo'], visera=cab['visera'], ojo=(q['cx'] - .19, .35 * v.W / .818 * lat, 1.19 + q['cy'])), **c.get('interior', {}), 'pal': cab}
     c['acabados'] = {'salpicadero': ('grano_claro', cab['up']), 'plastico_int': ('grano_claro', cab['low']), 'puerta_int': ('grano_claro', cab['door']), 'techo_int': ('techo', cab['roof']), **c.get('acabados', {})}
+    from aderezos import prepara
+    prepara(k)
+    if 'porton' not in c:
+        import genera
+        genera.juntas(k, np.concatenate(p3), np.concatenate(t3))
     k.rasgos = rasgos(k)
     return c
 
@@ -551,7 +567,7 @@ def rasgos(k):
     R['piloto_zona'] = 2 * (3 if t.get('dots') else len(t['zones']))
     if t.get('led') and car['year'] >= 2008:
         R['piloto_led'] = 2 * len(t['led'])
-    R.update(emblema_del=1, emblema_tras=1, emblema_llanta=4, emblema_volante=1, rotulo=1, matricula_del=1, matricula_tras=1, deposito=2, tirador=4 if (k.lab_puertas() if hasattr(k, 'lab_puertas') else 5) == 5 else 2, retrovisor=2, antena=1, tercera_luz=1, limpia=2)
+    R.update(emblema_del=1, emblema_tras=1, emblema_llanta=4, emblema_volante=1, rotulo=1, matricula_del=1, matricula_tras=1, deposito=2, tirador=4 if v.q.get('doors') == 5 else 2, retrovisor=2, antena=1, tercera_luz=1, limpia=2)
     if f.get('letter'):
         R['marca_tras'] = 1
     for a, b in (('scoop', 'toma_capo'), ('wing', 'aleron'), ('split', 'labio_del'), ('skirt', 'faldon'), ('fins', 'difusor'), ('aleta', 'aletines'), ('canard', 'canard'), ('persiana', 'persiana'), ('snorkel', 'snorkel')):

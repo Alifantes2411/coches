@@ -170,6 +170,8 @@ class Chapa(Car):
 
     def lr(s, part, mesh, mat, col=None, uv=None):
         """Pieza de la izquierda y su reflejo. En `part`, % es el lado (L/R)."""
+        if s._entera:                # la malla ya va de lado a lado
+            return s.add(part.replace('%', 'L'), mesh, mat, col, uv)
         if mesh is not None and len(mesh.T):
             s.add(part.replace('%', 'L'), mesh, mat, col, uv)
             s.add(part.replace('%', 'R'), mesh.mirror(), mat, col, uv)
@@ -192,8 +194,8 @@ class Chapa(Car):
             return np.zeros(len(P), bool)
         return t.query(np.stack([P[:, 0], abs(P[:, 1]), P[:, 2]], 1))[0] < tol
 
-    PINTA = {0: 'Paint', 1: 'Paint2', 2: 'negro_brillo', 3: 'plastico', 4: 'negro', 5: 'carbono'}
-    _mete, _grupo, _rasgo, _ve = None, 'piel', None, None
+    PINTA = {0: 'Paint', 1: 'Paint2', 2: 'negro_brillo', 3: 'plastico', 4: 'negro', 5: 'carbono', 6: 'franja2', 7: 'franja3'}
+    _mete, _grupo, _rasgo, _ve, _entera = None, 'piel', None, None, False
 
     @contextmanager
     def rasgo(s, r, n=1):
@@ -216,6 +218,8 @@ class Chapa(Car):
         """Añade la cara de fuera separada por acabados."""
         g0, s._grupo = s._grupo, 'cara'
         for g in np.unique(M.G):
+            if g in (1, 6, 7) or g == 2 and s.c.get('techo2'):
+                s.tiene[{2: 'techo_negro'}.get(int(g), 'dos_tonos' if s.c.get('dos') else 'franja')] = 1
             (s.lr if lado else s.add)(part, M.take(M.G == g), pinta or s.PINTA[int(g)])
         s._grupo = g0
 
@@ -421,7 +425,7 @@ class Chapa(Car):
         for L in loops(H.T):
             p = fondo(H.P[L], H.N[L], _inward(H, L))
             s.add(CH, disc(p[::4], (0, 0, 1)), 'bajos')
-        T = s.region('porton', 'luneta', 'lunetaN').both() if c['porton']['tipo'] == 'porton' else s.region('porton').both()
+        T = s.region('porton', 'pilotoT', 'luneta', 'lunetaN').both() if c['porton']['tipo'] == 'porton' else s.region('porton', 'pilotoT').both()
         s.hueco_maletero = T
         tipo = c['porton']['tipo']
         if tipo == 'porton':
@@ -433,12 +437,12 @@ class Chapa(Car):
             s.adds(CH, s.marco(T, [(-JUNTA, .010), (-JUNTA, .056), (.030, .056), (.030, .070), (-.02, .080)], ['Paint', 'Paint', 'plastico_int', 'plastico_int']))
             D, f = .056, .030
         elif tipo == 'tapa':
-            _, I = s.pieza('Trunk_Lid', T, thick=.020, dentro='Paint')
+            _, I = s.pieza('Trunk_Lid', s.region('porton').both(), thick=.020, dentro='Paint')
             s.forro_tapa('Trunk_Lid', I, .055, 'moqueta', 'tapa')
             s.adds(CH, s.marco(T, [(-JUNTA, .010), (-JUNTA, .034), (.026, .036), (.030, .075)], ['Paint', 'Paint', 'Paint']))
             D, f = .036, .026
         else:
-            s.pieza('Trunk_Lid', T, thick=.045, dentro='Paint')
+            s.pieza('Trunk_Lid', s.region('porton').both(), thick=.045, dentro='Paint')
             D = None
         if D:
             for L in loops(T.T):

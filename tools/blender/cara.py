@@ -4,7 +4,7 @@ from scipy.spatial import cKDTree
 from malla import *
 from malla import _inward
 from chapa import tira, tubo, aligera, JUNTA
-from piezas import Patch, X, Y, Z
+from piezas import Patch, contorno, X, Y, Z
 import acabados as ac
 
 FW = np.array([1., 0, 0])
@@ -163,12 +163,14 @@ class Cara:
         pared = ('faro_espejo' if s.year < 2010 else 'reflector') if claro else 'lampara_media'
         proy = s.year >= 2012 or (s.year >= 1999 and f.get('clear', 1) < .6)
         s.tiene['faro'] = 0
-        for R in T:
-            uv = s.fv(R.P)
+        fl_, U_ = contorno(c['pts'], 0), [s.fv(t.P) for t in T]
+        kd_, de_ = cKDTree(np.concatenate(U_)), np.concatenate([np.full(len(u), i) for i, u in enumerate(U_)])
+        for it_, R in enumerate(T):
+            uv = U_[it_]
             P = Patch(R, s.fv)
             nm = unit(R.N.mean(0))
             a = unit(FW * .84 + nm * .16)
-            mio = lambda q: cKDTree(uv).query(q)[0] < .012
+            mio = lambda q: (fl_(np.atleast_2d(q)) < .004) & (de_[kd_.query(np.atleast_2d(q))[1]] == it_)       # dentro del contorno y en esta óptica
             E = [e for e in c['el'] if mio(e[:2])]
             red = c.get('redondos') and len(R.P) and True
             with s.rasgo('faro', 2):
@@ -266,29 +268,40 @@ class Cara:
 
     # ---------------------------------------------------------------- pilotos
     def pilotos(s):
+        """Pilotos. Cuando la junta de la tapa los cruza (`parte`), el trozo de dentro va en la tapa y se abre con ella; una barra de lado a lado se hace entera."""
         c = s.c['piloto']
-        part = 'Taillight_%'
         todo = lambda m: np.ones(len(m.T), bool)
         tono = {'red': ROJO, 'white': (.70, .74, .78, .16), 'amber': AMBAR, 'orange': AMBAR}
-        TR = trozos(s.region('piloto'))
-        cen_ = np.array([s.rv(R.P).mean(0) for R in TR])
-        for ir_, R in enumerate(TR):
-            uv = s.rv(R.P)
-            P = Patch(R, s.rv)
+        rv = lambda P: s.rv(np.stack([P[:, 0], abs(P[:, 1]), P[:, 2]], 1))
+        TR, PZ = [], []
+        for reg, pz in (('piloto', 'Taillight_%'), ('pilotoT', 'Trunk_Lid')):
+            for R in trozos(s.region(reg)) if (s.lab == reg).any() else []:
+                if np.ptp(R.P, axis=0).max() > .03:
+                    TR.append(R), PZ.append(pz)
+        cen_ = np.array([rv(R.P).mean(0) for R in TR])
+        suelto = len(c['pts']) > 1
+        for ir_, (R, part) in enumerate(zip(TR, PZ)):
+            s._entera = R.P[:, 1].min() < 1e-4
+            if s._entera:
+                R = R.both()
+            uv = rv(R.P)
+            P = Patch(s.region('piloto', 'pilotoT'), s.rv)
+            cerca = cKDTree(uv)
             nm = unit(R.N.mean(0))
             a = unit(np.array([-.8, 0, 0]) + nm * .4)
-            Z = [(np.asarray(z), k) for z, k in c['zonas'] if len(TR) == 1 or np.argmin(np.linalg.norm(cen_ - np.asarray(z).mean(0), axis=1)) == ir_]
-            with s.rasgo('piloto', 2):
+            Z = [(np.asarray(z), k) for z, k in c['zonas'] if not suelto or np.argmin(np.linalg.norm(cen_ - np.asarray(z).mean(0), axis=1)) == ir_]
+            with s.rasgo('piloto', 2 if part[0] == 'T' and part[1] == 'a' else 0):
                 s.optica(R, a, part, .020, 'lampara_clara', None, aro=c.get('aro'), rebaje=.04)
             fs = [sdf(z) for z, _ in Z]
+            vistas = set() if part[1] == 'a' or not c.get('parte') else set(range(1, len(Z) + 1))
             # la lente se parte por el dibujo de las zonas y cada una lleva su color
             M = inset(R, .0016)
             for g in fs:
-                M = imprint(M, lambda P_, N_, g=g: g(s.rv(P_)), todo, size=.010, band=.002)
+                M = imprint(M, lambda P_, N_, g=g: g(rv(P_)), todo, size=.010, band=.002)
             C = M.center()
             G = np.zeros(len(M.T), int)
             for i, g in enumerate(fs):
-                G[g(s.rv(C)) < 0] = i + 1
+                G[g(rv(C)) < 0] = i + 1
             M.G = G
             cuerpo = panel(M, 0, .0022, .0035, back=False)[0]
             nb = len(M.T)
@@ -302,9 +315,9 @@ class Cara:
             for ve_, paso in (('fino', .0036), ('basto', .018)):
                 D = tupida(inset(R, .0060), paso)
                 for g in fs:
-                    D = imprint(D, lambda P_, N_, g=g: g(s.rv(P_)), todo, size=paso, band=.001)
-                q = s.rv(D.P)
-                C = s.rv(D.center())
+                    D = imprint(D, lambda P_, N_, g=g: g(rv(P_)), todo, size=paso, band=.001)
+                q = rv(D.P)
+                C = rv(D.center())
                 G = np.zeros(len(D.T), int)
                 for i, g in enumerate(fs):
                     G[g(C) < 0] = i + 1
@@ -323,7 +336,7 @@ class Cara:
                         m = X.take(X.G == i)
                         if len(m.T):
                             k = 'red' if i == 0 else Z[i - 1][1]
-                            with s.rasgo('piloto_zona', 2 if i and ve_ == 'fino' else 0):
+                            with s.rasgo('piloto_zona', 2 if i and ve_ == 'fino' and i not in vistas else 0):
                                 s.lr(part, m, 'lampara_roja' if i == 0 else 'Emissive_Tail' if k == 'red' else 'Emissive_Turn' if k in ('amber', 'orange') else 'reflector')
             # bombillas detrás de lo claro: marcha atrás e intermitente
             hay = any(k in ('amber', 'orange') for _, k in Z)
@@ -335,20 +348,36 @@ class Cara:
                 r = float(np.clip(min(w) * .30, .007, .016))
                 pos = [lo + w / 2] if hay or w[e] < r * 4.4 else [lo + w * np.where(np.arange(2) == e, t, .5) for t in (.30, .72)]
                 for j, u in enumerate(pos):
+                    if cerca.query(u)[0] > .012:       # cae en el otro trozo
+                        continue
                     p, n = P(np.array([u]))
                     b = p[0] - a * .024
-                    s.lr(part, coloca(cuenco([(r * 1.35, .0005), (r * 1.25, .0020), (r * 1.05, .0010), (r * 1.0, -.004)], 32, angle=40), b, a), 'cromo')
+                    lr = s.lr if not s._entera else (lambda pp, mm, *q_, **k_: (s.add(pp.replace('%', 'L'), mm, *q_, **k_), s.add(pp.replace('%', 'L'), mm.mirror(), *q_, **k_)))
+                    lr(part, coloca(cuenco([(r * 1.35, .0005), (r * 1.25, .0020), (r * 1.05, .0010), (r * 1.0, -.004)], 32, angle=40), b, a), 'cromo')
                     m = coloca(cuenco([(r * 1.0, -.002), (r * .86, r * .42), (r * .5, r * .74), (.0003, r * .84)], 28, angle=80), b, a)
                     tr = len(pos) == 2 and j == 1 or len(pos) == 1 and not hay
-                    s.lr(part, m, 'Emissive_Turn' if tr else 'lampara_clara', uv=np.zeros((len(m.P), 2)) if tr else None)
+                    lr(part, m, 'Emissive_Turn' if tr else 'lampara_clara', uv=np.zeros((len(m.P), 2)) if tr else None)
             L = [np.array(w) for w in c.get('led', [])] if s.year >= 2008 else []
-            with s.rasgo('piloto_led', 2 * len(L)):
+            with s.rasgo('piloto_led', 2 * len(L) if part[1] == 'a' else 0):
                 for w in L:
                     w = resample(w, 60)
                     for _ in range(4):
                         w[1:-1] = (w[:-2] + 2 * w[1:-1] + w[2:]) / 4
+                    w = w[cerca.query(w)[0] < .007]
+                    if len(w) < 6:
+                        continue
                     p, n = P(w, -.0090)
+                    if s._entera:
+                        o_ = np.argsort(p[:, 1])
+                        if p[o_[0], 1] < .03:           # de lado a lado, en una sola tira
+                            p, n = p[o_], n[o_]
+                            e_ = np.array([1, -1, 1])
+                            p, n = np.concatenate([(p * e_)[::-1], p[1:]]), np.concatenate([(n * e_)[::-1], n[1:]])
+                            s.add(part.replace('%', 'L'), sweep(p, .0085, .006, up=n, round_=3), 'Emissive_Tail')
+                            continue
+                        s.add(part.replace('%', 'L'), sweep(p * [1, -1, 1], .0085, .006, up=n * [1, -1, 1], round_=3), 'Emissive_Tail')
                     s.lr(part, sweep(p, .0085, .006, up=n, round_=3), 'Emissive_Tail')
+            s._entera = False
 
     # ---------------------------------------------------------------- parrillas y tomas
     def malla_hueco(s, poly, P, hondo, tipo, o, fino=True):

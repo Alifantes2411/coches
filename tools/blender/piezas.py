@@ -192,7 +192,8 @@ class Car(Nervios):
             o['poly'] = soften(p, o.get('r', .02))
             g = sdf(o['poly'])
             fn = s.yv if o.get('capo') else s.yz
-            cut(f'in{i}', lambda P, g=g, fn=fn: g(fn(P)), zone('frente', 'lado') if o.get('centro', 1) == 0 else zone('frente'), size=.018)
+            xq_ = h.corner(1) - .30
+            cut(f'in{i}', lambda P, g=g, fn=fn: np.where(P[:, X] > xq_, g(fn(P)), 1.), zone('frente', 'lado'), size=.018)
         for i, st in enumerate(c.get('franjas', [])):
             for j, e in enumerate(st['lim']):
                 cut(f'fr{i}{j}', lambda P, e=e, st=st: s.medida(st['modo'], P, st.get('sesgo', 0.), st.get('morro')) - e, zone(*st['zonas']), size=.05)
@@ -206,6 +207,13 @@ class Car(Nervios):
         if rv:
             zr = lambda P: h.bottom(P[:, X]) + rv[1] if np.isscalar(rv[1]) else curve(rv[1], P[:, X])
             cut('rev', lambda P: P[:, Z] - zr(P), band, size=.05)
+            if rv[0] > .004:
+                cut('rva', lambda P: np.minimum(A['af'](P), A['ar'](P)) - rv[0], band, size=.04)
+        # huecos sueltos con fondo: tomas del costado, salidas de aleta, ollares
+        for i, o in enumerate(c.get('huecos', [])):
+            g = sdf(soften(np.array(o['pts'], float), o.get('r', .010)))
+            a, b = (X, Z) if o['vista'] == 'lado' else (X, Y)
+            cut(f'hu{i}', lambda P, g=g, a=a, b=b: g(P[:, [a, b]]), side if o['vista'] == 'lado' else zone('capo'), size=.018)
         # lunas
         s.glass_front(cut, zone)
         # zaga
@@ -306,9 +314,14 @@ class Car(Nervios):
         if 'bed' in v:
             lab[g['maletero'] & (v['bed'] < 0)] = 'caja'
         lab[(g['zaga'] | g['lado']) & (x < 0) & (v['tail'] < 0)] = 'piloto'
+        if c['piloto'].get('parte'):       # el piloto se reparte entre la aleta y la tapa
+            lab[(lab == 'piloto') & k & (v['trunk'] < 0)] = 'pilotoT'
         lab[g['luneta'] & (v['rs'] < 0)] = 'lunetaN'
         for i, o in enumerate(c.get('traseras', [])):
             lab[(lab == 'paraR') & (v[f'at{i}'] < 0)] = f'atras{i}'
+        for i, o in enumerate(c.get('huecos', [])):
+            m = (g['lado'] if o['vista'] == 'lado' else g['capo']) & (v[f'hu{i}'] < 0) & np.isin(lab, o['en'])
+            lab[m] = f'hueco{i}'
         for a in ('af', 'ar'):
             lab[band & (v[a] < 0)] = 'nada'
         lab = s.sin_islas(lab, M)
@@ -374,7 +387,7 @@ class Car(Nervios):
         # revestido de plástico en pasos de rueda y bajos
         r = c.get('revestido')
         if r:
-            arco = np.minimum(v['af'], v['ar']) < r[0]
+            arco = (np.minimum(v['af'], v['ar']) < r[0]) if r[0] > .004 else np.zeros(len(C), bool)
             A[zona('lado', 'frente', 'zaga') & ((arco & (v['rev'] < .9)) | (v['rev'] < 0))] = r[2] if len(r) > 2 else 3
         return A
 

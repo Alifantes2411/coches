@@ -233,7 +233,8 @@ class Habitaculo:
             q = np.stack([p - a * .028 + d * .02, p - a * .022 + d * .09, p - a * .004 + d * (Rv - .008)])
             s.add(W, sweep(resample(q, 9), .046, .013, up=a, taper=np.linspace(1.15, .62, 9)), 'gris_int')
         s.add(W, coloca(lathe([(.0004, .005), (.020, .0045), (.038, .002), (.048, -.003), (.054, -.012), (.057, -.024), (.050, -.045)], 40, angle=60), p, a), 'plastico_int')
-        s.emblema(W, p + a * .0045, a, .020, .003)
+        with s.rasgo('emblema_volante'):
+            s.emblema(W, p + a * .0045, a, .020, .003)
 
     def asiento(s, x, y, w=.25, alto=.60, tela='tapiceria', centro='asiento', cabecera=True, depor=False, z=None, incl=18):
         """Asiento delantero: banqueta y respaldo con orejas, centro en el color de la marca, vivos cosidos y reposacabezas."""
