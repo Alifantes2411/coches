@@ -14,6 +14,7 @@ const MENU = {
   copa: '<path d="M7 4h10v5.5a5 5 0 0 1-10 0zM7 5.5H3.5c0 3.8 1.4 5.8 4 6.2M17 5.5h3.5c0 3.8-1.4 5.8-4 6.2M12 14.5V18M8 20.5h8M9.5 18h5"/>',
   meta: '<path d="M5 21V3.5M5 4.5h14l-2.6 4.5L19 13.5H5M9.6 4.5v9M14.3 4.5v9M5 9h11.4"/>',
   rueda: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3"/><path d="M12 7v3.7M16.8 10.5l-3.6 1.1M15 16l-2.2-3M9 16l2.2-3M7.2 10.5l3.6 1.1"/>',
+  lupa: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3 21 21M8 10.5h5M10.5 8v5"/>',
   monte: '<path d="M2.5 19 9 7l4 7 2.2-3.6L21.5 19zM7.2 10.4l1.8 1.8 1.6-1.5"/>',
   ajustes: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h7M15 17h5"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="13" cy="17" r="2"/>',
   moneda: '<circle cx="12" cy="12" r="9"/><path d="M15.3 8.4a4.6 4.6 0 1 0 0 7.2M6.8 10.8h6M6.8 13.2h6"/>',
