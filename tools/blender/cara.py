@@ -396,6 +396,25 @@ class Cara:
             s._entera = False
 
     # ---------------------------------------------------------------- parrillas y tomas
+    def en_faro(s, q):
+        """Distancia en el frontal (y, z) al borde del faro más cercano; negativa dentro. Hay coches con los faros metidos en la parrilla."""
+        F = s.__dict__.get('_borde_faros')
+        if F is None:
+            F = s._borde_faros = [sdf(R.P[L][:, 1:]) for R in trozos(s.region('faro')) for L in loops(R.T) if len(L) > 8] if (s.lab == 'faro').any() else []
+        q = np.atleast_2d(q) * 1.
+        q[:, 0] = abs(q[:, 0])
+        return np.min([f(q) for f in F], 0) if F else np.full(len(q), 9.)
+
+    def sin_faro(s, a, b, m=.004):
+        """Tramos de la recta a-b que no pasan por delante ni por dentro de un faro."""
+        n = max(8, int(np.linalg.norm(b - a) / .002))
+        q = a + (b - a) * np.linspace(0, 1, n)[:, None]
+        v = s.en_faro(q) > m
+        if v.all():
+            return [(a, b)]
+        i = np.flatnonzero(np.diff(np.concatenate([[0], v.astype(int), [0]])))
+        return [(q[j], q[k - 1]) for j, k in zip(i[::2], i[1::2]) if k - j > 2]
+
     def malla_hueco(s, poly, P, hondo, tipo, o, fino=True):
         """Lo que llena una toma: lamas, rombos, panal, malla de alambre, postes…, siguiendo la curva del frontal."""
         lo, hi = poly.min(0), poly.max(0)
@@ -413,7 +432,8 @@ class Cara:
         def recta(a, b, gr, al, forma=3, caida=0.):
             a, b = np.array(a, float), np.array(b, float)
             for t0, t1 in cruces(poly, a, b):
-                barra(a + (b - a) * t0, a + (b - a) * t1, gr, al, forma, caida)
+                for u0, u1 in s.sin_faro(a + (b - a) * t0, a + (b - a) * t1):
+                    barra(u0, u1, gr, al, forma, caida)
         n = o.get('n', 0)
         if tipo == 'lamas':
             n = n or max(2, int(hh / .045))
@@ -521,7 +541,7 @@ class Cara:
                     tubos = []
                     for z in np.arange(z0 + .006, z1, .0115):       # cada tubo llega hasta donde lo tapa la chapa
                         y = np.linspace(0, w2, 40)
-                        dentro = np.any([(y >= abs(w2) * (2 * t0 - 1) - 1e-6) & (y <= w2 * (2 * t1 - 1) + 1e-6) for t0, t1 in cruces(ip, (-w2, z), (w2, z))] or [y < 0], 0) & (P(np.stack([y, np.full(40, z)], 1))[0][:, 0] > xr + .020)
+                        dentro = np.any([(y >= abs(w2) * (2 * t0 - 1) - 1e-6) & (y <= w2 * (2 * t1 - 1) + 1e-6) for t0, t1 in cruces(ip, (-w2, z), (w2, z))] or [y < 0], 0) & (P(np.stack([y, np.full(40, z)], 1))[0][:, 0] > xr + .020) & np.logical_and.accumulate(s.en_faro(np.stack([y, np.full(40, z)], 1)) > .002)
                         if dentro[:6].any():
                             tubos.append((z, y[dentro].max()))
                     if tubos:
