@@ -104,6 +104,11 @@ export class Damage {
     if (part === 'body') this.scrape.fill(0);
     this.version++; this.apply();
   }
+  /** Arreglo a medias: a la parte le queda `k` (0..1) de lo que tenía. */
+  ease(part: Part, k: number): void {
+    for (let i = 0; i < ZONES; i++) { this.parts[part][i] *= k; if (part === 'body') this.scrape[i] *= k; }
+    this.version++; this.apply();
+  }
   /** Daño general, 0..1. */
   get level(): number { let m = 0, s = 0; for (let i = 0; i < ZONES; i++) { const r = this.ratio(i); m = Math.max(m, r); s += r; } return clamp(0.6 * m + 0.4 * s / 5, 0, 1); }
 
