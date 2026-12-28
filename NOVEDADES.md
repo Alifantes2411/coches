@@ -1,5 +1,15 @@
 # Novedades
 
+## 1.17.2
+
+**Mejorado**
+- Las salidas: los rivales reaccionan antes al semáforo, arrancan con más fuerza y van rectos por su calle hasta coger velocidad, en vez de cruzarse nada más salir. Sigue habiendo quien sale mejor y quien la estropea.
+- En el taller y en el tuning, lo que llevas equipado tiene un borde dorado. Lo que está en la cuenta y aún no has pagado lo lleva a rayas.
+- Las fichas de los pilotos se preparan antes: las fotos se hacen mientras miras el menú y en la pantalla de carga de la carrera, y al pasar de un piloto a otro ya están.
+
+**Arreglado**
+- «Otro color», el último de la fila, ya se puede elegir en el garaje y en la equipación del piloto. Abre tres barras que van con mando, teclado y ratón, y el cambio se ve al momento.
+
 ## 1.17.1
 
 **Arreglado**

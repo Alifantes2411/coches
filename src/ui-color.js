@@ -1,0 +1,20 @@
+// El color a medida: las tres barras (tono, intensidad y claridad) y la ventana que se abre con «Otro color» en las filas de colores del garaje y del vestuario. Va igual con mando, teclado y ratón.
+import { lay } from './ui-avisos.js';
+export const BARS = [['h', 'Tono', 360, 6], ['s', 'Intensidad', 100, 4], ['v', 'Claridad', 100, 3]];
+export const hex = ({ h, s, v }) => { const S = s / 100, V = v / 100, f = n => { const k = (n + h / 60) % 6; return Math.round(255 * (V - V * S * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(5) + f(3) + f(1); };
+export const hsv = c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255), M = Math.max(r, g, b), d = M - Math.min(r, g, b); return { h: d ? Math.round(60 * (M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4)) : 0, s: M ? Math.round(d / M * 100) : 0, v: Math.round(M * 100) }; };
+/** Las barras de `M` ({h, s, v, bar}) en HTML. */
+export const bars = M => `<div class="mezclador"><i class="muestrario" style="--c:${hex(M)}"></i><div>${BARS.map(([k, n], i) => `<div class="mando-t${i === M.bar ? ' on' : ''}" data-b="${k}"><h4>${n}</h4><i></i></div>`).join('')}</div><button class="usar">Usar este color</button></div>`;
+/** Les da vida: se arrastran con el ratón y `M.paint()` las repinta. `seen(color)`: con cada cambio. */
+export function wireBars(box, M, seen) {
+  M.paint = () => { const c = hex(M); box.querySelector('.muestrario').style.setProperty('--c', c); box.querySelectorAll('.mando-t').forEach((e, i) => { const [k, , max] = BARS[i]; e.classList.toggle('on', i === M.bar); const t = e.querySelector('i'); t.style.background = `linear-gradient(90deg,${Array.from({ length: k === 'h' ? 13 : 5 }, (_, j, n = k === 'h' ? 12 : 4) => hex({ ...M, ...(k === 'h' ? { s: 100, v: 100 } : {}), [k]: max * j / n })).join(',')})`; t.style.setProperty('--x', M[k] / max * 100 + '%'); }); seen(c); };
+  box.querySelectorAll('.mando-t i').forEach((t, i) => { const at = ev => { const r = t.getBoundingClientRect(); M.bar = i; M[BARS[i][0]] = Math.round(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * BARS[i][2]) % (i ? 101 : 360); M.paint(); }; t.onpointerdown = ev => { t.setPointerCapture(ev.pointerId); at(ev); }; t.onpointermove = ev => { if (ev.buttons) at(ev); }; });
+}
+/** Cruceta: `h`, de barra en barra; `d`, mueve la elegida. */
+export function moveBars(M, h, d) { if (h) M.bar = (M.bar + h + 3) % 3; else { const [k, , max, s] = BARS[M.bar]; M[k] = k === 'h' ? (M.h + d * s + 360) % 360 : Math.max(0, Math.min(max, M[k] + d * s)); } M.paint(); }
+/** Ventana para elegir cualquier color. `set(color)` se llama con cada cambio, para verlo puesto; si se cierra sin usarlo, con el que había. */
+export function pickColor(ui, title, from, set) {
+  const M = { ...hsv(from), bar: 0 }; let now = from; const K = ui.pd ? ['✕', '○'] : ['Intro', 'Esc'], end = use => { if (!use) set(from); else set(now); m.close(); ui.draw(); ui.o.ping(use); };
+  const m = lay(ui, 'tinte', `<div role="dialog" aria-label="${title}"><h2>${title}</h2>${bars(M)}<p class="note"><span><kbd>${K[0]}</kbd>Usar este color</span><button class="deja"><kbd>${K[1]}</kbd>Dejarlo como estaba</button></p></div>`, ev => { const h = (ev.down ? 1 : 0) - (ev.up ? 1 : 0), d = (ev.right ? 1 : 0) - (ev.left ? 1 : 0); if (h || d) { moveBars(M, h, d); if (h) ui.o.ping(false); } else if (ev.ok) end(true); else if (ev.back || ev.pause) end(false); });
+  const box = document.querySelector('#capa'); let first = true, seen = 0; /* al piloto se le cambia la ropa como mucho cada 60 ms */ wireBars(box, M, c => { if (first) return void (first = false); if (c === now) return; set(now = c); seen ||= setTimeout(() => { seen = 0; if (ui.modal === m && ui.def.who) ui.o.who(ui.def.who()); }, 60); }); /* al abrir no cambia nada: el redondeo del tono movería un poco el color */ M.paint(); box.querySelector('.usar').onclick = () => end(true); box.querySelector('.deja').onclick = () => end(false);
+}

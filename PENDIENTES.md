@@ -27,6 +27,10 @@ Estado: ⬜ por hacer · 🔧 en marcha · 🧪 programado y probado, sale en la
 | 21 | «Pasar de semana» arriba, a mano desde cualquier apartado y con Start, siempre con aviso | sencillo | ✅ 1.17.0 |
 | 22 | Puntos del torneo: al empezar, los del año anterior; al acabar, la diferencia real conseguida | sencillo | ✅ 1.17.0 |
 | 23 | Reparto justo de puntos entre torneos de distinto nivel. Elegido: cada nivel da un 25 % menos que el anterior | complejo | ✅ 1.17.0 |
+| 24 | «Otro color» se puede elegir en el garaje y en la equipación, con mando, teclado y ratón | sencillo | ✅ 1.17.2 |
+| 25 | Las fichas de los pilotos se cargan antes y no hay que esperar | complejo | ✅ 1.17.2 |
+| 26 | Mejores salidas de los rivales | complejo | ✅ 1.17.2 |
+| 27 | Borde resaltado en lo que llevas equipado | sencillo | ✅ 1.17.2 |
 | 3D-1 | Piloto de 3 coches rehechos en Blender: el doble de polígonos o más, texturas de verdad, puertas, capó y portón que se abren, y deformación según el golpe | modelos 3D | ✅ 1.17.0 |
 | 3D-2 | Los otros 125 coches, en lotes y con registro de errores. Los 128 ocupan 117 MB; el tope eran 400 | modelos 3D | ✅ 1.17.0 |
 | 3D-3 | Meter los coches nuevos y su destrucción en el juego | modelos 3D | ✅ 1.17.0 |

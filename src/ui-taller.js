@@ -3,6 +3,7 @@ import * as T from './tienda.js';
 import * as CR from './carrera.js';
 import { ask, lay } from './ui-avisos.js';
 import { icon } from './iconos.js';
+import { bars, hex, hsv, moveBars, wireBars } from './ui-color.js';
 const $ = s => document.querySelector(s), eur = v => (v < 0 ? '−' : '') + String(Math.abs(v)).replace(/\B(?=(\d{3})+$)/g, '.') + ' €', num = (v, d) => v.toFixed(d).replace('.', ','), low = s => s[0].toLowerCase() + s.slice(1), still = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 // desde dónde se mira el coche en cada parte: {a: giro, d: distancia, h: altura del ojo, y: altura que se mira, x: punto del coche en m, 1 = eje delantero}
 const FAR = { a: .62, d: 6.3, h: 1.35, y: .62, x: 0 }, VIEW = {
@@ -62,7 +63,7 @@ function pickRow(ui, i, ping = true) { const B = table(ui); hush(ui); B.key = ui
 function strip(ui) {
   const B = table(ui), r = rowNow(ui), box = $('#como'), { S, C } = bench(ui), D = ui.draft, D0 = S.fresh(D.id), W = ui.ways = ways(ui); box.classList.toggle('dentro', B.side === 'como'); box.dataset.kind = r.paint ? 'pintar' : W[0]?.kind || '';
   const title = r.paint ? `Pintando: <b>${low(r.what)}</b>` : r.star ? `${r.name}: <b>la recomendada</b>` : r.name; W.forEach(w => { for (const g of w.items) g.q = g.go ? { state: '', text: '', price: 0 } : T.quote(C, D0, D, g); });
-  box.innerHTML = `<header><h2>${title}</h2>${r.act || r.go ? '' : `<p>Ahora: ${r.color ? `<i class="mota" style="--c:${r.color}"></i>` : ''}<b>${T.nowOf(D, shelfOf(r))}</b></p>`}<p class="senal" aria-live="polite"></p></header>${B.mix ? mixer(B) : `<div class="hileras">${W.map((w, l) => `<div class="hilera ${w.kind}${w.mini ? ' mini' : ''}">${w.label || W.some(q => q.label) ? `<h4>${w.label}</h4>` : ''}<div>${w.items.map((g, i) => item(g, w.kind, l, i)).join('')}</div></div>`).join('')}</div>`}`;
+  box.innerHTML = `<header><h2>${title}</h2>${r.act || r.go ? '' : `<p>Ahora: ${r.color ? `<i class="mota" style="--c:${r.color}"></i>` : ''}<b>${T.nowOf(D, shelfOf(r))}</b></p>`}<p class="senal" aria-live="polite"></p></header>${B.mix ? bars(B.mix) : `<div class="hileras">${W.map((w, l) => `<div class="hilera ${w.kind}${w.mini ? ' mini' : ''}">${w.label || W.some(q => q.label) ? `<h4>${w.label}</h4>` : ''}<div>${w.items.map((g, i) => item(g, w.kind, l, i)).join('')}</div></div>`).join('')}</div>`}`;
   room(ui); if (B.mix) return mixing(ui, box); ui.ops = W.map((w, l) => w.items.map((g, i) => box.querySelector(`[data-l="${l}"][data-i="${i}"]`)));
   W.forEach((w, l) => w.items.forEach((g, i) => { const e = ui.ops[l][i], c = e.querySelector('canvas'); if (c && g.photo) ui.o.photo(c, g.photo, D.id); e.onclick = () => { if (g.go) return g.go(); point(ui, l, i, true); keep(ui, g); }; e.onpointermove = ev => { if ((ev.movementX || ev.movementY) && ev.pointerType === 'mouse' && (B.side !== 'como' || B.l !== l || B.i !== i)) point(ui, l, i, true); }; }));
   box.querySelectorAll('.hilera.foto>div').forEach(b => { b.onwheel = ev => { if (b.scrollWidth > b.clientWidth + 2) { ev.preventDefault(); b.scrollLeft += ev.deltaY + ev.deltaX; } }; });
@@ -140,14 +141,10 @@ export function foot(ui) {
 }
 
 // ---------- el color a medida ----------
-const BARS = [['h', 'Tono', 360, 6], ['s', 'Intensidad', 100, 4], ['v', 'Claridad', 100, 3]], hex = ({ h, s, v }) => { const S = s / 100, V = v / 100, f = n => { const k = (n + h / 60) % 6; return Math.round(255 * (V - V * S * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(5) + f(3) + f(1); };
-const hsv = c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255), M = Math.max(r, g, b), d = M - Math.min(r, g, b); return { h: d ? Math.round(60 * (M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4)) : 0, s: M ? Math.round(d / M * 100) : 0, v: Math.round(M * 100) }; };
 function openMix(ui, g) { const B = table(ui); B.mix = { ...hsv(g.from), bar: 0, make: g.make, ink: true }; strip(ui); panel(ui); foot(ui); ui.o.ping(true); }
 function closeMix(ui) { const B = table(ui); B.mix = null; B.to = 'otro'; look(ui, null); strip(ui); panel(ui); foot(ui); ui.o.ping(false); }
-const mixer = B => `<div class="mezclador"><i class="muestrario" style="--c:${hex(B.mix)}"></i><div>${BARS.map(([k, n], i) => `<div class="mando-t${i === B.mix.bar ? ' on' : ''}" data-b="${k}"><h4>${n}</h4><i></i></div>`).join('')}</div><button class="usar">Usar este color</button></div>`;
 function mixing(ui, box) {
-  const B = table(ui), M = B.mix, paint = () => { const c = hex(M); box.querySelector('.muestrario').style.setProperty('--c', c); const q = T.quote(bench(ui).C, bench(ui).S.fresh(ui.draft.id), ui.draft, { put: M.make(c) }); box.querySelector('.senal').innerHTML = `<b>A medida</b>${q.price ? ` <em>${eur(q.price)}</em>` : ''}`; box.querySelectorAll('.mando-t').forEach((e, i) => { const [k, , max] = BARS[i]; e.classList.toggle('on', i === M.bar); const t = e.querySelector('i'); t.style.background = `linear-gradient(90deg,${Array.from({ length: k === 'h' ? 13 : 5 }, (_, j, n = k === 'h' ? 12 : 4) => hex({ ...M, ...(k === 'h' ? { s: 100, v: 100 } : {}), [k]: max * j / n })).join(',')})`; t.style.setProperty('--x', M[k] / max * 100 + '%'); }); look(ui, { put: M.make(c) }); };
-  M.paint = paint; box.querySelectorAll('.mando-t i').forEach((t, i) => { const at = ev => { const r = t.getBoundingClientRect(); M.bar = i; M[BARS[i][0]] = Math.round(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * BARS[i][2]) % (i ? 101 : 360); paint(); }; t.onpointerdown = ev => { t.setPointerCapture(ev.pointerId); at(ev); }; t.onpointermove = ev => { if (ev.buttons) at(ev); }; }); box.querySelector('.usar').onclick = () => useMix(ui); paint();
+  const B = table(ui), M = B.mix; wireBars(box, M, c => { const q = T.quote(bench(ui).C, bench(ui).S.fresh(ui.draft.id), ui.draft, { put: M.make(c) }); box.querySelector('.senal').innerHTML = `<b>A medida</b>${q.price ? ` <em>${eur(q.price)}</em>` : ''}`; look(ui, { put: M.make(c) }); }); box.querySelector('.usar').onclick = () => useMix(ui); M.paint();
 }
 function useMix(ui) { const B = table(ui), c = hex(B.mix), put = B.mix.make(c); B.mix = null; const p = T.PAINTS[shelfOf(rowNow(ui)).slice(2)]; keep(ui, { id: c, name: 'A medida', color: c, ink: p.ink, put }); }
 
@@ -163,7 +160,7 @@ function hush(ui) { if (!ui.late) return; clearTimeout(ui.late); ui.late = 0; if
 // ---------- mando y teclado ----------
 export function shopNav(ui, ev) {
   const B = table(ui), R = ui.def.rows, d = (ev.right ? 1 : 0) - (ev.left ? 1 : 0), h = (ev.down ? 1 : 0) - (ev.up ? 1 : 0);
-  if (B.mix) { const M = B.mix; if (h) { M.bar = (M.bar + h + 3) % 3; M.paint(); ui.o.ping(false); } else if (d) { const [k, , max, s] = BARS[M.bar]; M[k] = k === 'h' ? (M.h + d * s + 360) % 360 : Math.max(0, Math.min(max, M[k] + d * s)); M.paint(); } else if (ev.ok) useMix(ui); else if (ev.back || ev.pause) closeMix(ui); return; }
+  if (B.mix) { const M = B.mix; if (h || d) { moveBars(M, h, d); if (h) ui.o.ping(false); } else if (ev.ok) useMix(ui); else if (ev.back || ev.pause) closeMix(ui); return; }
   if (ev.undo) return undo(ui); if (ev.cam) return settle(ui); if (ev.peek) return peek(ui);
   if (ev.prev || ev.next) { const s = ev.next ? 1 : -1; if (ui.def.tabs) { const K = Object.keys(T.ROOMS); return enter(ui, K[(K.indexOf(B.room) + s + K.length) % K.length]); } const heads = R.map((r, i) => !i || r.group !== R[i - 1].group ? i : -1).filter(i => i >= 0), at = heads.findLastIndex(i => i <= ui.row); if (B.side === 'como') look(ui, null); return pickRow(ui, heads[(at + s + heads.length) % heads.length]); }
   if (B.side === 'que') { if (h) { const i = ui.row + h; if (ev.rep && !R[i]) return; pickRow(ui, (i + R.length) % R.length); } else if (d > 0 || ev.ok) dive(ui); else if (d < 0) ui.o.ping(null); else if (ev.back || ev.pause) ui.open(ui.def.back); return; }
