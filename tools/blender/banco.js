@@ -18,6 +18,6 @@ Object.assign(window, {
   async prepara() { T = await cargaTexturas(n => `../texturas/${n}.webp`); window.T = T; window.comun = await abreComun(await baja('../coches/comun.glb.gz')); return Object.keys(T).length; },
   async trae(id, lod) { const b = await baja(`../coches/${id}.glb.gz`), t = performance.now(), a = await abreCoche(b, comun), M = {}; if (lod) coches[id + '_lod'] = await cargaNiveles(a, comun, T, M); else coches[id] = await cargaCoche(a, comun, T, M); return Math.round(performance.now() - t); },
   solo(o) { for (const k of [...esc.children]) if (k !== sol && k !== suelo && k !== sol.target) esc.remove(k); if (o) esc.add(o); },
-  foto(v, z = 1) { const q = typeof v === 'string' ? V[v] : v; cam.position.fromArray(q[0]); const t = new THREE.Vector3().fromArray(q[1]); cam.position.sub(t).multiplyScalar(z).add(t); cam.fov = q[2]; cam.updateProjectionMatrix(); cam.lookAt(t); r.info.reset(); const a = performance.now(); r.render(esc, cam); return { ...cuenta(), ms: Math.round(performance.now() - a) }; },
+  foto(v, z = 1) { const n = v[0] === '@' && v.slice(1).split('/').map(Number), q = n ? [n.slice(0, 3), n.slice(3, 6), n[6]] : typeof v === 'string' ? V[v] : v; cam.position.fromArray(q[0]); const t = new THREE.Vector3().fromArray(q[1]); cam.position.sub(t).multiplyScalar(z).add(t); cam.fov = q[2]; cam.updateProjectionMatrix(); cam.lookAt(t); r.info.reset(); const a = performance.now(); r.render(esc, cam); return { ...cuenta(), ms: Math.round(performance.now() - a) }; },
 });
 window.listo = true;

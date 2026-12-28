@@ -250,7 +250,13 @@ class Car(Nervios):
         K = c['porton']
         kp = sdf(soften(np.concatenate([np.array(K['pts'], float), np.array(K['pts'], float)[::-1] * [-1, 1]]), K.get('r', .03)))
         xe = h.B8
-        s.kuv = (lambda P: np.stack([P[:, Y], np.where(P[:, Z] > s.top(P, -1) - .004, np.maximum(P[:, X] - xe, 0), P[:, Z] - s.top(P, -1))], 1)) if K['tipo'] == 'tapa' else (lambda P: P[:, [Y, Z]])
+        # distancia al canto de la tapa: hacia delante por arriba, hacia abajo por detrás; suma continua, para que la junta no haga un escalón en las colas redondas
+        t0 = float(s.top(np.array([[h.B, 0., 0.]]), -1)[0])
+
+        def caida(P):          # arriba sigue la curva del canto; abajo, la horizontal del paragolpes
+            t = s.top(P, -1)
+            return np.minimum(P[:, Z] - t + (t - t0) * smooth(.06, .24, t - P[:, Z]), 0)
+        s.kuv = (lambda P: np.stack([P[:, Y], np.maximum(P[:, X] - xe, 0) + caida(P) * (1 - smooth(.03, .08, P[:, X] - xe))], 1)) if K['tipo'] == 'tapa' else (lambda P: P[:, [Y, Z]])
         cut('trunk', lambda P: kp(s.kuv(P)), zone('zaga', 'maletero') if K['tipo'] == 'tapa' else zone('zaga', 'luneta') if K['tipo'] == 'porton' else zone('zaga'), size=.030)
         if 'caja' in c:
             bx = sdf(soften(c['caja']['pts'], .04))

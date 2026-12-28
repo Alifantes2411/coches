@@ -104,11 +104,11 @@ class Aderezos:
             pos = lambda dz: s.zagaP(np.stack([abs(y), np.full(45, zl + dz)], 1))[0] * np.stack([0 * y + 1, np.where(y < 0, -1, 1), 0 * y + 1], 1)
             e = (1 - abs(k) ** 9)[:, None]
             suave = lambda P: np.stack([np.stack([k ** 0, k ** 2, k ** 4, k ** 8], 1) @ np.linalg.lstsq(np.stack([k ** 0, k ** 2, k ** 4, k ** 8], 1), P[:, X], rcond=None)[0], y, P[:, Z]], 1)
-            pa, pm, pb, pz = pos(.030), suave(pos(.014)), suave(pos(0)), pos(-.038)
+            pa, pm, pb, pz = pos(.030), suave(pos(.014)), suave(pos(0)), pos(-.034 * (1 - abs(k) ** 5) - .004)
             sal, alza = .030 + H * .75, .004 + H * .42
             pu = pb + e * [-sal, 0, alza]
             S = np.stack([pa + [.002, 0, .0002], pa + [-.003, 0, .0022], lerp(pm, pu, .22) + e * [0, 0, .004], lerp(pm, pu, .62) + e * [0, 0, .003], pu + [0, 0, .001], pu + [-.004, 0, -.003], pu + [-.002, 0, -.009],
-                          lerp(pb, pu, .5) + e * [0, 0, -.017], pz + [-.0015, 0, 0], pz + [.012, 0, .004]], 1)
+                          lerp(pb, pu, .5) + e * [0, 0, -.017] - [.002, 0, 0], pz + [-.0025, 0, 0], pz + [.012, 0, .004]], 1)
             s.add('Trunk_Lid', cerrado(S, 40), acab)
             return
         bx = np.where(np.isnan(bx), np.nanmax(bx), bx)
@@ -120,28 +120,33 @@ class Aderezos:
         liso = lambda u, z: np.stack([u ** 0, u ** 2, u ** 4, u ** 8], 1) @ np.linalg.lstsq(np.stack([u ** 0, u ** 2, u ** 4, u ** 8], 1), z, rcond=None)[0]     # curva pareja y simétrica: el canto no hereda los escalones de la malla
         xe = np.interp(abs(y), np.linspace(0, half, 23), liso(np.linspace(0, 1, 23), bx)) + .006
         e = (1 - abs(k) ** 7)
-        La = largo * (1 - .15 * k ** 2)
-        pa, _ = s.en(D, xe + La, y)
-        pm, _ = s.en(D, xe + La * .5, y)
-        pb, _ = s.en(D, xe + .004, y)
-        pb[:, Z], pm[:, Z] = np.maximum(liso(k, pb[:, Z]), pb[:, Z]), np.maximum(liso(k, pm[:, Z]), pm[:, Z] - .002)      # en las colas redondas la curva pareja cae por debajo de la chapa
-        R = Patch(s.M.take(np.isin(s.zona, [ZONES['zaga']]) & (s.M.center()[:, Y] < half + .1)), lambda P: P[:, [Y, Z]])
-        pz = R(np.stack([abs(y), pb[:, Z] - .026], 1))[0] * np.stack([0 * y + 1, np.where(y < 0, -1, 1), 0 * y + 1], 1)
-        sube = H * e
-        caras = []            # cara de atrás: siempre por fuera de la chapa, aunque el canto de la tapa sea redondo
-        for t in (.25, .5, .75):
-            q = lerp(pb, pz, t) + np.outer(sube * .5 * (1 - t), EZ) - [.004, 0, 0]
-            for dz in (-.008, 0, .008):
-                q[:, X] = np.minimum(q[:, X], R(np.stack([abs(y), np.minimum(q[:, Z], pb[:, Z] - .003) + dz], 1))[0][:, X] - .004)
-            caras.append(q)
-        S = np.stack([pa + [0, 0, -.003], pa + [-.008, 0, .0012], pm + np.outer(sube * .30 + .001, EZ), lerp(pm, pb, .62) + np.outer(sube * .66 + .001, EZ), pb + np.outer(sube, EZ) + [-.012, 0, .001],
-                      pb + np.outer(sube, EZ) + [-.017, 0, -.003], pb + np.outer(sube, EZ) + [-.0145, 0, -.009], *caras, pz + [-.0015, 0, 0], pz + [.012, 0, .004]], 1)
-        TD = Patch(T, lambda P: P[:, [X, Y]])
-        for f, d in ((2, .0022), (3, .0035), (4, .004 + H * .30), (5, .003 + H * .25)):      # nunca hundido
-            z = s.en(TD, S[:, f, X], S[:, f, Y])[0][:, Z] + d * e
-            S[:, f, Z] = np.maximum(S[:, f, Z], z)
-        S[:, 6, Z] = S[:, 5, Z] - .006
-        s.add('Trunk_Lid', cerrado(S, 40), acab)
+        # el labio es la propia chapa de la tapa levantada: nunca se hunde ni se despega, y muere en los extremos
+        xe = lambda P: np.interp(abs(P[:, Y]), u0, liso(np.linspace(0, 1, 23), bx)) + .004
+        ze_ = s.en(D, np.interp(u0, u0, xe(np.stack([0 * u0, u0, 0 * u0], 1))), u0)[0][:, Z]
+        ze = lambda P: np.interp(abs(P[:, Y]), u0, liso(np.linspace(0, 1, 23), ze_))
+        kv = lambda P: np.stack([P[:, Y], np.maximum(P[:, X] - xe(P), 0) + np.minimum(P[:, Z] - ze(P), 0) * (1 - smooth(.02, .06, P[:, X] - xe(P)))], 1)
+        borde = kv(np.concatenate([T.P[L] for L in loops(T.T)]))
+        borde = borde[(borde[:, 0] > .2) & (borde[:, 1] < largo + .01)]
+        cabe = lambda b_: min([half] + list(borde[borde[:, 1] > -b_ - .004, 0] - .012))
+        baja = next((b_ for b_ in (.030, .022, .015, .010) if cabe(b_) > half * .85), .030)        # si los pilotos se comen la tapa por debajo del canto, falda más corta en vez de labio más estrecho
+        half = cabe(baja)
+        g = sdf(soften([(-.5, -baja), (half, -baja), (half, largo), (-.5, largo)], .020, .004))
+        v = kv(T.P)[T.T]
+        m = T.take(((v[..., 0].min(1) < half + .03) & (v[..., 1].max(1) > -baja - .03) & (v[..., 1].min(1) < largo + .03)))
+        m = imprint(tupida(m, .014), lambda P, N: g(kv(P)), lambda M_: np.ones(len(M_.T), bool), size=.010, band=.002)
+        m = m.take(g(kv(m.center())) < 0)
+        filas = (0, .012, -.006, -.016, .030, .055)       # a lo largo del canto: el filo y los reflejos salen rectos
+        for i, c_ in enumerate(filas):
+            m = imprint(m, lambda P, N: kv(P)[:, 1] - c_, lambda M_: np.ones(len(M_.T), bool), size=.012, band=.001, snap=.08, quietos=lambda P: (abs(kv(P)[:, 1:] - np.array(filas[:i] or [9.])) < 1e-4).any(1))
+        m = tupida(m, .012)
+        v = kv(m.P)
+        t = v[:, 1]
+        e = np.maximum(0, 1 - (abs(v[:, 0]) / half) ** 7)
+        f = np.where(t > 0, np.clip(1 - t / largo, 0, 1) ** 1.7, np.clip(1 + t / baja, 0, 1) ** .8) * e
+        filo = np.clip(1 - abs(t) / .012, 0, 1) * e
+        P = m.P + m.N * .0016 + np.outer(H * f, EZ) + np.outer(.30 * H * filo, -EX)
+        m = Mesh(P, m.N, m.T).both().renormal(42)
+        s.add('Trunk_Lid', panel(m, 0, .0012, .0040, back=False)[0], acab)
 
     def gt(s, H=.20, cu=.27, half=.66, inc=.12, acab='Paint', pie='negro'):
         """Alerón alto de carreras: ala de lado a lado sobre dos puntales finos, con placas en los extremos."""
@@ -424,7 +429,11 @@ def prepara(k):
         xa = c['puertas']['xa']
         x0, x1 = xa + .024, xa + .024 + .080
         z1, z0 = fz(xa, v.b - .13), fz(xa, v.b - .32)
-        arco = lambda z: h.axle - np.sqrt(max(0, (k.Ra + .028) ** 2 - (z - k.zw) ** 2))
+        al = c.get('aderezos', {}).get('aleta') or c.get('ad', {}).get('aleta')
+        libre = k.Ra + (al[0] + .024 if al else .028)          # con aletines, por delante de ellos
+        arco = lambda z: h.axle - np.sqrt(max(0, libre ** 2 - (z - k.zw) ** 2))
+        while al and x0 + .040 > arco(z1 - .05) and z1 < fz(xa, v.b - .055):
+            z1, z0 = z1 + .006, z0 + .006
         while x1 > arco(z0) and z0 < z1 - .06:
             z0 += .006
         while x1 > arco(z1 - .02) and x1 > x0 + .035:

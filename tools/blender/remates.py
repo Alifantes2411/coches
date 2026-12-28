@@ -143,12 +143,14 @@ class Remates(Aderezos):
             r = tira([L(q, .0004), L(k(.012), .0004), L(k(.035), -.0025), L(k(.065), -.0025)], ['junta'] * 3, 40)[0][0]
             r = r if (r.N[:, 1]).mean() > 0 else Mesh(r.P, -r.N, r.T[:, ::-1])
             s.lr('Fender_R%', r, 'junta')
-            f = [L(k(t), d) for t, d in ((.055, -.0015), (.062, .0010), (.085, .0018), (.30, .0020), (.62, .0021), (.97, .0021))]
-            m = tira(f, ['x'] * 5, 40)[0][0]
-            m = m if m.N[:, 1].mean() > 0 else Mesh(m.P, -m.N, m.T[:, ::-1])
-            m = join([m, disc(f[-1], (0, 1., 0))])
-            nn = s.costado(m.P[:, [0, 2]])[1]          # brilla con la curva de la aleta, no con la del abanico de triángulos
-            m = Mesh(m.P, np.where((nn * m.N).sum(1)[:, None] > .86, nn, m.N), m.T)
+            # la tapa es un trozo de la propia aleta: así los pliegues la cruzan sin quebrarse
+            D = resample(np.concatenate([k(.055), k(.055)[:1]]), 160)[:-1]
+            g = sdf(D)
+            t_ = T.P[T.T][:, :, [X, Z]]
+            m = T.take(((t_.max(1) > D.min(0) - .03) & (t_.min(1) < D.max(0) + .03)).all(1)).copy()
+            m = imprint(tupida(m, .012), lambda P_, N_: g(P_[:, [X, Z]]), lambda M_: np.ones(len(M_.T), bool), size=.008, band=.002, snap=.05)
+            m = m.take(g(m.center()[:, [X, Z]]) < 0)
+            m = panel(Mesh(m.P + m.N * .0020, m.N, m.T), 0, .0012, .0040, back=False)[0]
             s.lr('Fender_R%', m, 'Paint')
             u = np.stack([np.full(7, c[0] + (q[:, 0].min() - c[0]) * .80), c[1] + np.linspace(-.016, .016, 7)], 1)
             s.lr('Fender_R%', sweep(L(u, .0032), .007, .0030, up=(0, 1., 0), round_=3), 'Paint')
@@ -244,6 +246,9 @@ class Remates(Aderezos):
             t = np.linspace(-1, 1, 15)
             part = f'Door_{k}%'
             p, n = s.costado(np.stack([x, z], 1))
+            q_ = np.stack([t ** 0, t, t ** 2], 1)       # el asa no copia los quiebros de los pliegues: curva pareja, por fuera de la chapa
+            y_ = q_ @ np.linalg.lstsq(q_, p[:, Y], rcond=None)[0]
+            p[:, Y], n = y_ + max(0, (p[:, Y] - y_).max()), unit(q_ @ np.linalg.lstsq(q_, n, rcond=None)[0])
             xm, zm = (x[0] + x[-1]) / 2, z.mean()
             up = np.repeat([[0, 0, 1.]], 15, 0)
             ac_ = o.get('acabado', 'plastico' if est == 'solapa' and s.year < 1996 else 'Paint')
@@ -387,9 +392,14 @@ class Remates(Aderezos):
                 ze = min(ze, min(p_[1] for p_ in s.c['luneta']['pts']) - .064 - re_)
                 e['tras'] = (ze, re_)
                 z = min(z, ze - .001)
+            if s.car.get('lip') and h.deck:       # bajo el labio, sin que lo pise
+                Tn = s.region('porton')
+                k_ = (Tn.N[:, 2] > .50) & (abs(Tn.P[:, 1]) < .06)
+                ze = min(ze, Tn.P[k_][np.argsort(Tn.P[k_, 0])[:4], 2].mean() - .040 - re_)
+                e['tras'] = (ze, re_)
             arriba = ze > z
             if arriba:
-                techo = Tz[:, 2].max() - (.052 if h.deck else .02)
+                techo = Tz[:, 2].max() - (.052 if h.deck else .02) - (.02 if s.car.get('lip') and h.deck else 0)
                 falta = (z + .068 + re_ + (.024 if luz else 0)) - ze
                 if falta > 0 and luz:
                     luz, falta = 0, falta - .024
