@@ -231,6 +231,11 @@ class Car(Nervios):
         if 'caja' in c:
             bx = sdf(soften(c['caja']['pts'], .04))
             cut('bed', lambda P: bx(P[:, [X, Y]]), zone('maletero'), size=.05)
+        # un corte puede comerse una esquirla pegada al eje: sus vértices vuelven al centro y la chapa queda cerrada
+        for l in loops(M.T):
+            l = np.array(l)
+            l = l[(M.P[l, Y] > 0) & (M.P[l, Y] < .005)]
+            M.P[l, Y] = 0
         s.M = M
         s.label()
         return s
@@ -306,9 +311,34 @@ class Car(Nervios):
             lab[(lab == 'paraR') & (v[f'at{i}'] < 0)] = f'atras{i}'
         for a in ('af', 'ar'):
             lab[band & (v[a] < 0)] = 'nada'
+        lab = s.sin_islas(lab, M)
         s.lab, s.zona = lab, M.G.copy()
         s.M.G = s.acabado(C, v)
         s._kd = {}
+
+    def sin_islas(s, lab, M):
+        """Las esquirlas que los cortes dejan sueltas (y que abrirían una raja en la junta) pasan a la pieza vecina."""
+        A, B, D = (M.P[M.T[:, i]] for i in range(3))
+        area = np.linalg.norm(np.cross(B - A, D - A), axis=1) / 2
+        e = np.sort(np.concatenate([M.T[:, [0, 1]], M.T[:, [1, 2]], M.T[:, [2, 0]]]), 1)
+        f = np.tile(np.arange(len(M.T)), 3)
+        o = np.lexsort((e[:, 1], e[:, 0]))
+        e, f = e[o], f[o]
+        k = np.nonzero((e[1:] == e[:-1]).all(1))[0]
+        par = np.concatenate([np.stack([f[k], f[k + 1]], 1), np.stack([f[k + 1], f[k]], 1)])
+        lab = lab.copy()
+        for _ in range(3):
+            propio = np.bincount(par[:, 0], lab[par[:, 0]] == lab[par[:, 1]], len(lab))
+            # esquirla: pequeña y con un solo lado (o ninguno) unido a los suyos
+            m = np.nonzero((propio <= 1) & (area < 1.2e-5) & (abs(M.center()[:, Y]) < .012) | (propio == 0) & (area < 4e-5))[0]
+            if not len(m):
+                break
+            for i in m:
+                v = lab[par[par[:, 0] == i, 1]]
+                v = v[v != lab[i]]
+                if len(v):
+                    lab[i] = max(set(v), key=list(v).count)
+        return lab
 
     def acabado(s, C, v):
         """Acabado de cada cara de la chapa: 0 pintura, 1 segundo color, 2 negro brillo, 3 plástico con grano, 4 negro mate, 5 fibra."""
