@@ -43,6 +43,7 @@ export interface WeatherSpec {
   wet: number; air: number; // suelo mojado al empezar 0..1, °C
   wind: number; heading: number; gust: number; // m/s, rad hacia donde sopla, rachas 0..1
   fog: number; cloud: number; // solo aspecto, 0..1
+  snow?: number; // nieve en el suelo y cayendo, 0..1
 }
 export interface TrackData {
   id: string; name: string; description: string;

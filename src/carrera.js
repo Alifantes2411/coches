@@ -8,11 +8,11 @@ import { LOOK, NUMBER, PAINT, SLOTS, TONES, cleanLook, option, stockLook, styleO
 import * as PARTS from './parts.js';
 import { SHOP, brandOf, brands, carPrice, limitOf, listPrice, realOn } from './catalogo.js';
 import { NATIONS, firstNames, lastNames } from './drivers.js';
-import * as M from './mundo.js';
+import * as M from './mundo.js'; import { skyOf } from './clima.js';
 import * as FAMA from './fama.js';
 import * as FOE from './enemigo.js';
 import * as CARE from './mantenimiento.js';
-import * as BOX from './almacen.js';
+import * as BOX from './almacen.js'; import * as TEAM from './familia.js';
 import * as TAR from './tareas.js'; import * as SPON from './patrocinio.js';
 import { GRADES, NEED, RISE, gradeAt, gradeOf, needFor, partNeed } from './grados.js';
 import { YEAR, dateOf, from48 } from './calendario.js';
@@ -20,7 +20,7 @@ import { cleanLength } from './duracion.js';
 import { CLASSES, catOf, classOf, classText, nextCat, prevCat } from './mundo.js';
 export { NOTE as TYRE_NOTE } from './tyres.js';
 export { TASKS, TRADE_OF, act, aimName, costOf, endJob, jobs, scout, scouted, startJob, taskBlocked, tasksNow, wage } from './tareas.js';
-export { BOX, CARE, CLASSES, YEAR, catOf, classOf, classText, nextCat, prevCat };
+export { TEAM, BOX, CARE, CLASSES, YEAR, catOf, classOf, classText, nextCat, prevCat };
 export const START = 3000; // € para empezar: da para un utilitario humilde y poco más
 export { carPrice, limitOf, brandOf, brands };
 M.setShop(limitOf, listPrice); // la economía de los rivales va aparte de la tuya
@@ -61,7 +61,7 @@ const legal = (id, b, cat) => { const q = PARTS.cleanBuild(id, b); return q && c
 
 // ---------- partida ----------
 export const arcadeIn = C => C.drive === 'arcade';
-export const newCareer = () => ({ lim: '100-250', stat: NUM.newStat(), form: VAL.newForm(), yr: YEAR, length: 'corta', money: START, model: null, owned: {}, builds: {}, colors: {}, looks: {}, cups: {}, races: 0, wins: 0, pilot: null, season: 1, week: 0, acts: ACTS, ran: [], prep: TAR.newPrep(), fame: 0, buzz: 0, talk: FAMA.newTalk(), deals: [], offers: [], brands: {}, pts: [], tours: { P: 0, T: 0, X: 0 }, best: 0, cat: 'P', lic: [], end: null, world: null, drive: 'real', care: {}, box: { lv: 0, p: {} }, sets: {}, dmg: {}, paid: {}, foe: null, rub: {}, laps: {} });
+export const newCareer = () => ({ lim: '100-250', stat: NUM.newStat(), form: VAL.newForm(), yr: YEAR, length: 'corta', money: START, model: null, owned: {}, builds: {}, colors: {}, looks: {}, cups: {}, races: 0, wins: 0, pilot: null, season: 1, week: 0, acts: ACTS, ran: [], prep: TAR.newPrep(), fame: 0, buzz: 0, talk: FAMA.newTalk(), deals: [], offers: [], brands: {}, pts: [], tours: { P: 0, T: 0, X: 0 }, best: 0, cat: 'P', lic: [], end: null, world: null, drive: 'real', care: {}, box: { lv: 0, p: {} }, sets: {}, dmg: {}, paid: {}, foe: null, rub: {}, laps: {}, team: TEAM.newTeam() });
 /** Partidas de cuando el año tenía 48 semanas: cada fecha pasa a la que le toca en el de 52. */
 function modern(raw) {
   if (raw.yr === YEAR) return raw; let R; try { R = structuredClone(raw); } catch { return raw; } const L = v => Array.isArray(v) ? v.filter(Array.isArray) : [], go = v => L(v).forEach(q => { q[0] = from48(q[0]); }); if (Number.isFinite(R.week)) R.week = from48(R.week % 48); go(R.pts); if (R.end) R.end.abs = from48(R.end.abs); if (R.foe) R.foe.since = from48(R.foe.since); if (Array.isArray(R.ran)) R.ran = R.ran.map(k => typeof k === 'string' ? k.replace(/^([skdq])(\d+)/, (_, a, w) => a + from48(+w)) : k);
@@ -69,7 +69,7 @@ function modern(raw) {
 }
 export function cleanCareer(raw, length) {
   const C = newCareer(); if (!raw || typeof raw !== 'object') return C; raw = modern(raw); C.length = cleanLength(raw.length || length); const n = (v, d = 0) => Number.isFinite(v) && v >= 0 ? Math.min(1e9, Math.round(v)) : d; C.money = n(raw.money, START); C.races = n(raw.races); C.stat = NUM.cleanStat(raw.stat, TRACKS); C.form = VAL.cleanForm(raw.form); C.wins = n(raw.wins);
-  C.drive = cleanDrive(raw.drive); C.pilot = cleanPilot(raw.pilot); C.season = n(raw.season, 1) || 1; C.week = n(raw.week) % YEAR; C.acts = Math.min(ACTS, n(raw.acts, ACTS)); C.prep = TAR.cleanPrep(raw.prep); C.fame = Number.isFinite(raw.fame) ? +Math.max(0, Math.min(100, raw.fame)).toFixed(1) : 0; C.buzz = Number.isFinite(raw.buzz) ? Math.max(0, Math.min(6, raw.buzz)) : 0; C.talk = FAMA.cleanTalk(raw.talk); C.ran = (Array.isArray(raw.ran) ? raw.ran : []).filter(k => CUPS[k] || /^(gp|tt|s\d+-\d|[kdq]\d+)$/.test(k));
+  C.drive = cleanDrive(raw.drive); C.pilot = cleanPilot(raw.pilot); C.team = TEAM.cleanTeam(raw.team); C.season = n(raw.season, 1) || 1; C.week = n(raw.week) % YEAR; C.acts = Math.min(ACTS, n(raw.acts, ACTS)); C.prep = TAR.cleanPrep(raw.prep); C.fame = Number.isFinite(raw.fame) ? +Math.max(0, Math.min(100, raw.fame)).toFixed(1) : 0; C.buzz = Number.isFinite(raw.buzz) ? Math.max(0, Math.min(6, raw.buzz)) : 0; C.talk = FAMA.cleanTalk(raw.talk); C.ran = (Array.isArray(raw.ran) ? raw.ran : []).filter(k => CUPS[k] || /^(gp|tt|s\d+-\d|[kdq]\d+)$/.test(k));
   for (const id in SHOP) if (Array.isArray(raw.owned?.[id])) {
     C.owned[id] = [...new Set(raw.owned[id].filter(p => typeof p === 'string' && (COST[p] || SLOTS.some(s => LOOK[s].list.some(q => p === `${s}:${q.id}`)))))]; const b = legal(id, raw.builds?.[id], raw.cat), l = cleanLook(raw.looks?.[id]); if (b) C.builds[id] = b; if (l) C.looks[id] = l; if (/^#[0-9a-f]{6}$/i.test(raw.colors?.[id])) C.colors[id] = raw.colors[id];
   }
@@ -117,11 +117,11 @@ export const AGES = [18, 45];
 export const cleanName = v => String(v ?? '').replace(/[^\p{L}\p{M}' -]/gu, '').replace(/\s+/g, ' ').trimStart().slice(0, 18);
 export function cleanPilot(p) { const first = cleanName(p?.first).trim(), last = cleanName(p?.last).trim(), int = (v, a, b, d) => Number.isInteger(v) && v >= a && v <= b ? v : d; return first && last ? { first, last, nat: NATIONS.includes(p.nat) ? p.nat : 'es', age: Math.max(AGES[0], int(p.age, 1, 99, 20)), num: int(p.num, 0, 99, 0), from: ORIGINS[p.from] ? p.from : 'karting', ...(g => g && { garb: g })(cleanGarb(p.garb)) } : null; }
 /** Piloto de partida para la pantalla de creación. */
-export function draftPilot(nat, rnd = Math.random) { const pick = L => L[Math.floor(rnd() * L.length)]; const first = pick(firstNames(nat)); return { first, last: pick(lastNames(nat)), nat, age: 20, num: 0, from: 'karting', garb: { sex: womanName(first) ? 'm' : 'h' } }; }
+export function draftPilot(nat, rnd = Math.random) { const pick = L => L[Math.floor(rnd() * L.length)]; const first = pick(firstNames(nat)); return { first, last: pick(lastNames(nat)), nat, age: 20, num: 0, from: 'karting', team: TEAM.newTeam(), garb: { sex: womanName(first) ? 'm' : 'h' } }; }
 /** Un nombre de ese país que cuadre con hombre o mujer. */
 export function nameFor(nat, sex, not = '') { const L = firstNames(nat).filter(n => womanName(n) === (sex === 'm')), K = L.filter(n => n !== not); return (K.length ? K : L.length ? L : firstNames(nat))[Math.floor(Math.random() * (K.length || L.length || firstNames(nat).length))]; }
 /** Ficha al piloto y fija para siempre la conducción, `raw.drive`, y lo que duran las carreras, `raw.length`. Una partida anterior a los pilotos conserva dinero y coches, y no vuelve a cobrar la ayuda inicial. */
-export function signPilot(C, raw, seed) { const p = cleanPilot(raw); if (!p || C.pilot) return false; const fresh = !C.races && !garage(C).length; C.pilot = p; if (p.from === 'redes') C.fame = Math.max(C.fame, 30); if (p.from === 'ahorros' && fresh) C.money += 1500; C.drive = cleanDrive(raw.drive); C.length = cleanLength(raw.length); C.world = M.newWorld(seed, absOf(C), arcadeIn(C)); return true; }
+export function signPilot(C, raw, seed) { const p = cleanPilot(raw); if (!p || C.pilot) return false; const fresh = !C.races && !garage(C).length; C.pilot = p; if (p.from === 'redes') C.fame = Math.max(C.fame, 30); if (p.from === 'ahorros' && fresh) C.money += 1500; C.drive = cleanDrive(raw.drive); C.length = cleanLength(raw.length); C.team = TEAM.cleanTeam(raw.team); C.world = M.newWorld(seed, absOf(C), arcadeIn(C)); return true; }
 
 // ---------- calendario: se pasa semana a semana y en cada una caben unas pocas acciones ----------
 export const ACTS = 3, RACING = 2, SINGLE = 1; // acciones por semana y las que gastan un torneo y una carrera suelta
@@ -165,10 +165,14 @@ const on = (track, weather = 'despejado') => ({ track, weather });
 export const CUPS = {
   aragon: { id: 'aragon', name: 'Copa de Aragón', the: 'la Copa de Aragón', short: 'Aragón', place: 'Aragón, España', country: 'ES', region: 'Aragón', weeks: [1, 3], rounds: [on('zaragoza'), on('alcaniz'), on('riglos')], race: [175, 125, 95, 75, 55, 45, 35, 30, 25, 20, 15, 10], final: [480, 320, 220, 140, 90, 60, 45, 30, 20, 10] },
   ciudades: { id: 'ciudades', name: 'Copa de las Ciudades', the: 'la Copa de las Ciudades', short: 'Ciudades', place: 'Barcelona, Lisboa y Nápoles', country: 'ES', region: 'Cataluña', city: true, weeks: [0, 2], rounds: [on('urbbarcelona'), on('urblisboa'), on('urbnapoles')], race: [330, 240, 180, 135, 105, 80, 65, 50, 40, 30, 25, 20], final: [620, 420, 290, 190, 125, 85, 60, 40, 30, 20] },
-  nocturna: { id: 'nocturna', name: 'Copa Nocturna', the: 'la Copa Nocturna', short: 'Nocturna', place: 'Dubái, Tokio y Nueva York', country: 'US', region: '', city: true, weeks: [1, 3], rounds: [on('urbdubai'), on('urbtokio', 'lluvia'), on('urbnuevayork')], race: [360, 260, 195, 145, 110, 85, 70, 55, 45, 35, 25, 20], final: [760, 510, 350, 225, 145, 95, 70, 45, 30, 20] },
+  nocturna: { id: 'nocturna', name: 'Copa Nocturna', the: 'la Copa Nocturna', short: 'Nocturna', place: 'Dubái, Tokio y Nueva York', country: 'US', region: '', city: true, weeks: [1, 3], rounds: [on('urbdubai'), on('urbtokio'), on('urbnuevayork')], race: [360, 260, 195, 145, 110, 85, 70, 55, 45, 35, 25, 20], final: [760, 510, 350, 225, 145, 95, 70, 45, 30, 20] },
   toscana: { id: 'toscana', name: 'Trofeo de la Toscana', the: 'el Trofeo de la Toscana', short: 'Toscana', place: 'Toscana, Italia', country: 'IT', region: 'Toscana', weeks: [0, 1, 2, 3], rounds: [on('autodromo'), on('costa')], race: [210, 155, 115, 90, 70, 55, 45, 35, 30, 25, 20, 15], final: [340, 230, 160, 100, 70, 50, 35, 25, 20, 10] },
 };
 export const cupsIn = country => Object.values(CUPS).filter(c => c.country === country), runs = (cup, week) => { const { i } = dateOf(week); return cup.weeks.includes(i) || i === 4 && cup.weeks.includes(0); }; // la quinta semana de un mes largo cuenta como la primera
+/** Lo que dice tu equipo de unas carreras. `week`: semana del año en que se corren. */
+export const advice = (C, rounds, week = C.week) => TEAM.advice(C, rounds, week, C.model && C.owned[C.model] ? fitting(C.model, C.builds[C.model], 'tyres').list.filter(t => !lockOf(C, C.model, t)) : []);
+/** Una copa con el tiempo que hará la próxima vez que se corra: las copas no tienen puesto el clima, sale de la época del año. */
+export function cupNow(C, cup) { let i = C.ran.includes(cup.id) ? 1 : 0; while (!runs(cup, C.week + i)) i++; const abs = absOf(C) + i, r = M.seq(abs * 7919 + cup.id.length * 131 + cup.id.charCodeAt(0)); return { ...cup, rounds: cup.rounds.map(q => on(q.track, skyOf(q.track, abs, C.cat, r()))) }; }
 /** Primera semana, desde esta, en que se puede correr un torneo que no se haya corrido ya. */
 export function nextDate(C, cup) { for (let i = C.ran.includes(cup.id) ? 1 : 0; ; i++) if (runs(cup, C.week + i)) return (C.week + i) % YEAR; }
 /** El coche con el que corres pasa de los CV de tu categoría. */
