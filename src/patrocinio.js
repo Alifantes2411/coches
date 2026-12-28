@@ -42,8 +42,8 @@ const please = (C, d, v) => { d.sat = Math.round(clamp(d.sat + v, 0, 100)); };
 /** Se acaba una carrera de torneo y, en `eventDone`, el torneo entero: suma para el objetivo y cambia lo contentos que están. */
 export function raced(C, place, eye, hits) { for (const d of C.deals) { const k = d.goal?.k; if (k === 'ganar' && place === 1 || k === 'podio' && place < 4) d.at++; if (k === 'pasar') d.at += eye?.D.won || 0; if (k === 'limpio') d.at += eye?.D.hits ?? hits ?? 0; const B = BRANDS[d.name], won = eye?.D.won || 0, bang = eye?.D.hits ?? hits ?? 0; please(C, d, { ganar: place === 1 ? 5 : place > 3 ? -2 : 0, podio: place < 4 ? 3 : place > 7 ? -2 : 0, pasar: won > 2 ? 3 : won ? 0 : -2, limpio: bang > 4 ? -5 : bang > 1 ? -1 : 3 }[B.love] || 0); } }
 export function eventDone(C, place, pts, n = 12) { return C.deals.map(d => { const k = d.goal?.k, was = d.sat; if (k === 'mitad' && place <= 6) d.at++; if (k === 'puntos') d.at += pts; please(C, d, clamp((n * .5 - place) * 1.5, -7, 9) + (BRANDS[d.name].love === 'mitad' && place <= 6 ? 3 : 0)); return { name: d.name, was, sat: d.sat, q: progress(C, d) }; }); }
-/** Un acto: con aficionados (`fans`) o con la marca. */
-export function appear(C, fans) { for (const d of C.deals) { if (d.goal?.k === 'actos') d.at++; if (d.owe) d.owe--; please(C, d, fans ? BRANDS[d.name].love === 'actos' || BRANDS[d.name].love === 'fama' ? 8 : 3 : 14); } }
+/** Un acto: con aficionados (`fans`) o con la marca. `mult`: lo bien que ha salido. */
+export function appear(C, fans, mult = 1) { for (const d of C.deals) { if (d.goal?.k === 'actos') d.at++; if (d.owe) d.owe--; please(C, d, (fans ? BRANDS[d.name].love === 'actos' || BRANDS[d.name].love === 'fama' ? 8 : 3 : 14) * mult); } }
 const book = (C, name) => C.brands[name] ||= { ok: 0, bad: 0, no: 0 };
 /** Una semana más: cobran, se cansan un poco y se cierran los contratos. Devuelve {pay, ended: [nombres], log: [{name, good, text}]}. `missed`: había torneo y no lo has corrido. */
 export function week(C, missed) {

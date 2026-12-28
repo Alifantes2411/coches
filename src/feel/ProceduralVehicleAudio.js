@@ -15,7 +15,7 @@ export class ProceduralVehicleAudio {
   /** Los navegadores solo dejan sonar tras un gesto del usuario. `ctx`: solo para medirlo en las pruebas. */
   start(ctx) {
     if (this.ctx) { this.ctx.resume?.(); return; } const C = globalThis.AudioContext || globalThis.webkitAudioContext; if (!ctx && !C) return; const c = this.ctx = ctx || new C();
-    this.master = this.gain(0); const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; const top = this.limiter(), half = this.gain(.5, top); this.master.connect(comp); comp.connect(half); top.connect(c.destination); // al final, un tope suave: por mucho que coincidan motor, golpe y petardeo, no distorsiona
+    this.master = this.gain(0); const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; const top = this.limiter(), half = this.gain(.5, top); this.master.connect(comp); this.out = comp; comp.connect(half); top.connect(c.destination); // al final, un tope suave: por mucho que coincidan motor, golpe y petardeo, no distorsiona
     // mezcla: lo de fuera pasa por la carrocería cuando vas dentro
     this.cabin = this.filter('lowpass', 20000, .5, this.master); this.outside = this.gain(1, this.cabin); this.buildSpace();
     const n = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.white = n;
@@ -61,6 +61,11 @@ export class ProceduralVehicleAudio {
     this.intake = this.hiss('bandpass', 420, 1.4, this.tremor);
   }
   rival() { const out = this.gain(0), lp = this.filter('lowpass', 1500, .5, out), L = this.layers(this.on, [1, 3, 5], lp); let pan = null; if (this.ctx.createStereoPanner) { pan = this.ctx.createStereoPanner(); out.connect(pan); pan.connect(this.outside); } else out.connect(this.outside); out.connect(this.space); return { L, lp, out, pan }; }
+  /** Un motor en parado, para la exhibición (ui-actos.js): va por su cuenta, aunque lo de la pista esté en silencio. `r`: vueltas, de 0 a 1, o nada para callarlo; `gas`: 0 a 1; `pop`: petardazo. */
+  rev(r, gas = 0, pop = false) {
+    if (r === null) { if (this.stand) this.set(this.stand.out.gain, 0, .08); return; } if (!this.ctx) return; const S = this.stand ||= (() => { const out = this.gain(0, this.out), lp = this.filter('lowpass', 1200, .6, out), pipe = this.curve(2.6); pipe.connect(lp); return { out, lp, L: this.layers(this.on, BASE.map((_, i) => i), pipe), bang: this.hiss('bandpass', 700, .7, this.out) }; })();
+    this.set(S.out.gain, (.1 + .2 * r + .12 * gas) * this.t.volEngine, .05); this.set(S.lp.frequency, 700 + 2600 * r * (.4 + .6 * gas), .05); this.mixLayers(S.L, 900 + r * 5700, 1); if (pop) { const g = S.bang.g.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); for (const [d, v] of [[0, .7], [.09, .4], [.17, .55]]) { g.setValueAtTime(v * this.t.volEngine, t + d); g.exponentialRampToValueAtTime(.0001, t + d + .08); } }
+  }
   buildDrivetrain() {
     this.whistleG = this.gain(0, this.master); this.whistle = this.tone('sine', 3000, this.whistleG); this.whistle2 = this.tone('sine', 3020, this.gain(.6, this.whistleG)); this.spool = this.hiss('bandpass', 4000, 6, this.master); // turbo
     this.blowerG = this.gain(0, this.master); this.blower = this.tone('triangle', 1400, this.blowerG); this.blower2 = this.tone('sine', 2800, this.gain(.5, this.blowerG)); // compresor mecánico: los lóbulos cantan a una nota atada al cigüeñal

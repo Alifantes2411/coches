@@ -19,7 +19,7 @@ import { YEAR, dateOf, from48 } from './calendario.js';
 import { cleanLength } from './duracion.js';
 import { CLASSES, catOf, classOf, classText, nextCat, prevCat } from './mundo.js';
 export { NOTE as TYRE_NOTE } from './tyres.js';
-export { TASKS, TRADE_OF, act, aimName, costOf, endJob, jobs, scout, scouted, startJob, taskBlocked, tasksNow, wage } from './tareas.js';
+export { TASKS, TRADE_OF, act, actGain, aimName, costOf, endJob, jobs, scout, scouted, startJob, taskBlocked, tasksNow, wage } from './tareas.js';
 export { BOX, CARE, CLASSES, YEAR, catOf, classOf, classText, nextCat, prevCat };
 export const START = 6000; // € para empezar: da para un utilitario y poco más
 export { carPrice, limitOf, brandOf, brands };
