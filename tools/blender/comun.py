@@ -102,6 +102,9 @@ def simetria(P, T, clase):
     dist, j = cKDTree(C[de]).query(C[iz] * [1, -1, 1])
     j = de[j]
     ok = (dist < 4e-5) & (clase[iz] == clase[j])
+    # con el mismo centro no basta: en un suelo plano dos triángulos distintos pueden compartirlo, y al reflejarlos quedaban agujeros
+    V, W = P[T[iz]] * [1, -1, 1], P[T[j]]
+    ok &= np.linalg.norm(V[:, :, None] - W[:, None], axis=3).min(2).max(1) < 2e-4
     _, u = np.unique(np.where(ok, j, -1 - np.arange(len(j))), return_index=True)
     uno = np.zeros(len(j), bool)
     uno[u] = True

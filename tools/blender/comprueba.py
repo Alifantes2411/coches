@@ -306,7 +306,7 @@ def rasgos(k):
     v = tapados(k)
     if v:
         out['tapado'] = (v, '')
-    v = reves(k)
+    v = {a: b for a, b in reves(k).items() if b >= 150}       # por debajo son rendijas del pase de rueda y de los pilotos
     if v:
         out['reves'] = (v, '')
     v = forro(k)
