@@ -350,7 +350,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `tools/pistas.mjs` 11 l. Corre en todos los circuitos con ocho rivales y comprueba que nadie se atasca, vuela, se cae del mapa ni rompe la física: node tools/run.mjs pistas [circuito…]
 - `tools/play.mjs` 5 l. **Tiene:** open
 - `tools/pr.mjs` 14 l. Mide vueltas en solitario con muchas combinaciones de piezas para calibrar los PR:  node tools/run.mjs pr <circuito> <n.º de grupo> <grupos>
-- `tools/probar-instalador.mjs` 40 l. Prueba en Windows lo mismo que hará quien lo descargue: node tools/probar-instalador.mjs Coches-Instalador.exe. SOLO=actualizar prueba nada más que la actualización. Con la ruta de un…
+- `tools/probar-instalador.mjs` 40 l. Prueba en Windows lo mismo que hará quien lo descargue: node tools/probar-instalador.mjs The-Last-Tenth-<versión>-Instalador.exe. SOLO=actualizar prueba nada más que la actualización. Con…
 - `tools/real.mjs` 3 l. bucle real (sin modo prueba): comprueba que arranca, suena y avanza sin errores
 - `tools/retos.mjs` 37 l. Pruebas de lo que rodea a las carreras: rivales a tu altura, coches acoplados al tuyo, retos con apuesta, rival personal, archivo por años y duración. node tools/run.mjs retos
 - `tools/ritmo.mjs` 5 l. Ritmo de la IA según las manos que se le dan: node tools/run.mjs ritmo [arcade]. Sirve para saber hasta dónde se puede apretar sin que se salgan.

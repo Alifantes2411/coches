@@ -3,36 +3,25 @@
 "estado": "con avisos",
 "avisos": {
 "rasgos": {
-"faro_limpio": [
-"tapado 1 %",
-""
-]
+"reves": [
+{
+"Chassis_Core bajos": 1043
 },
-"aperturas": {
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-73,
-[
--1.37,
-0.0,
-1.28
+""
 ],
-[
-0.03,
-0.76,
-0.04
-]
-]
+"forro_asoma": [
+{
+"Fender_RR": 6
+},
+""
 ]
 }
 },
 "error": null,
-"paso": "exportar",
-"triangulos": 618878,
+"paso": "comprobar",
+"triangulos": 648102,
 "rasgos": 25,
-"segundos": 22.5,
+"segundos": 42.5,
 "lod0": {
 "triangulos": 751518,
 "guardados": 215472,
@@ -48,20 +37,13 @@
 "bytes": 871531
 },
 "akatsuki": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 9 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 627559,
+"paso": "comprobar",
+"triangulos": 675663,
 "rasgos": 25,
-"segundos": 32.1,
+"segundos": 96.4,
 "lod0": {
 "triangulos": 703879,
 "guardados": 232961,
@@ -77,20 +59,13 @@
 "bytes": 944270
 },
 "akebono": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 8 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 611985,
+"paso": "comprobar",
+"triangulos": 641319,
 "rasgos": 23,
-"segundos": 47.8,
+"segundos": 45.1,
 "lod0": {
 "triangulos": 688305,
 "guardados": 194460,
@@ -106,20 +81,13 @@
 "bytes": 839265
 },
 "alegria": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 3 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 608842,
+"paso": "comprobar",
+"triangulos": 636764,
 "rasgos": 23,
-"segundos": 21.5,
+"segundos": 40.9,
 "lod0": {
 "triangulos": 741482,
 "guardados": 199388,
@@ -135,20 +103,13 @@
 "bytes": 869108
 },
 "alva": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 5 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 724355,
+"paso": "comprobar",
+"triangulos": 758570,
 "rasgos": 28,
-"segundos": 30.7,
+"segundos": 61.8,
 "lod0": {
 "triangulos": 825731,
 "guardados": 238078,
@@ -164,7 +125,7 @@
 "bytes": 925285
 },
 "anker": {
-"paso": "exportar",
+"paso": "comprobar",
 "lod0": {
 "triangulos": 824869,
 "guardados": 232059,
@@ -181,51 +142,27 @@
 "estado": "con avisos",
 "avisos": {
 "rasgos": {
-"faro_limpio": [
-"tapado 6 %",
+"forro_asoma": [
+{
+"Fender_FL": 4
+},
 ""
 ]
 }
 },
 "error": null,
-"triangulos": 692229,
+"triangulos": 730956,
 "rasgos": 26,
-"segundos": 32.2
+"segundos": 65.9
 },
 "ankersturm": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 10 %",
-""
-]
-},
-"aperturas": {
-"Door_FL": [
-[
-0.3,
-"Interior",
-43,
-[
-0.72,
-0.86,
-0.42
-],
-[
-0.09,
-0.03,
-0.23
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 739708,
+"paso": "comprobar",
+"triangulos": 776764,
 "rasgos": 32,
-"segundos": 49.0,
+"segundos": 65.4,
 "lod0": {
 "triangulos": 813468,
 "guardados": 260675,
@@ -241,20 +178,13 @@
 "bytes": 1026730
 },
 "arashi": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 6 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 649971,
+"paso": "comprobar",
+"triangulos": 680390,
 "rasgos": 23,
-"segundos": 30.9,
+"segundos": 61.2,
 "lod0": {
 "triangulos": 787731,
 "guardados": 222398,
@@ -270,39 +200,13 @@
 "bytes": 920583
 },
 "ardesia": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 12 %",
-""
-]
-},
-"aperturas": {
-"Door_FL": [
-[
-0.3,
-"Interior",
-46,
-[
-0.66,
-0.81,
-0.4
-],
-[
-0.09,
-0.04,
-0.24
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 588544,
+"paso": "comprobar",
+"triangulos": 623655,
 "rasgos": 24,
-"segundos": 25.6,
+"segundos": 75.5,
 "lod0": {
 "triangulos": 664864,
 "guardados": 184020,
@@ -318,39 +222,13 @@
 "bytes": 788507
 },
 "barami": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 8 %",
-""
-]
-},
-"aperturas": {
-"Door_FL": [
-[
-0.3,
-"Fender_FL",
-119,
-[
-1.06,
-0.91,
-0.42
-],
-[
-0.06,
-0.01,
-0.13
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 674617,
+"paso": "comprobar",
+"triangulos": 704982,
 "rasgos": 26,
-"segundos": 35.0,
+"segundos": 115.9,
 "lod0": {
 "triangulos": 750937,
 "guardados": 261357,
@@ -369,36 +247,19 @@
 "estado": "con avisos",
 "avisos": {
 "rasgos": {
-"faro_limpio": [
-"tapado 5 %",
-""
-]
+"reves": [
+{
+"Chassis_Core grano_claro": 167
 },
-"aperturas": {
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-67,
-[
--1.98,
-0.01,
-1.71
-],
-[
-0.02,
-0.77,
-0.04
-]
-]
+""
 ]
 }
 },
 "error": null,
-"paso": "exportar",
-"triangulos": 689786,
+"paso": "comprobar",
+"triangulos": 724661,
 "rasgos": 24,
-"segundos": 31.0,
+"segundos": 63.4,
 "lod0": {
 "triangulos": 801402,
 "guardados": 231273,
@@ -414,7 +275,7 @@
 "bytes": 947284
 },
 "bochorno": {
-"paso": "exportar",
+"paso": "comprobar",
 "lod0": {
 "triangulos": 739282,
 "guardados": 236922,
@@ -428,54 +289,21 @@
 "triangulos": 26528
 },
 "bytes": 870264,
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 7 %",
-""
-]
-},
-"aperturas": {
-"Door_FL": [
-[
-0.3,
-"Fender_FL",
-79,
-[
-0.95,
-0.96,
-0.41
-],
-[
-0.15,
-0.05,
-0.33
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"triangulos": 648146,
+"triangulos": 679662,
 "rasgos": 31,
-"segundos": 25.4
+"segundos": 124.6
 },
 "boitata": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 7 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 608421,
+"paso": "comprobar",
+"triangulos": 635051,
 "rasgos": 25,
-"segundos": 35.0,
+"segundos": 54.9,
 "lod0": {
 "triangulos": 741061,
 "guardados": 217510,
@@ -491,7 +319,7 @@
 "bytes": 882624
 },
 "brindille": {
-"paso": "exportar",
+"paso": "comprobar",
 "lod0": {
 "triangulos": 680261,
 "guardados": 156410,
@@ -505,73 +333,21 @@
 "triangulos": 19206
 },
 "bytes": 667470,
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 3 %",
-""
-]
-},
-"aperturas": {
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-73,
-[
--1.39,
--0.02,
-1.5
-],
-[
-0.02,
-0.66,
-0.05
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"triangulos": 550181,
+"triangulos": 576528,
 "rasgos": 25,
-"segundos": 28.3
+"segundos": 42.2
 },
 "brocken": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 5 %",
-""
-]
-},
-"aperturas": {
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-60,
-[
--2.08,
-0.0,
-1.62
-],
-[
-0.03,
-0.76,
-0.03
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 734260,
+"paso": "comprobar",
+"triangulos": 775315,
 "rasgos": 26,
-"segundos": 33.8,
+"segundos": 59.4,
 "lod0": {
 "triangulos": 840756,
 "guardados": 292114,
@@ -587,20 +363,13 @@
 "bytes": 1044991
 },
 "buleria": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 9 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 627683,
+"paso": "comprobar",
+"triangulos": 655929,
 "rasgos": 26,
-"segundos": 27.7,
+"segundos": 45.1,
 "lod0": {
 "triangulos": 760323,
 "guardados": 225584,
@@ -616,20 +385,13 @@
 "bytes": 847748
 },
 "byeol": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 4 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 673265,
+"paso": "comprobar",
+"triangulos": 701210,
 "rasgos": 26,
-"segundos": 34.7,
+"segundos": 49.5,
 "lod0": {
 "triangulos": 803345,
 "guardados": 248311,
@@ -645,20 +407,13 @@
 "bytes": 861321
 },
 "cabriole": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 7 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 626940,
+"paso": "comprobar",
+"triangulos": 651231,
 "rasgos": 23,
-"segundos": 24.6,
+"segundos": 44.4,
 "lod0": {
 "triangulos": 759580,
 "guardados": 201613,
@@ -674,20 +429,13 @@
 "bytes": 909650
 },
 "cabriolers": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 9 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 652308,
+"paso": "comprobar",
+"triangulos": 676089,
 "rasgos": 28,
-"segundos": 27.8,
+"segundos": 48.8,
 "lod0": {
 "triangulos": 782388,
 "guardados": 222509,
@@ -703,20 +451,13 @@
 "bytes": 1007997
 },
 "cardon": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 8 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 786313,
+"paso": "comprobar",
+"triangulos": 825883,
 "rasgos": 25,
-"segundos": 30.6,
+"segundos": 88.2,
 "lod0": {
 "triangulos": 897929,
 "guardados": 279311,
@@ -732,36 +473,10 @@
 "bytes": 1022981
 },
 "correcaminos": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 5 %",
-""
-]
-},
-"aperturas": {
-"Trunk_Lid": [
-[
-1,
-"Bumper_Rear",
-54,
-[
--2.61,
-0.0,
-0.72
-],
-[
-0.03,
-0.65,
-0.0
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
+"paso": "comprobar",
 "lod0": {
 "triangulos": 912714,
 "guardados": 302132,
@@ -775,13 +490,13 @@
 "triangulos": 25937
 },
 "bytes_lod": 1054768,
-"segundos": 31.0,
+"segundos": 90.6,
 "bytes": 1111421,
-"triangulos": 801098,
+"triangulos": 845122,
 "rasgos": 29
 },
 "cuca": {
-"paso": "exportar",
+"paso": "comprobar",
 "lod0": {
 "triangulos": 664121,
 "guardados": 170303,
@@ -799,31 +514,24 @@
 "avisos": {
 "rasgos": {
 "faro_limpio": [
-"tapado 4 %",
+"tapado 1 %",
 ""
 ]
 }
 },
 "error": null,
-"triangulos": 564441,
+"triangulos": 596009,
 "rasgos": 22,
-"segundos": 19.6
+"segundos": 38.7
 },
 "curlew": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 2 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 537133,
+"paso": "comprobar",
+"triangulos": 565119,
 "rasgos": 25,
-"segundos": 20.7,
+"segundos": 83.5,
 "lod0": {
 "triangulos": 669773,
 "guardados": 165206,
@@ -842,17 +550,19 @@
 "estado": "con avisos",
 "avisos": {
 "rasgos": {
-"faro_limpio": [
-"tapado 8 %",
+"reves": [
+{
+"Chassis_Core Paint": 168
+},
 ""
 ]
 }
 },
 "error": null,
-"paso": "exportar",
-"triangulos": 614770,
+"paso": "comprobar",
+"triangulos": 645255,
 "rasgos": 24,
-"segundos": 22.0,
+"segundos": 59.6,
 "lod0": {
 "triangulos": 721266,
 "guardados": 216452,
@@ -868,20 +578,13 @@
 "bytes": 830043
 },
 "diamondback": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 12 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 741510,
+"paso": "comprobar",
+"triangulos": 784864,
 "rasgos": 32,
-"segundos": 30.3,
+"segundos": 86.1,
 "lod0": {
 "triangulos": 817830,
 "guardados": 302358,
@@ -897,7 +600,7 @@
 "bytes": 1142131
 },
 "drywash": {
-"paso": "exportar",
+"paso": "comprobar",
 "lod0": {
 "triangulos": 791238,
 "guardados": 258018,
@@ -911,54 +614,21 @@
 "triangulos": 23397
 },
 "bytes": 1095745,
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 27 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"triangulos": 686438,
+"triangulos": 711845,
 "rasgos": 24,
-"segundos": 32.8
+"segundos": 88.1
 },
 "dubek": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 4 %",
-""
-]
-},
-"aperturas": {
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-56,
-[
--1.64,
-0.0,
-1.46
-],
-[
-0.02,
-0.45,
-0.03
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 641560,
+"paso": "comprobar",
+"triangulos": 666410,
 "rasgos": 24,
-"segundos": 26.5,
+"segundos": 96.1,
 "lod0": {
 "triangulos": 774200,
 "guardados": 204833,
@@ -978,35 +648,16 @@
 "avisos": {
 "rasgos": {
 "faro_limpio": [
-"tapado 4 %",
+"tapado 1 %",
 ""
-]
-},
-"aperturas": {
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-109,
-[
--1.83,
--0.0,
-1.81
-],
-[
-0.02,
-0.85,
-0.06
-]
-]
 ]
 }
 },
 "error": null,
-"paso": "exportar",
-"triangulos": 591913,
+"paso": "comprobar",
+"triangulos": 623644,
 "rasgos": 26,
-"segundos": 24.9,
+"segundos": 55.2,
 "lod0": {
 "triangulos": 703529,
 "guardados": 184364,
@@ -1022,13 +673,22 @@
 "bytes": 736340
 },
 "dunlin": {
-"estado": "construido",
-"avisos": {},
+"estado": "con avisos",
+"avisos": {
+"rasgos": {
+"forro_asoma": [
+{
+"Bumper_Front": 4
+},
+""
+]
+}
+},
 "error": null,
-"paso": "exportar",
-"triangulos": 560618,
+"paso": "comprobar",
+"triangulos": 589511,
 "rasgos": 27,
-"segundos": 27.0,
+"segundos": 38.9,
 "lod0": {
 "triangulos": 690698,
 "guardados": 169149,
@@ -1044,20 +704,13 @@
 "bytes": 711662
 },
 "falcata": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 11 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 563534,
+"paso": "comprobar",
+"triangulos": 594893,
 "rasgos": 24,
-"segundos": 23.5,
+"segundos": 50.7,
 "lod0": {
 "triangulos": 637294,
 "guardados": 192301,
@@ -1073,39 +726,13 @@
 "bytes": 759318
 },
 "falter": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 3 %",
-""
-]
-},
-"aperturas": {
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-62,
-[
--1.43,
--0.0,
-1.44
-],
-[
-0.02,
-0.74,
-0.04
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 671923,
+"paso": "comprobar",
+"triangulos": 691131,
 "rasgos": 26,
-"segundos": 30.9,
+"segundos": 58.8,
 "lod0": {
 "triangulos": 804563,
 "guardados": 212402,
@@ -1121,20 +748,13 @@
 "bytes": 821734
 },
 "farruca": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 6 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 567335,
+"paso": "comprobar",
+"triangulos": 591392,
 "rasgos": 23,
-"segundos": 22.5,
+"segundos": 57.3,
 "lod0": {
 "triangulos": 699975,
 "guardados": 164332,
@@ -1150,20 +770,13 @@
 "bytes": 752971
 },
 "fieldfare": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 1 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 595377,
+"paso": "comprobar",
+"triangulos": 621885,
 "rasgos": 25,
-"segundos": 84.5,
+"segundos": 53.6,
 "lod0": {
 "triangulos": 728017,
 "guardados": 196721,
@@ -1179,39 +792,13 @@
 "bytes": 814593
 },
 "fulmine": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 11 %",
-""
-]
-},
-"aperturas": {
-"Door_FL": [
-[
-0.3,
-"Fender_FL",
-150,
-[
-0.98,
-0.96,
-0.42
-],
-[
-0.16,
-0.08,
-0.35
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 585514,
+"paso": "comprobar",
+"triangulos": 622383,
 "rasgos": 32,
-"segundos": 25.8,
+"segundos": 122.9,
 "lod0": {
 "triangulos": 676650,
 "guardados": 218984,
@@ -1227,7 +814,7 @@
 "bytes": 838573
 },
 "funke": {
-"paso": "exportar",
+"paso": "comprobar",
 "lod0": {
 "triangulos": 822269,
 "guardados": 274855,
@@ -1241,54 +828,21 @@
 "triangulos": 25959
 },
 "bytes": 1023108,
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 7 %",
-""
-]
-},
-"aperturas": {
-"Door_FL": [
-[
-0.3,
-"Fender_FL",
-55,
-[
-0.95,
-0.88,
-0.47
-],
-[
-0.03,
-0.01,
-0.1
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"triangulos": 720893,
+"triangulos": 746343,
 "rasgos": 26,
-"segundos": 29.3
+"segundos": 62.5
 },
 "fura": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 2 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 661756,
+"paso": "comprobar",
+"triangulos": 692807,
 "rasgos": 27,
-"segundos": 28.5,
+"segundos": 53.9,
 "lod0": {
 "triangulos": 794396,
 "guardados": 221175,
@@ -1304,20 +858,13 @@
 "bytes": 870958
 },
 "giboulee": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 2 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 564733,
+"paso": "comprobar",
+"triangulos": 586254,
 "rasgos": 26,
-"segundos": 23.3,
+"segundos": 50.4,
 "lod0": {
 "triangulos": 671229,
 "guardados": 156987,
@@ -1333,20 +880,13 @@
 "bytes": 670212
 },
 "habr": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 7 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 691312,
+"paso": "comprobar",
+"triangulos": 734699,
 "rasgos": 27,
-"segundos": 34.0,
+"segundos": 123.1,
 "lod0": {
 "triangulos": 767632,
 "guardados": 226387,
@@ -1362,20 +902,13 @@
 "bytes": 928647
 },
 "hakobu": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 7 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 698271,
+"paso": "comprobar",
+"triangulos": 735969,
 "rasgos": 24,
-"segundos": 27.1,
+"segundos": 85.1,
 "lod0": {
 "triangulos": 809887,
 "guardados": 241597,
@@ -1391,20 +924,13 @@
 "bytes": 893128
 },
 "halla": {
-"estado": "con avisos",
-"paso": "exportar",
+"estado": "construido",
+"paso": "comprobar",
 "error": null,
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 22 %",
-""
-]
-}
-},
-"triangulos": 633687,
+"avisos": {},
+"triangulos": 662298,
 "rasgos": 25,
-"segundos": 42.7,
+"segundos": 59.5,
 "lod0": {
 "triangulos": 766327,
 "guardados": 217355,
@@ -1420,7 +946,7 @@
 "bytes": 939613
 },
 "haneul": {
-"paso": "exportar",
+"paso": "comprobar",
 "lod0": {
 "triangulos": 766373,
 "guardados": 264900,
@@ -1434,54 +960,21 @@
 "triangulos": 25820
 },
 "bytes": 936599,
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 6 %",
-""
-]
-},
-"aperturas": {
-"Door_FL": [
-[
-0.3,
-"Fender_FL",
-105,
-[
-1.01,
-0.88,
-0.48
-],
-[
-0.06,
-0.02,
-0.13
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"triangulos": 690053,
+"triangulos": 717298,
 "rasgos": 26,
-"segundos": 31.8
+"segundos": 74.2
 },
 "hinata": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 3 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 625475,
+"paso": "comprobar",
+"triangulos": 651446,
 "rasgos": 24,
-"segundos": 26.6,
+"segundos": 62.5,
 "lod0": {
 "triangulos": 755555,
 "guardados": 188468,
@@ -1497,20 +990,13 @@
 "bytes": 765954
 },
 "holme": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 3 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 664937,
+"paso": "comprobar",
+"triangulos": 698652,
 "rasgos": 27,
-"segundos": 26.3,
+"segundos": 81.6,
 "lod0": {
 "triangulos": 797577,
 "guardados": 218502,
@@ -1526,20 +1012,13 @@
 "bytes": 868175
 },
 "huizache": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 3 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 706605,
+"paso": "comprobar",
+"triangulos": 751321,
 "rasgos": 25,
-"segundos": 25.0,
+"segundos": 76.7,
 "lod0": {
 "triangulos": 818221,
 "guardados": 261371,
@@ -1555,20 +1034,13 @@
 "bytes": 957103
 },
 "hyrske": {
-"estado": "con avisos",
-"paso": "exportar",
+"estado": "construido",
+"paso": "comprobar",
 "error": null,
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 16 %",
-""
-]
-}
-},
-"triangulos": 621625,
+"avisos": {},
+"triangulos": 647801,
 "rasgos": 25,
-"segundos": 22.9,
+"segundos": 47.0,
 "lod0": {
 "triangulos": 721305,
 "guardados": 220611,
@@ -1584,20 +1056,13 @@
 "bytes": 967146
 },
 "iara": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 5 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 631598,
+"paso": "comprobar",
+"triangulos": 656543,
 "rasgos": 24,
-"segundos": 26.6,
+"segundos": 60.4,
 "lod0": {
 "triangulos": 764238,
 "guardados": 206970,
@@ -1616,36 +1081,19 @@
 "estado": "con avisos",
 "avisos": {
 "rasgos": {
-"faro_limpio": [
-"tapado 42 %",
-""
-]
+"reves": [
+{
+"Chassis_Core grano_claro": 182
 },
-"aperturas": {
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-87,
-[
--2.46,
--0.0,
-1.82
-],
-[
-0.02,
-0.93,
-0.04
-]
-]
+""
 ]
 }
 },
 "error": null,
-"paso": "exportar",
-"triangulos": 718780,
+"paso": "comprobar",
+"triangulos": 742744,
 "rasgos": 23,
-"segundos": 35.4,
+"segundos": 89.3,
 "lod0": {
 "triangulos": 830396,
 "guardados": 308020,
@@ -1661,20 +1109,13 @@
 "bytes": 1112061
 },
 "itadori": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 8 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 661028,
+"paso": "comprobar",
+"triangulos": 693814,
 "rasgos": 24,
-"segundos": 28.3,
+"segundos": 69.5,
 "lod0": {
 "triangulos": 793668,
 "guardados": 230421,
@@ -1690,39 +1131,13 @@
 "bytes": 891289
 },
 "javor": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 5 %",
-""
-]
-},
-"aperturas": {
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-69,
-[
--2.29,
-0.0,
-1.44
-],
-[
-0.02,
-0.78,
-0.04
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 682237,
+"paso": "comprobar",
+"triangulos": 718673,
 "rasgos": 26,
-"segundos": 61.7,
+"segundos": 82.7,
 "lod0": {
 "triangulos": 814877,
 "guardados": 244829,
@@ -1738,20 +1153,13 @@
 "bytes": 923004
 },
 "jota": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 7 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 612222,
+"paso": "comprobar",
+"triangulos": 639844,
 "rasgos": 26,
-"segundos": 27.4,
+"segundos": 53.7,
 "lod0": {
 "triangulos": 744862,
 "guardados": 207933,
@@ -1767,20 +1175,13 @@
 "bytes": 908266
 },
 "kaede": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 8 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 632300,
+"paso": "comprobar",
+"triangulos": 660428,
 "rasgos": 22,
-"segundos": 31.2,
+"segundos": 59.7,
 "lod0": {
 "triangulos": 764940,
 "guardados": 194836,
@@ -1796,20 +1197,13 @@
 "bytes": 843534
 },
 "kagero": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 9 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 551094,
+"paso": "comprobar",
+"triangulos": 582667,
 "rasgos": 25,
-"segundos": 24.1,
+"segundos": 54.1,
 "lod0": {
 "triangulos": 683734,
 "guardados": 197281,
@@ -1825,20 +1219,13 @@
 "bytes": 822797
 },
 "kaiku": {
-"estado": "con avisos",
+"estado": "construido",
 "paso": "comprobar",
 "error": null,
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 14 %",
-""
-]
-}
-},
-"triangulos": 671892,
+"avisos": {},
+"triangulos": 690282,
 "rasgos": 26,
-"segundos": 16.2,
+"segundos": 60.2,
 "lod0": {
 "triangulos": 748212,
 "guardados": 249863,
@@ -1854,17 +1241,10 @@
 "bytes": 1050908
 },
 "kaminari": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 6 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
+"paso": "comprobar",
 "lod0": {
 "triangulos": 764379,
 "guardados": 265460,
@@ -1878,26 +1258,19 @@
 "triangulos": 22306
 },
 "bytes_lod": 997424,
-"segundos": 29.0,
+"segundos": 82.4,
 "bytes": 1069300,
-"triangulos": 688059,
+"triangulos": 720656,
 "rasgos": 30
 },
 "kante": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 5 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 669630,
+"paso": "comprobar",
+"triangulos": 700596,
 "rasgos": 26,
-"segundos": 29.2,
+"segundos": 60.8,
 "lod0": {
 "triangulos": 802270,
 "guardados": 230149,
@@ -1916,17 +1289,19 @@
 "estado": "con avisos",
 "avisos": {
 "rasgos": {
-"faro_limpio": [
-"tapado 5 %",
+"forro_asoma": [
+{
+"Fender_FL": 4
+},
 ""
 ]
 }
 },
 "error": null,
-"paso": "exportar",
-"triangulos": 692593,
+"paso": "comprobar",
+"triangulos": 729809,
 "rasgos": 27,
-"segundos": 34.3,
+"segundos": 67.9,
 "lod0": {
 "triangulos": 766353,
 "guardados": 253412,
@@ -1942,20 +1317,13 @@
 "bytes": 957901
 },
 "kitsune": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 8 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 592743,
+"paso": "comprobar",
+"triangulos": 618953,
 "rasgos": 25,
-"segundos": 28.0,
+"segundos": 64.4,
 "lod0": {
 "triangulos": 725383,
 "guardados": 195523,
@@ -1971,7 +1339,7 @@
 "bytes": 819713
 },
 "kokerboom": {
-"paso": "exportar",
+"paso": "comprobar",
 "lod0": {
 "triangulos": 732716,
 "guardados": 205745,
@@ -1989,69 +1357,30 @@
 "avisos": {
 "rasgos": {
 "faro_limpio": [
-"tapado 4 %",
+"tapado 6 %",
 ""
-]
-},
-"aperturas": {
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-42,
-[
--2.53,
-0.0,
-0.87
 ],
-[
-0.03,
-1.42,
-0.04
-]
-]
+"reves": [
+{
+"Chassis_Core bajos": 179
+},
+""
 ]
 }
 },
 "error": null,
-"triangulos": 621100,
+"triangulos": 666428,
 "rasgos": 25,
-"segundos": 25.3
+"segundos": 81.6
 },
 "komichi": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 2 %",
-""
-]
-},
-"aperturas": {
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-101,
-[
--1.52,
--0.0,
-1.65
-],
-[
-0.02,
-0.78,
-0.06
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 653318,
+"paso": "comprobar",
+"triangulos": 672198,
 "rasgos": 24,
-"segundos": 25.1,
+"segundos": 53.4,
 "lod0": {
 "triangulos": 785958,
 "guardados": 192185,
@@ -2071,52 +1400,22 @@
 "avisos": {
 "rasgos": {
 "faro_limpio": [
-"tapado 2 %",
+"tapado 1 %",
 ""
-]
+],
+"reves": [
+{
+"Chassis_Core grano_claro": 258
 },
-"aperturas": {
-"Door_FL": [
-[
-0.3,
-"Fender_FL",
-83,
-[
-0.92,
-0.9,
-0.58
-],
-[
-0.11,
-0.04,
-0.24
-]
-]
-],
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-95,
-[
--2.28,
-0.0,
-1.91
-],
-[
-0.01,
-0.81,
-0.04
-]
-]
+""
 ]
 }
 },
 "error": null,
-"paso": "exportar",
-"triangulos": 615712,
+"paso": "comprobar",
+"triangulos": 648697,
 "rasgos": 26,
-"segundos": 30.0,
+"segundos": 64.5,
 "lod0": {
 "triangulos": 727328,
 "guardados": 195753,
@@ -2132,20 +1431,13 @@
 "bytes": 789709
 },
 "libellule": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 4 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 530067,
+"paso": "comprobar",
+"triangulos": 557025,
 "rasgos": 26,
-"segundos": 23.2,
+"segundos": 51.1,
 "lod0": {
 "triangulos": 662707,
 "guardados": 161559,
@@ -2161,39 +1453,13 @@
 "bytes": 694153
 },
 "linnet": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 5 %",
-""
-]
-},
-"aperturas": {
-"Trunk_Lid": [
-[
-1,
-"Chassis_Core",
-67,
-[
--0.6,
-0.0,
-1.34
-],
-[
-0.06,
-0.02,
-0.05
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 553173,
+"paso": "comprobar",
+"triangulos": 578096,
 "rasgos": 24,
-"segundos": 20.9,
+"segundos": 76.0,
 "lod0": {
 "triangulos": 652853,
 "guardados": 165944,
@@ -2209,20 +1475,13 @@
 "bytes": 707859
 },
 "lipka": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 7 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 621853,
+"paso": "comprobar",
+"triangulos": 645977,
 "rasgos": 24,
-"segundos": 24.8,
+"segundos": 52.2,
 "lod0": {
 "triangulos": 754493,
 "guardados": 180201,
@@ -2238,20 +1497,13 @@
 "bytes": 795590
 },
 "loarre": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 9 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 648052,
+"paso": "comprobar",
+"triangulos": 673701,
 "rasgos": 25,
-"segundos": 40.9,
+"segundos": 70.0,
 "lod0": {
 "triangulos": 780692,
 "guardados": 226658,
@@ -2267,20 +1519,13 @@
 "bytes": 898364
 },
 "louhi": {
-"estado": "con avisos",
-"paso": "exportar",
+"estado": "construido",
+"paso": "comprobar",
 "error": null,
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 9 %",
-""
-]
-}
-},
-"triangulos": 647371,
+"avisos": {},
+"triangulos": 683182,
 "rasgos": 27,
-"segundos": 24.3,
+"segundos": 58.8,
 "lod0": {
 "triangulos": 741931,
 "guardados": 245397,
@@ -2296,7 +1541,7 @@
 "bytes": 1009487
 },
 "lucciola": {
-"paso": "exportar",
+"paso": "comprobar",
 "lod0": {
 "triangulos": 644409,
 "guardados": 170383,
@@ -2314,50 +1559,24 @@
 "avisos": {
 "rasgos": {
 "faro_limpio": [
-"tapado 7 %",
+"tapado 1 %",
 ""
-]
-},
-"aperturas": {
-"Door_FL": [
-[
-0.3,
-"Fender_FL",
-51,
-[
-0.83,
-0.83,
-0.41
-],
-[
-0.1,
-0.05,
-0.21
-]
-]
 ]
 }
 },
 "error": null,
-"triangulos": 549849,
+"triangulos": 583917,
 "rasgos": 22,
-"segundos": 22.8
+"segundos": 79.2
 },
 "mapinguari": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 10 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 648810,
+"paso": "comprobar",
+"triangulos": 678481,
 "rasgos": 24,
-"segundos": 28.6,
+"segundos": 69.6,
 "lod0": {
 "triangulos": 755306,
 "guardados": 228526,
@@ -2373,39 +1592,13 @@
 "bytes": 920354
 },
 "meerkat": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 1 %",
-""
-]
-},
-"aperturas": {
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-65,
-[
--1.63,
--0.03,
-1.6
-],
-[
-0.02,
-0.62,
-0.03
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 593818,
+"paso": "comprobar",
+"triangulos": 634595,
 "rasgos": 26,
-"segundos": 26.4,
+"segundos": 69.9,
 "lod0": {
 "triangulos": 702874,
 "guardados": 193701,
@@ -2421,69 +1614,13 @@
 "bytes": 777771
 },
 "mezquite": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 4 %",
-""
-]
-},
-"aperturas": {
-"Trunk_Lid": [
-[
-0.3,
-"Bumper_Rear",
-108,
-[
--2.58,
--0.0,
-0.78
-],
-[
-0.0,
-0.54,
-0.0
-]
-],
-[
-0.6,
-"Bumper_Rear",
-120,
-[
--2.58,
-0.0,
-0.79
-],
-[
-0.04,
-0.56,
-0.02
-]
-],
-[
-1,
-"Bumper_Rear",
-182,
-[
--2.58,
-0.01,
-0.78
-],
-[
-0.03,
-0.56,
-0.03
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 754725,
+"paso": "comprobar",
+"triangulos": 796876,
 "rasgos": 25,
-"segundos": 28.9,
+"segundos": 91.5,
 "lod0": {
 "triangulos": 866341,
 "guardados": 266826,
@@ -2499,7 +1636,7 @@
 "bytes": 946091
 },
 "minato": {
-"paso": "exportar",
+"paso": "comprobar",
 "lod0": {
 "triangulos": 802510,
 "guardados": 228184,
@@ -2513,90 +1650,21 @@
 "triangulos": 22189
 },
 "bytes": 879079,
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 5 %",
-""
-]
-},
-"aperturas": {
-"Door_FL": [
-[
-0.3,
-"Fender_FL",
-83,
-[
-1.02,
-0.89,
-0.4
-],
-[
-0.07,
-0.01,
-0.12
-]
-]
-],
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-52,
-[
--2.02,
--0.02,
-1.61
-],
-[
-0.02,
-0.54,
-0.03
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"triangulos": 669870,
+"triangulos": 697088,
 "rasgos": 24,
-"segundos": 28.6
+"segundos": 64.9
 },
 "mirabelle": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 7 %",
-""
-]
-},
-"aperturas": {
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-44,
-[
--1.22,
--0.02,
-1.37
-],
-[
-0.03,
-0.5,
-0.03
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 538938,
+"paso": "comprobar",
+"triangulos": 557801,
 "rasgos": 24,
-"segundos": 21.3,
+"segundos": 46.0,
 "lod0": {
 "triangulos": 671578,
 "guardados": 138579,
@@ -2612,7 +1680,7 @@
 "bytes": 631260
 },
 "mireu": {
-"paso": "exportar",
+"paso": "comprobar",
 "lod0": {
 "triangulos": 808458,
 "guardados": 274923,
@@ -2626,35 +1694,21 @@
 "triangulos": 27099
 },
 "bytes": 926848,
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 6 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"triangulos": 707082,
+"triangulos": 740512,
 "rasgos": 27,
-"segundos": 31.8
+"segundos": 74.7
 },
 "mudejar": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 13 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 703223,
+"paso": "comprobar",
+"triangulos": 729571,
 "rasgos": 30,
-"segundos": 30.1,
+"segundos": 80.5,
 "lod0": {
 "triangulos": 776983,
 "guardados": 281188,
@@ -2670,39 +1724,13 @@
 "bytes": 967468
 },
 "nopalera": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 4 %",
-""
-]
-},
-"aperturas": {
-"Trunk_Lid": [
-[
-1,
-"Bumper_Rear",
-115,
-[
--2.23,
--0.01,
-0.7
-],
-[
-0.02,
-0.55,
-0.03
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 639957,
+"paso": "comprobar",
+"triangulos": 667285,
 "rasgos": 24,
-"segundos": 21.2,
+"segundos": 59.6,
 "lod0": {
 "triangulos": 749013,
 "guardados": 209575,
@@ -2718,20 +1746,13 @@
 "bytes": 803230
 },
 "norrsken": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 4 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 690622,
+"paso": "comprobar",
+"triangulos": 722795,
 "rasgos": 25,
-"segundos": 87.5,
+"segundos": 62.2,
 "lod0": {
 "triangulos": 823262,
 "guardados": 239825,
@@ -2747,7 +1768,7 @@
 "bytes": 930042
 },
 "nuri": {
-"paso": "exportar",
+"paso": "comprobar",
 "lod0": {
 "triangulos": 799628,
 "guardados": 241448,
@@ -2761,35 +1782,21 @@
 "triangulos": 24583
 },
 "bytes": 846554,
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 5 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"triangulos": 669548,
+"triangulos": 694331,
 "rasgos": 26,
-"segundos": 26.3
+"segundos": 65.9
 },
 "oboro": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 5 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 576313,
+"paso": "comprobar",
+"triangulos": 604486,
 "rasgos": 24,
-"segundos": 20.9,
+"segundos": 51.9,
 "lod0": {
 "triangulos": 708953,
 "guardados": 194522,
@@ -2805,56 +1812,13 @@
 "bytes": 817232
 },
 "ombrelle": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 8 %",
-""
-]
-},
-"aperturas": {
-"Door_FL": [
-[
-0.3,
-"Fender_FL",
-111,
-[
-1.0,
-0.89,
-0.44
-],
-[
-0.15,
-0.04,
-0.25
-]
-]
-],
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-49,
-[
--1.71,
--0.0,
-1.47
-],
-[
-0.03,
-0.37,
-0.04
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 568049,
+"paso": "comprobar",
+"triangulos": 594020,
 "rasgos": 24,
-"segundos": 27.9,
+"segundos": 67.7,
 "lod0": {
 "triangulos": 700689,
 "guardados": 164083,
@@ -2870,20 +1834,13 @@
 "bytes": 729466
 },
 "onca": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 12 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 592044,
+"paso": "comprobar",
+"triangulos": 617586,
 "rasgos": 27,
-"segundos": 23.6,
+"segundos": 71.3,
 "lod0": {
 "triangulos": 691724,
 "guardados": 207714,
@@ -2899,7 +1856,7 @@
 "bytes": 888485
 },
 "packer": {
-"paso": "exportar",
+"paso": "comprobar",
 "lod0": {
 "triangulos": 849085,
 "guardados": 259185,
@@ -2913,35 +1870,21 @@
 "triangulos": 26189
 },
 "bytes": 989561,
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 7 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"triangulos": 716445,
+"triangulos": 748378,
 "rasgos": 26,
-"segundos": 29.9
+"segundos": 69.2
 },
 "peregrine": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 11 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 632228,
+"paso": "comprobar",
+"triangulos": 665563,
 "rasgos": 32,
-"segundos": 25.8,
+"segundos": 57.6,
 "lod0": {
 "triangulos": 708548,
 "guardados": 209397,
@@ -2957,20 +1900,13 @@
 "bytes": 858951
 },
 "petenera": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 7 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 665334,
+"paso": "comprobar",
+"triangulos": 693611,
 "rasgos": 27,
-"segundos": 27.2,
+"segundos": 75.3,
 "lod0": {
 "triangulos": 771830,
 "guardados": 238664,
@@ -2986,20 +1922,13 @@
 "bytes": 894759
 },
 "pipit": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 2 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 529618,
+"paso": "comprobar",
+"triangulos": 553229,
 "rasgos": 24,
-"segundos": 21.8,
+"segundos": 46.4,
 "lod0": {
 "triangulos": 624178,
 "guardados": 160673,
@@ -3018,10 +1947,10 @@
 "estado": "construido",
 "avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 607413,
+"paso": "comprobar",
+"triangulos": 636961,
 "rasgos": 25,
-"segundos": 24.3,
+"segundos": 99.2,
 "lod0": {
 "triangulos": 683733,
 "guardados": 188202,
@@ -3037,17 +1966,10 @@
 "bytes": 815796
 },
 "praline": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 6 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
+"paso": "comprobar",
 "lod0": {
 "triangulos": 784803,
 "guardados": 224128,
@@ -3061,26 +1983,19 @@
 "triangulos": 21158
 },
 "bytes_lod": 894036,
-"segundos": 25.0,
+"segundos": 100.5,
 "bytes": 956752,
-"triangulos": 652163,
+"triangulos": 672383,
 "rasgos": 22
 },
 "revontuli": {
-"estado": "con avisos",
-"paso": "exportar",
+"estado": "construido",
+"paso": "comprobar",
 "error": null,
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 26 %",
-""
-]
-}
-},
-"triangulos": 636895,
+"avisos": {},
+"triangulos": 674903,
 "rasgos": 28,
-"segundos": 27.8,
+"segundos": 87.7,
 "lod0": {
 "triangulos": 710655,
 "guardados": 249538,
@@ -3096,20 +2011,13 @@
 "bytes": 1011239
 },
 "ritournelle": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 3 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 559558,
+"paso": "comprobar",
+"triangulos": 581818,
 "rasgos": 23,
-"segundos": 25.5,
+"segundos": 57.4,
 "lod0": {
 "triangulos": 659238,
 "guardados": 166155,
@@ -3125,39 +2033,13 @@
 "bytes": 730540
 },
 "routa": {
-"estado": "con avisos",
-"paso": "exportar",
+"estado": "construido",
+"paso": "comprobar",
 "error": null,
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 22 %",
-""
-]
-},
-"aperturas": {
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-46,
-[
--1.98,
--0.02,
-1.39
-],
-[
-0.03,
-0.52,
-0.03
-]
-]
-]
-}
-},
-"triangulos": 660670,
+"avisos": {},
+"triangulos": 689537,
 "rasgos": 25,
-"segundos": 27.8,
+"segundos": 81.7,
 "lod0": {
 "triangulos": 736990,
 "guardados": 226938,
@@ -3173,20 +2055,13 @@
 "bytes": 993166
 },
 "rovente": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 9 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 557130,
+"paso": "comprobar",
+"triangulos": 595649,
 "rasgos": 25,
-"segundos": 24.8,
+"segundos": 104.6,
 "lod0": {
 "triangulos": 630890,
 "guardados": 176981,
@@ -3202,39 +2077,13 @@
 "bytes": 712836
 },
 "saci": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 5 %",
-""
-]
-},
-"aperturas": {
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-50,
-[
--1.35,
-0.0,
-1.39
-],
-[
-0.02,
-0.57,
-0.05
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 610075,
+"paso": "comprobar",
+"triangulos": 635552,
 "rasgos": 23,
-"segundos": 22.8,
+"segundos": 52.2,
 "lod0": {
 "triangulos": 742715,
 "guardados": 198257,
@@ -3250,8 +2099,8 @@
 "bytes": 816819
 },
 "saetta": {
-"estado": "con avisos",
-"paso": "exportar",
+"estado": "construido",
+"paso": "comprobar",
 "error": null,
 "lod0": {
 "triangulos": 729236,
@@ -3266,71 +2115,28 @@
 "triangulos": 20606
 },
 "bytes": 834001,
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 2 %",
-""
-]
-},
-"aperturas": {
-"Door_FL": [
-[
-0.3,
-"Fender_FL",
-219,
-[
-0.87,
-1.0,
-0.4
-],
-[
-0.15,
-0.06,
-0.34
-]
-]
-]
-}
-},
-"triangulos": 634676,
+"avisos": {},
+"triangulos": 667912,
 "rasgos": 27,
-"segundos": 24.2
+"segundos": 126.2
 },
 "sahuaro": {
 "estado": "con avisos",
 "avisos": {
 "rasgos": {
-"faro_limpio": [
-"tapado 4 %",
-""
-]
+"reves": [
+{
+"Chassis_Core grano_claro": 183
 },
-"aperturas": {
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-62,
-[
--2.33,
--0.04,
-1.77
-],
-[
-0.02,
-0.69,
-0.03
-]
-]
+""
 ]
 }
 },
 "error": null,
-"paso": "exportar",
-"triangulos": 755036,
+"paso": "comprobar",
+"triangulos": 789987,
 "rasgos": 25,
-"segundos": 33.8,
+"segundos": 76.2,
 "lod0": {
 "triangulos": 866652,
 "guardados": 277025,
@@ -3346,7 +2152,7 @@
 "bytes": 1073492
 },
 "salama": {
-"paso": "exportar",
+"paso": "comprobar",
 "lod0": {
 "triangulos": 780003,
 "guardados": 270789,
@@ -3360,84 +2166,21 @@
 "triangulos": 22847
 },
 "bytes": 1056930,
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 15 %",
-""
-]
-},
-"aperturas": {
-"Door_FL": [
-[
-0.3,
-"Fender_FL",
-117,
-[
-0.85,
-0.92,
-0.38
-],
-[
-0.1,
-0.08,
-0.36
-]
-],
-[
-0.6,
-"Fender_FL",
-88,
-[
-0.86,
-0.94,
-0.43
-],
-[
-0.09,
-0.07,
-0.25
-]
-],
-[
-1,
-"Fender_FL",
-79,
-[
-0.87,
-0.96,
-0.44
-],
-[
-0.07,
-0.07,
-0.21
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"triangulos": 678627,
+"triangulos": 711613,
 "rasgos": 32,
-"segundos": 26.3
+"segundos": 70.5
 },
 "saltflat": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 44 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
 "paso": "comprobar",
-"triangulos": 687727,
+"triangulos": 707811,
 "rasgos": 23,
-"segundos": 20.5,
+"segundos": 72.6,
 "lod0": {
 "triangulos": 764047,
 "guardados": 272200,
@@ -3457,35 +2200,22 @@
 "avisos": {
 "rasgos": {
 "faro_limpio": [
-"tapado 3 %",
+"tapado 2 %",
 ""
-]
-},
-"aperturas": {
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-90,
-[
--2.29,
-0.0,
-1.83
 ],
-[
-0.02,
-0.85,
-0.04
-]
-]
+"reves": [
+{
+"Chassis_Core grano_claro": 156
+},
+""
 ]
 }
 },
 "error": null,
-"paso": "exportar",
-"triangulos": 623110,
+"paso": "comprobar",
+"triangulos": 648679,
 "rasgos": 26,
-"segundos": 24.8,
+"segundos": 61.3,
 "lod0": {
 "triangulos": 734726,
 "guardados": 200342,
@@ -3501,56 +2231,13 @@
 "bytes": 791922
 },
 "sanmaru": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 7 %",
-""
-]
-},
-"aperturas": {
-"Door_FL": [
-[
-0.3,
-"Fender_FL",
-95,
-[
-0.99,
-0.93,
-0.5
-],
-[
-0.07,
-0.01,
-0.13
-]
-]
-],
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-54,
-[
--2.28,
-0.02,
-1.58
-],
-[
-0.02,
-0.91,
-0.04
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 722750,
+"paso": "comprobar",
+"triangulos": 760942,
 "rasgos": 26,
-"segundos": 32.6,
+"segundos": 78.8,
 "lod0": {
 "triangulos": 824126,
 "guardados": 285314,
@@ -3566,20 +2253,13 @@
 "bytes": 991024
 },
 "sardana": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 9 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 646277,
+"paso": "comprobar",
+"triangulos": 674249,
 "rasgos": 25,
-"segundos": 44.5,
+"segundos": 70.7,
 "lod0": {
 "triangulos": 778917,
 "guardados": 228152,
@@ -3598,17 +2278,20 @@
 "estado": "con avisos",
 "avisos": {
 "rasgos": {
-"faro_limpio": [
-"tapado 5 %",
+"forro_asoma": [
+{
+"Bumper_Rear": 4,
+"Fender_FL": 4
+},
 ""
 ]
 }
 },
 "error": null,
-"paso": "exportar",
-"triangulos": 572289,
+"paso": "comprobar",
+"triangulos": 597978,
 "rasgos": 25,
-"segundos": 53.2,
+"segundos": 54.8,
 "lod0": {
 "triangulos": 704929,
 "guardados": 163768,
@@ -3624,20 +2307,13 @@
 "bytes": 711940
 },
 "shirogane": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 11 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 631868,
+"paso": "comprobar",
+"triangulos": 660014,
 "rasgos": 27,
-"segundos": 26.1,
+"segundos": 63.9,
 "lod0": {
 "triangulos": 705628,
 "guardados": 233235,
@@ -3653,20 +2329,13 @@
 "bytes": 895017
 },
 "shizuku": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 5 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 663719,
+"paso": "comprobar",
+"triangulos": 698078,
 "rasgos": 25,
-"segundos": 27.9,
+"segundos": 65.1,
 "lod0": {
 "triangulos": 765095,
 "guardados": 216422,
@@ -3682,39 +2351,13 @@
 "bytes": 841326
 },
 "skare": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 5 %",
-""
-]
-},
-"aperturas": {
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-72,
-[
--2.12,
--0.0,
-1.62
-],
-[
-0.02,
-0.69,
-0.03
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 717138,
+"paso": "comprobar",
+"triangulos": 751660,
 "rasgos": 27,
-"segundos": 30.0,
+"segundos": 101.3,
 "lod0": {
 "triangulos": 818514,
 "guardados": 240146,
@@ -3730,39 +2373,13 @@
 "bytes": 947133
 },
 "smrk": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 5 %",
-""
-]
-},
-"aperturas": {
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-68,
-[
--2.25,
--0.03,
-1.7
-],
-[
-0.02,
-0.88,
-0.04
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 707752,
+"paso": "comprobar",
+"triangulos": 746969,
 "rasgos": 26,
-"segundos": 32.4,
+"segundos": 66.5,
 "lod0": {
 "triangulos": 814248,
 "guardados": 254010,
@@ -3778,20 +2395,13 @@
 "bytes": 957533
 },
 "solea": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 10 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 637048,
+"paso": "comprobar",
+"triangulos": 662893,
 "rasgos": 27,
-"segundos": 42.3,
+"segundos": 63.0,
 "lod0": {
 "triangulos": 769688,
 "guardados": 205358,
@@ -3807,39 +2417,13 @@
 "bytes": 946681
 },
 "speicher": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 5 %",
-""
-]
-},
-"aperturas": {
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-52,
-[
--2.11,
-0.03,
-1.38
-],
-[
-0.02,
-0.55,
-0.03
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 716587,
+"paso": "comprobar",
+"triangulos": 752968,
 "rasgos": 26,
-"segundos": 127.8,
+"segundos": 67.4,
 "lod0": {
 "triangulos": 792907,
 "guardados": 265350,
@@ -3855,7 +2439,7 @@
 "bytes": 980350
 },
 "springhaas": {
-"paso": "exportar",
+"paso": "comprobar",
 "lod0": {
 "triangulos": 697286,
 "guardados": 177747,
@@ -3876,79 +2460,21 @@
 "tapado 1 %",
 ""
 ]
-},
-"aperturas": {
-"Door_FL": [
-[
-0.3,
-"Chassis_Core",
-41,
-[
-0.74,
-0.79,
-0.7
-],
-[
-0.09,
-0.08,
-0.45
-]
-],
-[
-0.3,
-"Fender_FL",
-61,
-[
-0.68,
-0.82,
-0.55
-],
-[
-0.15,
-0.04,
-0.24
-]
-]
-],
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-72,
-[
--1.74,
--0.0,
-1.85
-],
-[
-0.01,
-0.73,
-0.03
-]
-]
-]
 }
 },
 "error": null,
-"triangulos": 585670,
+"triangulos": 617184,
 "rasgos": 25,
-"segundos": 24.4
+"segundos": 51.9
 },
 "stampeder": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 34 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 651534,
+"paso": "comprobar",
+"triangulos": 682329,
 "rasgos": 24,
-"segundos": 28.8,
+"segundos": 101.9,
 "lod0": {
 "triangulos": 738094,
 "guardados": 234134,
@@ -3964,39 +2490,13 @@
 "bytes": 1016182
 },
 "suzaku": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 9 %",
-""
-]
-},
-"aperturas": {
-"Door_FL": [
-[
-0.3,
-"Interior",
-46,
-[
-0.5,
-0.79,
-0.36
-],
-[
-0.05,
-0.04,
-0.25
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 604397,
+"paso": "comprobar",
+"triangulos": 637708,
 "rasgos": 25,
-"segundos": 24.1,
+"segundos": 43.6,
 "lod0": {
 "triangulos": 678157,
 "guardados": 204014,
@@ -4012,7 +2512,7 @@
 "bytes": 858844
 },
 "suzume": {
-"paso": "exportar",
+"paso": "comprobar",
 "lod0": {
 "triangulos": 675174,
 "guardados": 174643,
@@ -4026,54 +2526,30 @@
 "triangulos": 16634
 },
 "bytes": 697281,
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 3 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"triangulos": 542534,
+"triangulos": 561590,
 "rasgos": 23,
-"segundos": 21.3
+"segundos": 76.3
 },
 "taepung": {
 "estado": "con avisos",
 "avisos": {
 "rasgos": {
-"faro_limpio": [
-"tapado 10 %",
-""
-]
+"tapado": [
+{
+"rotulo": 0.25
 },
-"aperturas": {
-"Door_FL": [
-[
-0.3,
-"Fender_FL",
-69,
-[
-1.03,
-0.92,
-0.41
-],
-[
-0.05,
-0.01,
-0.12
-]
-]
+""
 ]
 }
 },
 "error": null,
-"paso": "exportar",
-"triangulos": 773625,
+"paso": "comprobar",
+"triangulos": 800810,
 "rasgos": 28,
-"segundos": 41.8,
+"segundos": 66.4,
 "lod0": {
 "triangulos": 847385,
 "guardados": 327539,
@@ -4089,20 +2565,13 @@
 "bytes": 1102615
 },
 "thunderhead": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 46 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 671729,
+"paso": "comprobar",
+"triangulos": 669170,
 "rasgos": 25,
-"segundos": 31.2,
+"segundos": 24.7,
 "lod0": {
 "triangulos": 748049,
 "guardados": 281653,
@@ -4118,20 +2587,13 @@
 "bytes": 977826
 },
 "tobikage": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 9 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 601297,
+"paso": "comprobar",
+"triangulos": 641312,
 "rasgos": 25,
-"segundos": 25.9,
+"segundos": 55.4,
 "lod0": {
 "triangulos": 677617,
 "guardados": 228840,
@@ -4147,7 +2609,7 @@
 "bytes": 922945
 },
 "tsubame": {
-"paso": "exportar",
+"paso": "comprobar",
 "lod0": {
 "triangulos": 755066,
 "guardados": 229700,
@@ -4161,54 +2623,21 @@
 "triangulos": 20283
 },
 "bytes": 924064,
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 1 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"triangulos": 660506,
+"triangulos": 698787,
 "rasgos": 26,
-"segundos": 24.8
+"segundos": 75.3
 },
 "tsumuji": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 2 %",
-""
-]
-},
-"aperturas": {
-"Door_FL": [
-[
-0.3,
-"Interior",
-53,
-[
-0.7,
-0.81,
-0.42
-],
-[
-0.09,
-0.04,
-0.25
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 652841,
+"paso": "comprobar",
+"triangulos": 685648,
 "rasgos": 27,
-"segundos": 34.8,
+"segundos": 51.0,
 "lod0": {
 "triangulos": 726601,
 "guardados": 260337,
@@ -4224,20 +2653,13 @@
 "bytes": 985230
 },
 "tuisku": {
-"estado": "con avisos",
-"paso": "exportar",
+"estado": "construido",
+"paso": "comprobar",
 "error": null,
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 19 %",
-""
-]
-}
-},
-"triangulos": 658292,
+"avisos": {},
+"triangulos": 686392,
 "rasgos": 26,
-"segundos": 29.0,
+"segundos": 83.5,
 "lod0": {
 "triangulos": 734612,
 "guardados": 234446,
@@ -4253,20 +2675,13 @@
 "bytes": 1005286
 },
 "tumbleweed": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 28 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 673705,
+"paso": "comprobar",
+"triangulos": 671101,
 "rasgos": 23,
-"segundos": 30.0,
+"segundos": 21.4,
 "lod0": {
 "triangulos": 778505,
 "guardados": 244661,
@@ -4282,20 +2697,13 @@
 "bytes": 1008709
 },
 "vantail": {
-"estado": "con avisos",
-"paso": "exportar",
+"estado": "construido",
+"paso": "comprobar",
 "error": null,
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 6 %",
-""
-]
-}
-},
-"triangulos": 681052,
+"avisos": {},
+"triangulos": 685980,
 "rasgos": 24,
-"segundos": 27.7,
+"segundos": 23.3,
 "lod0": {
 "triangulos": 816252,
 "guardados": 227852,
@@ -4311,20 +2719,13 @@
 "bytes": 997984
 },
 "ventisca": {
-"estado": "con avisos",
-"paso": "exportar",
+"estado": "construido",
+"paso": "comprobar",
 "error": null,
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 8 %",
-""
-]
-}
-},
-"triangulos": 730204,
+"avisos": {},
+"triangulos": 753024,
 "rasgos": 33,
-"segundos": 38.4,
+"segundos": 54.6,
 "lod0": {
 "triangulos": 803964,
 "guardados": 286734,
@@ -4340,20 +2741,13 @@
 "bytes": 1037489
 },
 "verdial": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 9 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 644648,
+"paso": "comprobar",
+"triangulos": 672409,
 "rasgos": 27,
-"segundos": 28.8,
+"segundos": 95.7,
 "lod0": {
 "triangulos": 718408,
 "guardados": 236069,
@@ -4369,7 +2763,7 @@
 "bytes": 894665
 },
 "vespro": {
-"paso": "exportar",
+"paso": "comprobar",
 "lod0": {
 "triangulos": 617671,
 "guardados": 168653,
@@ -4383,54 +2777,21 @@
 "triangulos": 18601
 },
 "bytes": 719494,
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 12 %",
-""
-]
-},
-"aperturas": {
-"Door_FL": [
-[
-0.3,
-"Fender_FL",
-138,
-[
-0.92,
-0.91,
-0.4
-],
-[
-0.14,
-0.06,
-0.32
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"triangulos": 541351,
+"triangulos": 567486,
 "rasgos": 22,
-"segundos": 23.1
+"segundos": 103.0
 },
 "vinterled": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 2 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 698038,
+"paso": "comprobar",
+"triangulos": 729313,
 "rasgos": 27,
-"segundos": 50.6,
+"segundos": 61.8,
 "lod0": {
 "triangulos": 774358,
 "guardados": 239236,
@@ -4449,10 +2810,10 @@
 "estado": "construido",
 "avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 655892,
+"paso": "comprobar",
+"triangulos": 684548,
 "rasgos": 23,
-"segundos": 26.9,
+"segundos": 54.1,
 "lod0": {
 "triangulos": 755572,
 "guardados": 200138,
@@ -4468,20 +2829,13 @@
 "bytes": 829214
 },
 "whinchat": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 1 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 537496,
+"paso": "comprobar",
+"triangulos": 566067,
 "rasgos": 26,
-"segundos": 21.0,
+"segundos": 34.4,
 "lod0": {
 "triangulos": 667576,
 "guardados": 175321,
@@ -4497,20 +2851,13 @@
 "bytes": 724230
 },
 "winkel": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 6 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 664502,
+"paso": "comprobar",
+"triangulos": 712138,
 "rasgos": 25,
-"segundos": 27.6,
+"segundos": 113.1,
 "lod0": {
 "triangulos": 738262,
 "guardados": 224427,
@@ -4526,7 +2873,7 @@
 "bytes": 955948
 },
 "wren": {
-"paso": "exportar",
+"paso": "comprobar",
 "lod0": {
 "triangulos": 617885,
 "guardados": 178155,
@@ -4540,54 +2887,21 @@
 "triangulos": 18174
 },
 "bytes": 769214,
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 9 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"triangulos": 541565,
+"triangulos": 563665,
 "rasgos": 28,
-"segundos": 20.4
+"segundos": 112.5
 },
 "yamaji": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 4 %",
-""
-]
-},
-"aperturas": {
-"Trunk_Lid": [
-[
-0.3,
-"Chassis_Core",
-76,
-[
--2.32,
-0.03,
-1.83
-],
-[
-0.02,
-0.72,
-0.04
-]
-]
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 678399,
+"paso": "comprobar",
+"triangulos": 711750,
 "rasgos": 23,
-"segundos": 29.9,
+"segundos": 81.5,
 "lod0": {
 "triangulos": 790015,
 "guardados": 223305,
@@ -4603,20 +2917,13 @@
 "bytes": 964633
 },
 "zambra": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 8 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 641626,
+"paso": "comprobar",
+"triangulos": 668621,
 "rasgos": 26,
-"segundos": 28.1,
+"segundos": 55.8,
 "lod0": {
 "triangulos": 774266,
 "guardados": 216883,
@@ -4632,20 +2939,13 @@
 "bytes": 847523
 },
 "zenzero": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 5 %",
-""
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 541272,
+"paso": "comprobar",
+"triangulos": 564838,
 "rasgos": 24,
-"segundos": 50.9,
+"segundos": 42.9,
 "lod0": {
 "triangulos": 671352,
 "guardados": 182938,
@@ -4661,29 +2961,13 @@
 "bytes": 758292
 },
 "zirkel": {
-"estado": "con avisos",
-"avisos": {
-"rasgos": {
-"faro_limpio": [
-"tapado 7 %",
-""
-]
-},
-"mallas": {
-"Trunk_Lid/Lens": {
-"nulos": 0,
-"reves": 30,
-"raros": 0,
-"area": 0.0246,
-"de": 388
-}
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
-"paso": "exportar",
-"triangulos": 661747,
+"paso": "comprobar",
+"triangulos": 693414,
 "rasgos": 27,
-"segundos": 25.6,
+"segundos": 66.6,
 "lod0": {
 "triangulos": 735507,
 "guardados": 225234,

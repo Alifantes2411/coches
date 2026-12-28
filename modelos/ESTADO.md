@@ -1,8 +1,8 @@
 # Coches 3D: dónde estamos
 
-- Rama `agente/modelos`. Generador en `tools/blender/`, cargador en `src/cars/coche3d.js` y `formato3d.js`, destrucción en `destruccion.js`.
+- Generador en `tools/blender/`, cargador en `src/cars/coche3d.js` y `formato3d.js`, destrucción en `destruccion.js`.
 - `reparto.md` / `reparto.json`: qué es cada coche y qué rasgos conserva. `registro.json`: qué ha salido de cada uno (triángulos, bytes, avisos, fallos).
-- Los `.glb.gz` de `modelos/coches/` no se guardan en git hasta el final: se escriben todos a la vez porque comparten `comun.glb.gz`.
+- Los `.glb.gz` de `modelos/coches/` están en git. Todos comparten `comun.glb.gz`; `npm run build` hace con ellos `dist/coches3d/`.
 
 ## Cómo se sigue
 
@@ -16,11 +16,12 @@
 - Generador de los otros 125, con la cara, la zaga, los colores y los remates sacados del coche que ya había. Las 11 hojas, revisadas; los ocho arreglos de esa revisión, en el generador.
 - Parrilla de 12 medida en las mismas condiciones: actual 2,13 M de triángulos, 453 llamadas y 688 ms por fotograma (dibujo por programa, sin tarjeta); nueva 2,04 M, 422 y 549 ms. Montarla: 4,9 s frente a 0,5 s.
 
-## Toca
+- Los 128, construidos con la versión cerrada del generador, comparados con las fotos aprobadas (el que más cambia, un 3 %) y exportados juntos: 117 MB, media de 667.000 triángulos con todo el detalle.
+- Dentro del juego desde la 1.17.0. La carrera de verdad está en `node tools/carrera3d.mjs` y las 821 opciones del taller, en `node tools/tienda3d.mjs`.
 
-- Pasada definitiva de los 128 por lotes, mirar cada hoja y rehacer los que fallen.
-- Exportar los 128 juntos (con las anclas y las marcas de abajo) y guardar los `.glb.gz` una sola vez.
-- Integrar en el juego. **Nada fuera de `src/cars/`, `tools/blender/` y `modelos/` hasta que la coordinación dé el visto bueno a la lista de abajo.**
+## Si hay que cambiar un coche
+
+Se construye con `lote.py`, se exportan **los 128** con `comun.py` (comparten piezas) y se vuelven a subir solo los `.glb.gz` que hayan cambiado.
 
 # Integración: todo lo que el juego hace hoy con un coche
 
