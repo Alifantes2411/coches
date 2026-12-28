@@ -122,6 +122,7 @@ class Nuevo:
         s.del_ = Patch(M.take(fuera), lambda P: np.stack([np.arctan2(P[:, 1], np.maximum(P[:, 0] - s.xf, -.6)), P[:, 2]], 1))
         s.tras = Patch(M.take(atras), lambda P: np.stack([np.arctan2(P[:, 1], np.maximum(s.xr - P[:, 0], -.6)), P[:, 2]], 1))
         s.kw = h.W / v.W
+        s.aj_ = {}
 
     def zf(s, z):
         h, v = s.h, s.v
@@ -144,12 +145,33 @@ class Nuevo:
     def faro(s, q, margen=.024):
         """Puntos (ángulo, altura vieja) del faro → (sf, dz)."""
         q = np.array(q, float).reshape(-1, 2)
-        q[:, 1] = s.zf(q[:, 1])
+        q[:, 1] = s._aj('faro', s.zf(q[:, 1]))
         return s._punto(s.del_, q, s.k.fv, lambda p: s.k.top(p, 1), margen)
+
+    def encaja(s, cual, P, margen=.024):
+        """Conserva el alto real de la óptica aunque la cara nueva sea más baja: la estira desde su centro y, si se sale por arriba, la baja entera en vez de recortarla."""
+        h, v = s.h, s.v
+        q = np.array(P, float).reshape(-1, 2)
+        if cual == 'faro':
+            k, z = np.clip((v.yN - v.g) / (h.zN - h.zchin), 1, 1.30), s.zf(q[:, 1])
+            lee, sg, piso = s.del_, 1, h.zchin + .16
+        else:
+            k, z = np.clip(((v.yd if v.alta else v.b) - v.g) / (h.zT - h.zdif), 1, 1.35), s.zr(q[:, 1])
+            lee, sg, piso = s.tras, -1, h.zdif + .14
+        c = (z.min() + z.max()) / 2
+        z2 = c + (z - c) * k
+        p, _n = lee(np.stack([q[:, 0], np.minimum(z2, h.zN if sg > 0 else h.zT)], 1))
+        baja = max(0., float((z2 - (s.k.top(p, sg) - margen)).max()))
+        baja = min(baja, max(0., float(z2.min()) - piso))
+        s.aj_[cual] = (c, k, baja)
+
+    def _aj(s, cual, z):
+        c, k, b = s.aj_.get(cual, (0, 1, 0))
+        return c + (z - c) * k - b
 
     def piloto(s, q, margen=.024):
         q = np.array(q, float).reshape(-1, 2)
-        q[:, 1] = s.zr(q[:, 1])
+        q[:, 1] = s._aj('piloto', s.zr(q[:, 1]))
         return s._punto(s.tras, q, s.k.rv, lambda p: s.k.top(p, -1), margen)
 
     def redondo(s, P, leer, a, z, r, n=40):
@@ -196,6 +218,7 @@ def aplica(k):
     for P, r in F:
         if r is None:
             P = soften(P, .004, .010)
+            n.encaja('faro', P)
             for _k in range(40):
                 uv, p = n.faro(P)
                 mal = libra_rueda(k, p, uv, h.axle, .030)
@@ -332,6 +355,7 @@ def aplica(k):
             P = np.concatenate([[[.004, v.TY(0)], [.004, v.TY(1)]], U(t['pts'][2:])])
         e = dict(aj.get('piloto', {}))
         A = soften(P, .003, .010)
+        n.encaja('piloto', A)
         esc, a0 = 1., A[:, 0].min()
         for _k in range(40):
             A2 = A.copy()
@@ -382,7 +406,7 @@ def aplica(k):
     c['matricula'] = mt
     c['emblema'] = {'del': ('frente', ze, .050, .012 if enparr else .002), 'tras': (float(n.zr(rear)), .049), 'pieza': 'Grille_Insert' if enparr else 'Bumper_Front', **aj.get('emblema', {})}
     zro = v.T0 + .035 if v.alta or pr != 'high' and not v.recta else v.bt + .10 if v.recta else v.T1 - .03
-    R = [dict(t=car['model'].upper(), y=v.KZ(.33) * lat, z=float(n.zr(zro)), alto=.026 if len(car['model']) > 9 else .030, rasgo='rotulo', fuente='cursiva' if 'italic' in f.get('word', '') else '')]
+    R = [dict(t=car['model'].upper(), y=v.KZ(.33) * lat, z=float(n.zr(zro)), alto=.032 if len(car['model']) > 9 else .036, rasgo='rotulo', fuente='cursiva' if 'italic' in f.get('word', '') else '')]
     if f.get('letter'):
         R.append(dict(t=car['maker'].upper(), y=0, z=float(n.zr(_(v.T0, v.T1, .32) if v.alta else _(v.T0, v.T1, .60 if v.recta else .90))), alto=.052, rasgo='marca_tras', espacio=1.5))
     c['rotulos'] = aj.get('rotulos', R)

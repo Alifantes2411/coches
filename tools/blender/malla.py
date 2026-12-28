@@ -126,7 +126,12 @@ class Mesh:
         return Mesh(s.P * f, s.N * f, s.T[:, ::-1], s.G)
 
     def both(s, tol=1e-5):
-        return join([s, s.mirror()]).weld(tol)
+        eje = abs(s.P[:, 1]) < 1e-4          # en el eje las dos mitades comparten punto y normal: si no, queda una raja
+        P, N = s.P.copy(), s.N.copy()
+        P[eje, 1] = 0
+        N[eje] = unit(N[eje] * [1, 0, 1])
+        M = Mesh(P, N, s.T, s.G)
+        return join([M, M.mirror()]).weld(tol)
 
     def weld(s, tol=1e-5):
         k = np.round(s.P / tol).astype(np.int64)

@@ -121,8 +121,11 @@ class Cara:
         RR = np.repeat(rad[:, None], n, 1) + 0 * alto
         X = np.stack([RR * np.cos(A_), np.repeat(hz[:, None], n, 1) + alto, RR * np.sin(A_)], -1)
         M = grid(X, closed_v=True, angle=24)
+        f_ = np.cross(M.P[M.T[:, 1]] - M.P[M.T[:, 0]], M.P[M.T[:, 2]] - M.P[M.T[:, 0]])
+        if f_[:, 1].sum() < 0:
+            M = Mesh(M.P, M.N, M.T[:, ::-1])
         if M.N[:, 1].mean() < 0:
-            M = Mesh(M.P, -M.N, M.T[:, ::-1])
+            M = Mesh(M.P, -M.N, M.T)
         basta = lathe([(r, 0), (r * .8, -cu * .37), (r * .5, -cu * .76), (r * .2, -cu)], 26, angle=60)
         with s.ve('fino'):
             put(coloca(M, q, a), mat)
@@ -267,12 +270,14 @@ class Cara:
         part = 'Taillight_%'
         todo = lambda m: np.ones(len(m.T), bool)
         tono = {'red': ROJO, 'white': (.70, .74, .78, .16), 'amber': AMBAR, 'orange': AMBAR}
-        for R in trozos(s.region('piloto')):
+        TR = trozos(s.region('piloto'))
+        cen_ = np.array([s.rv(R.P).mean(0) for R in TR])
+        for ir_, R in enumerate(TR):
             uv = s.rv(R.P)
             P = Patch(R, s.rv)
             nm = unit(R.N.mean(0))
             a = unit(np.array([-.8, 0, 0]) + nm * .4)
-            Z = [(np.asarray(z), k) for z, k in c['zonas'] if cKDTree(uv).query(np.asarray(z).mean(0))[0] < .02]
+            Z = [(np.asarray(z), k) for z, k in c['zonas'] if len(TR) == 1 or np.argmin(np.linalg.norm(cen_ - np.asarray(z).mean(0), axis=1)) == ir_]
             with s.rasgo('piloto', 2):
                 s.optica(R, a, part, .020, 'lampara_clara', None, aro=c.get('aro'), rebaje=.04)
             fs = [sdf(z) for z, _ in Z]
@@ -303,7 +308,7 @@ class Cara:
                 G = np.zeros(len(D.T), int)
                 for i, g in enumerate(fs):
                     G[g(C) < 0] = i + 1
-                hz = np.full(len(D.P), .0195)
+                hz = np.full(len(D.P), .0195) - (0 if ve_ != 'fino' else .0015 * celdillas(q[:, 0], q[:, 1], .0105) if s.year < 2008 else .0018 * abs((q[:, 1] / .0095) % 1 * 2 - 1))
                 for i, g in enumerate(fs):
                     v = -g(q)
                     cen = Z[i][0].mean(0)
@@ -698,6 +703,9 @@ class Cara:
         V, T = s.letras(txt, espacio, fuente)
         k = alto if not ancho else min(alto, ancho / np.ptp(V[:, 0]))
         V = V * k
+        if lector:      # letras partidas en trozos menudos: siguen la curva de la chapa
+            B_ = tupida(Mesh(np.concatenate([V, 0 * V[:, :1]], 1), np.repeat([[0, 0, 1.]], len(V), 0), T), .009)
+            V, T = B_.P[:, :2], B_.T
         n = unit(np.asarray(n, float))
         right = unit(np.cross([0, 0, 1.], n))
         up = np.cross(n, right)

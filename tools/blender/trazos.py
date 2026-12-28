@@ -211,12 +211,12 @@ def cristales(c, q, h, Ra, zw):
     lado = lambda z, m: lerp(xR, xT, np.clip((z - belt(xR)) / (rail(xT) - belt(xR)), 0, 1.1)) + m
     m = q.get('pilarC_ancho', .075)
     if tipo:
-        xi = tr - (.075 if cinco else .070)
+        xi = tr - .018
         b0, b1 = belt(xi) + .020, belt(xR + m) + q.get('sube_custodia', .028)
         if cinco:     # paralela al corte de la puerta trasera
-            up = lambda z: lerp(g['xe'], g['xt'], np.clip((z - belt(g['xe']) - .02) / (rail(g['xt']) - belt(g['xe']) - .02), 0, 1)) - .072
+            up = lambda z: lerp(g['xe'], g['xt'], np.clip((z - belt(g['xe']) - .02) / (rail(g['xt']) - belt(g['xe']) - .02), 0, 1)) - .016
         else:
-            up = lambda z: xb + dB * np.clip((z - belt(xb)) / (rail(xb) - belt(xb)), 0, 1) - .070
+            up = lambda z: xb + dB * np.clip((z - belt(xb)) / (rail(xb) - belt(xb)), 0, 1) - .016
         zt = min(rail(up(9)), rail(xT)) - marco * .9 if tipo != 'ojo' else 0
         if tipo in ('cuarto', 'larga', 'tri'):
             z2 = rail(lado(9, m)) - marco * .9

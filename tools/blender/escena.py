@@ -90,7 +90,7 @@ def materiales(k):
         R = dict(color=P['color'], rough=.40, metal=.15)
     if c.get('llanta_color'):
         R['color'] = ac.lin(c['llanta_color'])
-    return {'Paint': P, 'Paint2': {**P, 'color': ac.lin(f), 'metal': 0., 'rough': .45}, 'Rim': {**R, 'normal': 'barniz_n'},
+    return {'Paint': P, 'Paint2': {**P, 'color': ac.lin(f), 'metal': 0., 'rough': .5, 'barniz': .25, 'rbarniz': .22}, 'Rim': {**R, 'normal': 'barniz_n'},
             'Tire': dict(tex='neumatico_c', normal='neumatico_n', rough=.88), 'Glass': dict(tex='cristal', alfa=1, rough=.02),
             'Lens': dict(alfa=1, rough=.04, normal='lente_n', fnormal=.7), 'Detail': dict(tex='detalle_c', normal='detalle_n', orm='detalle_orm'),
             'Emissive_Head': dict(color=(.62, .68, .74), rough=.04, metal=.85, emite=(1, .97, .90), normal='lente_n', fnormal=.3), 'Emissive_Tail': dict(color=(.45, .008, .010), rough=.22, emite=(1, .05, .03), normal='lente_n'),

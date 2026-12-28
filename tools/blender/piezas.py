@@ -339,7 +339,8 @@ class Car(Nervios):
             A[arriba] = n
         for k, reg in (('cara_baja', 'paraF'), ('zaga_baja', 'paraR')):
             if c.get(k):
-                A[(s.lab == reg) & (v[k] < 0)] = c[k].get('acabado', 4)
+                aleta, sg = ('aletaF', 1) if k == 'cara_baja' else ('aletaR', -1)
+                A[((s.lab == reg) | (s.lab == aleta) & (C[:, X] * sg > h.axle)) & (v[k] < 0)] = c[k].get('acabado', 4)
         # revestido de plástico en pasos de rueda y bajos
         r = c.get('revestido')
         if r:

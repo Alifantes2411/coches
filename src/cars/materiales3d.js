@@ -24,6 +24,8 @@ const CABEZA_F = `varying vec3 vDano; varying float vMetal; varying vec3 vCoche;
   vec2 teselas(vec2 u) { vec2 i = floor(u), f = fract(u); float a = 9., b = 9., id = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y); vec3 c = vec3(i + g, 5.) + 64.; vec2 d = g + vec2(h3(c), h3(c + 17.)) - f; float r = dot(d, d); if (r < a) { b = a; a = r; id = h3(c + 31.); } else if (r < b) b = r; } return vec2(sqrt(b) - sqrt(a), id); }\n`;
 // pintura: roces, desconchones con canto hasta la imprimación, chapa vista y polvo. Las coordenadas de la pintura van en metros / 0,12
 const PINTURA = `
+  { float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), sat = mx > 0. ? 1. - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)) / mx : 0., nv = abs(dot(normalize(vNormal), normalize(vViewPosition)));      // mismo pigmento que el coche actual: los colores vivos se oscurecen y el borde cae
+    diffuseColor.rgb *= (1. - .36 * sat * smoothstep(.05, .4, mx)) * mix(.58, 1., smoothstep(0., .85, nv)); }
   if (vDano.x + vDano.y + vDano.z > .004) {
     vec2 q = vNormalMapUv * .12; vec4 m = texture2D(tDesgaste, q / .60), k = texture2D(tDesgaste, q.yx / .23 + .37), l = texture2D(tDesgaste, q * vec2(.28, 3.1) + .21), l2 = texture2D(tDesgaste, q * vec2(.55, 8.3) + .63);
     float roce = clamp(vDano.x, 0., 1.), arruga = clamp(vDano.y, 0., 1.), golpe = clamp(vDano.z, 0., 1.);

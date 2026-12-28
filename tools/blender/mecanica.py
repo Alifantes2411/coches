@@ -106,10 +106,10 @@ class Mecanica:
         F = getattr(s, '_fondo_faro', np.zeros((0, 3)))
         F = F[abs(F[:, 1] - yb) < .16] if len(F) else F
         xf = min(x1 - .02, F[:, 0].min() - .125) if len(F) else x1 - .02
-        xf = max(xf, xt + .02)
+        xf = max(xf, xt - .10)
         p = np.array([xf, yb - .03, zcap(xf, yb - .02) - .20])
         put(box(p, (.20, .17, .17), .008), 'negro')
-        s.quad(CH, p + [.1008, 0, -.01], EY, EZ, .075, .065, EX, 'Detail', 'etiqueta')
+        s.quad(CH, p + [.045, 0, .0955], EY, -EX, .070, .036, EZ, 'Detail', 'etiqueta')
         put(box(p + [0, 0, .088], (.19, .16, .012), .004), 'gris_int')
         put(box(p + [0, 0, .100], (.03, .19, .010), .003), 'acero')
         for sg in (1, -1):

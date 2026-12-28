@@ -9,7 +9,7 @@ from forma import ZONES
 from piezas import Car, Patch, X, Y, Z
 from acabados import en_cristal
 
-JUNTA, CANTO, CHAPA = .0032, .0038, .016
+JUNTA, CANTO, CHAPA = .0034, .0024, .016
 
 
 def tira(rows, mats, angle=38, flip=False, cerrada=True):
@@ -232,13 +232,30 @@ class Chapa(Car):
         M.P = new
         I = Mesh(M.P - M.N * th(M.P, M.N)[:, None], -M.N, M.T[:, ::-1], M.G * 0)
         rims = []
+        cara_de = {}
+        for j, tr in enumerate(M.T.tolist()):
+            for q in ((tr[0], tr[1]), (tr[1], tr[2]), (tr[2], tr[0])):
+                cara_de[q] = j
         for L, k in edge:
             L = np.array(L)
             p, n, d = M.P[L], M.N[L], _inward(M, L)
             r = (roll * np.maximum(k, .02))[:, None]
             r2, r3 = p - d * r * .75 - n * r, p - d * r * .75 - n * th(p, n)[:, None]
-            m1 = (canto(p) if canto else None) or 'Paint'
-            rims += [(ribbon([p, r2], [n, unit(-d + n * .25)]), m1 if m1 != 'Paint' or pinta is None else pinta), (ribbon([r2, r3], [unit(-d + n * .25), -d]), m1 if m1 != 'Paint' or pinta is None else pinta)]
+            m1 = canto(p) if canto else None
+            # la vuelta del borde lleva el acabado de la chapa de al lado; la pared va negra: es lo que se ve por la junta
+            R1, R2 = ribbon([p, r2], [n, unit(-d + n * .25)]), ribbon([r2, r3], [unit(-d + n * .25), -d])
+            if (k > .5).all():
+                rims.append((R1, 'junta'))
+            elif m1 or pinta:
+                rims.append((R1, m1 or pinta))
+            else:
+                G = np.array([M.G[cara_de.get((L[i], L[(i + 1) % len(L)]), 0)] for i in range(len(L))])
+                for g in np.unique(G):
+                    rims.append((R1.take(np.tile(G == g, 2)), s.PINTA[int(g)]))
+            if (k > .5).all():
+                rims.append((R2, 'junta'))
+            else:            # donde la pieza sigue sin junta no hay pared que valga
+                rims.append((R2, m1 or pinta or 'Paint'))
             I.P[L] = r3
         s.reparte(part, M, lado, pinta)
         for m, a in rims:
@@ -298,7 +315,7 @@ class Chapa(Car):
         U = s.region('puertaF', 'puertaR', 'lunaF', 'lunaR')
         D, f = .060, .034
         ui = lambda P, N: s.hondo(P, N)
-        s.lrs(CH, s.marco(U, [(-JUNTA, .010), (-JUNTA, D), (f, D), (f, .072), (-JUNTA, .072)], ['Paint', 'Paint', 'plastico_int', 'plastico_int']))
+        s.lrs(CH, s.marco(U, [(-JUNTA, .010), (-JUNTA, D), (f, D), (f, .072), (-JUNTA, .072)], ['junta', 'Paint', 'plastico_int', 'plastico_int']))
         for L in loops(U.T):
             q = alisa(resample(U.P[L] + _inward(U, L) * (f - .005) - U.N[L] * (D - .007), 110, True))
             _, i = cKDTree(U.P[L]).query(q)
@@ -334,8 +351,8 @@ class Chapa(Car):
         p[0] -= [0, 0, .02]
         sec = lambda w, o: np.stack([p + np.array([x, 0, 0]) * w[:, None] - n * y for x, y in o], 1)
         w = lerp(.060, .040, smooth(.0, .8, np.linspace(0, 1, 13)))
-        s.lr('Chassis_Core', tubo(sec(w, [(-1, D), (1, D), (1, D + .03), (-1, D + .03)])), 'Paint')
-        s.lr('Chassis_Core', tubo(sec(w * .92, [(-1, D + .02), (1, D + .02), (1, D + .045), (.7, D + .058), (-.7, D + .058), (-1, D + .045)])), 'plastico_int')
+        s.lr('Chassis_Core', tubo(sec(w, [(-1, D), (1, D), (1, D + .012), (-1, D + .012)])), 'Paint')
+        s.lr('Chassis_Core', tubo(sec(w * .92, [(-1.12, D + .008), (1.12, D + .008), (1.12, D + .045), (.75, D + .058), (-.75, D + .058), (-1.12, D + .045)])), 'puerta_int')
         # cinturón de seguridad por delante del pilar
         k = slice(2, 11)
         s.lr('Chassis_Core', sweep(p[k] - n[k] * (D + .062), .044, .003, up=n[k], round_=False), 'cinturon')
@@ -455,9 +472,9 @@ class Chapa(Car):
 
     # ---------------------------------------------------------------- aletas y paragolpes
     def aletas(s):
-        s.pieza('Fender_F%', s.region('aletaF'), lado=True, dentro='Paint')
+        s.pieza('Fender_F%', s.region('aletaF'), lado=True, dentro='bajos')
         fl = lambda P: 1. - s.toca(P, 'chasis')
-        s.pieza('Fender_R%', s.region('aletaR'), lado=True, ease=fl, dentro='Paint')
+        s.pieza('Fender_R%', s.region('aletaR'), lado=True, ease=fl, dentro='bajos')
 
     def paragolpes(s):
         s.pieza('Bumper_Front', s.region('paraF').both(), dentro='plastico', thick=.012, pinta=s.c.get('paragolpes', (None, None))[0])

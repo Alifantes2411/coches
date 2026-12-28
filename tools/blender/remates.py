@@ -36,7 +36,7 @@ class Remates:
         s.costado = Patch(s.M.take(m), lambda P: P[:, [X, Z]])
         s.capoP = Patch(s.M.take(np.isin(s.lab, ['capo', 'cowl'])), lambda P: P[:, [X, Y]])
         s.frenteP = Patch(s.M.take(np.isin(s.zona, [0])), lambda P: P[:, [Y, Z]])
-        s.zagaP = Patch(s.M.take(np.isin(s.zona, [2])), lambda P: P[:, [Y, Z]])
+        s.zagaP = Patch(s.M.take(np.isin(s.zona, [2] if s.s.deck else [2, ZONES['luneta']])), lambda P: P[:, [Y, Z]])
         s.techoP = Patch(s.M.take(np.isin(s.zona, [7])), lambda P: P[:, [X, Y]])
 
     def remates(s):
@@ -109,13 +109,26 @@ class Remates:
             xc = -h.axle + o['xc']
             e = np.arange(64) / 64 * 2 * np.pi
             q = np.stack([xc + .062 * np.cos(e), h.crest(xc) - .078 + .062 * np.sin(e)], 1)
-        # que caiga entera en la aleta, sin pisar la puerta ni el arco
-        for _ in range(30):
-            i = cKDTree(T.P[:, [X, Z]]).query(q)[0].max()
-            d = np.hypot(q[:, 0] + h.axle, q[:, 1] - s.zw).min() - s.Ra
-            if i < .016 and d > .03:
-                break
-            q = q + ([-.008, 0] if d > .03 else [0, .006])
+        # el sitio libre más cercano: entera en la aleta y con aire hasta la puerta, el piloto, la ventanilla y el arco
+        lado_ = (s.zona == ZONES['lado']) | (s.zona == ZONES['cabina'])
+        C_ = s.M.center()[lado_]
+        kd, lb = cKDTree(C_[:, [X, Z]]), s.lab[lado_]
+        c0 = q.mean(0)
+        mejor = None
+        ang_ = np.stack([np.cos(np.arange(24) * np.pi / 12), np.sin(np.arange(24) * np.pi / 12)], 1)
+        R_ = np.ptp(q, axis=0) / 2 * (1.0 if o['forma'] == 'cuadro' else 1.0)
+        for dx in np.arange(-.36, .361, .02):
+            for dz in np.arange(-.24, .121, .02):
+                cc = c0 + [dx, dz]
+                pr = np.concatenate([cc + ang_ * (R_ * f + .020) for f in (1.0, .6, 1.15)])
+                if (lb[kd.query(pr)[1]] == 'aletaR').all() and np.hypot(pr[:, 0] + h.axle, pr[:, 1] - s.zw).min() > s.Ra + .024 and pr[:, 1].max() < h.crest(cc[0]) + .004:
+                    v_ = np.hypot(dx, dz * 1.4)
+                    if mejor is None or v_ < mejor[0]:
+                        mejor = (v_, dx, dz)
+        if mejor is None:
+            s.tiene['deposito'] = s.tiene.get('deposito', 0) + 2      # sin sitio en la aleta (el actual tampoco lo enseña)
+            return
+        q = q + np.array(mejor[1:])
         c = q.mean(0)
         k = lambda t: lerp(q, np.repeat(c[None], len(q), 0), t)
         with s.rasgo('deposito', 2):
@@ -357,6 +370,10 @@ class Remates:
         luz = m.get('luz', 1)
         if 'tras' in e and m.get('pieza', 'Trunk_Lid') == 'Trunk_Lid' and len(Tz) and abs(e['tras'][0] - z) < .16:
             ze, re_ = e['tras']
+            if s.c['porton']['tipo'] == 'porton' and s.c.get('limpia_tras', 1):
+                ze = min(ze, min(p_[1] for p_ in s.c['luneta']['pts']) - .064 - re_)
+                e['tras'] = (ze, re_)
+                z = min(z, ze - .001)
             arriba = ze > z
             if arriba:
                 techo = Tz[:, 2].max() - (.052 if h.deck else .02)
@@ -395,6 +412,9 @@ class Remates:
                 s.emblema('Trunk_Lid', p[0] * [1, 0, 1], n[0] * [1, 0, 1], q[1])
         # nombres: se arriman al borde de la tapa sin pisar los pilotos
         T, L = s.region('porton').P, s.region('piloto').P
+        import acabados as ac_
+        claro = np.dot(ac_.lin(s.c.get('pintura', {}).get('color', s.car['color'])), [.21, .72, .07]) > .32
+        letra = 'letra_oscura' if claro else 'letra_clara'
         for r in c.get('rotulos', []):   # texto, y (+ derecha del coche visto por detrás), z, alto
             z, sg, al = r['z'], np.sign(r['y']), r.get('alto', .026)
             an = np.ptp(s.letras(r['t'], r.get('espacio', 1.12), r.get('fuente', ''))[0][:, 0]) * al / 2
@@ -412,7 +432,7 @@ class Remates:
                         z = zp - .070 - al * .6 if zp - .080 - al > Tz[:, 2].min() else zp + .070 + al * .6
             p, n = s.zagaP(np.array([[max(y, .001), z]]))
             with s.rasgo(r.get('rasgo', 'rotulo')):
-                s.rotulo(r.get('pieza', 'Trunk_Lid'), r['t'], p[0] * [1, sg if y > .01 else 0, 1], n[0] * [1, sg, 1], al, r.get('acabado', 'cromo'), fuente=r.get('fuente', ''), lector=s.zagaP, espacio=r.get('espacio', 1.12))
+                s.rotulo(r.get('pieza', 'Trunk_Lid'), r['t'], p[0] * [1, sg if y > .01 else 0, 1], n[0] * [1, sg, 1], al, r.get('acabado', letra), fuente=r.get('fuente', ''), lector=s.zagaP, espacio=r.get('espacio', 1.12))
 
     # ---------------------------------------------------------------- aderezos: alerón, tomas, faldones, aletines
     def aderezos(s):
