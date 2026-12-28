@@ -237,6 +237,11 @@ class Car(Nervios):
         tl = contorno(t['pts'], t.get('r', .02))
         cut('tail', lambda P: tl(s.rv(P)), zone('zaga', 'lado'), size=.016)
         cut('br', lambda P: P[:, Z] - curve(c['corteR'], s.sr(P)), zone('zaga', 'lado'), size=.035)
+        # si el paragolpes sube más que el paso de rueda, encima de la rueda se separa de la aleta por una línea recta
+        enc = M.P[np.unique(M.T[side(M)])]
+        enc = enc[abs(enc[:, X] + h.axle) < .05]
+        if len(enc) and ((A['br'](enc) < -.004) & (A['ar'](enc) > .004)).any():
+            cut('bt', lambda P: P[:, X] + h.axle, side, size=.035)
         for i, o in enumerate(c.get('traseras', [])):     # huecos del paragolpes trasero: mismo formato que las tomas, visto desde detrás
             p = np.array(o['pts'], float)
             if o.get('centro', 0):

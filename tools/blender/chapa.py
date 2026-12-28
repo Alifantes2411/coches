@@ -172,9 +172,10 @@ class Chapa(Car):
             if s._mete is not None:
                 mesh = s.adentro(mesh, s._mete, 0 if part.startswith('Door') else .070)
             if s._libra and part in ('Chassis_Core', 'Interior'):
-                mesh = s.sin_paso(mesh)
-                if not len(mesh.T):
+                corta = s.sin_paso(mesh)
+                if not len(corta.T) or uv is not None and len(corta.P) != len(mesh.P):      # una etiqueta no se parte: si cae en el paso de rueda, no se pone
                     return
+                mesh = corta
             s.parts.setdefault(part, []).append((mesh, mat, col, uv, s._grupo, s._rasgo, s._ve))
 
     def fina(s, part, M, mat, basta=None, col=None, lado=True, matb=None):
