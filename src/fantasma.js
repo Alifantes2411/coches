@@ -1,5 +1,5 @@
 // Prueba contra tu fantasma: guarda por dónde pasó tu mejor vuelta de cada circuito y la vuelve a correr delante de ti. La parte de dibujo solo toca Three al crear el coche transparente.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { load, store } from './guardado.js';
 const STEP = .2, KEY = 'juego-fantasmas', clamp = (v, a, b) => Math.max(a, Math.min(b, v)); // s entre muestras: entre una y otra se interpola sobre el circuito, así que sigue las curvas
 /** Puntuación de una vuelta: 1000 es igualar la marca de referencia del circuito en esa categoría. */
 export const score = (t, ref) => t > 0 ? Math.max(0, Math.round(1000 - (t / ref - 1) * 2500)) : 0;
@@ -24,10 +24,10 @@ export class Lap {
   when(s) { let k = this.k; if (this.s[k] > s) k = 0; while (k < this.n - 1 && this.s[k + 1] <= s) k++; this.k = k; const a = this.s[k], b = this.s[k + 1]; return this.time(k) + (this.time(k + 1) - this.time(k)) * clamp((s - a) / Math.max(.01, b - a), 0, 1); }
 }
 // ---------- guardar: aparte de la configuración, que se escribe a menudo ----------
-let shelf = null; const read = () => { if (shelf) return shelf; shelf = {}; try { const q = JSON.parse(localStorage.getItem(KEY)); for (const k in q || {}) if (/^[ar][PTX]-\w+$/.test(k) && q[k]?.t > 5 && Number.isFinite(q[k].t) && typeof q[k].d === 'string' && q[k].d.length > 40 && /^[\w+/=]+$/.test(q[k].d) && typeof q[k].m === 'string') shelf[k] = { t: q[k].t, d: q[k].d, m: q[k].m, c: /^#[0-9a-f]{6}$/i.test(q[k].c) ? q[k].c : '#ffffff', n: Math.max(1, q[k].n | 0) }; } catch { } return shelf; };
+let shelf = null; const read = () => { if (shelf) return shelf; shelf = {}; try { const q = JSON.parse(load(KEY)); for (const k in q || {}) if (/^[ar][PTX]-\w+$/.test(k) && q[k]?.t > 5 && Number.isFinite(q[k].t) && typeof q[k].d === 'string' && q[k].d.length > 40 && /^[\w+/=]+$/.test(q[k].d) && typeof q[k].m === 'string') shelf[k] = { t: q[k].t, d: q[k].d, m: q[k].m, c: /^#[0-9a-f]{6}$/i.test(q[k].c) ? q[k].c : '#ffffff', n: Math.max(1, q[k].n | 0) }; } catch { } return shelf; };
 export const ghosts = () => read(), ghostOf = k => read()[k] || null;
 /** Guarda la vuelta si es la mejor. Dice si lo era. */
-export function keep(k, q) { const G = read(), was = G[k]; if (was) was.n++; const best = !was || q.t < was.t; if (best) G[k] = { ...q, n: was ? was.n : 1 }; try { localStorage.setItem(KEY, JSON.stringify(G)); } catch { } return best; }
+export function keep(k, q) { const G = read(), was = G[k]; if (was) was.n++; const best = !was || q.t < was.t; if (best) G[k] = { ...q, n: was ? was.n : 1 }; store(KEY, JSON.stringify(G)); return best; }
 // ---------- dibujo ----------
 /** Copia transparente de un coche: la misma forma con un solo material que se deja ver a través. */
 export function shade(car) {
