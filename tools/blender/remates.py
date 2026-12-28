@@ -604,10 +604,15 @@ class Remates(Aderezos):
         for o in A.get('reflectantes', []):      # tiras pegadas: dict(pts=[(y, z)…], alto, acabado, pieza)
             if 'ang' in o:
                 a0, a1, z_ = o['ang']
-                p, n = s.pasa.tras(np.stack([np.linspace(a0, a1, 14), np.full(14, z_)], 1))
+                libre_ = s.Ra + .030 + ((A.get('aleta') or [0])[0])
+                for _k in range(40):          # entero en el paragolpes, sin cruzar el paso de rueda
+                    p, n = s.pasa.tras(np.stack([np.linspace(a0, a1, 14), np.full(14, z_)], 1))
+                    if np.hypot(p[:, 0] + h.axle, p[:, 2] - s.zw).min() > libre_:
+                        break
+                    a0, a1 = a0 - .015, a1 - .015
             else:
                 p, n = s.zagaP(resample(np.array(o['pts'], float), 14))
-            s.lr(o.get('pieza', 'Bumper_Rear'), sweep(p + n * .002, .005, o.get('alto', .018), up=np.repeat([[0, 0, 1.]], 14, 0), taper=1 - .30 * abs(np.linspace(-1, 1, 14)) ** 16), o.get('acabado', 'rojo_reflex'))
+            s.lr(o.get('pieza', 'Bumper_Rear'), sweep(p + n * .0035, .006, o.get('alto', .018), up=np.repeat([[0, 0, 1.]], 14, 0), taper=1 - .30 * abs(np.linspace(-1, 1, 14)) ** 16), o.get('acabado', 'rojo_reflex'))
         for y, z in A.get('ganchos', []):      # cinta de remolque: lazo de tela roja que sale del paragolpes trasero
             p, n = s.zagaP(np.array([[abs(y), z]]))
             q = p[0] * [1, np.sign(y) or 1, 1]

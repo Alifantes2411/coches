@@ -503,6 +503,22 @@ class Chapa(Car):
         s.pieza('Bumper_Rear', s.region('paraR').both(), dentro='plastico', thick=.012, pinta=s.c.get('paragolpes', (None, None))[1])
 
     # ---------------------------------------------------------------- pasos de rueda y bajos
+    def mete(s, w, margen):
+        """Puntos llevados por dentro de la chapa (al menos `margen`) si se salen de ella."""
+        if getattr(s, '_pielv', None) is None or s._pielv[3] is not s.M:
+            u = np.unique(s.M.T[s.lab != 'nada'])
+            s._pielv = cKDTree(s.M.P[u]), s.M.P[u], s.M.N[u], s.M
+        t, P, N, _ = s._pielv
+        w = np.array(w, float)
+        for _ in range(4):
+            d, i = t.query(w, k=4)
+            f = ((w[:, None] - P[i]) * N[i]).sum(-1)
+            j = f.argmin(1)               # la más dentro de las cuatro: junto a un canto no cuenta la cara de al lado
+            q = np.arange(len(w))
+            f = np.maximum(0, f[q, j] + margen) * (d[:, 0] < .16)
+            w -= N[i[q, j]] * f[:, None]
+        return w
+
     def pasos(s):
         h = s.s
         N = s.region('nada')
@@ -538,10 +554,13 @@ class Chapa(Car):
                 c0 = np.stack([np.full(40, x0), np.full(40, yi), np.full(40, s.zw)], 1)
                 c0 = c0 + (inn - c0) * .25
                 c0[:, 1] = yi - .01
+                # ni salirse por la esquina del paragolpes: lo que cae fuera vuelve por la normal de la chapa
+                dentro_ = lambda w, m_: s.mete(w, m_)
+                mid, med, inn, c0 = (dentro_(w, .012) for w in (mid, med, inn, c0))
                 s.lrs('Chassis_Core', tira([out, mid, med, inn, c0], ['forro'] * 4, 30, flip=False, cerrada=False))
                 # por dentro del coche: chapa del pase de rueda
                 g = .010
-                O2, M2, D2, I2, C2 = out + rad * g - [0, .02, 0], mid + rad * g, med + rad * g, inn + rad * g - [0, g, 0], c0 - [0, g, 0]
+                O2, M2, D2, I2, C2 = (dentro_(w, .005) for w in (out + rad * g - [0, .02, 0], mid + rad * g, med + rad * g, inn + rad * g - [0, g, 0], c0 - [0, g, 0]))
                 s.lrs('Chassis_Core', tira([O2, M2, D2, I2, C2], ['bajos' if k == 'F' else 'moqueta'] * 4, 30, flip=True, cerrada=False))
 
     def bajos(s):
