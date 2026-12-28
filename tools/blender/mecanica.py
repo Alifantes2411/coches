@@ -261,6 +261,12 @@ class Mecanica:
             g = t * 5.2 * 2 * np.pi
             q = a + np.outer(lerp(.42, .97, t), b - a) + (np.outer(np.cos(g), u) + np.outer(np.sin(g), v)) * .058
             s.lr(CH, sweep(q, .012, .012, up=np.repeat([d], 70, 0), round_=2), 'muelle' if s.deportivo else 'negro')
+            if k < 0 and s.c['porton']['tipo'] != 'caja':        # torre forrada: dentro del maletero no se ve el muelle
+                z0, zt = a[2] + (b[2] - a[2]) * .22, b[2] + .022
+                T = coloca(lathe([(.030, 0), (.078, -.002), (.092, -.012), (.097, -.035), (.100, z0 - zt)], 32, angle=35), np.array([b[0], b[1], zt]), EZ)
+                T = T if ((T.P - [b[0], b[1], zt]) * T.N)[:, :2].sum(1).mean() > 0 else Mesh(T.P, -T.N, T.T[:, ::-1])
+                s.lr(CH, T, 'bajos' if s.central() else 'moqueta')
+                s.lr(CH, coloca(lathe([(.0004, .010), (.020, .009), (.031, .002), (.032, -.002)], 24, angle=35), np.array([b[0], b[1], zt]), EZ), 'negro')
             s.lr(CH, box((x0, yi - .010, R), (.10, .05, .17), .02), 'hierro')
             if (k > 0 and s.car['motor']['drive'] != 'RWD') or (k < 0 and s.car['motor']['drive'] != 'FWD'):
                 s.lr(CH, sweep(np.array([[x0, .10, zc + .10], [x0, yi - .02, R]]), .030, .030, round_=2), 'cardan')

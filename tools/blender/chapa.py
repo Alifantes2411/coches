@@ -497,6 +497,7 @@ class Chapa(Car):
         s.zvano = zb
         fondo = lambda p, n, d: np.stack([p[:, 0] + d[:, 0] * .045, p[:, 1] + d[:, 1] * .045, np.full(len(p), zb)], 1)
         s._libra = True
+        H = s.region('capo', *[f'hueco{i}' for i, o in enumerate(c.get('huecos', [])) if o['vista'] == 'capo']).both()      # el vano no repite por debajo las salidas de aire
         s.adds(CH, s.marco(H, [(-JUNTA, .010), (-JUNTA, .032), (.026, .036), (.032, .070), (.036, .16), fondo], ['Paint', 'Paint', 'Paint', 'Paint', 'bajos']))
         for L in loops(H.T):
             p = fondo(H.P[L], H.N[L], _inward(H, L))
