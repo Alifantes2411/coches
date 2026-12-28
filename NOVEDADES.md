@@ -1,5 +1,21 @@
 # Novedades
 
+## 1.17.3
+
+**Modo carrera**
+- Nuevos límites de potencia: Amateur, hasta 100 CV; Turismos, hasta 250; Élite, sin límite. Los rivales llevan coches de su nueva categoría. Con las marcas reales, Amateur llega a 110 CV, porque el más flojo de esos coches tiene 101.
+- Cada piloto lleva un coche acorde a su puesto: los de arriba de la clasificación, los más rápidos y con más piezas; los de abajo, los más modestos. Quien sube o baja acaba cambiando de coche.
+- Todos los pilotos tienen 18 años como mínimo, el tuyo también. Las tablas de jóvenes pasan a ser Sub-21 y Sub-25.
+- Empiezas con 3.000 € en vez de 6.000. Los utilitarios de Amateur bajan de precio para que puedas elegir entre varios desde el primer día.
+- Los coches que ya no caben en Amateur cuestan 9.000 € o más, para que no te gastes el primer dinero en uno con el que no puedes puntuar.
+- Tus partidas siguen: conservas dinero, puntos y coches. Si estás en Amateur y ninguno de tus coches cabe en el nuevo límite, la organización te regala uno.
+
+**Arreglado**
+- Después de correr un torneo, el coche dejaba de verse en el taller, en el tuning y en el concesionario. Ya sale siempre.
+- Entre las carreras de un torneo ya no sale «Volver a la oficina». Si quieres dejarlo, con atrás (○ o Esc) te avisa de lo que pierdes; si sigues adelante, cuenta lo que hayas corrido, sumas 0 en lo que falte y ves el resultado final. Vale también desde la pausa, el taller y el menú de antes de la carrera.
+- Después de un golpe ya no se queda sonando un pitido: la chapa suelta suena a roce apagado. La marcha atrás también silba mucho menos.
+- Dentro del torneo ya se ve qué opción está elegida: es la blanca con aro dorado. El botón rojo grande queda apagado mientras no estés en él, y la lista baja sola cuando la opción quedaba escondida.
+
 ## 1.17.2
 
 **Mejorado**

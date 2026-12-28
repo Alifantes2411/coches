@@ -6,7 +6,7 @@ import { cleanDrive } from './conduccion.js';
 import { CARS, COMPONENTS, TRACKS, engineSpec, partIds, partSet } from '../engine/index.ts';
 import { LOOK, NUMBER, PAINT, SLOTS, TONES, cleanLook, option, stockLook, styleOf } from './aspecto.js';
 import * as PARTS from './parts.js';
-import { SHOP, brandOf, brands, carPrice, limitOf, listPrice } from './catalogo.js';
+import { SHOP, brandOf, brands, carPrice, limitOf, listPrice, realOn } from './catalogo.js';
 import { NATIONS, firstNames, lastNames } from './drivers.js';
 import * as M from './mundo.js';
 import * as FAMA from './fama.js';
@@ -21,7 +21,7 @@ import { CLASSES, catOf, classOf, classText, nextCat, prevCat } from './mundo.js
 export { NOTE as TYRE_NOTE } from './tyres.js';
 export { TASKS, TRADE_OF, act, aimName, costOf, endJob, jobs, scout, scouted, startJob, taskBlocked, tasksNow, wage } from './tareas.js';
 export { BOX, CARE, CLASSES, YEAR, catOf, classOf, classText, nextCat, prevCat };
-export const START = 6000; // € para empezar: da para un utilitario y poco más
+export const START = 3000; // € para empezar: da para un utilitario humilde y poco más
 export { carPrice, limitOf, brandOf, brands };
 M.setShop(limitOf, listPrice); // la economía de los rivales va aparte de la tuya
 // cada pieza cuesta según los PR que da: unos 25-55 € por punto las primeras y 60-110 las de competición
@@ -61,7 +61,7 @@ const legal = (id, b, cat) => { const q = PARTS.cleanBuild(id, b); return q && c
 
 // ---------- partida ----------
 export const arcadeIn = C => C.drive === 'arcade';
-export const newCareer = () => ({ stat: NUM.newStat(), form: VAL.newForm(), yr: YEAR, length: 'corta', money: START, model: null, owned: {}, builds: {}, colors: {}, looks: {}, cups: {}, races: 0, wins: 0, pilot: null, season: 1, week: 0, acts: ACTS, ran: [], prep: TAR.newPrep(), fame: 0, buzz: 0, talk: FAMA.newTalk(), deals: [], offers: [], brands: {}, pts: [], tours: { P: 0, T: 0, X: 0 }, best: 0, cat: 'P', lic: [], end: null, world: null, drive: 'real', care: {}, box: { lv: 0, p: {} }, sets: {}, dmg: {}, paid: {}, foe: null, rub: {}, laps: {} });
+export const newCareer = () => ({ lim: '100-250', stat: NUM.newStat(), form: VAL.newForm(), yr: YEAR, length: 'corta', money: START, model: null, owned: {}, builds: {}, colors: {}, looks: {}, cups: {}, races: 0, wins: 0, pilot: null, season: 1, week: 0, acts: ACTS, ran: [], prep: TAR.newPrep(), fame: 0, buzz: 0, talk: FAMA.newTalk(), deals: [], offers: [], brands: {}, pts: [], tours: { P: 0, T: 0, X: 0 }, best: 0, cat: 'P', lic: [], end: null, world: null, drive: 'real', care: {}, box: { lv: 0, p: {} }, sets: {}, dmg: {}, paid: {}, foe: null, rub: {}, laps: {} });
 /** Partidas de cuando el año tenía 48 semanas: cada fecha pasa a la que le toca en el de 52. */
 function modern(raw) {
   if (raw.yr === YEAR) return raw; let R; try { R = structuredClone(raw); } catch { return raw; } const L = v => Array.isArray(v) ? v.filter(Array.isArray) : [], go = v => L(v).forEach(q => { q[0] = from48(q[0]); }); if (Number.isFinite(R.week)) R.week = from48(R.week % 48); go(R.pts); if (R.end) R.end.abs = from48(R.end.abs); if (R.foe) R.foe.since = from48(R.foe.since); if (Array.isArray(R.ran)) R.ran = R.ran.map(k => typeof k === 'string' ? k.replace(/^([skdq])(\d+)/, (_, a, w) => a + from48(+w)) : k);
@@ -77,7 +77,13 @@ export function cleanCareer(raw, length) {
   C.model = C.owned[raw.model] ? raw.model : Object.keys(C.owned)[0] || null; const known = !!catOf(raw.cat); C.cat = known ? raw.cat : C.model ? classOf(powerOf(C.model, C.builds[C.model])).id : 'P'; // una partida de antes de las licencias entra en la categoría de su coche
   C.lic = ['T', 'X'].filter(k => raw.lic?.includes?.(k) || C.cat === k || C.cat === 'X'); C.pts = (Array.isArray(raw.pts) ? raw.pts : []).filter(q => Array.isArray(q) && n(q[0]) === q[0] && n(q[1]) === q[1]).slice(-60).map(q => known ? [q[0], q[1], catOf(q[2]) ? q[2] : C.cat, Math.min(15, n(q[3], 8)), Math.min(12, n(q[4])), n(q[5], -1)] : [q[0], Math.round(q[1] * .4), C.cat, 8, 0]); for (const { id } of CLASSES) C.tours[id] = raw.tours ? n(raw.tours[id]) : C.pts.filter(q => q[2] === id).length; /* las de antes de los grados cuentan los torneos de su último año */
   const e = raw.end; C.end = e && catOf(e.cls) && n(e.place) ? { abs: n(e.abs), cls: e.cls, place: Math.min(25, n(e.place)), up: !!e.up, down: !!e.down } : null; if (C.pilot) { C.world = M.cleanWorld(raw.world, absOf(C), arcadeIn(C)); C.foe = FOE.cleanFoe(raw.foe, absOf(C)); if (!C.world.ps.some(p => p.i === C.foe?.i)) C.foe = null; C.rub = FOE.cleanRub(raw.rub, C.world); } const old = { E: 'P', D: 'T', C: 'T', B: 'X', A: 'X' };
-  for (const c in CUPS) for (const { id } of CLASSES) { const k = c + id, v = raw.cups?.[k] ?? raw.cups?.[c + Object.keys(old).find(q => old[q] === id)]; if (Number.isInteger(v) && v > 0 && v <= 15) C.cups[k] = v; } SPON.clean(C, raw); return C;
+  for (const c in CUPS) for (const { id } of CLASSES) { const k = c + id, v = raw.cups?.[k] ?? raw.cups?.[c + Object.keys(old).find(q => old[q] === id)]; if (Number.isInteger(v) && v > 0 && v <= 15) C.cups[k] = v; } SPON.clean(C, raw); if (raw.lim !== C.lim && C.pilot && C.cat === 'P') lend(C); return C;
+}
+/** Partida de Amateur de cuando el tope eran 130 CV: si ninguno de sus coches cabe en el de ahora, la organización le regala uno que sí, y conserva los suyos. */
+function lend(C) {
+  const L = Object.keys(C.owned), max = catOf('P').max; if (!L.length || L.some(id => powerOf(id) <= max)) return; const id = realOn() ? 'ibiza' : 'arashi';
+  C.owned[id] = []; C.colors[id] = '#d9dde0'; C.model = id; BOX.setsOf(C, id); if (C.pilot.num) C.looks[id] = { ...stockLook(), num: C.pilot.num };
+  M.report(C.world, absOf(C), 'tu', `Amateur pasa a ${max} CV y te llevas un coche`, `Ninguno de los tuyos cabía en el nuevo límite. La organización te regala un ${CARS[id].name} para que sigas corriendo; los demás siguen en tu garaje.`, 'car');
 }
 export const garage = C => Object.keys(C.owned);
 // ---------- tres partidas ----------
@@ -106,10 +112,10 @@ export const ORIGINS = {
   karting: ['Karting', 'Da clases en la escuela de karts donde empezó: puede hacerlo todas las semanas y le pagan el doble.'], taller: ['Mecánico', 'Trabajar en el taller le da un 50 % más de dinero.'],
   redes: ['Famoso en redes', 'Empieza con 30 de fama, lo que otros tardan un año en ganar: los patrocinadores pagan más desde el principio.'], ahorros: ['Ahorrador', 'Empieza con 1.500 € más.'],
 };
-export const AGES = [16, 45];
+export const AGES = [18, 45];
 /** Solo letras, espacios, guion y apóstrofo: lo que escribe el jugador acaba en las tablas. */
 export const cleanName = v => String(v ?? '').replace(/[^\p{L}\p{M}' -]/gu, '').replace(/\s+/g, ' ').trimStart().slice(0, 18);
-export function cleanPilot(p) { const first = cleanName(p?.first).trim(), last = cleanName(p?.last).trim(), int = (v, a, b, d) => Number.isInteger(v) && v >= a && v <= b ? v : d; return first && last ? { first, last, nat: NATIONS.includes(p.nat) ? p.nat : 'es', age: int(p.age, AGES[0], 99, 20), num: int(p.num, 0, 99, 0), from: ORIGINS[p.from] ? p.from : 'karting', ...(g => g && { garb: g })(cleanGarb(p.garb)) } : null; }
+export function cleanPilot(p) { const first = cleanName(p?.first).trim(), last = cleanName(p?.last).trim(), int = (v, a, b, d) => Number.isInteger(v) && v >= a && v <= b ? v : d; return first && last ? { first, last, nat: NATIONS.includes(p.nat) ? p.nat : 'es', age: Math.max(AGES[0], int(p.age, 1, 99, 20)), num: int(p.num, 0, 99, 0), from: ORIGINS[p.from] ? p.from : 'karting', ...(g => g && { garb: g })(cleanGarb(p.garb)) } : null; }
 /** Piloto de partida para la pantalla de creación. */
 export function draftPilot(nat, rnd = Math.random) { const pick = L => L[Math.floor(rnd() * L.length)]; const first = pick(firstNames(nat)); return { first, last: pick(lastNames(nat)), nat, age: 20, num: 0, from: 'karting', garb: { sex: womanName(first) ? 'm' : 'h' } }; }
 /** Un nombre de ese país que cuadre con hombre o mujer. */
