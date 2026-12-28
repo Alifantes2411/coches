@@ -10,7 +10,7 @@ export { buildCentreline } from './simulation/track/centreline.ts';
 export { buildRating, matchBuild, ratingFactors, ratingOf } from './data/rating.ts';
 export { toMaterials } from './data/loader.ts';
 export type * from './data/schema.ts';
-export { Damage, PARTS, ZONE, ZONES, ZONE_AT } from './physics/damage/damage.ts';
+export { Damage, HIT_SIZE, MAX_HITS, PARTS, SAVED, ZONE, ZONES, ZONE_AT } from './physics/damage/damage.ts';
 export { Arcade, arcadeLimit } from './physics/assists/arcade.ts';
 export { steerLimit } from './physics/assists/steeringAssist.ts';
 export type * from './physics/types.ts';
