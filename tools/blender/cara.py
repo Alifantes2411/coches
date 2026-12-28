@@ -635,13 +635,23 @@ class Cara:
         for q, a, _ in L:
             put(coloca(cuenco([(r * 1.02, -.030), (r * 1.12, -.002), (r * 1.10, .0030), (r * 1.04, .0045), (r * .985, .0030), (r * .97, -.002)], 72, angle=45), q, a), o.get('aro', 'cromo' if not led else 'negro_brillo'))
             if led:
-                put(coloca(cuenco([(r, -.004), (r * .7, -.010), (.0004, -.012)], 48, angle=60), q, a), 'lampara_negra')
+                # cuatro celdas de led que llenan el aro, con su cruz oscura y un cristal liso delante: de lejos se lee un faro, no cuatro puntos
+                put(coloca(cuenco([(r, -.004), (r * .7, -.012), (.0004, -.014)], 48, angle=60), q, a), 'lampara_negra')
+                B = base(a)
                 for j in range(4):
-                    g = j * np.pi / 2 + np.pi / 4
-                    B = base(a)
-                    c = q + (B[:, 0] * np.cos(g) + B[:, 2] * np.sin(g)) * r * .46
-                    put(coloca(cuenco([(r * .36, -.009), (r * .34, -.002), (r * .28, -.004), (r * .16, -.0085)], 28, angle=40), c, a), 'cromo')
-                    put(coloca(cuenco([(r * .20, -.008), (r * .17, -.003), (r * .10, -.0008), (.0004, .0002)], 20, angle=70), c, a), 'blanco_reflex')
+                    g = np.linspace(0, np.pi / 2, 13) + j * np.pi / 2
+                    b0, m = r * .055, np.array([np.cos(j * np.pi / 2 + np.pi / 4), np.sin(j * np.pi / 2 + np.pi / 4)])
+                    con = np.concatenate([[[0, 0]], np.stack([np.cos(g), np.sin(g)], 1) * r * .86]) + m * b0 * 1.41
+                    con = soften(con, r * .10, r * .07)
+                    ce = m * r * .50
+                    F = [np.outer(q0[:, 0], B[:, 0]) + np.outer(q0[:, 1], B[:, 2]) + q + a * h_ for q0, h_ in ((con, -.0025), (lerp(con, ce, .10), -.004), (lerp(con, ce, .45), -.0095), (lerp(con, ce, .72), -.0120))]
+                    M = grid(np.array(F), closed_v=True, angle=50)
+                    if (M.N @ a).mean() < 0:
+                        M = Mesh(M.P, -M.N, M.T[:, ::-1])
+                    put(M, 'faro_espejo')
+                    put(coloca(cuenco([(r * .165, -.0125), (r * .15, -.0085), (r * .09, -.0065), (.0004, -.0060)], 20, angle=70), q + B[:, 0] * ce[0] + B[:, 2] * ce[1], a), 'blanco_reflex')
+                with s.ve('fino'):
+                    put(coloca(cuenco([(r * .985 * x, .0050 * (1 - x ** 2) - .0010) for x in np.linspace(1, 0.004, 9)], 72, angle=80), q, a), 'Lens')
             else:
                 # cuenco cromado con su bombilla y cristal abombado delante; de lejos, un disco claro
                 with s.ve('fino'):
@@ -796,7 +806,7 @@ class Cara:
         up = np.cross(n, right)
         f3 = lambda z: p + right * V[:, :1] + up * V[:, 1:] + n * z
         if lector:
-            q = np.stack([p[1] + right[1] * V[:, 0], p[2] + V[:, 1]], 1)
+            q = np.stack([p[1] + right[1] * V[:, 0], p[2] + V[:, 1] * max(.25, up[2])], 1)      # en una chapa tumbada la letra se mide por la chapa, no en vertical
             sg = np.where(q[:, 0] < 0, -1, 1)
             b0, _ = lector(np.stack([abs(q[:, 0]), q[:, 1]], 1))
             b0 = b0 * np.stack([np.ones(len(sg)), sg, np.ones(len(sg))], 1)

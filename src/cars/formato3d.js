@@ -2,7 +2,7 @@
 // Cada coche guarda un juego de vértices y tres listas de triángulos (niveles 0, 1 y 2), media pieza cuando es simétrica, y una lista de piezas comunes que se colocan y estiran al leer.
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
-const PASO = .12, ORLA_LENTE = .03;
+const PASO = .12;
 const infla = async b => { const u = b instanceof Uint8Array ? b : new Uint8Array(b); if (u[0] !== 31 || u[1] !== 139) return u; return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); };
 
 /** Abre un archivo: { json, pide(accesor) } con las vistas ya descomprimidas. */
@@ -38,7 +38,7 @@ function vuelca(S, q, o) {
     const v = i => { let r = rem[i]; if (r >= 0) return r; r = rem[i] = S.n++; let x = q.P[i * 3], y = q.P[i * 3 + 1], z = q.P[i * 3 + 2], nx = q.N[i * 4], ny = q.N[i * 4 + 1], nz = q.N[i * 4 + 2];
       if (M) { const X = M[0] * x + M[1] * y + M[2] * z + M[3], Y = M[4] * x + M[5] * y + M[6] * z + M[7], Z = M[8] * x + M[9] * y + M[10] * z + M[11]; x = X; y = Y; z = Z; const a = K[0] * nx + K[1] * ny + K[2] * nz, b = K[3] * nx + K[4] * ny + K[5] * nz, c = K[6] * nx + K[7] * ny + K[8] * nz, l = S.esc / (Math.hypot(a, b, c) || 1); nx = a * l; ny = b * l; nz = c * l; } else if (ln !== 1) { nx *= ln; ny *= ln; nz *= ln; }
       const wx = x + cx, wy = y + cy, wz = z + cz, eje = q.D[i * 4 + 1], p = o.pal[o.pi ?? q.D[i * 4 + 2]], j = r * 3; let u, t;     // el dibujo se proyecta con la pieza en su sitio
-      if (q.U && eje === 3) { u = q.U[i * 2]; t = q.U[i * 2 + 1]; } else { if (eje === 0) { u = wx; t = wy; } else if (eje === 1) { u = wz; t = wy; } else { u = wz; t = wx; } u /= p.e; t /= p.e; if (p.lente) { u = p.lx + (ORLA_LENTE + (1 - Math.abs(((u % 2) + 2) % 2 - 1)) * .94) / 2; t = p.ly + (1 - (ORLA_LENTE + (1 - Math.abs(((t % 2) + 2) % 2 - 1)) * .94)) / 2; } }
+      if (q.U && eje === 3) { u = q.U[i * 2]; t = q.U[i * 2 + 1]; if (p.lente) u -= 256; } else { if (eje === 0) { u = wx; t = wy; } else if (eje === 1) { u = wz; t = wy; } else if (eje === 2) { u = wz; t = wx; } else { u = Math.abs(wx) + (eje === 4 ? -wz : wz); t = wy; } u /= p.e; t /= p.e; if (p.lente) u += 256 * p.lk; }      // 4 y 5: ópticas, se desenrollan por la esquina del coche. Las tulipas llevan las coordenadas en repeticiones y el número de dibujo × 256: lo dobla la tarjeta (materiales3d.js)
       if (esp) { x = -x; nx = -nx; } if (F) { const f = r * 4; F[f] = Math.round((esp ? -wx : wx) * 8000); F[f + 1] = Math.round(wy * 8000); F[f + 2] = Math.round(wz * 8000); F[f + 3] = S.cls * 4096 + cifra(nx, ny, nz); } P[j] = x + (esp ? -bx : bx); P[j + 1] = y + by; P[j + 2] = z + bz; N[r * 4] = Math.round(nx); N[r * 4 + 1] = Math.round(ny); N[r * 4 + 2] = Math.round(nz); U[r * 2] = u; U[r * 2 + 1] = t;
       const l = p.luz ? Math.min(1, q.D[i * 4] / 63 * o.gan) : 1; C[r * 4] = Math.sqrt(p.c[0] * l) * 255 + .5; C[r * 4 + 1] = Math.sqrt(p.c[1] * l) * 255 + .5; C[r * 4 + 2] = Math.sqrt(p.c[2] * l) * 255 + .5; C[r * 4 + 3] = q.U && eje === 3 && p.det ? 255 : p.a; return r; };
     for (let k = i0; k < i0 + l; k += 3) { const a = v(I0[k]), b = v(I0[k + 1]), c = v(I0[k + 2]); I[w++] = a; I[w++] = dado ? c : b; I[w++] = dado ? b : c; } S.ni = w;
@@ -96,8 +96,7 @@ const seVe = (c, q) => c < 3 ? q <= c : c < 5 ? q > 0 && q <= c - 2 : q === 0;
 export class Archivo {
   constructor(a, comun) {
     const E = a.json.scenes[0].extras; this.json = a.json; this.ex = E; this.nodos = a.json.nodes; this.comun = comun; this.mallas = a.json.meshes.map((_, i) => a.malla(i)); this.piezas = {}; this.materiales = Object.fromEntries(a.json.materials.map(m => [m.name, m]));
-    const LX = { 0: [0, 0], 1: [.5, 0], 2: [0, .5], 3: [.5, .5] };
-    this.pal = E.paleta.map(([m, t, r, g, b, al, marca = 0]) => { const mat = E.mats[m], det = mat === 'Detail', len = /^(Lens|Emissive)/.test(mat); return { mat, det, c: [r, g, b], a: det ? (t < 0 ? 255 : t + 64 * marca) : marca ? 255 - marca : Math.round(al * 255), e: det ? E.escala[t] ?? 1 : len ? .06 : PASO, lente: len, lx: LX[Math.max(0, t)]?.[0], ly: LX[Math.max(0, t)]?.[1], luz: !mat.startsWith('Emissive') }; });
+    this.pal = E.paleta.map(([m, t, r, g, b, al, marca = 0]) => { const mat = E.mats[m], det = mat === 'Detail', len = /^(Lens|Emissive)/.test(mat); return { mat, det, c: [r, g, b], a: det ? (t < 0 ? 255 : t + 64 * marca) : marca ? 255 - marca : Math.round(al * 255), e: det ? E.escala[t] ?? 1 : len ? .06 : PASO, lente: len, lk: Math.max(0, t), luz: !mat.startsWith('Emissive') }; });
     const [iM, iA, n] = E.inst, M = a.vista[iM], A = a.vista[iA], F = new Float32Array(M.buffer, M.byteOffset, n * 12); this.inst = {};
     for (let i = 0; i < n; i++) { const p = E.piezas[A[i * 6 + 2]]; (this.inst[p] ??= []).push({ q: comun.L[A[i * 6] | A[i * 6 + 1] << 8], pi: A[i * 6 + 3], nv: A[i * 6 + 4], gan: A[i * 6 + 5] / 128, M: F.subarray(i * 12, i * 12 + 12) }); }
     const pos = {}, padre = {}; this.nodos.forEach((o, i) => o.children?.forEach(c => padre[c] = i)); const donde = i => pos[i] ??= padre[i] === undefined ? [0, 0, 0] : donde(padre[i]).map((v, k) => v + (this.nodos[i].translation?.[k] ?? 0));

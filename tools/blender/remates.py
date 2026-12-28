@@ -5,7 +5,7 @@ from malla import *
 from malla import _inward
 from chapa import tira, tubo, aligera, JUNTA
 from piezas import Patch, X, Y, Z
-from cara import base, coloca, FW
+from cara import base, coloca, dentro, FW
 from forma import ZONES
 
 
@@ -434,6 +434,9 @@ class Remates(Aderezos):
         letra = 'letra_oscura' if claro else 'letra_clara'
         zl = min(p[1] for p in c['luneta']['pts']) if not s.s.deck else 9
         rep = (s.viejo.f.get('spare') or s.viejo.q.get('spare')) and s.viejo.cola == 'box'
+        libres = [(0, m['tras'], .275, .070 + (.030 if luz else 0))] if m.get('pieza', 'Trunk_Lid') == 'Trunk_Lid' else []      # cajas ya ocupadas: (y, z, medio ancho, medio alto)
+        if 'tras' in e and not rep:
+            libres.append((0, e['tras'][0], e['tras'][1] + .012, e['tras'][1] + .012))
         for r in c.get('rotulos', []):   # texto, y (+ derecha del coche visto por detrás), z, alto
             if rep and r.get('rasgo') == 'marca_tras':       # va en la funda de la rueda
                 continue
@@ -444,18 +447,14 @@ class Remates(Aderezos):
             if barra:       # con piloto de lado a lado, la marca va escrita encima de él
                 z, al = (B_.min() + B_.max()) / 2, min(al, np.ptp(B_) * .52)
             an = np.ptp(s.letras(r['t'], r.get('espacio', 1.12), r.get('fuente', ''))[0][:, 0]) * al / 2
-            tope = .5 if barra else min(np.append(T[abs(T[:, 2] - z) < .04][:, 1], 0).max(), np.append(L[abs(L[:, 2] - z) < .03][:, 1], 9).min()) - .022 - an
             sg = sg or 1
-            zp, y = m['tras'], min(abs(r['y']), tope)
-            if m.get('pieza', 'Trunk_Lid') == 'Trunk_Lid' and abs(z - zp) < .066 + al * .6 and y - an < .275:      # junto a la matrícula, sin meterse debajo
-                y = .278 + an
-                if y > tope:
-                    k = max(.62, (tope + an - .278) / 2 / an) if tope + an > .278 else 0
-                    if k >= .70:
-                        al, an, y = al * k, an * k, .278 + an * k
-                    else:
-                        y = min(abs(r['y']), tope)
-                        z = zp - .070 - al * .6 if zp - .080 - al > Tz[:, 2].min() else zp + .070 + al * .6
+            if barra:
+                y = min(abs(r['y']), .5 - .022 - an)
+            else:
+                nz = s.zagaP(np.array([[max(abs(r['y']), .02), z]]))[1][0, 2]
+                y, z, k = s.sitio_rotulo(r['y'], z, an, al * .42 * max(.3, np.sqrt(max(0, 1 - nz ** 2))), libres)
+                al, sg, y = al * k, np.sign(y) or 1, abs(y)
+                libres.append((sg * y, z, an * k + .020, al * .42 + .012))
             p, n = s.zagaP(np.array([[max(y, .001), z]]))
             letra_ = letra
             if barra:
@@ -464,6 +463,55 @@ class Remates(Aderezos):
                 letra_ = 'letra_oscura' if np.dot(ac_.lin(c['dos']['color']), [.21, .72, .07]) > .32 else 'letra_clara'
             with s.rasgo(r.get('rasgo', 'rotulo')):
                 s.rotulo(r.get('pieza', 'Trunk_Lid'), r['t'], p[0] * [1, sg if y > .01 else 0, 1], n[0] * [1, sg, 1], al, r.get('acabado', letra_), fuente=r.get('fuente', ''), lector=s.zagaP, espacio=r.get('espacio', 1.12))
+
+    def sitio_rotulo(s, y0, z0, an, al, ocupado):
+        """Hueco libre más cercano a (y0, z0) para un letrero de medio ancho `an` y medio alto `al`: entero en la tapa y con aire hasta el cristal, los pilotos, el canto, la matrícula y el emblema."""
+        c, h = s.c, s.s
+        R = s.region('porton').both()
+        bordes = [np.array(l) for l in loops(R.T)]
+        q = [R.P[l][:, [Y, Z]] for l in bordes]
+        L = max(range(len(q)), key=lambda i: np.ptp(q[i][:, 0]) * np.ptp(q[i][:, 1]))
+        paso = .006
+        ys, zs = np.arange(-.96, .961, paso), np.arange(q[L][:, 1].min(), q[L][:, 1].max(), paso)
+        g = np.stack(np.meshgrid(ys, zs), -1).reshape(-1, 2)
+        ok = dentro(q[L], g)
+        for i in range(len(q)):
+            if i != L and len(q[i]) > 8:
+                ok &= ~dentro(q[i], g)
+        P = np.full((len(g), 3), 9.)
+        p, n = s.zagaP(np.stack([abs(g[ok, 0]), g[ok, 1]], 1))
+        P[ok] = p * np.stack([0 * p[:, 0] + 1, np.where(g[ok, 0] < 0, -1, 1), 0 * p[:, 0] + 1], 1)
+
+        def lejos(nube, d):
+            if len(nube):
+                ok[ok] &= cKDTree(nube).query(P[ok])[0] > d
+        fino = lambda l: resample(R.P[l], 900, True)
+        lejos(np.concatenate([fino(l) for l in bordes]), .013)
+        for reg, d in ((('lunetaN', 'luneta'), .026), (('piloto', 'pilotoT'), .016)):      # el cristal lleva además su cerco
+            if np.isin(s.lab, reg).any():
+                Q = s.region(*reg).both()
+                lejos(np.concatenate([resample(Q.P[l], 600, True) for l in loops(Q.T)]), d)
+        if s.car.get('lip') or (s.ad.get('wing') or c.get('aderezos', {}).get('wing') or [''])[0] not in ('', 'gt', 'puente', 'aro'):
+            ok &= g[:, 1] < (h.zT if h.deck else zs[-1]) - (.052 if h.deck else 0)      # el labio tapa el canto de arriba
+        for y, z, a, b in ocupado:
+            ok &= (abs(g[:, 0] - y) > a) | (abs(g[:, 1] - z) > b)
+        A = np.pad(np.cumsum(np.cumsum(ok.reshape(len(zs), len(ys)).astype(int), 0), 1), ((1, 0), (1, 0)))
+        mejor = (9e9, y0 or .001, z0, 1.)
+        for k in (1, .92, .84, .76, .68, .60, .52):
+            a, b = int(np.ceil(an * k / paso)) + 1, int(np.ceil(al * k / paso)) + 1
+            if 2 * a + 1 > len(ys) or 2 * b + 1 > len(zs):
+                continue
+            t = (2 * a + 1) * (2 * b + 1)
+            S = A[2 * b + 1:, 2 * a + 1:] - A[:-2 * b - 1, 2 * a + 1:] - A[2 * b + 1:, :-2 * a - 1] + A[:-2 * b - 1, :-2 * a - 1]
+            iz, iy = np.nonzero(S == t)
+            if not len(iz):
+                continue
+            y, z = ys[iy + a], zs[iz + b]
+            d = np.hypot((y - y0) * (3 if not y0 else 1), (z - z0) * 1.5) + (1 - k) * .45
+            i = d.argmin()
+            if d[i] < mejor[0]:
+                mejor = (d[i], y[i], z[i], k)
+        return mejor[1:]
 
     def kit(s):
         return {'gloss': 'negro_brillo', 'paint': 'Paint'}.get(s.ad.get('kit'), s.c.get('aderezos', {}).get('kit_acabado', 'negro'))

@@ -112,6 +112,11 @@ class Aderezos:
             s.add('Trunk_Lid', cerrado(S, 40), acab)
             return
         bx = np.where(np.isnan(bx), np.nanmax(bx), bx)
+        v = np.flatnonzero(bx - bx[:4].mean() > .13)       # cola muy redonda: el labio acaba antes de que el canto se vaya hacia delante
+        if len(v) and v[0] > 8:
+            n_ = v[0] - 1
+            half = u0[n_]
+            y, u0, bx = half * k, np.linspace(0, half, 23), np.interp(np.linspace(0, half, 23), u0, bx)
         liso = lambda u, z: np.stack([u ** 0, u ** 2, u ** 4, u ** 8], 1) @ np.linalg.lstsq(np.stack([u ** 0, u ** 2, u ** 4, u ** 8], 1), z, rcond=None)[0]     # curva pareja y simétrica: el canto no hereda los escalones de la malla
         xe = np.interp(abs(y), np.linspace(0, half, 23), liso(np.linspace(0, 1, 23), bx)) + .006
         e = (1 - abs(k) ** 7)
@@ -119,7 +124,7 @@ class Aderezos:
         pa, _ = s.en(D, xe + La, y)
         pm, _ = s.en(D, xe + La * .5, y)
         pb, _ = s.en(D, xe + .004, y)
-        pb[:, Z], pm[:, Z] = liso(k, pb[:, Z]), np.maximum(liso(k, pm[:, Z]), pm[:, Z] - .002)
+        pb[:, Z], pm[:, Z] = np.maximum(liso(k, pb[:, Z]), pb[:, Z]), np.maximum(liso(k, pm[:, Z]), pm[:, Z] - .002)      # en las colas redondas la curva pareja cae por debajo de la chapa
         R = Patch(s.M.take(np.isin(s.zona, [ZONES['zaga']]) & (s.M.center()[:, Y] < half + .1)), lambda P: P[:, [Y, Z]])
         pz = R(np.stack([abs(y), pb[:, Z] - .026], 1))[0] * np.stack([0 * y + 1, np.where(y < 0, -1, 1), 0 * y + 1], 1)
         sube = H * e
@@ -131,6 +136,11 @@ class Aderezos:
             caras.append(q)
         S = np.stack([pa + [0, 0, -.003], pa + [-.008, 0, .0012], pm + np.outer(sube * .30 + .001, EZ), lerp(pm, pb, .62) + np.outer(sube * .66 + .001, EZ), pb + np.outer(sube, EZ) + [-.012, 0, .001],
                       pb + np.outer(sube, EZ) + [-.017, 0, -.003], pb + np.outer(sube, EZ) + [-.0145, 0, -.009], *caras, pz + [-.0015, 0, 0], pz + [.012, 0, .004]], 1)
+        TD = Patch(T, lambda P: P[:, [X, Y]])
+        for f, d in ((2, .0022), (3, .0035), (4, .004 + H * .30), (5, .003 + H * .25)):      # nunca hundido
+            z = s.en(TD, S[:, f, X], S[:, f, Y])[0][:, Z] + d * e
+            S[:, f, Z] = np.maximum(S[:, f, Z], z)
+        S[:, 6, Z] = S[:, 5, Z] - .006
         s.add('Trunk_Lid', cerrado(S, 40), acab)
 
     def gt(s, H=.20, cu=.27, half=.66, inc=.12, acab='Paint', pie='negro'):

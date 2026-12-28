@@ -156,12 +156,62 @@ def asoma(k, r):
     return max((d for *_, d in (t.find_nearest(p) for p in P[::max(1, len(P) // 400)]) if d is not None), default=0.)
 
 
+def hundido(k, r):
+    """Parte de la cara de arriba de un alerón pegado a la tapa que queda por debajo de la chapa."""
+    L = [m for m in k.mallas if m['r'] == r and m['ve'] != 'basto' and m['parte'] == 'Trunk_Lid']
+    B = [(m['P'], m['T']) for m in k.mallas if m['g'] == 'cara' and m['parte'] in ('Trunk_Lid', 'Fender_RL', 'Fender_RR')]
+    if not L or not B:
+        return 0.
+    o = np.cumsum([0] + [len(p) for p, _ in B])
+    t = BVHTree.FromPolygons(np.concatenate([p for p, _ in B]).tolist(), np.concatenate([q + a for (_, q), a in zip(B, o)]).tolist(), epsilon=0)
+    F = np.concatenate([m['P'][m['T']] for m in L])
+    n = np.cross(F[:, 1] - F[:, 0], F[:, 2] - F[:, 0]) / 2
+    F, w = F[n[:, 2] > .4 * np.linalg.norm(n, axis=1)], n[n[:, 2] > .4 * np.linalg.norm(n, axis=1), 2]
+    mal = np.array([t.ray_cast((c + [0, 0, .0004]).tolist(), (0, 0, 1), .08)[0] is not None for c in F.mean(1)], bool)
+    return float(w[mal].sum() / max(w.sum(), 1e-9)) if len(F) else 0.
+
+
+def rotulos(k):
+    """Letreros de la zaga pegados a otra cosa: (rótulo, contra qué, milímetros)."""
+    out = []
+    M = [m for m in k.mallas if m['parte'] == 'Trunk_Lid' and m['ve'] != 'basto']
+    cara = [m for m in M if m['g'] == 'cara']
+    borde = [np.zeros((0, 3))]
+    for m in cara:
+        _, i = np.unique(np.round(m['P'] / 1e-5).astype(np.int64), axis=0, return_inverse=True)
+        borde.append(m['P'][_borde(i.ravel()[m['T']], m['T'])])
+    otros = {'el cristal': [m['P'] for m in k.mallas if m['parte'] == 'Glass_Rear'], 'el piloto': [m['P'] for m in k.mallas if m['parte'].startswith('Taillight') and m['mat'] == 'Lens'],
+             'la matrícula': [m['P'] for m in M if m['r'] == 'matricula_tras'], 'el emblema': [m['P'] for m in M if m['r'] == 'emblema_tras'], 'el canto': borde if len(cara) == 1 else []}
+    for r in ('rotulo', 'marca_tras'):
+        L = [m['P'] for m in M if m['r'] == r]
+        for a, Q in otros.items():
+            if L and Q and sum(map(len, Q)):
+                d = cKDTree(np.concatenate(Q)).query(np.concatenate(L))[0].min() * 1000
+                if d < 7 and not (r == 'marca_tras' and a == 'el piloto'):
+                    out.append((r, a, round(float(d), 1)))
+    return out
+
+
+def _borde(U, T):
+    e = np.concatenate([U[:, [0, 1]], U[:, [1, 2]], U[:, [2, 0]]])
+    v = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
+    s = np.sort(e, 1)
+    _, i, n = np.unique(s, axis=0, return_index=True, return_counts=True)
+    return np.unique(v[i[n == 1]])
+
+
 def rasgos(k):
     """Lo que tiene el coche actual y le falta al nuevo: {rasgo: (hay, debía haber)}. Los alerones cuentan si se ven, no por estar puestos."""
     out = {r: (k.tiene.get(r, 0), n) for r, n in getattr(k, 'rasgos', {}).items() if k.tiene.get(r, 0) < n}
     v = faros_tapados(k)
     if v > .008:
         out['faro_limpio'] = (f'tapado {v * 100:.0f} %', '')
+    v = hundido(k, 'labio_tras')
+    if v > .12:
+        out['labio_hundido'] = (f'{v * 100:.0f} % bajo la chapa', '')
+    v = rotulos(k)
+    if v:
+        out['rotulo_pegado'] = (v, '')
     for r, m in VISTO.items():
         if r in getattr(k, 'rasgos', {}) and r not in out:
             v = asoma(k, r)

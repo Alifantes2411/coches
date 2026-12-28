@@ -84,6 +84,8 @@ def abre_ejes(m):
     """Separa los vértices por el eje por el que se proyecta el dibujo. Devuelve (origen de cada vértice, eje, triángulos)."""
     if m['UV'] is not None:
         return np.arange(len(m['P'])), np.full(len(m['P']), 3), m['T']
+    if m['g'] == 'optica' and m['mat'] != 'Detail' and abs(m['N'][:, 2]).mean() < .8:      # las ópticas doblan la esquina: su dibujo se desenrolla (|y| ∓ x) en vez de saltar de un lado a otro donde la chapa mira a 45°
+        return np.arange(len(m['P'])), np.full(len(m['P']), 4 if m['P'][:, 0].mean() > 0 else 5), m['T']
     e = eje_caras(Mesh(m['P'], m['N'], m['T']))
     u, inv = np.unique(m['T'] * 3 + e[:, None], return_inverse=True)
     return u // 3, u % 3, inv.reshape(-1, 3)
