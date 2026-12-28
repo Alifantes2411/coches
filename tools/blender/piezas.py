@@ -256,7 +256,11 @@ class Car(Nervios):
         def caida(P):          # arriba sigue la curva del canto; abajo, la horizontal del paragolpes
             t = s.top(P, -1)
             return np.minimum(P[:, Z] - t + (t - t0) * smooth(.06, .24, t - P[:, Z]), 0)
-        s.kuv = (lambda P: np.stack([P[:, Y], np.maximum(P[:, X] - xe, 0) + caida(P) * (1 - smooth(.03, .08, P[:, X] - xe))], 1)) if K['tipo'] == 'tapa' else (lambda P: P[:, [Y, Z]])
+        
+        def alto(P):           # más abajo del canto manda la altura: la panza de la zaga también se va hacia delante y no es tapa
+            d, g = P[:, X] - xe, 1 - smooth(.08, .16, s.top(P, -1) - P[:, Z])
+            return np.maximum(d, 0) * g + caida(P) * (1 - smooth(.03, .08, d) * g)
+        s.kuv = (lambda P: np.stack([P[:, Y], alto(P)], 1)) if K['tipo'] == 'tapa' else (lambda P: P[:, [Y, Z]])
         cut('trunk', lambda P: kp(s.kuv(P)), zone('zaga', 'maletero') if K['tipo'] == 'tapa' else zone('zaga', 'luneta') if K['tipo'] == 'porton' else zone('zaga'), size=.030)
         if 'caja' in c:
             bx = sdf(soften(c['caja']['pts'], .04))

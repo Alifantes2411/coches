@@ -56,9 +56,10 @@ def coche(id, tmp, ao=True, vistas=(), blend=False, res=(760, 420), solo_render=
             paso = 'comprobar'
             r = comprueba.todo(k)
             graves = {a: [q for q in L if q[0] >= .3 and q[2] > 40] for a, L in r['aperturas'].items()}
-            avisos = dict(rasgos=r['rasgos'], faltan=r['faltan'], medidas=r['medidas'], mallas={a: b for a, b in r['mallas'].items() if b['raros'] or b['reves'] > .03 * b['de'] and b['area'] > .01}, aperturas={a: q for a, q in graves.items() if q})
+            avisos = dict(cajas=r['cajas'], rasgos=r['rasgos'], faltan=r['faltan'], medidas=r['medidas'], mallas={a: b for a, b in r['mallas'].items() if b['raros'] or b['reves'] > .03 * b['de'] and b['area'] > .01}, aperturas={a: q for a, q in graves.items() if q})
             avisos = {a: b for a, b in avisos.items() if b}
-            apunta(id, estado='construido' if not avisos else 'con avisos', avisos=avisos, error=None, paso='comprobar', triangulos=k.tris(), rasgos=len(k.rasgos), segundos=round(time.time() - t0, 1))
+            apunta(id, estado='fallo' if r['cajas'] or r['faltan'] else 'con avisos' if avisos else 'construido',          # una pieza fuera de su sitio es un fallo, no un aviso
+                   avisos=avisos, error=None, paso='comprobar', triangulos=k.tris(), rasgos=len(k.rasgos), segundos=round(time.time() - t0, 1))
             print(id, 'ok', round(time.time() - t0, 1), 's', k.tris(), 'triángulos', json.dumps(avisos), flush=True)
         if blend:
             paso = 'blend'

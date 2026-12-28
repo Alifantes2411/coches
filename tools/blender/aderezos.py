@@ -67,12 +67,17 @@ class Aderezos:
         pen = np.minimum(np.minimum(pen, .13), np.maximum(-.17, ((zb - q[:, Z]) - .052 - H * .30) / (c * .95)))      # sobre un cristal tumbado se despega de él: tiene que verse como alerón
         pen = np.full_like(pen, pen[len(pen) // 2 - 6:len(pen) // 2 + 7].mean()) * (1 - .4 * abs(k) ** 4) + pen * .4 * abs(k) ** 4
         R = Patch(s.M.take(np.isin(s.zona, [ZONES['luneta'], ZONES['zaga']])), lambda P: P[:, [Y, Z]])
-        bajo = R(np.stack([abs(y), zb - .058], 1))[0]
+        V = np.array(s.c['luneta']['pts'], float)[:, :2]                    # por debajo no pasa del borde de arriba del cristal: en los portones tumbados asomaba una tira de chapa sobre la luneta
+        e0, e1 = V, np.roll(V, -1, 0)
+        zv = np.array([max([lerp(a[1], b[1], (v - a[0]) / (b[0] - a[0])) for a, b in zip(e0, e1) if min(a[0], b[0]) <= v <= max(a[0], b[0]) and abs(b[0] - a[0]) > 1e-6], default=-9.) for v in abs(y)])
+        baja = np.clip(zb - zv - .012, .012, .058)
+        baja = np.minimum.reduce([np.pad(baja, 3, 'edge')[i:i + len(y)] for i in range(7)])
+        bajo = R(np.stack([abs(y), zb - baja], 1))[0]
         L = c * (1 - .10 * k ** 2) * (1 - .55 * abs(k) ** 14)
         dr = H * abs(k) ** 5
         f = lambda dx, dz: np.stack([xb + dx, y, zb + dz], 1)
         S = np.stack([f(-.001 + 0 * y, .0005 + 0 * y), f(-.014 + 0 * y, .0065 - .014 * pen), f(-L * .55, .008 - L * .55 * pen - dr * .30), f(-L * .93, .0045 - L * pen - dr * .55),
-                      f(-L, -.001 - L * pen - dr * .55), f(-L * .985, -.010 - L * pen - dr * .55), f(-L * .5, -.034 - L * .5 * pen - dr * .6), np.stack([bajo[:, X] - .002, y, zb - .056], 1), np.stack([bajo[:, X] + .012, y, zb - .050], 1)], 1)
+                      f(-L, -.001 - L * pen - dr * .55), f(-L * .985, -.010 - L * pen - dr * .55), f(-L * .5, -.034 - L * .5 * pen - dr * .6), np.stack([bajo[:, X] - .002, y, zb - baja + .002], 1), np.stack([bajo[:, X] + .012, y, zb - baja + .008], 1)], 1)
         s.add('Trunk_Lid', cerrado(S, 38), acab)
         if gurney:
             a, b = S[:, 3], S[:, 4]

@@ -167,6 +167,10 @@ def hundido(k, r):
     F = np.concatenate([m['P'][m['T']] for m in L])
     n = np.cross(F[:, 1] - F[:, 0], F[:, 2] - F[:, 0]) / 2
     F, w = F[n[:, 2] > .4 * np.linalg.norm(n, axis=1)], n[n[:, 2] > .4 * np.linalg.norm(n, axis=1), 2]
+    o = np.cumsum([0] + [len(m['P']) for m in L])
+    u = BVHTree.FromPolygons(np.concatenate([m['P'] for m in L]).tolist(), np.concatenate([m['T'] + a for m, a in zip(L, o)]).tolist(), epsilon=0)
+    v = np.array([u.ray_cast((c + [0, 0, .0004]).tolist(), (0, 0, 1), .15)[0] is None for c in F.mean(1)], bool)       # solo su cara de arriba: lo de dentro no se ve
+    F, w = F[v], w[v]
     mal = np.array([t.ray_cast((c + [0, 0, .0004]).tolist(), (0, 0, 1), .08)[0] is not None for c in F.mean(1)], bool)
     return float(w[mal].sum() / max(w.sum(), 1e-9)) if len(F) else 0.
 
@@ -248,4 +252,5 @@ def rasgos(k):
 
 def todo(k):
     puertas = ['Door_RL', 'Door_RR', 'Glass_RL', 'Glass_RR'] if (k.lab == 'puertaR').any() else []
-    return dict(rasgos=rasgos(k), faltan=[p for p in OBLIGA + puertas if p not in k.piezas], fuera=fuera(k), medidas=medidas(k), mallas=mallas(k), aperturas=aperturas(k))
+    import cajas
+    return dict(cajas=cajas.revisa(k), rasgos=rasgos(k), faltan=[p for p in OBLIGA + puertas if p not in k.piezas], fuera=fuera(k), medidas=medidas(k), mallas=mallas(k), aperturas=aperturas(k))

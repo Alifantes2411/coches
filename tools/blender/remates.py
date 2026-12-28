@@ -85,12 +85,12 @@ class Remates(Aderezos):
                 P, T = np.concatenate(P), np.concatenate(T)
                 T = T[((P[T].max(1) > o - .4) & (P[T].min(1) < o + .4)).all(1)]
                 t = BVHTree.FromPolygons(P.tolist(), T.tolist(), epsilon=0)
-                d = [t.ray_cast((o + rt * a * w + up * b * h + n * .10).tolist(), (-n).tolist(), .10) for a in np.linspace(-1, 1, 41) for b in np.linspace(-1, 1, 17)]
-                sale = max((.10 - q[3] for q in d if q[0] is not None), default=0.) + .003
+                d = [t.ray_cast((o + rt * a * w + up * b * h + n * .14).tolist(), (-n).tolist(), .14) for a in np.linspace(-1, 1, 41) for b in np.linspace(-1, 1, 17)]
+                sale = max((.14 - q[3] for q in d if q[0] is not None), default=0.) + .003
                 if sale > .003:
                     for i in mia:
                         m = L[i][0]
-                        L[i] = (Mesh(m.P + n * min(sale, .05), m.N, m.T), *L[i][1:])
+                        L[i] = (Mesh(m.P + n * min(sale, .10), m.N, m.T), *L[i][1:])
 
     def tercera_luz(s):
         """Tercera luz de freno y, en los portones, el limpia de atrás."""
