@@ -30,6 +30,7 @@ export interface SurfaceMaterial {
   heat: number; // × calor que entra en la goma
   wet: number; // 0 seco .. 1 empapado: manda en lo que pierde cada goma y en lo que se enfría
   air: number; // °C del aire
+  snow: number; // 0 limpio .. 1 cubierto de nieve: cualquier firme se porta como uno suelto
 }
 
 /** Resultado de consultar el suelo bajo un punto. Lo rellena quien implemente `GroundQuery`. */

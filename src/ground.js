@@ -13,11 +13,19 @@ export const SOIL = `uniform vec3 uDryC; ${DRY} vec3 soil(vec2 P, float sec){ fl
 /** Agua, igual para todos los suelos: mojado 0..1, hondura de los charcos 0..1, lluvia 0..1 y reloj. Lo pone el juego según el clima. */
 export { WATER };
 // la misma cuenta que usa la física (engine/simulation/weather.ts): donde se ve un charco, resbala
-const WETS = `uniform float uWet, uFilm, uRain, uTm; float puddle(vec2 p){ return smoothstep(.62, .92, sin(p.x * .31 + 1.9 * sin(p.y * .17)) * sin(p.y * .29 + 1.7 * sin(p.x * .13))); }
+const WETS = `uniform float uWet, uFilm, uRain, uTm, uNieve; float puddle(vec2 p){ return smoothstep(.62, .92, sin(p.x * .31 + 1.9 * sin(p.y * .17)) * sin(p.y * .29 + 1.7 * sin(p.x * .13))); }
   vec2 ring(vec2 p){ vec2 i = floor(p), f = fract(p) - .5; float h = h2(i), t = uTm * 1.5 + h * 7., q = fract(t); f -= (vec2(h2(i + 3. + floor(t)), h2(i + 7. + floor(t))) - .5) * .5; float d = length(f), w = sin((d - q * .5) * 60.) * smoothstep(.08, 0., abs(d - q * .5)) * (1. - q); return f / max(d, .02) * w; }`;
 // [cuánto oscurece, cuánto se alisa, si hace charcos]
 const soak = ([dark, gloss, pool]) => `if (uWet > .001) { float up = smoothstep(.5, .95, normalize(vWN).y), dp = clamp(uWet * 1.5 - .5 * n2(vW.xz * .4), 0., 1.); col *= 1. - ${dark.toFixed(2)} * dp; rgh = mix(rgh, rgh * ${gloss.toFixed(2)}, dp * (.4 + .6 * up)); nh.xy *= 1. - .5 * dp * up; ${pool ? 'float fl = up * smoothstep(.45, 1., uWet) * smoothstep(.30, .62, n2(vW.xz * .23) * .5 + n2(vW.xz * 1.7) * .25 + (1. - nh.z) * .35); rgh = mix(rgh, .13, fl * .85); nh.xy *= 1. - .75 * fl; col *= 1. - .22 * fl;' : ''}
   ${pool ? 'float pd = up * puddle(vW.xz) * uFilm; pd = smoothstep(.10, .42, pd + (nh.z < .5 ? .5 - nh.z : 0.) * .25 * step(.02, pd)); if (pd > 0.) { col = mix(col, col * .55 + vec3(.006), pd); rgh = mix(rgh, .045, pd); vec2 rp = cd < 45. && uRain > .02 ? (ring(vW.xz * 2.7) + ring(vW.zx * 3.9 + 5.)) * .16 * min(1., uRain * 1.6) * (1. - cd / 45.) : vec2(0.); nh.xy = mix(nh.xy, rp, pd); }' : ''} }`;
+// nieve: tapa lo que mira hacia arriba. En la calzada queda pisada: por la trazada asoma el asfalto y en los bordes se amontona. `lane`: [medio carril en m, cuánto se destapa]
+const snowfall = (name, road) => `if (uNieve > .001) { float up = smoothstep(.42, .80, normalize(vWN).y), gr = n2(vW.xz * .55) * .5 + n2(vW.xz * 2.3) * .3 + n2(vW.xz * 7.1) * .2, k = up * smoothstep(0., .5, uNieve);
+  ${road ? `float rb = 0.; ${road > 1 ? `
+  #ifdef USE_COLOR
+    rb = clamp(1. - vColor.r, 0., 1.);
+  #endif
+  float wh = 1. - smoothstep(.16, .52, abs(abs(vT.x) - floor(abs(vT.x) / 2.1 + .5) * 2.1)); k *= mix(1., clamp(smoothstep(.18, .62, gr + .16 + .30 * smoothstep(3.6, 6., abs(vT.x)) - rb * .55 - wh * .16), 0., 1.), .92);` : 'k *= smoothstep(.22, .55, gr);'} k *= .93;` : name === 'prado' ? 'k *= (.90 + .10 * smoothstep(.2, .5, gr)) * (1. - .50 * smoothstep(.34, .60, vT.x) * smoothstep(170., 420., cd));' : 'k *= .92;'}
+  vec3 nv = vec3(.66, .69, .74) * (.86 + .22 * gr); diffuseColor.rgb = mix(diffuseColor.rgb, nv, k); gR = mix(gR, .78, k); gNh = mix(gNh, vec3((vec2(n2(vW.xz * 1.9), n2(vW.xz * 1.9 + 31.)) - .5) * .35, 1.), k * .85); }`;
 /** Material cuyo color, relieve y rugosidad salen de `code`, que rellena col (rgb), nh (xy), rgh y, si quiere, met. */
 export function made(name, code, tex, { wet = [.25, .7, 0], data = false, head = '', ...o } = {}) { // wet: ver `soak`; data: el color de los vértices son datos para `code`, no tinte
   const m = new THREE.MeshStandardMaterial({ roughness: 1, ...o }); m.userData.u = { ...WATER }; for (const k in tex) if (k !== 'key') m.userData.u[k] = { value: tex[k]?.isTexture || typeof tex[k] !== 'string' ? tex[k] : TEX[tex[k]] };
@@ -30,6 +38,7 @@ export function made(name, code, tex, { wet = [.25, .7, 0], data = false, head =
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW, vWN; varying vec2 vT; ${Object.keys(tex).filter(k => k !== 'key').map(k => `uniform ${m.userData.u[k].value?.isDataArrayTexture ? 'sampler2DArray' : m.userData.u[k].value?.isTexture ? 'sampler2D' : m.userData.u[k].value?.isVector3 ? 'vec3' : m.userData.u[k].value?.isVector4 ? 'vec4' : m.userData.u[k].value?.isVector2 ? 'vec2' : 'float'} ${k};`).join(' ')} vec3 gNh; float gR; ${NOISE} ${DRY} ${WETS} ${head}`)
       .replace('#include <map_fragment>', `vec3 col = vec3(.5), nh = vec3(0.); float rgh = .9, cd = distance(vW, cameraPosition); { ${code} } ${soak(wet)} diffuseColor.rgb *= col; gNh = nh; gR = rgh;`)
       .replace('#include <color_fragment>', data ? '' : '#ifdef USE_COLOR\n diffuseColor.rgb *= clamp(vColor.rgb, 0., 3.);\n#endif')
+      .replace('#include <roughnessmap_fragment>', snowfall(name, /^(asfalto|tierra)$/.test(name) ? 2 : wet[2] ? 1 : 0) + '\n#include <roughnessmap_fragment>')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gR, .05, 1.);')
       .replace('#include <normal_fragment_maps>', '{ vec3 N = normalize((vec4(normal, 0.) * viewMatrix).xyz), A = abs(N), T = A.y > .6 ? vec3(1., 0., 0.) : A.x > A.z ? vec3(0., 0., 1.) : vec3(1., 0., 0.), B = A.y > .6 ? vec3(0., 0., 1.) : vec3(0., 1., 0.); N = normalize(N + T * gNh.x + B * gNh.y); normal = normalize((viewMatrix * vec4(N, 0.)).xyz); }');
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n { vec3 g = reflectedLight.directSpecular; reflectedLight.directSpecular = g / (1. + g * mix(5.5, 1.2, smoothstep(.2, .6, uWet))); }'); // con el sol bajo y de cara, el brillo del suelo seco no tapa la pista

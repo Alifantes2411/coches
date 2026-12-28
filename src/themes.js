@@ -79,8 +79,8 @@ for (const n of URBAN) { // las ciudades: sin campo alrededor; la luz es la de s
 for (const id in THEMES) THEMES[id].sky ||= id;
 /** Ambiente de un circuito con un clima: con el cielo cubierto apenas hay sol ni sombras, y la lluvia y la niebla cierran la vista. */
 export function themeFor(id, w) {
-  const t = THEMES[id], fog = t.fog + .0085 * w.fog ** 2.2; if (w.cloud < .7) return { ...t, fog };
+  const t = w.snow ? { ...THEMES[id], tufts: (THEMES[id].tufts ?? 1) * .22, tint: [1.3, 1.2, .9], look: undefined } : THEMES[id], fog = t.fog + .0085 * w.fog ** 2.2; if (w.cloud < .7) return { ...t, fog };
   if (t.night) return { ...t, fog, sunE: t.sunE.map(v => v * .4), cover: 1 }; // de noche las nubes no cambian la luz: la ponen las farolas
   const rain = Math.max(...w.rain.map(r => r[1])), dark = rain > .9 ? 1 : 0, e = 1.05 - .55 * rain;
-  return { ...t, fog, sky: dark ? 'tormenta' : 'nublado', sunE: [e * .97, e, e * 1.05], look: { exposure: dark ? 1.25 : 1.42, sat: .97, con: 1.14, vig: .20, gain: [.985, 1, 1.02], rays: 0 }, cover: 1 };
+  return { ...t, fog, sky: dark ? 'tormenta' : 'nublado', sunE: [e * .97, e, e * 1.05], look: { exposure: w.snow ? 1.06 : dark ? 1.25 : 1.42, sat: .97, con: 1.14, vig: .20, gain: [.985, 1, 1.02], rays: 0 }, cover: 1 };
 }
