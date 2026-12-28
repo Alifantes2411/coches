@@ -14,7 +14,7 @@ import * as FOE from './enemigo.js';
 import * as CARE from './mantenimiento.js';
 import * as BOX from './almacen.js';
 import * as TAR from './tareas.js'; import * as SPON from './patrocinio.js';
-import { GRADES, NEED, RISE, gradeAt, gradeOf, needFor } from './grados.js';
+import { GRADES, NEED, RISE, gradeAt, gradeOf, needFor, partNeed } from './grados.js';
 import { YEAR, dateOf, from48 } from './calendario.js';
 import { cleanLength } from './duracion.js';
 import { CLASSES, catOf, classOf, classText, nextCat, prevCat } from './mundo.js';
@@ -35,10 +35,15 @@ export const partPrice = p => COST[p] || 0;
 /** Hasta qué grado de pieza te venden ahora, y lo que falta para el siguiente: {g, next, left, done, all: [[grado, torneos]]}. */
 export function gradeNow(C) { const n = C.tours?.[C.cat] || 0, g = gradeAt(C.cat, n), i = RISE[C.cat].indexOf(g) + 1; return { g, done: n, next: RISE[C.cat][i] || 0, left: i < NEED.length ? NEED[i] - n : 0, all: RISE[C.cat].map((v, k) => [v, NEED[k]]) }; }
 /** Una frase con el grado que te venden y cuándo llega el siguiente. */
-export const gradeText = C => { const q = gradeNow(C); return `Te venden piezas hasta grado ${q.g}, ${GRADES[q.g].toLowerCase()}. ${q.next ? `El ${q.next}, ${GRADES[q.next].toLowerCase()}, al terminar ${q.left === 1 ? 'un torneo' : `${q.left} torneos`} más` : nextCat(C.cat) ? `El ${q.g + 1}, ${GRADES[q.g + 1].toLowerCase()}, en ${nextCat(C.cat).name}` : 'No hay más'}.`; };
+export const gradeText = C => { const q = gradeNow(C), soon = C.model ? Math.min(...ALL_PARTS.filter(p => fits(C.model, p)).map(p => partNeed(C.cat, p)).filter(n => n > q.done)) - q.done : Infinity; return `Te venden piezas hasta grado ${q.g}, ${GRADES[q.g].toLowerCase()}. ${soon < Infinity ? soon === 1 ? 'Al terminar el próximo torneo llegan más.' : `Llegan más al terminar ${soon} torneos.` : nextCat(C.cat) ? `Las de grado ${q.g + 1}, ${GRADES[q.g + 1].toLowerCase()}, en ${nextCat(C.cat).name}.` : 'No hay más.'}`; };
+const ALL_PARTS = Object.keys(COST), fits = (id, p) => PARTS.ROWS.some(([s]) => PARTS.choices(id, undefined, s).list.includes(p));
+/** Torneos que pide cada pieza en una categoría. */
+export const NEEDS = cls => Object.fromEntries(ALL_PARTS.map(p => [p, partNeed(cls, p)]));
+/** Las piezas que te empiezan a vender al terminar tu torneo número `n` en la categoría y que admite tu coche, por su nombre. */
+export const arrivals = (C, n) => ALL_PARTS.filter(p => partNeed(C.cat, p) === n && n > 0 && fits(C.model, p) && !lockOf({ cat: C.cat, tours: { [C.cat]: n } }, C.model, p)).map(p => COMPONENTS[p].name);
 /** Por qué no te venden una pieza, o '' si te la venden. Lo que ya es tuyo se puede montar siempre. */
 export function lockOf(C, id, key) {
-  const g = gradeOf(key); if (C.free || !C.cat || g <= gradeNow(C).g || C.owned?.[id]?.includes(key) || C.sets?.[id]?.L.some(q => q.t === key)) return ''; const n = needFor(C.cat, g), left = n - gradeNow(C).done;
+  const g = gradeOf(key); if (C.free || !C.cat) return ''; const n = partNeed(C.cat, key), left = n - gradeNow(C).done; if (n >= 0 && left <= 0 || C.owned?.[id]?.includes(key) || C.sets?.[id]?.L.some(q => q.t === key)) return '';
   if (n < 0) return `Grado ${g}, ${GRADES[g]}: no se permite en ${catOf(C.cat).name}. Se vende a partir de ${CLASSES.find(c => needFor(c.id, g) >= 0).name}`; return `Grado ${g}, ${GRADES[g]}: ${left === 1 ? 'te lo venden cuando termines un torneo más' : `te lo venden cuando termines ${left} torneos más`}`;
 }
 /** Licencia que hay que comprar para poder subir a cada categoría. Es para siempre. */
@@ -193,11 +198,11 @@ const countryIn = ev => ev.the.replace(/^el (?:Torneo|Gran Trofeo|Gran Premio) (
 const fullName = C => `${C.pilot.first} ${C.pilot.last}`;
 /** Acaba el torneo: reparte los puntos de tu nivel, corre los demás y te paga la general. `T`: la clasificación, [{p, pts, places}], con p = 0 para ti. Devuelve lo que has ganado y cómo quedas en tu categoría y en el mundo. */
 export function eventDone(C, gp, T, level) {
-  const cls = gp.cls, abs = gp.ev.abs, was = M.ranking(C.world, abs - 1, meIn(C), cls).find(q => !q.p.i)?.pos || myRank(C, cls).pos, before = new Map(gp.G[gp.lv - 1].map(p => { const y = M.yearAgo(p ? p.r : C.pts, abs); return [p ? p.i : 0, y && y.cls === cls ? y.pts : null]; })), all = M.playEvent(C.world, gp.ev, gp.cls, gp.G, T), mine = all[gp.lv - 1], place = (mine.forEach(e => { e.old = before.get(e.p ? e.p.i : 0) ?? null; e.diff = e.total - (e.old || 0); }), mine.findIndex(e => !e.p) + 1), me = mine[place - 1], money = prize(TOUR.final, place, level, gp.cls), top = all[0][0]; M.BOOK.logWin(C.world.h, gp.ev.abs, gp.cls, top.p || meIn(C), top.total); if (place === 1 && gp.lv > 1) M.BOOK.logWin(C.world.h, gp.ev.abs, gp.cls, meIn(C), me.total, gp.lv); C.pts.push([absOf(C), me.total, gp.cls, place, gp.lv, me.old ?? -1]); const g0 = gradeNow(C).g; C.tours[gp.cls]++; const grade = gradeNow(C).g > g0 ? gradeNow(C).g : 0; C.money += money; const fame = FAMA.earn(C, 'event', place, mine.length, gp.cls, gp.lv), q0 = mine.findIndex(e => e.p && e.p.i === C.foe?.i) + 1; FAMA.press(C, absOf(C), { kinds: FAMA.moods(C, place, mine.length, { foe: q0, hits: C.talk.hits }), l: countryIn(gp.ev), p: place, odds: place === 1 || C.talk.hits > 5 ? .6 : .42 }); C.talk.hits = 0;
+  const cls = gp.cls, abs = gp.ev.abs, was = M.ranking(C.world, abs - 1, meIn(C), cls).find(q => !q.p.i)?.pos || myRank(C, cls).pos, before = new Map(gp.G[gp.lv - 1].map(p => { const y = M.yearAgo(p ? p.r : C.pts, abs); return [p ? p.i : 0, y && y.cls === cls ? y.pts : null]; })), all = M.playEvent(C.world, gp.ev, gp.cls, gp.G, T), mine = all[gp.lv - 1], place = (mine.forEach(e => { e.old = before.get(e.p ? e.p.i : 0) ?? null; e.diff = e.total - (e.old || 0); }), mine.findIndex(e => !e.p) + 1), me = mine[place - 1], money = prize(TOUR.final, place, level, gp.cls), top = all[0][0]; M.BOOK.logWin(C.world.h, gp.ev.abs, gp.cls, top.p || meIn(C), top.total); if (place === 1 && gp.lv > 1) M.BOOK.logWin(C.world.h, gp.ev.abs, gp.cls, meIn(C), me.total, gp.lv); C.pts.push([absOf(C), me.total, gp.cls, place, gp.lv, me.old ?? -1]); const g0 = gradeNow(C).g; C.tours[gp.cls]++; const grade = gradeNow(C).g > g0 ? gradeNow(C).g : 0, parts = C.cat === gp.cls ? arrivals(C, C.tours[gp.cls]) : []; C.money += money; const fame = FAMA.earn(C, 'event', place, mine.length, gp.cls, gp.lv), q0 = mine.findIndex(e => e.p && e.p.i === C.foe?.i) + 1; FAMA.press(C, absOf(C), { kinds: FAMA.moods(C, place, mine.length, { foe: q0, hits: C.talk.hits }), l: countryIn(gp.ev), p: place, odds: place === 1 || C.talk.hits > 5 ? .6 : .42 }); C.talk.hits = 0;
   { const q = mine.findIndex(e => e.p && e.p.i === C.foe?.i) + 1; if (q) FOE.speak(C, absOf(C), place < q ? 'pierde' : 'gana', countryIn(gp.ev)); else FOE.spark(C, absOf(C), standing(C), countryIn(gp.ev)); }
   const now = myRank(C, C.cat).pos, name = fullName(C), cat = catOf(gp.cls).name; C.best = Math.min(C.best || 999, now); M.report(C.world, absOf(C), 'tu', place === 1 ? `¡${name} gana ${gp.ev.the}!` : place < 4 ? `${name}, al podio en ${gp.ev.the}` : `${name} acaba ${place}.º en ${gp.ev.the}`, `${me.total} puntos${me.old != null ? `, ${me.diff < 0 ? `${-me.diff} menos que` : me.diff ? `${me.diff} más que` : 'los mismos que'} el año pasado` : ''}. ${now < was ? `Sube del ${was}.º al ${now}.º de ${cat}.` : now > was ? `Baja al ${now}.º de ${cat}.` : `Sigue ${now}.º de ${cat}.`}`, 'tu');
   const form = VAL.judge(C.form, abs, C.pilot.age, C.prep.aim?.k), taught = TAR.lesson(C, form); if (form) { form.lesson = taught; delete form.raw; } const deals = SPON.eventDone(C, place, me.total, mine.length);
-  return { form, deals, grade, fame, place, old: me.old, diff: me.diff, races: me.pts, extra: me.extra, pts: me.total, money, from: was, to: now, table: mine };
+  return { form, deals, grade, parts, fame, place, old: me.old, diff: me.diff, races: me.pts, extra: me.extra, pts: me.total, money, from: was, to: now, table: mine };
 }
 // ---------- récords de los circuitos ----------
 export const recordOf = (C, track, cls = C.cat) => M.recordOf(C.world?.rec, track, cls, arcadeIn(C));
