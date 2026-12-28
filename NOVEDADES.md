@@ -1,5 +1,18 @@
 # Novedades
 
+## 1.17.5
+
+**Tu dorsal, cada temporada**
+- Al empezar la temporada eliges dorsal, y solo entre los que están libres. Los ocupados salen tachados y te dicen quién los lleva. Va del 1 al 999 y se maneja entero con el mando: la cruceta mueve y L1 y R1 cambian de centena.
+- Cada piloto del campeonato tiene el suyo y no hay dos iguales. Lo ves en la clasificación, en su ficha y pintado en su coche. De un año a otro algunos rivales cambian, y los que se retiran dejan el suyo libre.
+- El tuyo se pinta gratis en todos tus coches. Si sigues una partida de antes, te lo pide al abrirla.
+
+**Taller de tuning**
+- 47 accesorios nuevos: 10 alerones, 10 frontales, 9 capós, 7 faldones, 6 traseras, 3 para el techo y 2 juegos de faros.
+- Todos los accesorios están medidos en los 138 coches. El que no encaja bien en uno sale apagado, con «No encaja», y no se puede comprar para ese coche. Si ya lo tenías puesto, se quita y se te devuelve lo que costó.
+- 16 vinilos nuevos: tigre, leopardo, escamas, telaraña, cerezo en flor, zarpazo, pintura que chorrea, brochazos, flechas, facetas, píxeles y más. Cada parte lleva el color que quieras.
+- Los alerones ya no se apoyan en la antena, y las matrículas y los escapes quedan siempre a la vista.
+
 ## 1.17.2
 
 **Mejorado**
