@@ -6,7 +6,7 @@ import * as PARTS from './parts.js';
 import { gradeOf, topGrade } from './grados.js';
 import { MADE_IDS, REAL_IDS, bodyOf, isReal, realOn } from './catalogo.js';
 import { NATIONS, firstNames, lastNames } from './drivers.js';
-import { LOOK, stockLook } from './aspecto.js';
+import { LOOK, fitsCar, stockLook } from './aspecto.js';
 import { COUNTRIES, NEW, URBAN, homeOf } from './paises.js';
 import * as H from './historia.js';
 import { TITLES, hardOf, hardText, homeId, planOf } from './temporada.js';
@@ -74,7 +74,7 @@ export function clubbed(p, cv) { const L = clubCars(cv); return L.includes(p.m) 
 export const clubCar = (p, cv) => ladder(p.m, '', cv)[p.v];
 /** Aspecto del coche de un piloto: siempre el suyo, y más vistoso cuanto más ha mejorado. */
 export function lookFor(p) {
-  const L = stockLook(), r = seq(p.i * 7919 + 13), pick = (k, a = 0) => { const K = LOOK[k].list; return K[a + Math.floor(r() * (K.length - a))].id; }, tone = ['#f4f4f0', '#111315', '#e02d1b', '#ffc73a', '#1a4fa8', '#0f7a3c', '#e8640c']; L.num = 1 + (p.i * 37) % 99; const w = pick('wrap', 1), d = pick('design', 1), c1 = tone[Math.floor(r() * 7)], c2 = tone[Math.floor(r() * 7)], s = pick('spoiler', 1), f = pick('front', 1), k = pick('skirts', 1), h = pick('hood', 1), t = pick('tips', 1);
+  const L = stockLook(), r = seq(p.i * 7919 + 13), pick = (k, a = 0) => { const K = LOOK[k].list.filter((q, i) => !i || fitsCar(p.m, k, q.id)); return K[Math.min(K.length - 1, a + Math.floor(r() * (K.length - a)))].id; }, tone = ['#f4f4f0', '#111315', '#e02d1b', '#ffc73a', '#1a4fa8', '#0f7a3c', '#e8640c']; L.num = p.d || 0; const w = pick('wrap', 1), d = pick('design', 1), c1 = tone[Math.floor(r() * 7)], c2 = tone[Math.floor(r() * 7)], s = pick('spoiler', 1), f = pick('front', 1), k = pick('skirts', 1), h = pick('hood', 1), t = pick('tips', 1);
   if (p.v > 0) L.design = d; if (p.v > 1) Object.assign(L, { wrap: w, c1, c2: c2 === c1 ? '#111315' : c2 }); if (p.v > 2) Object.assign(L, { front: f, spoiler: s, calipers: 'rojo' }); if (p.v > 3) Object.assign(L, { skirts: k, hood: h, tips: t }); if (p.v > 4) L.arches = 'anchas';
   // cada parte del vinilo, de un color distinto; los más preparados llevan además cristales, faros y neón a su gusto
   const other = (...no) => { const K = tone.filter(c => !no.includes(c)); return K[Math.floor(r() * K.length)]; }; L.c3 = other(L.c1, L.c2); L.c4 = other(L.c1, L.c2, L.c3); const q = r(), g = r(), z = ['#1f6bff', '#22ff5a', '#ff1c12', '#a12bff', '#ff7a10', '#00e0ff', '#ff2fa0'][Math.floor(r() * 7)]; if (p.v > 2 && q < .5) Object.assign(L, { tint: 'oscuras', ct: ['#101418', '#0c2f6b', '#5a3510', '#0d4a2a', '#3a1266'][Math.floor(g * 5)] }); if (p.v > 3 && g < .4) L.lights = pick('lights', 1); if (p.v > 3 && q > .72) Object.assign(L, { neon: 'bajos', n1: z, n2: z, n3: z }); if (p.v > 2 && g > .75) { L.rims = 'propio'; L.cw = other(p.c); } if (p.v > 0) L.plate = pick('plate'); return L;
