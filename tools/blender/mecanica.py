@@ -17,6 +17,7 @@ class Mecanica:
         s.motor()
         s._grupo = 'frontal'          # lo que va sujeto a la chapa se deforma con ella; el bloque, no
         s.frontal()
+        s._libra = False              # muelle, brazos y palieres sí van en el hueco de la rueda
         s.suspension()
 
     def tubo3(s, part, pts, r, acab, n=18, abrazaderas=False):
@@ -225,6 +226,8 @@ class Mecanica:
         for sg in (1, -1):      # largueros
             s.add(CH, sweep(resample(np.array([[h.F - .16, sg * .43, z], [h.axle + .3, sg * .43, z - .02], [h.axle - .38, sg * .42, h.bottom(h.axle - .38) + .05]]), 16), .065, .095, up=EZ), 'bajos')
         zt = (h.zdif + (c['corteR'][0][1])) / 2 + .02
+        if 'caja' in c:
+            zt = min(zt, c['caja']['fondo'] - .080)       # por debajo del suelo de la caja
         y = np.linspace(-.90, .90, 21) * (h.W - .19)
         x = np.array([h.x0r - (h.x0r - h.B) * (1 - abs(v / (h.W - .02)) ** h.nr) ** (1 / h.nr) for v in y]) + .105
         s.add(CH, sweep(np.stack([x, y, np.full(21, zt)], 1), .105, .048, up=np.repeat([-EX], 21, 0)), 'aluminio')

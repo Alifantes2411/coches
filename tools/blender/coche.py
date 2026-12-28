@@ -161,11 +161,11 @@ class Coche(Chapa, Cara, Ruedas, Remates, Habitaculo, Mecanica, Montaje):
         g('detalle'), s.tomas(), s.traseras()
         g('rueda'), s.ruedas()
         g('detalle'), s.remates()
-        s._mete = .030
+        s._mete, s._libra = .030, True
         g('interior'), s.habitaculo()
         s._mete = .012
         g('motor'), s.mecanica()
-        s._mete = None
+        s._mete, s._libra = None, False
         g('herraje'), s.herrajes()
         s.despeja()
         s.monta()

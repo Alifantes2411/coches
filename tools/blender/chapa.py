@@ -4,7 +4,7 @@ from contextlib import contextmanager
 import numpy as np
 from scipy.spatial import cKDTree
 from malla import *
-from malla import _inward
+from malla import _inward, _split, _tri_edges
 from forma import ZONES
 from piezas import Car, Patch, X, Y, Z
 from acabados import en_cristal
@@ -84,6 +84,7 @@ def bajo_chapa(I, M, ratio):
             A = aligera(I, r)
             if not asoma(A):
                 break
+        A = A.renormal(40)
     return A
 
 
@@ -170,6 +171,10 @@ class Chapa(Car):
         if mesh is not None and len(mesh.T):
             if s._mete is not None:
                 mesh = s.adentro(mesh, s._mete, 0 if part.startswith('Door') else .070)
+            if s._libra and part in ('Chassis_Core', 'Interior'):
+                mesh = s.sin_paso(mesh)
+                if not len(mesh.T):
+                    return
             s.parts.setdefault(part, []).append((mesh, mat, col, uv, s._grupo, s._rasgo, s._ve))
 
     def fina(s, part, M, mat, basta=None, col=None, lado=True, matb=None):
@@ -199,6 +204,33 @@ class Chapa(Car):
         P = q.copy()
         P[:, 1] *= np.where(M.P[:, 1] < 0, -1, 1)
         return Mesh(P, M.N, M.T, M.G)
+
+    def sin_paso(s, M):
+        """Quita lo que invade el hueco de una rueda: el vano del motor, el maletero y los guarnecidos llegan hasta el pase de rueda, que ya los cierra, y no lo cruzan."""
+        h, ex, yi = s.s, s.c.get('archn', 2.0), s.s.W - s.s.tw - .127
+        for x0 in (h.axle, -h.axle):
+            f = lambda P, N=None: np.maximum((abs(P[:, X] - x0) ** ex + abs(P[:, Z] - s.zw) ** ex) ** (1 / ex) - s.Ra, yi - abs(P[:, Y]))
+
+            def cerca(m):
+                a, b = m.P[m.T].min(1), m.P[m.T].max(1)
+                return (a[:, X] < x0 + s.Ra) & (b[:, X] > x0 - s.Ra) & (a[:, Z] < s.zw + s.Ra) & (np.maximum(abs(a), abs(b))[:, Y] > yi)
+            for _ in range(7):
+                k = cerca(M)
+                if not k.any():
+                    break
+                E = _tri_edges(M.T[k])
+                E = E[np.linalg.norm(M.P[E[:, 0]] - M.P[E[:, 1]], axis=1) > .07]
+                if not len(E):
+                    break
+                M, _i = _split(M, E, np.full(len(E), .5), None)
+            k = cerca(M)
+            if not k.any() or f(M.center()[k]).min() > 0:
+                continue
+            M = imprint(M, f, cerca, size=.030, band=.003)
+            M = M.take(f(M.center()) > 0)
+            if not len(M.T):
+                break
+        return M
 
     def adds(s, part, L):
         for m, a in L:
@@ -231,7 +263,7 @@ class Chapa(Car):
         return t.query(np.stack([P[:, 0], abs(P[:, 1]), P[:, 2]], 1))[0] < tol
 
     PINTA = {0: 'Paint', 1: 'Paint2', 2: 'negro_brillo', 3: 'plastico', 4: 'negro', 5: 'carbono', 6: 'franja2', 7: 'franja3'}
-    _mete, _grupo, _rasgo, _ve, _entera = None, 'piel', None, None, False
+    _mete, _libra, _grupo, _rasgo, _ve, _entera = None, False, 'piel', None, None, False
 
     @contextmanager
     def rasgo(s, r, n=1):
@@ -464,10 +496,12 @@ class Chapa(Car):
         zb = c.get('vano', h.bottom(h.axle) + .10)
         s.zvano = zb
         fondo = lambda p, n, d: np.stack([p[:, 0] + d[:, 0] * .045, p[:, 1] + d[:, 1] * .045, np.full(len(p), zb)], 1)
+        s._libra = True
         s.adds(CH, s.marco(H, [(-JUNTA, .010), (-JUNTA, .032), (.026, .036), (.032, .070), (.036, .16), fondo], ['Paint', 'Paint', 'Paint', 'Paint', 'bajos']))
         for L in loops(H.T):
             p = fondo(H.P[L], H.N[L], _inward(H, L))
             s.add(CH, disc(p[::4], (0, 0, 1)), 'bajos')
+        s._libra = False
         T = s.region('porton', 'pilotoT', 'luneta', 'lunetaN').both() if c['porton']['tipo'] == 'porton' else s.region('porton', 'pilotoT').both()
         s.hueco_maletero = T
         tipo = c['porton']['tipo']
@@ -485,7 +519,13 @@ class Chapa(Car):
             s.adds(CH, s.marco(T, [(-JUNTA, .010), (-JUNTA, .034), (.026, .036), (.030, .075)], ['Paint', 'Paint', 'Paint']))
             D, f = .036, .026
         else:
-            s.pieza('Trunk_Lid', s.region('porton').both(), thick=.045, dentro='Paint')
+            luz = (s.lab == 'pilotoT').any()
+            s.pieza('Trunk_Lid', s.region('porton').both(), thick=.070 if luz else .045, dentro='Paint')
+            if luz:            # la caja del piloto que va en el portón, tapada por dentro
+                g, s._grupo = s._grupo, 'dentro'
+                L = s.region('pilotoT').both()
+                s.add('Trunk_Lid', Mesh(L.P - L.N * .070, -L.N, L.T[:, ::-1]), 'Paint')
+                s._grupo = g
             D = None
         if D:
             for L in loops(T.T):

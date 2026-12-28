@@ -488,6 +488,7 @@ class Habitaculo:
         d = _inward_plano(p)
         # la pared de atrás es el propio portón: la caja solo cierra por debajo de su canto
         tras, zp = (d[:, 0] > .80) & (p[:, 0] < p[:, 0].min() + .12), s.region('porton').P[:, 2].min() - .010
+        tras &= abs(p[:, 1]) < s.region('porton', 'pilotoT').P[:, 1].max() + .004          # a los lados del portón sí sube hasta arriba: tapa la caja de los pilotos
         p[tras, 2] = np.minimum(p[tras, 2], max(zp, zf + .062))
         r = [p + [0, 0, .001], p + [0, 0, -.004] + d * .004, p * [1, 1, 0] + d * .012 + [0, 0, zf + .06], p * [1, 1, 0] + d * .030 + [0, 0, zf]]
         for m, a in tira(r, ['Paint', 'caja', 'caja'], 35, True):

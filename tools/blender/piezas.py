@@ -261,7 +261,9 @@ class Car(Nervios):
             d, g = P[:, X] - xe, 1 - smooth(.08, .16, s.top(P, -1) - P[:, Z])
             return np.maximum(d, 0) * g + caida(P) * (1 - smooth(.03, .08, d) * g)
         s.kuv = (lambda P: np.stack([P[:, Y], alto(P)], 1)) if K['tipo'] == 'tapa' else (lambda P: P[:, [Y, Z]])
-        cut('trunk', lambda P: kp(s.kuv(P)), zone('zaga', 'maletero') if K['tipo'] == 'tapa' else zone('zaga', 'luneta') if K['tipo'] == 'porton' else zone('zaga'), size=.030)
+        # el portón de una caja se lleva también su canto de arriba: al bajarlo no queda una barra cruzada
+        s.xcaja = min(q[0] for q in c['caja']['pts']) + .02 if 'caja' in c else -9.
+        cut('trunk', lambda P: kp(s.kuv(P)) if K['tipo'] != 'caja' else np.where(P[:, X] < s.xcaja, kp(s.kuv(P)), 1.), zone('zaga', 'luneta') if K['tipo'] == 'porton' else zone('zaga', 'maletero'), size=.030)
         if 'caja' in c:
             bx = sdf(soften(c['caja']['pts'], .04))
             cut('bed', lambda P: bx(P[:, [X, Y]]), zone('maletero'), size=.05)
@@ -335,7 +337,7 @@ class Car(Nervios):
         lab[(g['frente'] | g['lado']) & (x > 0) & (v['lamp'] < 0)] = 'faro'
         lab[g['luna'] & (v['ws'] < 0)] = 'parabrisasN'
         # zaga
-        k = {'tapa': g['zaga'] | g['maletero'], 'porton': g['zaga'] | g['luneta'], 'caja': g['zaga']}[c['porton']['tipo']]
+        k = {'tapa': g['zaga'] | g['maletero'], 'porton': g['zaga'] | g['luneta'], 'caja': g['zaga'] | g['maletero'] & (x < s.xcaja)}[c['porton']['tipo']]
         lab[k & (v['trunk'] < 0)] = 'porton'
         if 'bed' in v:
             lab[g['maletero'] & (v['bed'] < 0)] = 'caja'

@@ -482,7 +482,7 @@ def grid(P, closed_u=False, closed_v=False, flip=False, angle=None, cap=None):
             c0 = len(X)
             X = np.concatenate([X, X[r].mean(0)[None]])
             k = np.stack([r, np.roll(r, -1), np.full(V, c0)], 1)
-            ends.append(k[:, ::-1] if e == 0 else k)
+            ends.append(k if e == 0 else k[:, ::-1])
         T = np.concatenate([T] + ends)
         # el sentido de las tapas depende del de la rejilla
     if flip:

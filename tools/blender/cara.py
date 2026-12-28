@@ -678,7 +678,9 @@ class Cara:
             p = np.array([M.P[i, 0] + (.068 if en_capo else .012), y, z])      # delante del capó va sobre su soporte, sin meterse en él: si no, no se podría abrir
             a = FW
             put = lambda pr, ac, n=40, an=40: s.add(part, coloca(cuenco(pr, n, angle=an), p, a), ac)
-            put([(r * .30, -.060), (r * .62, -.055), (r * .94, -.022), (r * 1.03, .004), (r * 1.03, .018), (r * .97, .020), (r * .955, .012)], acab)
+            s.add(part, coloca(cuenco([(r * 1.03, .004), (r * 1.03, .018), (r * .97, .020), (r * .955, .012)], 40, angle=40), p, a), acab)
+            K = cuenco([(r * .0004, -.062), (r * .30, -.060), (r * .62, -.055), (r * .94, -.022), (r * 1.03, .004)], 40, angle=40)
+            s.add(part, coloca(Mesh(K.P, -K.N, K.T[:, ::-1], K.G), p, a), acab)      # carcasa: se ve por detrás
             put([(r * .955, .012), (r * .90, -.004), (r * .60, -.022), (r * .36, -.030)], 'reflector', an=70)
             put([(r * .36, -.030), (r * .2, -.026), (.0004, -.024)], 'Emissive_Head', 24, 70)
             put([(.0004, .010), (r * .16, .009), (r * .20, .002), (r * .17, -.020)], 'negro', 20)
