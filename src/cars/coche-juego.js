@@ -30,7 +30,7 @@ const cerca = o => { o.traverse(q => { q.userData.near = true; }); return o; }, 
 /** Lo que comparten todos los coches de un modelo. `a`: archivo leído; `T`: texturas; `driver`: piloto de muestra (inv-comun). */
 export function modelo3d(id, a, T, driver, hilo) {
   const f = { ...a.nodos[0].extras, piezas: bisagras(a) }, m = f.medidas, k = f.anclas, s0 = specFor(id), esc = (k.escapes || []).map(aJuego), uno = esc[0] || [m.zaga, .3, 0], M = { id, a, T, ficha: f, hilo, nuevo: true };
-  M.spec = Object.assign({}, s0, { ...(k.arco && { arch: s0.arch.map(A => ({ ...A, y: k.arco[1], rx: k.arco[0], ry: k.arco[0], n: k.arco[2] })) }), height: m.alto, eye: aJuego(k.ojo), rimR: k.llanta, box: [m.zaga, m.alto, m.morro], exhaust: [Math.min(...esc.map(e => e[0]), uno[0]), uno[1], Math.max(0, ...esc.map(e => Math.abs(e[2])))], twin: 0, ev: !esc.length });
+  M.spec = Object.assign({}, s0, { ...(k.arco && { arch: s0.arch.map(A => ({ ...A, y: k.arco[1], rx: k.arco[0], ry: k.arco[0], n: k.arco[2] })) }), height: m.alto, eye: aJuego(k.ojo), rimR: k.llanta, box: [m.zaga, m.alto, m.morro], exhaust: [Math.min(...esc.map(e => e[0]), uno[0]), uno[1], Math.max(0, ...esc.map(e => Math.abs(e[2])))], twin: 0, bocas: esc.length ? esc.map(e => e[2]) : null, ev: !esc.length });
   // bocas del escape, por parejas juntas: de ahí salen los fogonazos
   M.bocas = []; for (const e of esc) { const g = M.bocas.find(g => Math.abs(g.z - e[2]) < .2); if (g) { g.z = (g.z * g.n + e[2]) / ++g.n; } else M.bocas.push({ x: e[0], y: e[1], z: e[2], n: 1 }); }
   M.B = { maps: {}, get skin() { return this.s ||= piel(a); } }; M.kit = { geo: new THREE.BufferGeometry().setAttribute('position', at(new Float32Array(0), 3)) };
