@@ -3,24 +3,24 @@ const KEYS = { up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'], left: ['Arr
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), NOP = () => { };
 export class Input {
   constructor() {
-    this.k = {}; this.kp = {}; this.steer = 0; this.kThr = 0; this.kBrk = 0; this.pad = null; this.prev = []; this.ev = {}; this.lastV = 0; this.usingPad = false; this.rx = 0; this.menus = false; this.hold = {}; /* menus: hay un menú delante, y mantener pulsada una dirección la repite */ this.fx = { startDelay: 0, duration: 140, strongMagnitude: 0, weakMagnitude: 0, leftTrigger: 0, rightTrigger: 0 };
+    this.k = {}; this.kp = {}; this.steer = 0; this.kThr = 0; this.kBrk = 0; this.pad = null; this.prev = []; this.ev = {}; this.lastV = 0; this.usingPad = false; this.rx = this.ry = 0; this.menus = false; this.hold = {}; /* menus: hay un menú delante, y mantener pulsada una dirección la repite */ this.fx = { startDelay: 0, duration: 140, strongMagnitude: 0, weakMagnitude: 0, leftTrigger: 0, rightTrigger: 0 };
     addEventListener('keydown', e => { if (!e.repeat) this.kp[e.code] = 1; this.k[e.code] = 1; this.usingPad = false; if (/^Key[WASD]$/.test(e.code)) this.wasd = true; else if (['ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.code)) this.wasd = false; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(e.code)) e.preventDefault(); });
     addEventListener('keyup', e => { this.k[e.code] = 0; }); addEventListener('blur', () => { this.k = {}; });
   }
   poll(dt) {
     let g = null; try { for (const p of navigator.getGamepads?.() || []) if (p && p.connected && (!g || (p.mapping === 'standard' && g.mapping !== 'standard'))) g = p; } catch { }
-    const K = this.k, P = this.kp, ev = this.ev = {}; this.pad = g; let st = 0, thr = 0, brk = 0, hand = false; this.rx = 0;
+    const K = this.k, P = this.kp, ev = this.ev = {}; this.pad = g; let st = 0, thr = 0, brk = 0, hand = false; this.rx = this.ry = 0;
     // teclado
     const kd = (K.ArrowRight || K.KeyD ? 1 : 0) - (K.ArrowLeft || K.KeyA ? 1 : 0), rate = kd === 0 ? 5 : (Math.sign(this.steer) !== kd && this.steer !== 0 ? 7 : 2.6); this.steer += clamp(kd - this.steer, -rate * dt, rate * dt); st = this.steer;
     this.kThr = clamp(this.kThr + (K.ArrowUp || K.KeyW ? 4.5 : -8) * dt, 0, 1); this.kBrk = clamp(this.kBrk + ((K.ArrowDown && !this.wasd) || K.KeyS ? 4.5 : -9) * dt, 0, 1); thr = this.kThr; brk = this.kBrk; hand = !!K.Space; let look = !!(K.KeyV || (this.wasd && K.ArrowDown)); // mirar atrás: con las flechas, abajo es el freno; con WASD queda libre
     for (const [e, ks] of Object.entries(KEYS)) if (ks.some(c => P[c])) ev[e] = true; this.kp = {};
     if (g) {
       const std = g.mapping === 'standard', B = i => g.buttons[i] ? (g.buttons[i].value || (g.buttons[i].pressed ? 1 : 0)) : 0, A = i => g.axes[i] || 0; let m;
-      if (std) m = { l2: B(6), r2: B(7), x: B(0), o: B(1), sq: B(2), tri: B(3), l1: B(4), r1: B(5), opt: B(9), u: B(12), d: B(13), l: B(14), r: B(15), rx: A(2) };
+      if (std) m = { l2: B(6), r2: B(7), x: B(0), o: B(1), sq: B(2), tri: B(3), l1: B(4), r1: B(5), opt: B(9), u: B(12), d: B(13), l: B(14), r: B(15), rx: A(2), ry: A(std ? 3 : 5) };
       else { // DualSense sin mapeo estándar (Firefox): cuadrado 0, cruz 1, círculo 2, triángulo 3
-        const ax = i => (g.axes.length > i ? (A(i) + 1) / 2 : 0), hat = g.axes.length > 9 ? A(9) : 9, h = hat > 1.1 ? -1 : Math.round((hat + 1) * 3.5); m = { l2: Math.max(B(6) && ax(3) === .5 ? 1 : 0, B(6) ? ax(3) : 0), r2: Math.max(B(7) && ax(4) === .5 ? 1 : 0, B(7) ? ax(4) : 0), x: B(1), o: B(2), sq: B(0), tri: B(3), l1: B(4), r1: B(5), opt: B(9), u: B(12) || (h === 7 || h === 0 || h === 1 ? 1 : 0), d: B(13) || (h >= 3 && h <= 5 ? 1 : 0), l: B(14) || (h >= 5 && h <= 7 ? 1 : 0), r: B(15) || (h >= 1 && h <= 3 ? 1 : 0), rx: A(2) }; }
+        const ax = i => (g.axes.length > i ? (A(i) + 1) / 2 : 0), hat = g.axes.length > 9 ? A(9) : 9, h = hat > 1.1 ? -1 : Math.round((hat + 1) * 3.5); m = { l2: Math.max(B(6) && ax(3) === .5 ? 1 : 0, B(6) ? ax(3) : 0), r2: Math.max(B(7) && ax(4) === .5 ? 1 : 0, B(7) ? ax(4) : 0), x: B(1), o: B(2), sq: B(0), tri: B(3), l1: B(4), r1: B(5), opt: B(9), u: B(12) || (h === 7 || h === 0 || h === 1 ? 1 : 0), d: B(13) || (h >= 3 && h <= 5 ? 1 : 0), l: B(14) || (h >= 5 && h <= 7 ? 1 : 0), r: B(15) || (h >= 1 && h <= 3 ? 1 : 0), rx: A(2), ry: A(std ? 3 : 5) }; }
       const lx = A(0), ly = A(1), dz = v => Math.abs(v) < .07 ? 0 : (v - Math.sign(v) * .07) / .93; const s = dz(lx); if (Math.abs(s) > .02 || m.l) st = Math.sign(s) * Math.pow(Math.abs(s), 1.6); if (m.l > .5 && !s) st = -1; if (m.r > .5 && !s) st = 1;
-      thr = Math.max(thr, m.r2 < .03 ? 0 : m.r2); brk = Math.max(brk, m.l2 < .03 ? 0 : m.l2); hand = hand || m.sq > .5; look ||= m.d > .5; this.rx = dz(m.rx);
+      thr = Math.max(thr, m.r2 < .03 ? 0 : m.r2); brk = Math.max(brk, m.l2 < .03 ? 0 : m.l2); hand = hand || m.sq > .5; look ||= m.d > .5; this.rx = dz(m.rx); this.ry = dz(m.ry);
       const now = { up: m.u > .5 || ly < -.6, down: m.d > .5 || ly > .6, left: m.l > .5 || lx < -.6, right: m.r > .5 || lx > .6, ok: m.x > .5, back: m.o > .5, cam: m.tri > .5, pause: m.opt > .5, start: m.opt > .5, del: m.sq > .5, undo: m.sq > .5, peek: m.r2 > .5, prev: m.l1 > .5, next: m.r1 > .5 }; for (const k in now) if (now[k] && !this.prev[k]) ev[k] = true; this.prev = now;
       if (thr > .1 && !this.kThr || Object.values(now).some(Boolean) || Math.abs(s) > .1) this.usingPad = true;
     }

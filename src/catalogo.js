@@ -20,8 +20,8 @@ let real = false;
 export const useReal = on => { real = !!on; }, realOn = () => real, isReal = id => !!GENUINE[id];
 /** Coches que se venden y salen a correr ahora. */
 export const ids = () => real ? REAL_IDS : MADE_IDS;
-/** Lo que cuesta un coche en el modo carrera sale de lo que corre de serie (sus PR) y, en menor parte, de su precio de segunda mano (`listPrice`). Uno de más de 130 CV nunca baja de 9.000 €, más de lo que hay al empezar; uno de más de 190, de 26.000. */
-const cost = {}, worth = id => { const hp = engineSpec(CARS[id], partSet(partIds(CARS[id]))).hp, list = SHOP[id][0], perf = (hp > 190.5 ? 4500 : 3000) * Math.exp((buildRating(CARS[id]) - 250) / 95), floor = hp > 190.5 ? 26000 + (hp - 190) * 90 : hp > 130.5 ? 9000 + (hp - 130) * 90 : 0, v = Math.max(floor, perf * .7 + list * .3, list * .8), step = v < 20000 ? 100 : 500; return Math.round(v / step) * step; };
+/** Lo que cuesta un coche en el modo carrera sale de lo que corre de serie (sus PR) y, en menor parte, de su precio de segunda mano (`listPrice`). Uno que no cabe en Amateur (más de 100 CV, o de 110 si es de marca real) nunca baja de 9.000 €, más de lo que hay al empezar; los que sí caben van rebajados para que los 3.000 € del principio den para elegir; uno de más de 190, de 26.000. */
+const cost = {}, worth = id => { const hp = engineSpec(CARS[id], partSet(partIds(CARS[id]))).hp, list = SHOP[id][0], fits = hp <= (GENUINE[id] ? 110.5 : 100.5), perf = (hp > 190.5 ? 4500 : 3000) * Math.exp((buildRating(CARS[id]) - 250) / 95), floor = hp > 190.5 ? 26000 + (hp - 190) * 90 : fits ? 0 : 9000 + Math.max(0, hp - 130) * 90, v = Math.max(floor, perf * .7 + list * .3, list * .8) * (fits ? GENUINE[id] ? .62 : .75 : 1), step = v < 20000 ? 100 : 500; return Math.round(v / step) * step; };
 export const known = id => !!SHOP[id], listPrice = id => SHOP[id][0], carPrice = id => cost[id] ||= worth(id), limitOf = id => SHOP[id][1], brandOf = id => SHOP[id][2];
 const sorted = L => [...new Set(L.map(brandOf))].sort((a, b) => a.localeCompare(b, 'es')), LISTS = { true: sorted(REAL_IDS), false: sorted(MADE_IDS) };
 /** Marcas a la venta, por orden alfabético, y los coches de cada una. */

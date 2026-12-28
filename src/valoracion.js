@@ -1,12 +1,12 @@
-// Lo que vales como piloto, medido por cómo corres: un ojo que mira cada carrera de los torneos (ritmo, salidas, adelantamientos, golpes, frenadas, lluvia, gomas) y las notas de tu ficha, con el mismo carácter que tienen los rivales. El primer torneo te pone la nota, los dos siguientes la afinan y los demás la van moviendo poco a poco. Sin dependencias gráficas.
+// Lo que vales como piloto, medido por cómo corres: un ojo que mira cada carrera de los torneos (ritmo, salidas, adelantamientos, golpes, frenadas, lluvia, gomas) y las notas de tu ficha, con el mismo carácter que tienen los rivales. La habilidad es la media de tus últimas 24 carreras de torneo; las demás notas las pone el primer torneo, los dos siguientes las afinan y los otros las van moviendo poco a poco. Sin dependencias gráficas.
 import { HANDS, TEMPERS, handsOf, levelFor, levelOf, timed } from './mundo.js';
 import { Race } from './race.js';
 const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v)), mean = L => L.reduce((a, b) => a + b, 0) / L.length, median = L => { const s = [...L].sort((a, b) => a - b), n = s.length; return n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2; }, num = (v, d = 1) => v.toFixed(d).replace('.', ','), many = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 /** Las notas, de 0 a 100: las que se ven, con su nombre, y otras tres que solo sirven para el carácter (def: aguantar a quien te persigue; ner: fallar con alguien detrás; cal: guardarse para el final). */
 export const MARKS = { s: 'Habilidad', g: 'Potencial', st: 'Salida', reg: 'Regularidad', pel: 'Pelea', lim: 'Limpieza', fre: 'Frenada', llu: 'Con lluvia', gom: 'Neumáticos' };
 const HIDDEN = ['def', 'ner', 'cal'], ALL = [...Object.keys(MARKS), ...HIDDEN];
-/** `n`: torneos valorados; `v`: las notas que ya se saben; `t`: el carácter; `q`: las carreras del torneo en marcha; `h`: [[semana, habilidad, potencial, salida]]; `last`: qué cambió en el último, {abs, first, t: el carácter de antes si ha cambiado, L: [{k, was, now, why}]}. */
-export const newForm = () => ({ n: 0, v: {}, t: null, q: [], h: [], last: null });
+/** `n`: torneos valorados; `v`: las notas que ya se saben; `t`: el carácter; `q`: las carreras del torneo en marcha; `r`: la nota de habilidad de cada una de las últimas 24 carreras, de la más vieja a la más nueva; `h`: [[semana, habilidad, potencial, salida]]; `last`: qué cambió en el último, {abs, first, t: el carácter de antes si ha cambiado, L: [{k, was, now, why}]}. */
+export const newForm = () => ({ n: 0, v: {}, t: null, q: [], r: [], h: [], last: null });
 
 // ---------- el ojo: mira al jugador en cada paso de la carrera y no toca nada ----------
 const CUTS = 12;
@@ -59,26 +59,30 @@ export function temperFrom(v, now = null) { let best = null, top = -9; for (cons
 const pct = v => num(Math.abs(v), Math.abs(v) < 10 ? 1 : 0) + ' %';
 /** Por qué ha quedado así cada nota, en una frase corta. `D`: los datos del torneo entero. */
 const WHY = {
-  s: D => D.dif === undefined ? 'Sin vueltas para comparar' : Math.abs(D.dif) < .1 ? 'Vas igual que un rival medio con tu coche' : `Tus vueltas, un ${pct(D.dif)} más ${D.dif > 0 ? 'rápidas' : 'lentas'} que las de un rival medio con tu coche`,
+  s: D => (D.of > 3 ? `Media de tus últimas ${D.of} carreras. ` : '') + (D.dif === undefined ? 'Sin vueltas para comparar' : Math.abs(D.dif) < .1 ? 'Vas igual que un rival medio con tu coche' : `Tus vueltas, un ${pct(D.dif)} más ${D.dif > 0 ? 'rápidas' : 'lentas'} que las de un rival medio con tu coche`),
   g: () => 'Según tu mejor carrera y tu edad', st: D => `Arrancadas al ${Math.round(D.q * 100)} %. ${D.gain > 0 ? `Ganas ${many(D.gain, 'puesto', 'puestos')}` : D.gain < 0 ? `Pierdes ${many(-D.gain, 'puesto', 'puestos')}` : 'Ni ganas ni pierdes puestos'} al salir`,
   reg: D => D.reg === undefined ? '' : `De media, tus vueltas son un ${pct(D.reg)} peores que la mejor`, pel: D => `Has pasado a ${D.won} y te han pasado ${D.lost}`, lim: D => D.hits || D.off > 1 ? `${many(D.hits, 'golpe', 'golpes')} y ${Math.round(D.off)} s fuera de la pista` : 'Sin golpes y sin salirte',
   fre: D => D.dec === undefined ? '' : `Aprovechas el ${Math.round(clamp(D.dec * 100))} % de la frenada${D.lock > .08 ? ', pero bloqueas ruedas' : ''}`, llu: () => 'Por tu ritmo con la pista mojada', gom: D => D.gom === undefined ? '' : `Las gastas un ${pct(D.gom)} ${D.gom > 0 ? 'más' : 'menos'} que los demás`,
 };
 /** Junta las carreras de un torneo: la media de cada nota y la suma o la media de los datos. */
 function join(Q) { const v = {}, D = {}, at = (f, k) => Q.map(q => q[f][k]).filter(Number.isFinite); for (const k of ['pace', 'reg', 'st', 'pel', 'lim', 'fre', 'gom', ...HIDDEN]) { const L = at('v', k); if (L.length) v[k] = mean(L); } for (const k of ['won', 'lost', 'hits', 'off', 'gain']) D[k] = at('D', k).reduce((a, b) => a + b, 0); for (const k of ['dif', 'reg', 'q', 'dec', 'lock', 'gom']) { const L = at('D', k); if (L.length) D[k] = mean(L); } return { v, D }; }
+/** Cuántas carreras cuentan para la habilidad. */
+export const RECENT = 24;
+const skillOf = v => clamp(v.pace * .84 + ((v.reg ?? 50) + (v.fre ?? 50) + (v.pel ?? 50) + (v.lim ?? 50)) * .04, 5, 99);
 /** Apunta una carrera de un torneo. */
 export const note = (F, r) => { if (r?.v && r.D) F.q = [...F.q, r].slice(-6); };
-/** Se acaba el torneo: el primero pone las notas, el segundo y el tercero las corrigen bastante (hasta 16 y 11 puntos) y los siguientes las mueven un tercio de lo que se separan, seis puntos como mucho, o doce la que te está enseñando un veterano (`taught`). Devuelve lo que ha cambiado, o nada si no se ha podido medir el ritmo. */
+/** Se acaba el torneo. La habilidad es la media de las últimas 24 carreras. En las demás notas, el primero las pone, el segundo y el tercero las corrigen bastante (hasta 16 y 11 puntos) y los siguientes las mueven un tercio de lo que se separan, seis puntos como mucho, o doce la que te está enseñando un veterano (`taught`). Devuelve lo que ha cambiado, o nada si no se ha podido medir el ritmo. */
 export function judge(F, abs, age = 25, taught = '') {
   const Q = F.q; F.q = []; if (!Q.length) return null; const { v: N, D } = join(Q), paced = Q.filter(q => Number.isFinite(q.v.pace)), dry = paced.filter(q => !q.D.wet), rain = paced.filter(q => q.D.wet), was = { ...F.v }, old = F.t, first = !F.n, pace = dry.length ? mean(dry.map(q => q.v.pace)) : N.pace; delete N.pace; if (pace === undefined && first) return null;
-  if (pace !== undefined) { N.s = clamp(pace * .84 + ((N.reg ?? 50) + (N.fre ?? 50) + (N.pel ?? 50) + (N.lim ?? 50)) * .04, 5, 99); if (rain.length) N.llu = clamp(50 + (mean(rain.map(q => q.v.pace)) - (dry.length ? pace : F.v.s ?? pace)) * 1.5, 5, 99); }
+  F.r = [...F.r, ...paced.map(q => +skillOf(q.v).toFixed(1))].slice(-RECENT); D.of = F.r.length; if (pace !== undefined) { N.s = mean(F.r); if (rain.length) N.llu = clamp(50 + (mean(rain.map(q => q.v.pace)) - (dry.length ? pace : F.v.s ?? pace)) * 1.5, 5, 99); }
   const [part, cap] = F.n === 1 ? [.5, 16] : F.n === 2 ? [.4, 11] : [.34, 6]; // el segundo y el tercero corrigen una primera medición mala; después, poco a poco
-  for (const k of ALL) if (N[k] !== undefined) F.v[k] = F.v[k] === undefined ? N[k] : F.v[k] + clamp((N[k] - F.v[k]) * (k === taught ? .6 : part), -cap, k === taught ? Math.max(12, cap) : cap);
+  for (const k of ALL) if (N[k] !== undefined) F.v[k] = F.v[k] === undefined || k === 's' ? N[k] : F.v[k] + clamp((N[k] - F.v[k]) * (k === taught ? .6 : part), -cap, k === taught ? Math.max(12, cap) : cap);
   if (N.s !== undefined) { const goal = Math.min(99, Math.max(...paced.map(q => q.v.pace), N.s + 2) + clamp((28 - age) * .9, 0, 9)); F.v.g = F.v.g === undefined ? goal : F.v.g + clamp((goal - F.v.g) * .25, -2, 3); } F.v.g = Math.max(F.v.g, F.v.s); for (const k in F.v) F.v[k] = +F.v[k].toFixed(1);
   F.n++; F.t = temperFrom(F.v, F.t); F.h = [...F.h, [abs, Math.round(F.v.s), Math.round(F.v.g), Math.round(F.v.st ?? 0)]].slice(-24);
   F.last = { abs, first, t: old && old !== F.t ? old : null, L: Object.keys(MARKS).filter(k => N[k] !== undefined || k === 'g' && N.s !== undefined).map(k => ({ k, was: was[k] === undefined ? null : Math.round(was[k]), now: Math.round(F.v[k]), why: WHY[k](D) })) }; return { ...F.last, raw: N };
 }
 export function cleanForm(raw) {
   const F = newForm(), n = Number.isFinite; if (!raw || typeof raw !== 'object') return F; for (const k of ALL) if (n(raw.v?.[k])) F.v[k] = +clamp(raw.v[k]).toFixed(1); F.n = n(raw.n) && raw.n > 0 ? Math.min(9999, Math.round(raw.n)) : 0; if (!F.n || F.v.s === undefined) return newForm(); F.v.g = Math.max(F.v.g ?? 0, F.v.s); F.t = TEMPERS[raw.t] ? raw.t : temperFrom(F.v);
+  F.r = (Array.isArray(raw.r) ? raw.r : Array(Math.min(RECENT, F.n * 3)).fill(F.v.s)).filter(n).map(x => clamp(x, 5, 99)).slice(-RECENT); if (!F.r.length) F.r = [F.v.s]; // quien viene de antes empieza con la nota que tenía
   F.h = (Array.isArray(raw.h) ? raw.h : []).filter(q => Array.isArray(q) && q.length === 4 && q.every(n)).slice(-24); const l = raw.last; if (l && n(l.abs) && Array.isArray(l.L)) F.last = { abs: l.abs, first: !!l.first, t: TEMPERS[l.t] ? l.t : null, L: l.L.filter(e => MARKS[e?.k] && n(e.now)).map(e => ({ k: e.k, was: n(e.was) ? e.was : null, now: e.now, why: typeof e.why === 'string' ? e.why.replace(/[<>&"]/g, '').slice(0, 140) : '' })) }; return F;
 }
