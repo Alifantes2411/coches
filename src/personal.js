@@ -7,6 +7,7 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), r5 = v => Math.m
 export const PAY = [0, 80, 170, 360, 680, 1150];
 /** Lo que hay que valer para que le interese (ver `worth`): por debajo se hace de rogar, y muy por debajo ni contesta. */
 const NEED = [0, 0, 14, 40, 58, 78], SHY = 12;
+export const needOf = l => NEED[l];
 /** Qué busca cada persona en un contrato. */
 export const TRAITS = { dinero: ['Mira el sueldo', 'Lo primero, lo que cobra cada mes.'], estable: ['Quiere estabilidad', 'Prefiere un contrato largo a cobrar más.'], ganador: ['Quiere ganar', 'Le gustan las primas por podio.'], proyecto: ['Busca un proyecto', 'Le importa tu categoría y adónde vas.'] };
 export const MONTHS = [3, 6, 12];
@@ -43,8 +44,9 @@ export function fire(C, role) { const m = manIn(C, role), p = m && severance(m);
 /** Sin quien lo lleve, lo automático se apaga. */
 function idle(C) { const A = C.staff.auto; if (!manIn(C, 'mecanico')) A.fix = 0; if (!manIn(C, 'piezas')) A.buy = A.tyres = false; }
 export const moodText = v => v >= 75 ? ['Con muchas ganas', '#6fdf92'] : v >= 50 ? ['A gusto', '#b9d95a'] : v >= 25 ? ['Con dudas', '#ffc73a'] : ['Quiere irse', '#ff5a3e'];
+export const raised = m => Math.max(m.pay + 5, r5(m.pay * 1.1));
 /** Subir el sueldo un 10 %: una vez al mes. */
-export function raise(C, role) { const m = manIn(C, role), mo = monthOf(C0.absOf(C)); if (!m || m.asked === mo) return false; m.asked = mo; m.pay = r5(m.pay * 1.1); m.mood = clamp(m.mood + 20, 0, 100); return true; }
+export function raise(C, role) { const m = manIn(C, role), mo = monthOf(C0.absOf(C)); if (!m || m.asked === mo) return false; m.asked = mo; m.pay = raised(m); m.mood = clamp(m.mood + 20, 0, 100); return true; }
 /** Lo que pide por seguir otros seis meses, según lo a gusto que esté. */
 export const renewal = m => r5(m.pay * (m.mood >= 75 ? 1.03 : m.mood >= 50 ? 1.08 : 1.18));
 export function renew(C, role) { const m = manIn(C, role); if (!m || m.months > 2 || m.mood < 25) return false; m.pay = renewal(m); m.months += 6; m.of = m.months; m.mood = clamp(m.mood + 8, 0, 100); return true; }
@@ -93,8 +95,9 @@ export function auto(C) {
 }
 /** Las ruedas que compra: las mismas, salvo que quien lleva los neumáticos sepa de unas mejores para el torneo que viene. */
 function wanted(C, id, now) { const e = soon(C), road = e?.rounds.filter(q => !trackInfo(q.track).rally && q.weather !== 'nieve') || []; if (skill(C, 'ruedas') < 2 || !road.length) return now; const L = fitting(id, C.builds[id], 'tyres').list.filter(t => t !== 'Tire_Rally_Gravel' && !C0.lockOf(C, id, t) && tyrePrice(C, t) + C.staff.spent <= C.staff.auto.budget && C.money - tyrePrice(C, t) >= C.staff.auto.keep), votes = {}; if (!L.length) return now; for (const q of road) { const t = bestFor(C, id, L, q.weather)[0]; votes[t] = (votes[t] || 0) + 1; } return Object.keys(votes).sort((a, b) => votes[b] - votes[a])[0]; }
+const grouped = L => { const N = new Map(); for (const q of L) { const e = N.get(q.text) || { text: q.text, cost: 0, n: 0 }; e.cost += q.cost; e.n++; N.set(q.text, e); } return [...N.values()].map(e => e.n > 1 ? { ...e, text: e.text.replace('Recambio:', `${e.n} recambios:`) } : e); };
 /** Lo automático, con su correo si ha hecho algo o se ha quedado algo sin hacer. */
-export function runAuto(C) { const r = auto(C), sum = r.done.reduce((n, q) => n + q.cost, 0); if (r.done.length || r.left.length) MAIL.post(C, { k: 'compras', from: nameOf(manIn(C, 'piezas') || manIn(C, 'mecanico')), t: r.done.length ? `He gastado ${sum} € en tu coche` : 'No he podido comprar nada', x: `${r.done.map(q => `${q.text}${q.cost ? `, ${q.cost} €` : ''}.`).join(' ')}${r.left.length ? ` Se queda sin hacer: ${r.left.join('; ')}. Con el presupuesto y el mínimo que me has puesto no puedo más.` : ''} Esta semana llevamos ${C.staff.spent} € de ${C.staff.auto.budget} €.`.trim(), go: 'c-auto', same: 'auto' }); return r; }
+export function runAuto(C) { const r = auto(C), sum = r.done.reduce((n, q) => n + q.cost, 0); if (r.done.length || r.left.length) MAIL.post(C, { k: 'compras', from: nameOf(manIn(C, 'piezas') || manIn(C, 'mecanico')), t: r.done.length ? `He gastado ${sum} € en tu coche` : 'No he podido comprar nada', x: `${grouped(r.done).map(q => `${q.text}${q.cost ? `, ${q.cost} €` : ''}.`).join(' ')}${r.left.length ? ` Se queda sin hacer: ${r.left.join('; ')}. Con el presupuesto y el mínimo que me has puesto no puedo más.` : ''} Esta semana llevamos ${C.staff.spent} € de ${C.staff.auto.budget} €.`.trim(), go: 'c-auto', same: 'auto' }); return r; }
 
 // ---------- el paso del tiempo ----------
 /** Se acaba un torneo: el ánimo y la experiencia cambian con el resultado. */

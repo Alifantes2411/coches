@@ -23,7 +23,7 @@ export function endWeek(ui) { const C = ui.o.cfg.career, L = CR.undone(C); ui.o.
 /** Pasa la semana y deja la oficina en Resumen, estés donde estés; encima sale lo que ha pasado. */
 export function passWeek(ui) {
   const C = ui.o.cfg.career, r = ui.o.career.week(); ui.mes = null; ui.hubTab = 'resumen'; ui.seat['c-hub'] = 0; ui.seat['c-tareas'] = null; ui.open('c-hub');
-  ui.news = [r.season && `Empieza la temporada ${C.season}. ${C.pilot.first} cumple ${C.pilot.age} años y corre en ${clsName(C.cat)}.`, r.pay && `Tus patrocinadores te pagan ${eur(r.pay)}.`, r.deals.length && r.deals.map(d => d.text).join(' '), C.offers.length && 'Tienes una oferta en Patrocinadores.', `Semana nueva: tienes ${CR.ACTS} acciones.`].filter(Boolean).join(' '); ui.draw(); if (r.wk) weekScreen(ui, r, () => pressRoom(ui)); else pressRoom(ui);
+  ui.news = [r.season && `Empieza la temporada ${C.season}. ${C.pilot.first} cumple ${C.pilot.age} años y corre en ${clsName(C.cat)}.`, r.pay && `Tus patrocinadores te pagan ${eur(r.pay)}.`, r.deals.length && r.deals.map(d => d.text).join(' '), C.offers.length && 'Tienes una oferta en Patrocinadores.', r.staff && `Pagas ${eur(r.staff)} de sueldos.`, r.gone?.join(' '), (n => n && `Tienes ${n === 1 ? '1 correo' : `${n} correos`} sin leer.`)(CR.MAIL.unread(C)), `Semana nueva: tienes ${CR.ACTS} acciones.`].filter(Boolean).join(' '); ui.draw(); if (r.wk) weekScreen(ui, r, () => pressRoom(ui)); else pressRoom(ui);
 }
 /** La prensa quiere hablar contigo: una pregunta, tres o cuatro respuestas y lo que pasa después. No hace nada si no hay ninguna esperando. */
 export function pressRoom(ui) {

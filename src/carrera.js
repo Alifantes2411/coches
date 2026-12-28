@@ -16,7 +16,7 @@ import * as CARE from './mantenimiento.js';
 import * as BOX from './almacen.js'; import * as TEAM from './familia.js'; import * as STAFF from './personal.js'; import * as MAIL from './correo.js'; import * as TIPS from './consejos.js';
 import * as TAR from './tareas.js'; import * as SPON from './patrocinio.js';
 import { GRADES, NEED, RISE, gradeAt, gradeOf, needFor, partNeed } from './grados.js';
-import { YEAR, dateOf, from48 } from './calendario.js';
+import { YEAR, dateOf, from48 } from './calendario.js'; import * as CAL from './calendario.js';
 import { cleanLength } from './duracion.js';
 import { CLASSES, catOf, classOf, classText, nextCat, prevCat } from './mundo.js';
 export { NOTE as TYRE_NOTE } from './tyres.js';
@@ -131,6 +131,8 @@ export function signPilot(C, raw, seed) { const p = cleanPilot(raw); if (!p || C
 // ---------- calendario: se pasa semana a semana y en cada una caben unas pocas acciones ----------
 export const ACTS = 3, RACING = 2, SINGLE = 1; // acciones por semana y las que gastan un torneo y una carrera suelta
 export { MONTHS, dateOf, daysText, monthSize, monthStart, shortDays, weekText } from './calendario.js';
+/** Semanas que faltan para el día de cobro del equipo: la primera de cada mes. */
+export const payDay = C => { const d = dateOf(C.week); return CAL.monthSize(d.m) - d.i; };
 /** Puesto de salida cuando no se hace la clasificación: por la general. Los de categorías más altas van delante y, entre los de la misma, los que llevan más puntos. `L`: los rivales; devuelve tu puesto entre todos. */
 export function gridPlace(C, L) { const at = new Map(); CLASSES.forEach((c, i) => { for (const q of standing(C, c.id)) at.set(q.p.i, i * 1e4 - q.pos); }); const me = at.get(0) ?? -1e9; return 1 + L.filter(p => p && (at.get(p.i) ?? -1e9) > me).length; }
 /** Pasa a la semana siguiente: cobran los contratos, caducan los que acaban y vuelven las acciones. */

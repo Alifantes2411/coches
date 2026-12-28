@@ -7,6 +7,7 @@ import { fmt } from './ui.js';
 import { placeRow } from './ui-datos.js';
 import { peopleRow, wirePeople } from './ui-pilotos.js';
 import { strip, summary } from './ui-pasos.js';
+import { tipsRow } from './ui-equipo.js';
 import { wetNote } from './ui-hub.js';
 const cap = s => s[0].toUpperCase() + s.slice(1), $ = s => document.querySelector(s), W = CR.WORLD, num = v => v.toFixed(1).replace('.', ',');
 const table = (title, head, L) => `<table class="cuadro parrilla"><caption>${title}</caption><tr>${head.map(t => `<th>${t}</th>`).join('')}</tr>${L.map(([mine, ...r]) => `<tr${mine?.i ? ` data-p="${mine.i}"` : ''} class="${mine === true ? 'yo' : ''}">${r.map(t => `<td>${t}</td>`).join('')}</tr>`).join('')}</table>`;
@@ -28,7 +29,7 @@ export function previa(ui) {
     { kind: 'link', tarea: true, text: 'Pruebas libres', sub: `Sin límite de vueltas y las veces que quieras. ${T.best ? `Tu mejor vuelta de hoy: ${fmt(T.best)}` : 'No gastan el coche'}`, act: () => S.session('libre') },
     ...(tt ? [] : [{ kind: 'link', tarea: true, text: 'Clasificación', off: !!grid, dim: !!grid, sub: grid ? `Hecha: sales el ${spot}.º` : `Solo una vez: tres vueltas y cuenta la mejor. Si no la haces, sales por la general: el ${spot}.º`, act: () => S.session('clasif') }]),
     ...(ty.length > 1 ? [{ label: 'Neumáticos', kind: 'pick', slim: true, text: () => CR.BOX.tyreText(CR.BOX.mounted(C, C.model)), move: d => { S.turnTyre(d); } }] : []),
-    ...placeRow(ui, Q.round.track, 'c-previa'), ...(crowd.length > 1 ? [peopleRow(ui, crowd.length > 2 ? 'Fichas de los pilotos' : 'Ficha de tu rival', T.cup.name, crowd)] : []),
+    ...(tt ? [] : [tipsRow(ui, { name: T.cup.name, rounds: [Q.round], list: Q.field.map(e => e.p).filter(Boolean), abs: C.week, back: 'c-previa', live: true })]), ...placeRow(ui, Q.round.track, 'c-previa'), ...(crowd.length > 1 ? [peopleRow(ui, crowd.length > 2 ? 'Fichas de los pilotos' : 'Ficha de tu rival', T.cup.name, crowd)] : []),
     { kind: 'go', text: tt ? 'Empezar la contrarreloj' : 'Empezar carrera', act: () => S.go() }];
   return { title: tt ? 'Antes de la contrarreloj' : 'Antes de la carrera', back: 'c-hub', pared: true, rows, ready: () => wirePeople(ui, $('#lienzo'), T.cup.name, crowd), wall: () => summary(T.cup.name, one ? W.placeOf(Q.round.track) : `Carrera ${T.round + 1} de ${T.rounds.length}`, ui.roundList([Q.round], tt ? 3 : T.cup.kind === 'elim' ? 'sin límite de' : 0) + strip([...(tt ? [] : [[grid ? 'Parrilla' : 'Sales el', `${spot}.º`]]), ...(goal ? [['Vuelta para ganar', fmt(goal)]] : []), ['Previsión', `${k + 1}.º de ${L.length}`], ['Tu potencia', `${L[k].hp} CV`], ['Tu valoración', `${L[k].pr} PR`], ['Tu mejor vuelta aquí', mine ? fmt(mine) : 'Sin tiempo'], ...(T.gp ? [['El año pasado sumaste', (y => y?.cls === T.gp.cls ? `${y.pts} puntos` : 'Nada')(W.yearAgo(C.pts, T.gp.ev.abs))]] : []), ...(T.stake ? [['Apuesta', eur(T.stake)]] : [])]), state, start || odds) };
 }
