@@ -4,8 +4,8 @@ export const cleanDrive = d => d === 'arcade' ? 'arcade' : 'real', driveName = d
 export const DRIVE_NOTE = { real: 'Las gomas, el peso y la tracción mandan, y cada coche pide lo suyo. Se conduce igual aquí que en el modo carrera.', arcade: 'Como un juego de rally: toca el freno de mano, o pisa el freno cuando ya estás girando, y sostén el derrape con volante y gas. Solo das un trompo si te cuelgas del freno de mano.' };
 /** Lo que no se ajusta: es igual para ti y para los rivales, y los tiempos y los récords cuentan con ello. */
 export const FAIR = { grip: 1.42, power: 1.22, brake: 1.35, damage: .5 };
-/** En difícil los rivales también le sacan al coche arcade todo lo que da (medido: a partir de 1,2 se salen). En la realista ya van al límite de las gomas. */
-export const PUSH = 1.165;
+/** En difícil los rivales también le sacan al coche arcade todo lo que da (medido: a partir de 1,3 se salen). En la realista ya van al límite de las gomas. */
+export const PUSH = 1.28;
 /** Y en difícil llevan el coche algo mejor preparado que el tuyo, en PR. */
 export const PREP = 1.08;
 const RAD = Math.PI / 180;
