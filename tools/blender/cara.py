@@ -526,9 +526,9 @@ class Cara:
                             tubos.append((z, y[dentro].max()))
                     if tubos:
                         m = grid(np.array([[[xr, y, z] for y in (-w, 0, w)] for z, w in tubos]))
-                        put(m if m.N[:, 0].mean() > 0 else Mesh(m.P, -m.N, m.T[:, ::-1]), 'radiador')
+                        put(m if m.N[:, 0].mean() > 0 else Mesh(m.P, -m.N, m.T[:, ::-1]), 'condensador')
                         with s.ve('fino'):      # tubos del condensador
-                            put(join([sweep(np.array([[xr + .004, -w, z], [xr + .004, 0, z], [xr + .004, w, z]]), .0030, .010, up=FW, round_=3) for z, w in tubos]), 'aluminio')
+                            put(join([sweep(np.array([[xr + .004, -w, z], [xr + .004, 0, z], [xr + .004, w, z]]), .0030, .010, up=FW, round_=3) for z, w in tubos]), 'motor_negro')
                 if s.pos_parrilla is None:
                     s.pos_parrilla = R.P.mean(0)
             if o.get('marco'):   # cerco cromado o negro

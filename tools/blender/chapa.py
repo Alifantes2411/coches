@@ -463,18 +463,29 @@ class Chapa(Car):
         todo = lambda m: np.ones(len(m.T), bool)
         for v in (margen, margen + .018):
             I = imprint(I, lambda P, N, v=v: d(P) - v, todo, size=.05, band=.004)
+        # nervios de chapa a la vista: una V de las bisagras al cierre y un travesaño; entre ellos, los paños acolchados
+        P2 = I.P[d(I.P) > margen + .018] if (d(I.P) > margen + .018).any() else I.P
+        (x0, y0), (x1, y1) = P2[:, :2].min(0), P2[:, :2].max(0)
+        a, b = (x0, x1) if tipo == 'capo' else (x1, x0)
+        L_, fr = x1 - x0, y1
+        seg = [((a, fr * .80), (b, fr * .16)), ((lerp(a, b, .44), 0), (lerp(a, b, .44), fr * .80 + .08))] if L_ > .42 else [((a, fr * .42), (b, fr * .42))]
+
+        def nerv(P, N=None):
+            p = np.stack([P[:, 0], abs(P[:, 1])], 1)
+            o = np.full(len(p), 9.)
+            for q0, q1 in seg:
+                q0, v = np.array(q0), np.array(q1) - np.array(q0)
+                t = np.clip(((p - q0) @ v) / (v @ v), -.1, 1.1)
+                o = np.minimum(o, np.linalg.norm(p - q0 - t[:, None] * v, axis=1))
+            return o
+        for v in (.024, .040):
+            I = imprint(I, lambda P, N, v=v: nerv(P) - v, lambda m: d(m.center()) > margen - .01, size=.05, band=.004)
         c = d(I.center())
-        C = I.take(c > margen)
+        C = I.take((c > margen) & (nerv(I.center()) > .024))
         if not len(C.T):
             return
-        w = d(C.P)
-        alto = smooth(margen, margen + .018, w) * .011
-        # nervios del embutido: bajorrelieve en cuadros
-        y, x = C.P[:, 1], C.P[:, 0]
-        nx = abs((x - x.mean()) / .17 % 1 - .5) * 2
-        ny = abs(y / .21 % 1 - .5) * 2
-        alto = alto * (1 - .45 * np.maximum(smooth(.80, .95, nx), smooth(.84, .96, ny)))
-        C = Mesh(C.P + C.N * alto[:, None] + C.N * .0015, C.N, C.T).renormal(50)
+        w = np.minimum(d(C.P) - margen, nerv(C.P) - .024)
+        C = Mesh(C.P + C.N * (smooth(0, .017, w) * .012 + .0012)[:, None], C.N, C.T).renormal(50)
         g, s._grupo = s._grupo, 'dentro'
         s.add(part, C, acab)
         s._grupo = g

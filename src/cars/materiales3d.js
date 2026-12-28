@@ -61,7 +61,10 @@ const LENTE = `
   if (vDano.z + vDano.y > .02) { float g = clamp(max(vDano.z, vDano.y * .8), 0., 1.); vec2 t = teselas(vec2(vCoche.x * 1.2 + vCoche.z, vCoche.y) * 26.); if (t.y < (g - .22) * 1.35) discard; float w = 1. - smoothstep(.02, .07, t.x); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.75), w * .6); diffuseColor.a = max(diffuseColor.a, w * .65); }`;
 // atlas de detalle: el alfa del color de vértice dice qué dibujo toca (255 = las coordenadas ya son las buenas) y las coordenadas van en repeticiones de ese dibujo
 const ATLAS = `
-  { float d = floor(vColor.a * 255. + .5); vec2 q = vTes; if (d < 254.5) { vec2 t = 1. - abs(mod(vTes, 2.) - 1.); q = (vec2(mod(d, 8.), floor(d / 8.)) * 256. + 12. + vec2(t.x, 1. - t.y) * 232.) / 2048.; } uvD = q; }`;
+  vec2 gX = dFdx(vTes), gY = dFdy(vTes);
+  { float d = floor(vColor.a * 255. + .5); vec2 q = vTes; if (d < 254.5) { vec2 t = 1. - abs(mod(vTes, 2.) - 1.); q = (vec2(mod(d, 8.), floor(d / 8.)) * 256. + 12. + vec2(t.x, 1. - t.y) * 232.) / 2048.; gX *= 232. / 2048.; gY *= 232. / 2048.; float g = 2048. * max(length(gX), length(gY)); if (g > 10.) { gX *= 10. / g; gY *= 10. / g; } } uvD = q; }`;
+// el dibujo se repite en espejo: la nitidez se elige con las coordenadas sin doblar (si no, en cada doblez salen puntos brillantes) y sin pasar del margen de cada dibujo
+const NITIDEZ = [['map_fragment', 'texture2D( map, vMapUv )', 'map'], ['roughnessmap_fragment', 'texture2D( roughnessMap, vRoughnessMapUv )', 'roughnessMap'], ['metalnessmap_fragment', 'texture2D( metalnessMap, vMetalnessMapUv )', 'metalnessMap'], ['normal_fragment_maps', 'texture2D( normalMap, vNormalMapUv )', 'normalMap']];
 const LUZ = `\n  totalEmissiveRadiance *= 1. - smoothstep(.12, .30, max(vDano.z, vDano.y * .8));`;
 
 function dañable(m, tipo, T, U = {}, atlas = false) {
@@ -72,6 +75,7 @@ function dañable(m, tipo, T, U = {}, atlas = false) {
     if (tipo === 'detalle' && atlas) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n varying vec2 vTes;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTes = uv;'); f = f.replace('#include <uv_pars_fragment>', '#include <uv_pars_fragment>\n varying vec2 vTes; vec2 uvD;\n#define vMapUv uvD\n#define vNormalMapUv uvD\n#define vRoughnessMapUv uvD\n#define vMetalnessMapUv uvD').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + ATLAS); }
     const tras = '#include <metalnessmap_fragment>';     // aquí ya existen color, rugosidad y metal
     f = f.replace(tras, tras + ({ pintura: PINTURA, detalle: DETALLE, cristal: CRISTAL, lente: LENTE, luz: '' }[tipo] ?? ''));
+    if (tipo === 'detalle' && atlas) for (const [k, de, t] of NITIDEZ) f = f.replace(`#include <${k}>`, THREE.ShaderChunk[k].replace(de, `textureGrad( ${t}, uvD, gX, gY )`));
     if (tipo === 'luz') f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + LUZ);
     if (tipo === 'pintura') f = f.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n  #ifdef USE_CLEARCOAT\n material.clearcoat *= 1. - gPelado;\n #endif');
     // en lo transparente el reflejo no se apaga con la opacidad: el vidrio limpio refleja igual que el tintado

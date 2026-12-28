@@ -123,7 +123,7 @@ class Nervios:
         for d in L:
             M = imprint(M, lambda P, N, d=d: np.where((P[:, Y] < h.W * .25) & (z == 'lado'), 1., f(uv(P))[0] - d), en, size=o.get('malla', .040), band=.004)
         # y más filas paralelas a la línea en la ladera: la normal solo cambia de fila a fila y el reflejo sale recto
-        for d in {'pliegue': (-B * .85, -B * .4, A * .22, A * .55), 'surco': (-B * 1.8, B * 1.8), 'concha': (-B * .85, -B * .45, A * .42, A * .85), 'escalon': (0,), 'domo': (0,)}[tipo]:
+        for d in {'pliegue': (-B * 1.05, -B * .72, -B * .4, -B * .18, A * .10, A * .28, A * .60), 'surco': (-B * 1.8, B * 1.8), 'concha': (-B * 1.04, -B * .72, -B * .38, A * .36, A * .70, A * 1.04), 'escalon': (0,), 'domo': (0,)}[tipo]:
             M = imprint(M, lambda P, N, d=d: np.where((P[:, Y] < h.W * .25) & (z == 'lado'), 1., f(uv(P))[0] - d), en, size=.075, band=.0, snap=.34)
         if tipo in ('concha',) or B > .03:
             M = refine(M, lambda P, N: f(uv(P))[0], en, .045, min(max(A, B), .12), 1)

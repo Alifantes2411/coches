@@ -86,6 +86,8 @@ def forma(c, q):
         tail = [(t, a + k * smooth(.5, 1, t), z) for t, a, z in tail]
     F8, B8 = F - nose[8][1], B + tail[8][1]
     nf, nr = ESQUINAS[q['esq']] if isinstance(q['esq'], str) else q['esq']
+    if c['body'] in ('pickup', 'camperita'):      # el portón de la caja es casi plano: al bajarlo no puede quedar como un esquí
+        nr = max(nr, 8.5)
     Ra = R + q.get('luz', .034)
     kf, kr = .5 ** (1 / nf), .5 ** (1 / nr)
     x0f = max(ax - .22, (ax + Ra + .03 - F8 * kf) / (1 - kf))

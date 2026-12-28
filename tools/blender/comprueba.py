@@ -88,11 +88,83 @@ def medidas(k):
     return {a: [round(float(x), 3) for x in b] for a, b in r.items() if abs(b[0] - b[1]) > .03}
 
 
+def fuera(k):
+    """Piezas que se salen de lo razonable: cerradas, de la caja del coche; abiertas, de la que barre la propia pieza (un vértice suelto se nota aquí)."""
+    h, out = k.s, {}
+    alto = float(max(h.crest(0) + .75, max(d['P'][:, 2].max() for d in k.piezas['Chassis_Core'].values())))
+    for p, z in k.piezas.items():
+        P = np.concatenate([d['P'] for d in z.values()])
+        a, b = P.min(0), P.max(0)
+        x = dict(morro=b[0] - h.F - .14, zaga=h.B - .34 - a[0], lado=max(b[1], -a[1]) - h.W - .25, alto=b[2] - alto - .62, suelo=-.03 - a[2])
+        x = {q: round(float(v), 2) for q, v in x.items() if v > 0}
+        # vértices sueltos: triángulos larguísimos en una pieza pequeña
+        g = k.abre(p, {p: 1.}) if p.startswith(('Door', 'Hood', 'Trunk')) else None
+        if g:
+            q = (P - g[0]) @ np.asarray(g[1]).T + g[0]
+            v = abs(q[:, 1]).max() - h.W - (1.45 if p.startswith('Door') else .10)
+            if v > 0:
+                x['abierta'] = round(float(v), 2)
+        if p.startswith(('Door', 'Glass_F', 'Glass_R')) and p != 'Glass_Rear':
+            c = k.c['puertas']
+            lim = c['xb'] + min(0, c.get('dB', 0)) if p[-2] == 'F' else c.get('xe')
+            if lim is not None and (P[:, 0] < lim - .06).any():
+                x['punta'] = round(float(lim - P[:, 0].min()), 2)
+        if x:
+            out[p] = x
+    return out
+
+
+def faros_tapados(k):
+    """Parte de cada faro en la que, al mirar de frente por la lente, se ve antes una pieza de dentro del coche que el propio faro."""
+    L = [(m['P'], m['T']) for m in k.mallas if m['parte'] == 'Headlight_L' and m['mat'] == 'Lens' and m['ve'] != 'basto']
+    M = [m for m in k.mallas if m['parte'] in ('Headlight_L', 'Chassis_Core', 'Engine', 'Grille_Insert') and m['mat'] != 'Lens' and m['ve'] != 'basto' and m['g'] != 'cara' and m['tes'] != 'hueco']
+    if not L:
+        return 0.
+    o = np.cumsum([0] + [len(m['P']) for m in M])
+    t = BVHTree.FromPolygons(np.concatenate([m['P'] for m in M]).tolist(), np.concatenate([m['T'] + a for m, a in zip(M, o)]).tolist(), epsilon=0)
+    de = np.concatenate([np.full(len(m['T']), m['parte'] == 'Headlight_L') for m in M])
+    C = np.concatenate([p[q].mean(1) for p, q in L])
+    C, mal, n = C[::max(1, len(C) // 500)], 0, 0
+    for d in ((-1, 0, -.08), (-.92, .30, -.12), (-.92, -.30, -.12)):
+        d = np.array(d) / np.linalg.norm(d)
+        for c in C:
+            h = t.ray_cast((c + d * .001).tolist(), d.tolist(), .30)
+            if h[0] is not None:
+                n += 1
+                mal += not de[h[2]]
+    return mal / max(n, 1)
+
+
+VISTO = dict(aleron=.030, labio_tras=.012)
+
+
+def asoma(k, r):
+    """Cuánto sobresale de la chapa y el cristal lo que se ha puesto como `r`."""
+    P = [m['P'] for m in k.mallas if m.get('r') == r]
+    B = [(m['P'], m['T']) for m in k.mallas if m['g'] == 'cara' and m.get('r') != r and m['mat'] in ('Paint', 'Paint2') or m['mat'] == 'Glass']
+    if not P or not B:
+        return 0.
+    o = np.cumsum([0] + [len(p) for p, _ in B])
+    t = BVHTree.FromPolygons(np.concatenate([p for p, _ in B]).tolist(), np.concatenate([q + a for (_, q), a in zip(B, o)]).tolist(), epsilon=0)
+    P = np.concatenate(P)
+    P = P[abs(P[:, 1]) < .30]
+    return max((d for *_, d in (t.find_nearest(p) for p in P[::max(1, len(P) // 400)]) if d is not None), default=0.)
+
+
 def rasgos(k):
-    """Lo que tiene el coche actual y le falta al nuevo: {rasgo: (hay, debía haber)}."""
-    return {r: (k.tiene.get(r, 0), n) for r, n in getattr(k, 'rasgos', {}).items() if k.tiene.get(r, 0) < n}
+    """Lo que tiene el coche actual y le falta al nuevo: {rasgo: (hay, debía haber)}. Los alerones cuentan si se ven, no por estar puestos."""
+    out = {r: (k.tiene.get(r, 0), n) for r, n in getattr(k, 'rasgos', {}).items() if k.tiene.get(r, 0) < n}
+    v = faros_tapados(k)
+    if v > .008:
+        out['faro_limpio'] = (f'tapado {v * 100:.0f} %', '')
+    for r, m in VISTO.items():
+        if r in getattr(k, 'rasgos', {}) and r not in out:
+            v = asoma(k, r)
+            if v < m:
+                out[r] = (f'asoma {v * 1000:.0f} mm', f'{m * 1000:.0f} mm')
+    return out
 
 
 def todo(k):
     puertas = ['Door_RL', 'Door_RR', 'Glass_RL', 'Glass_RR'] if (k.lab == 'puertaR').any() else []
-    return dict(rasgos=rasgos(k), faltan=[p for p in OBLIGA + puertas if p not in k.piezas], medidas=medidas(k), mallas=mallas(k), aperturas=aperturas(k))
+    return dict(rasgos=rasgos(k), faltan=[p for p in OBLIGA + puertas if p not in k.piezas], fuera=fuera(k), medidas=medidas(k), mallas=mallas(k), aperturas=aperturas(k))

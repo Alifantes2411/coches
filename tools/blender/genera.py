@@ -56,7 +56,7 @@ def equipo(c, q, h, llanta_r):
         zf = max(h.bottom(-h.axle) + .24, min(h.zT - .46, h.R * 2 + .06 if h.R > .36 else h.zT - .40))
         e['caja'] = dict(pts=[(h.xg - .085, -w), (h.xg - .085, w), (x1, w), (x1, -w)], fondo=float(zf))
         e['xaletaR'] = h.xg + .135
-    A = {}
+    A = dict(k.get('aderezos', {}))
     if k.get('estribo') and alto:
         A['estribo'] = (.12, 'plastico')
     if k.get('baca'):

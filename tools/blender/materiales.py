@@ -15,7 +15,7 @@ PALETA = {
     'tapiceria': ('#2b2c2f', .92, 0), 'tapiceria2': ('#444649', .88, 0), 'cuero': ('#6b4a30', .55, 0), 'moqueta': ('#17181a', .98, 0), 'cinturon': ('#1a1b1d', .80, 0),
     'cromo': ('#d6d9dc', .10, 1), 'reflector': ('#e2e5e8', .16, 1), 'lampara_clara': ('#aab0b6', .28, .85), 'lampara_negra': ('#101113', .28, .1), 'aluminio': ('#a9adb1', .34, .9), 'acero': ('#7d8184', .42, .9),
     'hierro': ('#4a4340', .68, .6), 'disco': ('#9a9c9e', .30, 1), 'pinza': ('#5a5d61', .50, .6), 'pinza_color': ('#c21a1a', .35, .1), 'escape': ('#b9b6b0', .22, 1), 'escape_viejo': ('#6d655d', .55, .7),
-    'bajos': ('#141414', .88, 0), 'forro': ('#0d0d0e', .92, 0), 'radiador': ('#33363a', .60, .5), 'motor': ('#8a8d90', .48, .8), 'motor_negro': ('#161719', .55, 0), 'motor_color': ('#a01818', .45, .2),
+    'bajos': ('#141414', .88, 0), 'forro': ('#0d0d0e', .92, 0), 'radiador': ('#33363a', .60, .5), 'condensador': ('#16181a', .60, .3), 'motor': ('#8a8d90', .48, .8), 'motor_negro': ('#161719', .55, 0), 'motor_color': ('#a01818', .45, .2),
     'manguito': ('#1a1a1b', .65, 0), 'bateria': ('#202124', .60, 0), 'deposito': ('#d5d6d0', .35, 0), 'tapon': ('#d8b21a', .5, 0), 'cobre': ('#a9643a', .4, .9),
     'franja': ('#f0b414', .28, 0), 'franja2': ('#111214', .28, 0), 'ambar': ('#e07a10', .18, 0), 'rojo_reflex': ('#8a0a0c', .18, 0), 'blanco_reflex': ('#dfe3e6', .14, .2),
     'espejo': ('#e6e9ec', .02, 1), 'antena': ('#0c0c0d', .4, 0), 'tuerca': ('#c8cbce', .25, 1), 'cardan': ('#2c2d2f', .5, .7), 'amortiguador': ('#c9a21a', .4, .2), 'muelle': ('#9a1c1c', .45, .2),

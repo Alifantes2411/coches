@@ -132,10 +132,11 @@ class Mecanica:
         xt = h.axle
         s._xbat = 0
         # la batería, por detrás del fondo del faro
-        F = getattr(s, '_fondo_faro', np.zeros((0, 3)))
-        F = F[abs(F[:, 1] - yb) < .16] if len(F) else F
+        F = s.region('faro').P
+        F = np.concatenate([F - [.140, 0, .02], getattr(s, '_fondo_faro', np.zeros((0, 3)))])
+        F = F[abs(F[:, 1] - yb + .03) < .14] if len(F) else F
         xf = min(x1 - .02, F[:, 0].min() - .125) if len(F) else x1 - .02
-        xf = max(xf, xt - .10)
+        xf = max(xf, xt - .16)
         p = np.array([xf, yb - .03, zcap(xf, yb - .02) - .20])
         put(box(p, (.20, .17, .17), .008), 'negro')
         s.quad(CH, p + [.045, 0, .0955], EY, -EX, .070, .036, EZ, 'Detail', 'etiqueta')
@@ -206,14 +207,14 @@ class Mecanica:
         if L[:, 1].min() < .47:
             zr1 = max(zr0 + .20, min(zr1, L[L[:, 1] < .50][:, 2].min() - .035))
         if zr1 + .05 > L[:, 2].min():
-            yl = min(yl, L[:, 1].min() - .02)
+            yl = min(yl, L[:, 1].min() - .075)
         if abs(z - (L[:, 2].min() + L[:, 2].max()) / 2) < np.ptp(L[:, 2]) / 2 + .07:
             z = L[:, 2].min() - .08
         s.add(CH, box((xr, 0, (zr0 + zr1) / 2), (.030, .84, zr1 - zr0), .004), 'negro')
         for sg in (1, -1):
             Q = np.array([[[xr + sg * .0165, y, zz] for y in (-.42, 0, .42)] for zz in (zr0, zr1)])
             m = grid(Q)
-            s.add(CH, m if m.N[:, 0].mean() * sg > 0 else Mesh(m.P, -m.N, m.T[:, ::-1]), 'radiador')
+            s.add(CH, m if m.N[:, 0].mean() * sg > 0 else Mesh(m.P, -m.N, m.T[:, ::-1]), 'condensador')
         for sg in (1, -1):
             s.add(CH, box((xr, sg * .445, (zr0 + zr1) / 2), (.045, .055, zr1 - zr0 + .01), .008), 'motor_negro')
         s.add(CH, box((xr + .005, 0, zr1 + .022), (.075, 2 * yl, .040), .010), 'bajos')
@@ -311,8 +312,11 @@ class Mecanica:
                 t = np.linspace(-np.pi / 2, np.pi / 2, 9)
                 s.lr(CH, sweep(np.stack([q0[0] + .022 * np.cos(t), q0[1] + .010 * np.sin(t), np.full(9, z)], 1), .006, .006, up=EZ, round_=2), 'cromo')
         # cierre y varilla del capó
-        s.add(CH, box((h.F - .245, 0, h.zN - .052), (.05, .09, .035), .006), 'acero')
-        s.add(CH, sweep(np.array([[h.F - .25, .50, h.zN - .075], [h.F - .27, -.32, h.zN - .070]]), .007, .007, round_=2), 'acero')
+        Q = s.M.P[(abs(s.M.P[:, 0] - h.F + .245) < .06) & (abs(s.M.P[:, 1]) < .55) & (s.M.P[:, 2] > h.zN - .25)]      # por debajo de la chapa, caiga como caiga el morro
+        zl = min(h.zN - .052, Q[abs(Q[:, 1]) < .10, 2].min() - .042) if len(Q) else h.zN - .052
+        zv = min(h.zN - .075, Q[:, 2].min() - .028) if len(Q) else h.zN - .075
+        s.add(CH, box((h.F - .245, 0, zl), (.05, .09, .035), .006), 'acero')
+        s.add(CH, sweep(np.array([[h.F - .25, .50, zv], [h.F - .27, -.32, zv + .005]]), .007, .007, round_=2), 'acero')
 
     def tornillo2(s, part, p, n, r, lr=False):
         M = coloca(lathe([(.0004, r * .5), (r * .8, r * .45), (r, r * .1), (r, 0)], 6, angle=25), np.asarray(p, float), n)

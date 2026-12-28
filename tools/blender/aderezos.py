@@ -64,7 +64,8 @@ class Aderezos:
         q, _ = s.en(s.arriba(), xb + .10, y)
         pen = np.clip((zb - q[:, Z]) / (xb - q[:, X] - 1e-9), 0, .32)         # el techo sigue con la caída que trae
         q, _ = s.en(s.arriba(), xb - c * .95, y)
-        pen = np.minimum(pen, np.maximum(-.12, ((zb - q[:, Z]) - .034 - H * .25) / (c * .95)))      # sobre un cristal tumbado se despega de él
+        pen = np.minimum(np.minimum(pen, .13), np.maximum(-.17, ((zb - q[:, Z]) - .052 - H * .30) / (c * .95)))      # sobre un cristal tumbado se despega de él: tiene que verse como alerón
+        pen = np.full_like(pen, pen[len(pen) // 2 - 6:len(pen) // 2 + 7].mean()) * (1 - .4 * abs(k) ** 4) + pen * .4 * abs(k) ** 4
         R = Patch(s.M.take(np.isin(s.zona, [ZONES['luneta'], ZONES['zaga']])), lambda P: P[:, [Y, Z]])
         bajo = R(np.stack([abs(y), zb - .058], 1))[0]
         L = c * (1 - .10 * k ** 2) * (1 - .55 * abs(k) ** 14)
@@ -98,6 +99,18 @@ class Aderezos:
             half = min(half, T.P[abs(T.P[:, Z] - zl) < .03][:, Y].max() - .010)
             y = half * k
             bx = s.zagaP(np.stack([np.linspace(0, half, 23), np.full(23, zl)], 1))[0][:, X]
+        if not h.deck:        # zaga tumbada: cola de pato que sale de la chapa por debajo de la luneta
+            zl += .012
+            pos = lambda dz: s.zagaP(np.stack([abs(y), np.full(45, zl + dz)], 1))[0] * np.stack([0 * y + 1, np.where(y < 0, -1, 1), 0 * y + 1], 1)
+            e = (1 - abs(k) ** 9)[:, None]
+            suave = lambda P: np.stack([np.stack([k ** 0, k ** 2, k ** 4, k ** 8], 1) @ np.linalg.lstsq(np.stack([k ** 0, k ** 2, k ** 4, k ** 8], 1), P[:, X], rcond=None)[0], y, P[:, Z]], 1)
+            pa, pm, pb, pz = pos(.030), suave(pos(.014)), suave(pos(0)), pos(-.038)
+            sal, alza = .030 + H * .75, .004 + H * .42
+            pu = pb + e * [-sal, 0, alza]
+            S = np.stack([pa + [.002, 0, .0002], pa + [-.003, 0, .0022], lerp(pm, pu, .22) + e * [0, 0, .004], lerp(pm, pu, .62) + e * [0, 0, .003], pu + [0, 0, .001], pu + [-.004, 0, -.003], pu + [-.002, 0, -.009],
+                          lerp(pb, pu, .5) + e * [0, 0, -.017], pz + [-.0015, 0, 0], pz + [.012, 0, .004]], 1)
+            s.add('Trunk_Lid', cerrado(S, 40), acab)
+            return
         bx = np.where(np.isnan(bx), np.nanmax(bx), bx)
         liso = lambda u, z: np.stack([u ** 0, u ** 2, u ** 4, u ** 8], 1) @ np.linalg.lstsq(np.stack([u ** 0, u ** 2, u ** 4, u ** 8], 1), z, rcond=None)[0]     # curva pareja y simétrica: el canto no hereda los escalones de la malla
         xe = np.interp(abs(y), np.linspace(0, half, 23), liso(np.linspace(0, 1, 23), bx)) + .006
@@ -110,8 +123,14 @@ class Aderezos:
         R = Patch(s.M.take(np.isin(s.zona, [ZONES['zaga']]) & (s.M.center()[:, Y] < half + .1)), lambda P: P[:, [Y, Z]])
         pz = R(np.stack([abs(y), pb[:, Z] - .026], 1))[0] * np.stack([0 * y + 1, np.where(y < 0, -1, 1), 0 * y + 1], 1)
         sube = H * e
+        caras = []            # cara de atrás: siempre por fuera de la chapa, aunque el canto de la tapa sea redondo
+        for t in (.25, .5, .75):
+            q = lerp(pb, pz, t) + np.outer(sube * .5 * (1 - t), EZ) - [.004, 0, 0]
+            for dz in (-.008, 0, .008):
+                q[:, X] = np.minimum(q[:, X], R(np.stack([abs(y), np.minimum(q[:, Z], pb[:, Z] - .003) + dz], 1))[0][:, X] - .004)
+            caras.append(q)
         S = np.stack([pa + [0, 0, -.003], pa + [-.008, 0, .0012], pm + np.outer(sube * .30 + .001, EZ), lerp(pm, pb, .62) + np.outer(sube * .66 + .001, EZ), pb + np.outer(sube, EZ) + [-.012, 0, .001],
-                      pb + np.outer(sube, EZ) + [-.017, 0, -.003], pb + np.outer(sube, EZ) + [-.0145, 0, -.009], lerp(pb, pz, .5) + np.outer(sube * .28, EZ) - [.004, 0, 0], pz + [-.0015, 0, 0], pz + [.012, 0, .004]], 1)
+                      pb + np.outer(sube, EZ) + [-.017, 0, -.003], pb + np.outer(sube, EZ) + [-.0145, 0, -.009], *caras, pz + [-.0015, 0, 0], pz + [.012, 0, .004]], 1)
         s.add('Trunk_Lid', cerrado(S, 40), acab)
 
     def gt(s, H=.20, cu=.27, half=.66, inc=.12, acab='Paint', pie='negro'):
