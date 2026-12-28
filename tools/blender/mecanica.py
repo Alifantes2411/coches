@@ -6,6 +6,7 @@ from cara import coloca, base
 from forma import ZONES
 from scipy.spatial import cKDTree
 from habitaculo import hacia
+from piezas import X, Z
 
 EX, EY, EZ = np.eye(3)
 
@@ -279,21 +280,29 @@ class Mecanica:
             eje = s.ejes[f'Door_{k}']
             borde = lambda z, lado: E.P[abs(E.P[:, 2] - z) < .035][np.argmin(E.P[abs(E.P[:, 2] - z) < .035][:, 0] * lado)]
             R = .045 if k == 'F' else .066
+
+            def brazo(R, g0, g1, z):      # arco alrededor del eje; se queda solo la parte que va por dentro de la chapa
+                a = np.radians(np.linspace(g0, g1, 40))
+                q = np.stack([eje[0] + R * np.cos(a), eje[1] + R * np.sin(a), np.full(40, z)], 1)
+                en = q[:, 1] < s.costado(q[:, [X, Z]])[0][:, 1] - .016
+                L = max(np.split(np.arange(40), np.flatnonzero(np.diff(en.astype(int))) + 1), key=lambda i: len(i) * en[i[0]])
+                return resample(q[L], 14) if en[L[0]] and len(L) > 9 else None
             libre = lambda z: k == 'R' or np.hypot(eje[0] + .06 - h.axle, z - s.zw) > s.Ra + .02      # si caería dentro del paso de rueda, no va
             for z in filter(libre, (pu['bajo'] + .15, h.crest(xa) - .16)):
-                a = np.radians(np.linspace(212, 318, 14))
-                q = np.stack([eje[0] + R * np.cos(a), eje[1] + R * np.sin(a), np.full(14, z)], 1)
+                q = brazo(R, 212, 318, z)
+                if q is None:
+                    continue
                 s.lr(f'Door_{k}%', sweep(q, .036, .007, up=unit(q - [eje[0], eje[1], z]), round_=False), 'acero')
-                s.lr(f'Door_{k}%', box(q[0] + [-.016, 0, 0], (.034, .008, .058), .002), 'Paint')
+                if q[0, 1] - .010 < s.costado(q[:1, [X, Z]] - [.033, 0])[0][0, 1] - .016:
+                    s.lr(f'Door_{k}%', box(q[0] + [-.016, 0, 0], (.034, .008, .058), .002), 'Paint')
                 if k == 'F':
                     b = borde(z, -1)
                     for dz in (-.030, .030):
                         s.tornillo2(CH, [b[0] + .0030, b[1] - .024, z + dz], -EX, .006)
             # tirante de freno de la puerta
             z = (pu['bajo'] + h.crest(xa)) / 2
-            a = np.radians(np.linspace(222, 300, 9))
-            q = np.stack([eje[0] + (R + .02) * np.cos(a), eje[1] + (R + .02) * np.sin(a), np.full(9, z)], 1)
-            if libre(z):
+            q = brazo(R + .02, 222, 300, z)
+            if libre(z) and q is not None:
                 s.lr(f'Door_{k}%', sweep(q, .018, .005, up=unit(q - [eje[0], eje[1], z]), round_=False), 'negro')
             # cerradura en el canto trasero y resbalón en el pilar
             z = h.crest(pu['xb'] if k == 'F' else pu['xe']) - .21

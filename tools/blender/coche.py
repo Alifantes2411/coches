@@ -8,7 +8,8 @@ from remates import Remates
 from habitaculo import Habitaculo
 from mecanica import Mecanica
 from montaje import Montaje
-from malla import unit
+from malla import Mesh, loops, resample, unit
+from chapa import JUNTA
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 CAT = json.load(open(os.path.join(AQUI, 'datos/catalogo.json')))
@@ -39,14 +40,18 @@ class Coche(Chapa, Cara, Ruedas, Remates, Habitaculo, Mecanica, Montaje):
 
     def ejes_bisagra(s):
         """Eje real de cada bisagra: justo por delante del borde fijo y a ras de la chapa, para que al abrir nada se cruce."""
-        s.ejes, s.topes = {}, {}
+        s.ejes, s.topes, h = {}, {}, s.s
         for k, reg in (('F', 'puertaF'), ('R', 'puertaR')):
             if not (s.lab == reg).any():
                 continue
             R = s.region(reg)
             x1 = R.P[:, 0].max()
             f = R.P[R.P[:, 0] > x1 - .06]
-            s.ejes[f'Door_{k}'] = np.array([x1 + .011, f[:, 1].max() - .006, 0.])
+            y = f[:, 1].max() - .006
+            q = s.c.get('aderezos', {}).get('aleta') or s.ad.get('aleta')
+            if q and k == 'F' and R.P[:, 0].max() > h.axle - s.Ra - q[0]:      # si el aletín pisa la puerta, el eje sale con él: si no, al abrir se clavaría en la aleta
+                y += q[1]
+            s.ejes[f'Door_{k}'] = np.array([x1 + .011, y, 0.])
             s.topes[f'Door_{k}'] = 64 if k == 'F' else 66
         H = s.region('capo')
         x0 = H.P[:, 0].min()
@@ -64,6 +69,37 @@ class Coche(Chapa, Cara, Ruedas, Remates, Habitaculo, Mecanica, Montaje):
             s.ejes['Trunk_Lid'] = np.array([x1 + (.024 if tipo == 'porton' else .012), 0, T.P[T.P[:, 0] > x1 - .25][:, 2].max() + (.004 if tipo == 'porton' else -.004)])
             s.topes['Trunk_Lid'] = 78 if tipo == 'porton' else 72
         s.signo = {'Hood': -1, 'Trunk_Lid': 1 if tipo != 'caja' else -1}
+
+    def despeja(s):
+        """Los cantos y forros que giran junto a su bisagra se recortan en cilindro alrededor del eje: nada queda más cerca de él que el filo de la chapa, y así al abrir no tocan el hueco."""
+        for k, reg in (('Door_F', ['puertaF']), ('Door_R', ['puertaR']), ('Hood', ['capo']), ('Trunk_Lid', ['porton', 'pilotoT'] + (['luneta', 'lunetaN'] if s.c['porton']['tipo'] == 'porton' else []))):
+            if k not in s.ejes or not np.isin(s.lab, reg).any():
+                continue
+            pu, R = k.startswith('Door'), s.region(*reg)
+            e, a, l = s.ejes[k], [0, 1] if pu else [0, 2], 2 if pu else 1     # el eje es vertical en las puertas y va de lado a lado en las tapas
+            B = np.concatenate([resample(R.P[L], 2600, True) for L in loops(R.T)])
+            if not pu:
+                B = B[abs(B[:, 1]) > 1e-3] if (abs(B[:, 1]) > 1e-3).any() else B
+            r = np.hypot(*(B[:, a] - e[a]).T)
+            u = np.linspace(B[:, l].min(), B[:, l].max(), 220)
+            ce = [abs(B[:, l] - v) < (u[1] - u[0]) * .55 for v in u]
+            f = np.array([r[c].min() if c.any() else 0 for c in ce]) + JUNTA
+            for p in [q for q in s.parts if q == k or q in (k + 'L', k + 'R')]:
+                L = s.parts[p]
+                for i, (m, *resto) in enumerate(L):
+                    if resto[3] in ('cara', 'herraje'):
+                        continue
+                    q = m.P * [1, -1 if p.endswith('R') and pu else 1, 1]
+                    d = q[:, a] - e[a]
+                    rr = np.hypot(*d.T)
+                    # solo lo que cuelga por dentro del eje; lo que ya está por fuera se aparta solo al girar
+                    falta = np.interp(abs(q[:, l]) if not pu else q[:, l], u, f) + .001 - rr
+                    x = (falta > 0) & (rr > 1e-4) & (d[:, 1] < 0 if k != 'Trunk_Lid' or s.signo[k] == 1 else d[:, 0] > 0)
+                    if not x.any() or falta[x].max() < .0004:
+                        continue
+                    n = d[x] / rr[x][:, None]
+                    q[np.ix_(x, a)] += n * falta[x][:, None]
+                    L[i] = (Mesh(q * [1, -1 if p.endswith('R') and pu else 1, 1], m.N, m.T, m.G), *resto)
 
     def abre(s, parte, giros):
         """Punto y giro de una pieza para una apertura 0..1. Los cristales y retrovisores van con su puerta."""
@@ -131,6 +167,7 @@ class Coche(Chapa, Cara, Ruedas, Remates, Habitaculo, Mecanica, Montaje):
         g('motor'), s.mecanica()
         s._mete = None
         g('herraje'), s.herrajes()
+        s.despeja()
         s.monta()
         if ao:
             s.oclusion()

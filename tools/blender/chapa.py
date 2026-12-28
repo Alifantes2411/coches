@@ -135,7 +135,7 @@ class Chapa(Car):
     def add(s, part, mesh, mat, col=None, uv=None):
         if mesh is not None and len(mesh.T):
             if s._mete is not None:
-                mesh = s.adentro(mesh, s._mete)
+                mesh = s.adentro(mesh, s._mete, 0 if part.startswith('Door') else .070)
             s.parts.setdefault(part, []).append((mesh, mat, col, uv, s._grupo, s._rasgo, s._ve))
 
     def fina(s, part, M, mat, basta=None, col=None, lado=True, matb=None):
@@ -147,15 +147,17 @@ class Chapa(Car):
             with s.ve('basto'):
                 f(part, basta, matb or mat, col)
 
-    def adentro(s, M, margen):
-        """Mete hacia dentro lo que asomaría por la chapa. Lo que cuelga por debajo no se toca."""
+    def adentro(s, M, margen, puerta=0):
+        """Mete hacia dentro lo que asomaría por la chapa. Lo que cuelga por debajo no se toca. `puerta`: margen donde la chapa es una puerta, que tiene su grosor y su panel."""
         if not hasattr(s, '_piel'):
             s._piel = cKDTree(s.M.P)
+            s._es_puerta = np.zeros(len(s.M.P), bool)
+            s._es_puerta[np.unique(s.M.T[np.isin(s.lab, ('puertaF', 'puertaR'))])] = True
         q = M.P * [1, 1, 1]
         q[:, 1] = abs(q[:, 1])
         d, i = s._piel.query(q)
         n = s.M.N[i]
-        f = ((q - s.M.P[i]) * n).sum(1) + margen
+        f = ((q - s.M.P[i]) * n).sum(1) + np.where(s._es_puerta[i], max(margen, puerta), margen)
         m = (f > 0) & (n[:, 2] > -.6) & (q[:, 2] > s.M.P[i][:, 2] - .10)
         if not m.any():
             return M
@@ -479,7 +481,7 @@ class Chapa(Car):
                 o = np.minimum(o, np.linalg.norm(p - q0 - t[:, None] * v, axis=1))
             return o
         for v in (.024, .040):
-            I = imprint(I, lambda P, N, v=v: nerv(P) - v, lambda m: d(m.center()) > margen - .01, size=.05, band=.004)
+            I = imprint(I, lambda P, N, v=v: nerv(P) - v, todo, size=.030, band=.004, quietos=lambda P: np.any([abs(d(P) - u) < 2e-4 for u in (margen, margen + .018)] + ([abs(nerv(P) - .024) < 2e-4] if v > .03 else []), 0))
         c = d(I.center())
         C = I.take((c > margen) & (nerv(I.center()) > .024))
         if not len(C.T):

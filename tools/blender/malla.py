@@ -260,8 +260,8 @@ def refine(M, f, zone, size, band, steps=3):
     return M
 
 
-def imprint(M, f, zone, size=.022, band=.006, snap=.18):
-    """Graba el contorno f(P, N)=0 en la malla: después ninguna cara de la zona lo cruza."""
+def imprint(M, f, zone, size=.022, band=.006, snap=.18, quietos=None):
+    """Graba el contorno f(P, N)=0 en la malla: después ninguna cara de la zona lo cruza. quietos(P) → vértices que no se pueden arrimar (los de una arista ya grabada: si se movieran, su reflejo saldría a mordiscos)."""
     M = refine(M, f, zone, size, band)
     T = M.T[zone(M)]
     if not len(T):
@@ -277,20 +277,34 @@ def imprint(M, f, zone, size=.022, band=.006, snap=.18):
     M = M.copy()
 
     def root(a, b, va, vb):
-        lo, hi, fa = np.zeros(len(a)), np.ones(len(a)), va
-        t = va / (va - vb)
-        for _ in range(7):
+        """Cruce exacto: cuerda con el truco de Illinois. A medias (partiendo por la mitad) quedaba hasta medio milímetro de error, y en un pliegue eso se ve en el reflejo."""
+        lo, hi, fl, fh, lado = np.zeros(len(a)), np.ones(len(a)), va.copy(), vb.copy(), np.zeros(len(a))
+        t = fl / (fl - fh)
+        for _ in range(9):
             p, n = _mid(M, a, b, t)
             ft = f(p, n)
-            same = ft * fa > 0
-            lo, hi = np.where(same, t, lo), np.where(same, hi, t)
-            t = (lo + hi) / 2
+            igual = ft * fl > 0
+            fh = np.where(igual, np.where(lado > 0, fh / 2, fh), ft)
+            fl = np.where(igual, ft, np.where(lado < 0, fl / 2, fl))
+            lo, hi = np.where(igual, t, lo), np.where(igual, hi, t)
+            lado = np.where(igual, 1, -1)
+            q = fl - fh
+            nt = np.where(abs(q) > 1e-14, lo + (hi - lo) * fl / np.where(abs(q) > 1e-14, q, 1), t)
+            t = np.where(abs(ft) < 1e-7, t, np.clip(nt, lo, hi))
+            if (abs(ft) < 1e-6).all():
+                break
         return t
     a, b = a[x], b[x]
     t = root(a, b, v[a], v[b])
     # los vértices casi pegados al contorno se llevan hasta él, para no dejar astillas
     near, d = np.where(t < .5, a, b), np.minimum(t, 1 - t)
     s = d < snap
+    if s.any():
+        p, n = _mid(M, a, b, t)
+        libre = ((M.N[near] * n).sum(1) > .9996) | (np.linalg.norm(M.P[near] - p, axis=1) < .0007)      # tampoco se arrima el que lleva otra normal: está en un pliegue
+        if quietos is not None:
+            libre &= ~quietos(M.P[near])
+        s &= libre
     if s.any():
         o = np.argsort(d[s])
         w, i = np.unique(near[s][o], return_index=True)

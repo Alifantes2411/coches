@@ -120,11 +120,15 @@ class Nervios:
             L = (0,)
         else:
             L = (-B / 2, B / 2)
+        filas = []
+        quietos = lambda P: np.any([abs(f(uv(P))[0] - d) < 1e-4 for d in filas], 0) if filas else np.zeros(len(P), bool)
         for d in L:
-            M = imprint(M, lambda P, N, d=d: np.where((P[:, Y] < h.W * .25) & (z == 'lado'), 1., f(uv(P))[0] - d), en, size=o.get('malla', .040), band=.004)
+            M = imprint(M, lambda P, N, d=d: np.where((P[:, Y] < h.W * .25) & (z == 'lado'), 1., f(uv(P))[0] - d), en, size=o.get('malla', .040), band=.004, quietos=quietos)
+            filas.append(d)
         # y más filas paralelas a la línea en la ladera: la normal solo cambia de fila a fila y el reflejo sale recto
         for d in {'pliegue': (-B * 1.05, -B * .72, -B * .4, -B * .18, A * .10, A * .28, A * .60), 'surco': (-B * 1.8, B * 1.8), 'concha': (-B * 1.04, -B * .72, -B * .38, A * .36, A * .70, A * 1.04), 'escalon': (0,), 'domo': (0,)}[tipo]:
-            M = imprint(M, lambda P, N, d=d: np.where((P[:, Y] < h.W * .25) & (z == 'lado'), 1., f(uv(P))[0] - d), en, size=.075, band=.0, snap=.34)
+            M = imprint(M, lambda P, N, d=d: np.where((P[:, Y] < h.W * .25) & (z == 'lado'), 1., f(uv(P))[0] - d), en, size=.075, band=.0, snap=.34, quietos=quietos)
+            filas.append(d)
         if tipo in ('concha',) or B > .03:
             M = refine(M, lambda P, N: f(uv(P))[0], en, .045, min(max(A, B), .12), 1)
 

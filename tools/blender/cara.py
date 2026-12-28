@@ -397,10 +397,11 @@ class Cara:
 
     # ---------------------------------------------------------------- parrillas y tomas
     def en_faro(s, q):
-        """Distancia en el frontal (y, z) al borde del faro más cercano; negativa dentro. Hay coches con los faros metidos en la parrilla."""
-        F = s.__dict__.get('_borde_faros')
+        """Distancia, en las coordenadas de la toma que se está haciendo, al borde del faro más cercano; negativa dentro. Hay coches con los faros metidos en la parrilla."""
+        k = s._plano.__name__
+        F = s._borde_faros.get(k)
         if F is None:
-            F = s._borde_faros = [sdf(R.P[L][:, 1:]) for R in trozos(s.region('faro')) for L in loops(R.T) if len(L) > 8] if (s.lab == 'faro').any() else []
+            F = s._borde_faros[k] = [sdf(s._plano(R.P[L])) for R in trozos(s.region('faro')) for L in loops(R.T) if len(L) > 8] if (s.lab == 'faro').any() else []
         q = np.atleast_2d(q) * 1.
         q[:, 0] = abs(q[:, 0])
         return np.min([f(q) for f in F], 0) if F else np.full(len(q), 9.)
@@ -489,7 +490,7 @@ class Cara:
 
     def tomas(s):
         h, c = s.s, s.c
-        s.pos_parrilla = None
+        s.pos_parrilla, s._borde_faros = None, {}
         for i, o in enumerate(c['tomas']):
             reg = f'toma{i}'
             if not (s.lab == reg).any():
@@ -499,7 +500,7 @@ class Cara:
             if cen:
                 R = R.both()
             f = s.yv if o.get('capo') else s.yz
-            P = Patch(R, f)
+            P, s._plano = Patch(R, f), f
             poly = o['poly']
             ra = o.get('rasgo', 'boca' if i else 'parrilla')
             part = o.get('pieza', 'Grille_Insert' if i == 0 else 'Bumper_Front')
@@ -561,13 +562,22 @@ class Cara:
                         q = R.P[L] + _inward(R, L) * (w * .30) + R.N[L] * .0015
                         q = resample(q, max(80, int(np.linalg.norm(np.diff(q, axis=0), axis=1).sum() / .010)), True)
                         _, k = cKDTree(R.P[L]).query(q)
-                        put(sweep(q, w, al, up=R.N[L[k]], closed=True, round_=3), a)
+                        n, v = R.N[L[k]], s.en_faro(f(q)) > w * .30 + .004       # alrededor del faro no: ya lleva su propio aro
+                        if v.all():
+                            put(sweep(q, w, al, up=n, closed=True, round_=3), a)
+                            continue
+                        g = -np.argmin(v)
+                        q, n, v = np.roll(q, g, 0), np.roll(n, g, 0), np.roll(v, g)
+                        e = np.flatnonzero(np.diff(np.concatenate([[0], v.astype(int), [0]])))
+                        for j, m in zip(e[::2], e[1::2]):
+                            if m - j > 6:
+                                put(sweep(q[j:m], w, al, up=n[j:m], round_=3), a)
             with s.rasgo(ra + '_barra', len(o.get('barras', []))):
                 for b in o.get('barras', []):   # barras grandes: (altura relativa, grueso, acabado)
                     v = lerp(ip[:, 1].min(), ip[:, 1].max(), b[0])
                     a0, a1 = ip[:, 0].min() - .01, ip[:, 0].max() + .01
-                    for t0, t1 in cruces(ip, (a0, v), (a1, v)):
-                        q = np.linspace(a0 + (a1 - a0) * t0, a0 + (a1 - a0) * t1, 60)
+                    for t0, t1 in [(u[0], w[0]) for r0, r1 in cruces(ip, (a0, v), (a1, v)) for u, w in s.sin_faro(np.array([a0 + (a1 - a0) * r0, v]), np.array([a0 + (a1 - a0) * r1, v]))]:
+                        q = np.linspace(t0, t1, 60)
                         p, n = P(np.stack([q, np.full(60, v)], 1), -.006)
                         put(sweep(p, b[1], .018, up=n, round_=3), b[2])
             if o.get('partida'):
@@ -585,6 +595,8 @@ class Cara:
             R = s.region(reg)
             R = R.both() if cen else R
             P, D, tipo = Patch(R, s.yz), o.get('hondo', .030), o['tipo']
+            s._borde_faros = {'yz': []}
+            s._plano = s.yz
             put = (lambda m, a, col=None: s.add('Bumper_Rear', m, a, col)) if cen else (lambda m, a, col=None: s.lr('Bumper_Rear', m, a, col))
             luz_ = tipo in ('niebla', 'reflex')
             D = .012 if luz_ else D
@@ -652,7 +664,8 @@ class Cara:
         for y, z in L:
             M = s.M.take(np.isin(s.lab, ['toma0', 'paraF', 'capo', 'faro']))
             i = cKDTree(M.P[:, 1:]).query([abs(y), z])[1]
-            p = np.array([M.P[i, 0] + .012, y, z])
+            en_capo = s.verts('capo').query([M.P[i, 0], abs(y), M.P[i, 2]])[0] < .03
+            p = np.array([M.P[i, 0] + (.068 if en_capo else .012), y, z])      # delante del capó va sobre su soporte, sin meterse en él: si no, no se podría abrir
             a = FW
             put = lambda pr, ac, n=40, an=40: s.add(part, coloca(cuenco(pr, n, angle=an), p, a), ac)
             put([(r * .30, -.060), (r * .62, -.055), (r * .94, -.022), (r * 1.03, .004), (r * 1.03, .018), (r * .97, .020), (r * .955, .012)], acab)

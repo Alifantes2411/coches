@@ -123,8 +123,13 @@ def faros_tapados(k):
     o = np.cumsum([0] + [len(m['P']) for m in M])
     t = BVHTree.FromPolygons(np.concatenate([m['P'] for m in M]).tolist(), np.concatenate([m['T'] + a for m, a in zip(M, o)]).tolist(), epsilon=0)
     de = np.concatenate([np.full(len(m['T']), m['parte'] == 'Headlight_L' or m['tes'] == 'hueco') for m in M])       # el fondo negro de la cuenca es del faro, no lo tapa
-    C = np.concatenate([p[q].mean(1) for p, q in L])
-    C, mal, n = C[::max(1, len(C) // 500)], 0, 0
+    F = np.concatenate([p[q] for p, q in L])
+    w = np.linalg.norm(np.cross(F[:, 1] - F[:, 0], F[:, 2] - F[:, 0]), axis=1)
+    az = np.random.default_rng(7)
+    u, v = az.random((2, 700))
+    u, v = np.where(u + v > 1, 1 - u, u), np.where(u + v > 1, 1 - v, v)
+    F = F[az.choice(len(F), 700, p=w / w.sum())]            # por superficie: si se cuenta por triángulos, manda el borde, que es donde hay más
+    C, mal, n = F[:, 0] + (F[:, 1] - F[:, 0]) * u[:, None] + (F[:, 2] - F[:, 0]) * v[:, None], 0, 0
     for d in ((-1, 0, -.08), (-.92, .30, -.12), (-.92, -.30, -.12)):
         d = np.array(d) / np.linalg.norm(d)
         for c in C:

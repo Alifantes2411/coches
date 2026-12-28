@@ -401,6 +401,8 @@ class Remates(Aderezos):
                     ze, falta = ze + b, falta - b
                 e['tras'] = (ze, max(.026, re_ - max(0, falta) / 2))
         m['tras'], m['luz'] = z, luz
+        if s.c['porton']['tipo'] == 'caja' and m.get('pieza') == 'Bumper_Rear':      # el portón de la caja baja hasta quedar tumbado: la matrícula, por debajo
+            z = m['tras'] = min(z, s.ejes['Trunk_Lid'][2] - .092)
         p, n = s.zagaP(np.array([[0.004, z]]))
         with s.rasgo('matricula_tras'):
             s.placa(m.get('pieza', 'Trunk_Lid'), p[0] + unit(n[0] * [1, 0, 1]) * .008, n[0] * [1, 0, .6])
@@ -556,7 +558,9 @@ class Remates(Aderezos):
         s._rasgo = 'antena'
         s.tiene['antena'] = 1
         an = c.get('antena', {'tipo': 'varilla'})
-        x = an.get('x', h.xq + .16 if not h.deck else h.xq + .10)
+        x = an.get('x', h.xq + .16 if not h.deck else h.xq + (.10 if an['tipo'] != 'varilla' else .34))
+        if an['tipo'] == 'varilla' and s.c['porton']['tipo'] != 'caja':      # la varilla no puede quedar donde sube la tapa con su alerón
+            x = max(x, s.ejes['Trunk_Lid'][0] + (.58 if h.deck else .46))
         p, n = s.techoP(np.array([[x, .002]]))
         p = p[0] * [1, 0, 1]
         if an['tipo'] == 'varilla':
@@ -755,7 +759,12 @@ class Remates(Aderezos):
         y = p[:, 1]
         t = abs(np.linspace(-1, 1, 24))
         sl = sale * (1 - .55 * smooth(.88, 1, t)) + .010 * smooth(.6, .95, t)
-        f = [(-.02, .078), (.004, .074), (1., .030), (1.02, .014), (.9, .000), (-3.2, .004)]
+        # nunca por encima del canto bajo de las puertas: si no, al abrirlas lo cortarían
+        E = s.region('puertaF', 'puertaR').P
+        zp = np.array([min([E[abs(E[:, 0] - v) < .05][:, 2].min()] if (abs(E[:, 0] - v) < .05).any() else [9.]) for v in x])
+        zp = np.minimum.reduce([np.pad(zp, 2, 'edge')[i:i + 24] for i in range(5)])
+        alto = np.clip((zp - JUNTA - .003 - zb) / .078, .30, 1)
+        f = [(-.02, .078 * alto), (.004, .074 * alto), (1., .030 * alto), (1.02, .014 * alto), (.9, .000), (-3.2, .004)]
         S = np.stack([np.stack([x, y + (sl * a if a > 0 else sale * a), zb + b], 1) for a, b in f], 1)
         s.lr('Chassis_Core', tubo(S, angle=30), acab)
 
@@ -796,6 +805,43 @@ class Remates(Aderezos):
             S = np.stack([np.stack([L[:, 0], np.full(5, yy + e), L[:, 1]], 1) for e in (-.005, .005)])
             s.add('Bumper_Rear', orient_local(grid(S, closed_v=True, angle=25, cap=3), resample(S.mean(1), 4)), 'negro')
 
+    def parte_aletin(s, m, k):
+        """El aletín que cruza el canto de una puerta se corta por la junta, y su trozo se va con la puerta."""
+        out = []
+        for d in ('F', 'R'):
+            if not (s.lab == f'puerta{d}').any():
+                continue
+            R = s.region(f'puerta{d}')
+            f = sdf(R.P[max(loops(R.T), key=len)][:, [X, Z]])
+            g = lambda P, N=None: f(P[:, [X, Z]])
+            if (g(m.P) < -JUNTA).mean() < .01:
+                continue
+            todo = lambda M: np.ones(len(M.T), bool)
+            for v in (-JUNTA, JUNTA):
+                m = imprint(m, lambda P, N, v=v: g(P) - v, todo, size=.012, band=.003)
+            c = g(m.center())
+            trozo, resto = m.take(c < -JUNTA), m.take(c > JUNTA)
+            pared = []
+            for M, v in ((trozo, -JUNTA), (resto, JUNTA)):      # canto del corte: del aletín a la chapa
+                for L in loops(M.T):
+                    L = np.array(L)
+                    en = abs(g(M.P[L]) - v) < 6e-4
+                    e = np.flatnonzero(en & np.roll(en, -1))
+                    if not len(e):
+                        continue
+                    a, b = M.P[L[e]], M.P[L[(e + 1) % len(L)]]
+                    ya, yb = (np.minimum(s.costado(w[:, [X, Z]])[0][:, 1] - .004, w[:, 1]) for w in (a, b))
+                    a2, b2 = np.stack([a[:, 0], ya, a[:, 2]], 1), np.stack([b[:, 0], yb, b[:, 2]], 1)
+                    n = len(e)
+                    P = np.concatenate([a, b, b2, a2])
+                    i = np.arange(n)
+                    pared.append((v, Mesh(P, np.zeros_like(P), np.concatenate([np.stack([i, i + 2 * n, i + n], 1), np.stack([i, i + 3 * n, i + 2 * n], 1)])).renormal(40)))
+            w = [p for v, p in pared if v < 0]
+            out.append((f'Door_{d}%', join([trozo] + w) if w else trozo))
+            w = [p for v, p in pared if v > 0]
+            m = join([resto] + w) if w else resto
+        return m, out
+
     def aletines(s, q):
         """Aletines sobre los pasos de rueda, atornillados."""
         h = s.s
@@ -816,13 +862,22 @@ class Remates(Aderezos):
             m = tira(f, ['x'] * 7, 28, cerrada=False)[0][0]
             if m.N[:, 1].mean() < 0:
                 m = Mesh(m.P, -m.N, m.T[:, ::-1])
-            s.lr(f'Fender_{k}%', m, ac)
+            aleta, puerta = s.parte_aletin(m, k)
+            s.lr(f'Fender_{k}%', aleta, ac)
+            for pz, M in puerta:
+                s.lr(pz, M, ac)
+
+            def de(p):      # pieza a la que va atornillado
+                for pz, M in puerta:
+                    if (np.linalg.norm(M.P[:, [X, Z]] - np.asarray(p)[[0, 2]], axis=1) < .012).any():
+                        return pz
+                return f'Fender_{k}%'
             # remates de los extremos y tornillos
             for i in (0, -1):
                 e = np.array([g[i] for g in f])
                 d = disc(e, (0, 0, -1.))
-                s.lr(f'Fender_{k}%', d, ac)
+                s.lr(de(e[1]), d, ac)
             for i in range(4, 42, 5):
                 p = f[2][i] * .4 + f[3][i] * .6
                 n = unit(np.array([rad[i, 0] * .35, 1, rad[i, 2] * .35]))
-                s.lr(f'Fender_{k}%', coloca(lathe([(.0004, .004), (.006, .0035), (.0085, 0)], 10, angle=50), p, n), 'acero')
+                s.lr(de(p), coloca(lathe([(.0004, .004), (.006, .0035), (.0085, 0)], 10, angle=50), p, n), 'acero')

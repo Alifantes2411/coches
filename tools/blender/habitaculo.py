@@ -115,6 +115,7 @@ class Habitaculo:
         P = np.array([[[x0, -w, zs], [x0, w, zs]], [[x0 + .04, -w, zs + .35], [x0 + .04, w, zs + .35]], [[x0 + .02, -w, zt], [x0 + .02, w, zt]]])
         s.add(I, hacia(grid(P, angle=20), -EX), 'moqueta')
         xa = s.c['puertas']['xa']
+        w = min(w, s.costado(np.array([[xa - .050, v] for v in np.linspace(zs + .10, zt - .02, 6)]))[0][:, 1].min() - .086)      # detrás del panel de la puerta
         P = np.array([[[x0 + .03, w, zs], [x0 + .03, w, zt]], [[xa - .050, w, zs], [xa - .050, w, zt]]])
         s.lr(I, hacia(grid(P, angle=20), -EY), 'plastico_int')
         for sg in (1, -1):
@@ -387,18 +388,36 @@ class Habitaculo:
             z0 = pu['bajo']
             bl = h.crest((xa + xb) / 2)
             put = lambda m, a: s.lr(part, m, a)
-            sobre = lambda x, z, d=0: P(np.stack([np.atleast_1d(x), np.broadcast_to(z, np.shape(np.atleast_1d(x)))], 1), d)
+
+            def sobre(x, z, d=0, aire=.030):      # el canto de la puerta puede ir inclinado: cada cosa se queda dentro del panel que hay a su altura
+                x = np.atleast_1d(np.asarray(x, float))
+                f = I.P[abs(I.P[:, 2] - z) < .045][:, 0]
+                if len(f) > 3 and np.ptp(f) > 2 * aire + .06:
+                    a, b = f.min() + aire, f.max() - aire
+                    if len(x) > 2:
+                        t = (x - x.min()) / max(np.ptp(x), 1e-9)
+                        a, b = max(a, x.min()), min(b, x.max())
+                        x = a + (b - a) * t if b > a else x
+                    else:
+                        x = np.clip(x, a, b)
+                return P(np.stack([x, np.full(len(x), float(z))], 1), d)
             x = np.linspace(xa - .16, xb + .07, 22)
             p, n = sobre(x, bl - .235)
             t = abs(np.linspace(-1, 1, 22))
             put(sweep(p + n * .018 + [0, 0, .010], .062, .050, up=np.repeat([EZ], 22, 0), round_=3, taper=1 - .45 * t ** 5), 'puerta_int')
             p, n = sobre(np.linspace(xa - .10, xb + .05, 22), bl - .135)
-            put(sweep(p + n * .002, .130, .012, up=n, taper=1 - .3 * t ** 6), 'asiento')
+            filas = []        # paño acolchado: se amolda al panel también de arriba abajo; plano, la curva del panel lo cortaría a mordiscos
+            for v in (-1, -.985, -.93, -.80, -.45, 0, .45, .80, .93, .985, 1):
+                alto_ = .065 * (1 - .3 * t ** 6)
+                q, m = P(np.stack([p[:, 0], p[:, 2] + v * alto_], 1))
+                filas.append(q + m * (.0135 * (1 - abs(v) ** 5) * (1 - t ** 14) - (.004 if abs(v) == 1 else -.002))[:, None])
+            G = grid(np.array(filas), angle=40)
+            put(hacia(G, n.mean(0)), 'asiento')
             for dz in (-.0665, .0665):
                 s.hilo((p + n * .0085 + [0, 0, dz])[2:-2], None, n[2:-2], lado=part)
             p, n = sobre(np.linspace(xa - .15, xa - .24, 7), bl - .075)
             put(sweep(p + n * .010, .020, .012, up=n, taper=[.7, .9, 1, 1, 1, .9, .7]), 'cromo')
-            p, n = sobre(np.array([xa - .19 if k == 'F' else xa - .15]), z0 + .165)
+            p, n = sobre(np.array([xa - .19 if k == 'F' else xa - .15]), z0 + .165, aire=.115)
             put(coloca(lathe([(.078, .0), (.077, .007), (.072, .009), (.066, .006), (.045, .010), (.0004, .012)], 40, angle=50), p[0], n[0]), 'negro')
             B = base(n[0])
             for rr, m in ((.020, 8), (.034, 14), (.048, 20), (.060, 26)):   # rejilla del altavoz
