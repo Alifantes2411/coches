@@ -2,15 +2,21 @@
 "akane": {
 "estado": "con avisos",
 "avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 1 %",
+""
+]
+},
 "aperturas": {
 "Trunk_Lid": [
 [
 0.3,
 "Chassis_Core",
-69,
+73,
 [
 -1.37,
-0.01,
+0.0,
 1.28
 ],
 [
@@ -24,44 +30,51 @@
 },
 "error": null,
 "paso": "exportar",
-"triangulos": 614586,
+"triangulos": 618878,
 "rasgos": 25,
-"segundos": 14.0,
+"segundos": 22.5,
 "lod0": {
-"triangulos": 747226,
-"guardados": 211204,
-"vertices": 283353,
-"comunes": 461
+"triangulos": 751518,
+"guardados": 215472,
+"vertices": 285477,
+"comunes": 459
 },
 "lod1": {
-"triangulos": 95739
+"triangulos": 69149
 },
 "lod2": {
-"triangulos": 22040
+"triangulos": 19207
 },
-"bytes": 814756
+"bytes": 871531
 },
 "akatsuki": {
-"estado": "construido",
-"avisos": {},
+"estado": "con avisos",
+"avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 9 %",
+""
+]
+}
+},
 "error": null,
 "paso": "exportar",
-"triangulos": 621376,
+"triangulos": 627559,
 "rasgos": 25,
-"segundos": 26.7,
+"segundos": 21.7,
 "lod0": {
-"triangulos": 697696,
-"guardados": 227342,
-"vertices": 304295,
-"comunes": 556
+"triangulos": 703879,
+"guardados": 243211,
+"vertices": 333896,
+"comunes": 518
 },
 "lod1": {
-"triangulos": 79467
+"triangulos": 75891
 },
 "lod2": {
-"triangulos": 21450
+"triangulos": 20769
 },
-"bytes": 873890
+"bytes": 909596
 },
 "akebono": {
 "estado": "construido",
@@ -159,26 +172,33 @@
 "segundos": 20.6
 },
 "ankersturm": {
-"estado": "construido",
-"avisos": {},
+"estado": "con avisos",
+"avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 14 %",
+""
+]
+}
+},
 "error": null,
 "paso": "exportar",
-"triangulos": 730901,
+"triangulos": 736342,
 "rasgos": 32,
-"segundos": 23.0,
+"segundos": 22.3,
 "lod0": {
-"triangulos": 804661,
-"guardados": 255707,
-"vertices": 352165,
-"comunes": 579
+"triangulos": 810102,
+"guardados": 252276,
+"vertices": 331040,
+"comunes": 585
 },
 "lod1": {
-"triangulos": 96600
+"triangulos": 90864
 },
 "lod2": {
-"triangulos": 27258
+"triangulos": 26612
 },
-"bytes": 960199
+"bytes": 929989
 },
 "arashi": {
 "estado": "construido",
@@ -203,7 +223,7 @@
 "bytes": 882576
 },
 "ardesia": {
-"estado": "con avisos",
+"estado": "fallo",
 "avisos": {
 "aperturas": {
 "Door_FL": [
@@ -225,24 +245,24 @@
 ]
 }
 },
-"error": null,
+"error": "KeyError: 'Chassis_Core'",
 "paso": "exportar",
 "triangulos": 584701,
 "rasgos": 24,
 "segundos": 38.9,
 "lod0": {
-"triangulos": 661021,
-"guardados": 181473,
-"vertices": 248175,
-"comunes": 545
+"triangulos": 663250,
+"guardados": 176794,
+"vertices": 221753,
+"comunes": 553
 },
 "lod1": {
-"triangulos": 79070
+"triangulos": 75321
 },
 "lod2": {
-"triangulos": 21572
+"triangulos": 21169
 },
-"bytes": 755728
+"bytes": 715299
 },
 "barami": {
 "estado": "fallo",
@@ -401,26 +421,32 @@
 "brindille": {
 "paso": "exportar",
 "lod0": {
-"triangulos": 668719,
-"guardados": 150146,
-"vertices": 194599,
-"comunes": 562
+"triangulos": 680261,
+"guardados": 156410,
+"vertices": 199336,
+"comunes": 564
 },
 "lod1": {
-"triangulos": 98483
+"triangulos": 72690
 },
 "lod2": {
-"triangulos": 21115
+"triangulos": 19206
 },
-"bytes": 625731,
+"bytes": 667470,
 "estado": "con avisos",
 "avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 3 %",
+""
+]
+},
 "aperturas": {
 "Trunk_Lid": [
 [
 0.3,
 "Chassis_Core",
-72,
+73,
 [
 -1.39,
 -0.02,
@@ -436,9 +462,9 @@
 }
 },
 "error": null,
-"triangulos": 538639,
+"triangulos": 550181,
 "rasgos": 25,
-"segundos": 14.9
+"segundos": 28.3
 },
 "brocken": {
 "estado": "con avisos",
@@ -533,48 +559,55 @@
 "bytes": 811581
 },
 "cabriole": {
-"estado": "construido",
+"estado": "fallo",
 "avisos": {},
-"error": null,
+"error": "KeyError: 'Chassis_Core'",
 "paso": "exportar",
 "triangulos": 624362,
 "rasgos": 23,
 "segundos": 14.5,
 "lod0": {
-"triangulos": 757002,
-"guardados": 200599,
-"vertices": 292821,
-"comunes": 470
+"triangulos": 757853,
+"guardados": 207810,
+"vertices": 296999,
+"comunes": 461
 },
 "lod1": {
-"triangulos": 72250
+"triangulos": 68237
 },
 "lod2": {
-"triangulos": 19656
+"triangulos": 18776
 },
-"bytes": 866273
+"bytes": 871648
 },
 "cabriolers": {
-"estado": "construido",
-"avisos": {},
+"estado": "con avisos",
+"avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 10 %",
+""
+]
+}
+},
 "error": null,
 "paso": "exportar",
-"triangulos": 647314,
+"triangulos": 649128,
 "rasgos": 28,
-"segundos": 24.0,
+"segundos": 23.8,
 "lod0": {
-"triangulos": 777394,
-"guardados": 223635,
-"vertices": 321598,
-"comunes": 469
+"triangulos": 779208,
+"guardados": 231279,
+"vertices": 334864,
+"comunes": 446
 },
 "lod1": {
-"triangulos": 80182
+"triangulos": 75369
 },
 "lod2": {
-"triangulos": 22902
+"triangulos": 21979
 },
-"bytes": 958467
+"bytes": 968379
 },
 "cardon": {
 "estado": "construido",
@@ -703,26 +736,26 @@
 "bytes": 763310
 },
 "diamondback": {
-"estado": "construido",
+"estado": "fallo",
 "avisos": {},
-"error": null,
+"error": "KeyError: 'Chassis_Core'",
 "paso": "exportar",
 "triangulos": 736310,
 "rasgos": 32,
 "segundos": 20.6,
 "lod0": {
-"triangulos": 814302,
-"guardados": 299449,
-"vertices": 369752,
-"comunes": 509
+"triangulos": 815344,
+"guardados": 293319,
+"vertices": 359284,
+"comunes": 522
 },
 "lod1": {
-"triangulos": 89535
+"triangulos": 89683
 },
 "lod2": {
-"triangulos": 26893
+"triangulos": 26894
 },
-"bytes": 1049915
+"bytes": 1033122
 },
 "drywash": {
 "paso": "exportar",
@@ -831,52 +864,65 @@
 "bytes": 710866
 },
 "dunlin": {
-"estado": "construido",
-"avisos": {},
+"estado": "con avisos",
+"avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 15 %",
+""
+]
+}
+},
 "error": null,
 "paso": "exportar",
-"triangulos": 556138,
+"triangulos": 558628,
 "rasgos": 27,
-"segundos": 58.4,
+"segundos": 18.2,
 "lod0": {
-"triangulos": 686218,
-"guardados": 166652,
-"vertices": 227444,
-"comunes": 481
+"triangulos": 688708,
+"guardados": 172566,
+"vertices": 224644,
+"comunes": 473
 },
 "lod1": {
-"triangulos": 73636
+"triangulos": 71646
 },
 "lod2": {
-"triangulos": 19503
+"triangulos": 19155
 },
-"bytes": 668530
+"bytes": 673611
 },
 "falcata": {
-"estado": "construido",
+"estado": "fallo",
 "avisos": {},
-"error": null,
+"error": "KeyError: 'Chassis_Core'",
 "paso": "exportar",
 "triangulos": 558221,
 "rasgos": 24,
 "segundos": 33.8,
 "lod0": {
-"triangulos": 633150,
-"guardados": 197863,
-"vertices": 244744,
-"comunes": 464
+"triangulos": 633444,
+"guardados": 186883,
+"vertices": 208784,
+"comunes": 475
 },
 "lod1": {
-"triangulos": 71699
+"triangulos": 71789
 },
 "lod2": {
-"triangulos": 20354
+"triangulos": 20334
 },
-"bytes": 725938
+"bytes": 694579
 },
 "falter": {
 "estado": "con avisos",
 "avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 3 %",
+""
+]
+},
 "aperturas": {
 "Trunk_Lid": [
 [
@@ -899,44 +945,51 @@
 },
 "error": null,
 "paso": "exportar",
-"triangulos": 668365,
+"triangulos": 671923,
 "rasgos": 26,
-"segundos": 14.1,
+"segundos": 30.9,
 "lod0": {
-"triangulos": 801005,
-"guardados": 210174,
-"vertices": 271835,
-"comunes": 565
+"triangulos": 804563,
+"guardados": 212402,
+"vertices": 270484,
+"comunes": 566
 },
 "lod1": {
-"triangulos": 114809
+"triangulos": 81166
 },
 "lod2": {
-"triangulos": 26815
+"triangulos": 23485
 },
-"bytes": 781482
+"bytes": 821734
 },
 "farruca": {
-"estado": "construido",
-"avisos": {},
+"estado": "con avisos",
+"avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 6 %",
+""
+]
+}
+},
 "error": null,
 "paso": "exportar",
-"triangulos": 562831,
+"triangulos": 567335,
 "rasgos": 23,
-"segundos": 14.2,
+"segundos": 22.5,
 "lod0": {
-"triangulos": 695471,
-"guardados": 172281,
-"vertices": 240840,
-"comunes": 459
+"triangulos": 699975,
+"guardados": 164332,
+"vertices": 211676,
+"comunes": 471
 },
 "lod1": {
-"triangulos": 94024
+"triangulos": 68302
 },
 "lod2": {
-"triangulos": 21275
+"triangulos": 18755
 },
-"bytes": 755249
+"bytes": 752971
 },
 "fieldfare": {
 "estado": "construido",
@@ -1114,26 +1167,33 @@
 "bytes": 826994
 },
 "giboulee": {
-"estado": "construido",
-"avisos": {},
+"estado": "con avisos",
+"avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 2 %",
+""
+]
+}
+},
 "error": null,
 "paso": "exportar",
-"triangulos": 556591,
+"triangulos": 564733,
 "rasgos": 26,
-"segundos": 39.4,
+"segundos": 19.8,
 "lod0": {
-"triangulos": 663087,
-"guardados": 151893,
-"vertices": 190346,
-"comunes": 573
+"triangulos": 671229,
+"guardados": 189582,
+"vertices": 252171,
+"comunes": 502
 },
 "lod1": {
-"triangulos": 76601
+"triangulos": 75178
 },
 "lod2": {
-"triangulos": 20597
+"triangulos": 20587
 },
-"bytes": 629457
+"bytes": 721724
 },
 "habr": {
 "estado": "construido",
@@ -1158,26 +1218,26 @@
 "bytes": 881977
 },
 "hakobu": {
-"estado": "construido",
+"estado": "fallo",
 "avisos": {},
-"error": null,
+"error": "KeyError: 'Chassis_Core'",
 "paso": "exportar",
 "triangulos": 669005,
 "rasgos": 24,
 "segundos": 19.9,
 "lod0": {
-"triangulos": 780621,
-"guardados": 233166,
-"vertices": 287961,
-"comunes": 572
+"triangulos": 806624,
+"guardados": 232624,
+"vertices": 292520,
+"comunes": 579
 },
 "lod1": {
-"triangulos": 79272
+"triangulos": 80301
 },
 "lod2": {
-"triangulos": 22868
+"triangulos": 23170
 },
-"bytes": 825234
+"bytes": 815279
 },
 "halla": {
 "estado": "construido",
@@ -1231,26 +1291,33 @@
 "segundos": 30.1
 },
 "hinata": {
-"estado": "construido",
-"avisos": {},
+"estado": "con avisos",
+"avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 3 %",
+""
+]
+}
+},
 "error": null,
 "paso": "exportar",
-"triangulos": 617220,
+"triangulos": 625475,
 "rasgos": 24,
-"segundos": 25.2,
+"segundos": 26.6,
 "lod0": {
-"triangulos": 747300,
-"guardados": 182463,
-"vertices": 230617,
+"triangulos": 755555,
+"guardados": 188468,
+"vertices": 232043,
 "comunes": 575
 },
 "lod1": {
-"triangulos": 109363
+"triangulos": 77921
 },
 "lod2": {
-"triangulos": 25347
+"triangulos": 22496
 },
-"bytes": 729921
+"bytes": 765954
 },
 "holme": {
 "estado": "con avisos",
@@ -1473,26 +1540,33 @@
 "bytes": 882599
 },
 "jota": {
-"estado": "construido",
-"avisos": {},
+"estado": "con avisos",
+"avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 7 %",
+""
+]
+}
+},
 "error": null,
-"paso": "exportar",
-"triangulos": 605886,
+"paso": "comprobar",
+"triangulos": 607535,
 "rasgos": 26,
-"segundos": 15.9,
+"segundos": 20.1,
 "lod0": {
-"triangulos": 738526,
-"guardados": 204880,
-"vertices": 295843,
-"comunes": 451
+"triangulos": 740175,
+"guardados": 198657,
+"vertices": 272144,
+"comunes": 458
 },
 "lod1": {
-"triangulos": 76454
+"triangulos": 71936
 },
 "lod2": {
-"triangulos": 20981
+"triangulos": 20191
 },
-"bytes": 857235
+"bytes": 817195
 },
 "kaede": {
 "estado": "construido",
@@ -1539,13 +1613,33 @@
 "bytes": 761214
 },
 "kaiku": {
-"estado": "construido",
-"paso": "comprobar",
+"estado": "con avisos",
+"paso": "exportar",
 "error": null,
-"avisos": {},
-"triangulos": 660640,
+"avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 14 %",
+""
+]
+}
+},
+"triangulos": 671892,
 "rasgos": 26,
-"segundos": 31.6
+"segundos": 26.5,
+"lod0": {
+"triangulos": 748212,
+"guardados": 249863,
+"vertices": 337874,
+"comunes": 558
+},
+"lod1": {
+"triangulos": 81200
+},
+"lod2": {
+"triangulos": 21563
+},
+"bytes": 1050908
 },
 "kaminari": {
 "estado": "con avisos",
@@ -1689,6 +1783,12 @@
 "komichi": {
 "estado": "con avisos",
 "avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 2 %",
+""
+]
+},
 "aperturas": {
 "Trunk_Lid": [
 [
@@ -1711,22 +1811,22 @@
 },
 "error": null,
 "paso": "exportar",
-"triangulos": 647923,
+"triangulos": 653318,
 "rasgos": 24,
-"segundos": 14.1,
+"segundos": 25.1,
 "lod0": {
-"triangulos": 780563,
-"guardados": 189620,
-"vertices": 255852,
-"comunes": 566
+"triangulos": 785958,
+"guardados": 192185,
+"vertices": 252969,
+"comunes": 570
 },
 "lod1": {
-"triangulos": 103977
+"triangulos": 74852
 },
 "lod2": {
-"triangulos": 24558
+"triangulos": 21672
 },
-"bytes": 752429
+"bytes": 777570
 },
 "koppie": {
 "estado": "con avisos",
@@ -1788,26 +1888,33 @@
 "bytes": 758694
 },
 "libellule": {
-"estado": "construido",
-"avisos": {},
+"estado": "con avisos",
+"avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 10 %",
+""
+]
+}
+},
 "error": null,
 "paso": "exportar",
-"triangulos": 516838,
+"triangulos": 527350,
 "rasgos": 26,
-"segundos": 23.2,
+"segundos": 18.4,
 "lod0": {
-"triangulos": 649478,
-"guardados": 155284,
-"vertices": 189787,
-"comunes": 452
+"triangulos": 659990,
+"guardados": 169812,
+"vertices": 226718,
+"comunes": 446
 },
 "lod1": {
-"triangulos": 69675
+"triangulos": 68535
 },
 "lod2": {
-"triangulos": 18893
+"triangulos": 19189
 },
-"bytes": 630512
+"bytes": 668208
 },
 "linnet": {
 "estado": "con avisos",
@@ -1834,22 +1941,22 @@
 },
 "error": null,
 "paso": "exportar",
-"triangulos": 548728,
+"triangulos": 550996,
 "rasgos": 24,
-"segundos": 28.6,
+"segundos": 23.7,
 "lod0": {
-"triangulos": 648408,
-"guardados": 164248,
-"vertices": 204938,
-"comunes": 457
+"triangulos": 650676,
+"guardados": 176884,
+"vertices": 228649,
+"comunes": 435
 },
 "lod1": {
-"triangulos": 68420
+"triangulos": 68683
 },
 "lod2": {
-"triangulos": 18373
+"triangulos": 18530
 },
-"bytes": 663986
+"bytes": 692486
 },
 "lipka": {
 "estado": "construido",
@@ -1874,26 +1981,33 @@
 "bytes": 747975
 },
 "loarre": {
-"estado": "construido",
-"avisos": {},
+"estado": "con avisos",
+"avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 7 %",
+""
+]
+}
+},
 "error": null,
 "paso": "exportar",
-"triangulos": 642685,
+"triangulos": 644311,
 "rasgos": 25,
-"segundos": 37.6,
+"segundos": 27.0,
 "lod0": {
-"triangulos": 775325,
-"guardados": 226157,
-"vertices": 279081,
-"comunes": 550
+"triangulos": 776951,
+"guardados": 245515,
+"vertices": 319147,
+"comunes": 526
 },
 "lod1": {
-"triangulos": 108150
+"triangulos": 77433
 },
 "lod2": {
-"triangulos": 24762
+"triangulos": 21561
 },
-"bytes": 867663
+"bytes": 904941
 },
 "louhi": {
 "estado": "construido",
@@ -2144,6 +2258,12 @@
 "mirabelle": {
 "estado": "con avisos",
 "avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 7 %",
+""
+]
+},
 "aperturas": {
 "Trunk_Lid": [
 [
@@ -2165,23 +2285,23 @@
 }
 },
 "error": null,
-"paso": "comprobar",
-"triangulos": 537269,
+"paso": "exportar",
+"triangulos": 538938,
 "rasgos": 24,
-"segundos": 21.5,
+"segundos": 21.3,
 "lod0": {
-"triangulos": 661947,
-"guardados": 134881,
-"vertices": 166096,
-"comunes": 560
+"triangulos": 671578,
+"guardados": 138579,
+"vertices": 169970,
+"comunes": 566
 },
 "lod1": {
-"triangulos": 95633
+"triangulos": 70452
 },
 "lod2": {
-"triangulos": 21455
+"triangulos": 19313
 },
-"bytes": 598129
+"bytes": 631260
 },
 "mireu": {
 "paso": "exportar",
@@ -2209,30 +2329,30 @@
 "estado": "con avisos",
 "avisos": {
 "rasgos": {
-"piloto_led": [
-4,
-6
+"faro_limpio": [
+"tapado 14 %",
+""
 ]
 }
 },
 "error": null,
 "paso": "exportar",
-"triangulos": 693311,
+"triangulos": 703405,
 "rasgos": 30,
-"segundos": 47.6,
+"segundos": 17.1,
 "lod0": {
-"triangulos": 767071,
-"guardados": 272709,
-"vertices": 325157,
-"comunes": 507
+"triangulos": 777165,
+"guardados": 292679,
+"vertices": 340227,
+"comunes": 473
 },
 "lod1": {
-"triangulos": 83934
+"triangulos": 85626
 },
 "lod2": {
-"triangulos": 25143
+"triangulos": 25858
 },
-"bytes": 888647
+"bytes": 944973
 },
 "nopalera": {
 "estado": "con avisos",
@@ -2301,24 +2421,31 @@
 "nuri": {
 "paso": "exportar",
 "lod0": {
-"triangulos": 793750,
-"guardados": 236203,
-"vertices": 285918,
-"comunes": 573
+"triangulos": 799628,
+"guardados": 241448,
+"vertices": 288376,
+"comunes": 572
 },
 "lod1": {
-"triangulos": 119985
+"triangulos": 82862
 },
 "lod2": {
-"triangulos": 27992
+"triangulos": 24583
 },
-"bytes": 790650,
-"estado": "construido",
-"avisos": {},
+"bytes": 846554,
+"estado": "con avisos",
+"avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 5 %",
+""
+]
+}
+},
 "error": null,
-"triangulos": 663670,
+"triangulos": 669548,
 "rasgos": 26,
-"segundos": 26.6
+"segundos": 26.3
 },
 "oboro": {
 "estado": "construido",
@@ -2534,26 +2661,34 @@
 "bytes": 769208
 },
 "praline": {
-"estado": "construido",
-"avisos": {},
+"estado": "con avisos",
+"avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 6 %",
+""
+]
+}
+},
 "error": null,
 "paso": "exportar",
 "lod0": {
-"triangulos": 777073,
-"guardados": 234244,
-"vertices": 352469,
-"comunes": 510
+"triangulos": 784803,
+"guardados": 224128,
+"vertices": 322926,
+"comunes": 547
 },
 "lod1": {
-"triangulos": 102090
+"triangulos": 74356
 },
 "lod2": {
-"triangulos": 24123
+"triangulos": 21158
 },
 "bytes_lod": 894036,
-"segundos": 19.9,
-"bytes": 1008614,
-"triangulos": 332016
+"segundos": 25.0,
+"bytes": 956752,
+"triangulos": 652163,
+"rasgos": 22
 },
 "revontuli": {
 "estado": "construido",
@@ -2653,6 +2788,12 @@
 "saci": {
 "estado": "con avisos",
 "avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 5 %",
+""
+]
+},
 "aperturas": {
 "Trunk_Lid": [
 [
@@ -2675,22 +2816,22 @@
 },
 "error": null,
 "paso": "exportar",
-"triangulos": 604909,
+"triangulos": 610075,
 "rasgos": 23,
-"segundos": 13.0,
+"segundos": 22.8,
 "lod0": {
-"triangulos": 737549,
-"guardados": 194481,
-"vertices": 262546,
-"comunes": 470
+"triangulos": 742715,
+"guardados": 198257,
+"vertices": 262764,
+"comunes": 475
 },
 "lod1": {
-"triangulos": 96473
+"triangulos": 69739
 },
 "lod2": {
-"triangulos": 21767
+"triangulos": 19008
 },
-"bytes": 786069
+"bytes": 816819
 },
 "saetta": {
 "estado": "fallo",
@@ -2935,24 +3076,24 @@
 ]
 }
 },
-"error": "ValueError: zero-size array to reduction operation maximum which has no identity",
-"paso": "construir",
+"error": "KeyError: 'Chassis_Core'",
+"paso": "exportar",
 "triangulos": 726056,
 "rasgos": 26,
 "segundos": 37.6,
 "lod0": {
-"triangulos": 827432,
-"guardados": 286047,
-"vertices": 348966,
-"comunes": 581
+"triangulos": 820506,
+"guardados": 290412,
+"vertices": 358555,
+"comunes": 568
 },
 "lod1": {
-"triangulos": 101352
+"triangulos": 90929
 },
 "lod2": {
-"triangulos": 28781
+"triangulos": 27435
 },
-"bytes": 974270
+"bytes": 940775
 },
 "sardana": {
 "estado": "construido",
@@ -3140,26 +3281,26 @@
 "bytes": 906897
 },
 "solea": {
-"estado": "construido",
+"estado": "fallo",
 "avisos": {},
-"error": null,
+"error": "KeyError: 'Chassis_Core'",
 "paso": "exportar",
 "triangulos": 636369,
 "rasgos": 27,
 "segundos": 16.9,
 "lod0": {
-"triangulos": 769009,
-"guardados": 217439,
-"vertices": 330134,
-"comunes": 528
+"triangulos": 769913,
+"guardados": 201655,
+"vertices": 289125,
+"comunes": 561
 },
 "lod1": {
-"triangulos": 77426
+"triangulos": 77421
 },
 "lod2": {
-"triangulos": 22565
+"triangulos": 22590
 },
-"bytes": 929904
+"bytes": 868238
 },
 "speicher": {
 "estado": "con avisos",
@@ -3314,6 +3455,12 @@
 "suzaku": {
 "estado": "con avisos",
 "avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 11 %",
+""
+]
+},
 "aperturas": {
 "Door_FL": [
 [
@@ -3336,22 +3483,22 @@
 },
 "error": null,
 "paso": "exportar",
-"triangulos": 596695,
+"triangulos": 600294,
 "rasgos": 25,
-"segundos": 27.9,
+"segundos": 17.4,
 "lod0": {
-"triangulos": 670455,
-"guardados": 196839,
-"vertices": 275230,
-"comunes": 469
+"triangulos": 674054,
+"guardados": 196234,
+"vertices": 271967,
+"comunes": 472
 },
 "lod1": {
-"triangulos": 73620
+"triangulos": 74045
 },
 "lod2": {
-"triangulos": 21029
+"triangulos": 21205
 },
-"bytes": 795292
+"bytes": 783897
 },
 "suzume": {
 "paso": "exportar",
@@ -3432,7 +3579,7 @@
 "bytes": 1039251
 },
 "thunderhead": {
-"estado": "con avisos",
+"estado": "fallo",
 "avisos": {
 "rasgos": {
 "piloto_zona": [
@@ -3441,46 +3588,53 @@
 ]
 }
 },
-"error": null,
+"error": "KeyError: 'Chassis_Core'",
 "paso": "exportar",
 "triangulos": 670963,
 "rasgos": 25,
 "segundos": 24.3,
 "lod0": {
-"triangulos": 747283,
-"guardados": 285678,
-"vertices": 327164,
-"comunes": 484
+"triangulos": 748615,
+"guardados": 293090,
+"vertices": 339245,
+"comunes": 481
 },
 "lod1": {
-"triangulos": 81301
+"triangulos": 81485
 },
 "lod2": {
-"triangulos": 23086
+"triangulos": 23103
 },
-"bytes": 944646
+"bytes": 953809
 },
 "tobikage": {
-"estado": "construido",
-"avisos": {},
+"estado": "con avisos",
+"avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 9 %",
+""
+]
+}
+},
 "error": null,
 "paso": "exportar",
-"triangulos": 596066,
+"triangulos": 598504,
 "rasgos": 25,
-"segundos": 37.5,
+"segundos": 14.9,
 "lod0": {
-"triangulos": 672386,
-"guardados": 225108,
-"vertices": 290656,
-"comunes": 461
+"triangulos": 674824,
+"guardados": 228504,
+"vertices": 288752,
+"comunes": 472
 },
 "lod1": {
-"triangulos": 70314
+"triangulos": 70457
 },
 "lod2": {
-"triangulos": 18964
+"triangulos": 19120
 },
-"bytes": 853758
+"bytes": 853345
 },
 "tsubame": {
 "paso": "exportar",
@@ -3602,26 +3756,26 @@
 "segundos": 33.0
 },
 "verdial": {
-"estado": "construido",
+"estado": "fallo",
 "avisos": {},
-"error": null,
-"paso": "comprobar",
+"error": "KeyError: 'Chassis_Core'",
+"paso": "exportar",
 "triangulos": 639154,
 "rasgos": 27,
 "segundos": 17.6,
 "lod0": {
-"triangulos": 710928,
-"guardados": 236532,
-"vertices": 299322,
-"comunes": 462
+"triangulos": 713868,
+"guardados": 240468,
+"vertices": 312609,
+"comunes": 470
 },
 "lod1": {
-"triangulos": 82972
+"triangulos": 83314
 },
 "lod2": {
-"triangulos": 25058
+"triangulos": 25207
 },
-"bytes": 849765
+"bytes": 844118
 },
 "vespro": {
 "paso": "exportar",
