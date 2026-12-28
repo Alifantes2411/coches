@@ -44,4 +44,10 @@ export function gridSheet(ui, T, best) {
   $('#rtab').innerHTML = '<tr class="h"><td></td><td>Piloto</td><td>Coche</td><td>Mejor vuelta</td><td>Diferencia</td></tr>' + L.map((e, i) => `<tr class="${e.p ? '' : 'me'}"><td>${i + 1}</td><td>${flag(e.p ? e.p.n : C.pilot.nat)}${e.p ? W.nameOf(e.p) : `${C.pilot.first} ${C.pilot.last}`}</td><td>${ui.o.MODELS[e.p ? e.p.m : C.model].name}</td><td>${fmt(e.t)}</td><td>${i ? '+' + (e.t - L[0].t).toFixed(3) : ''}</td></tr>`).join('');
 }
 /** Aviso al dejar la carrera desde este menú. */
-export function quit(ui, T, stay, yes, no) { ask(ui, { title: 'Estás abandonando la carrera', text: `${T.cup?.bet ? `Pierdes los ${eur(T.stake)} de la apuesta.` : T.rounds.length > 1 ? 'Dejas la prueba entera: ya no sumas nada más en ella.' : 'Te quedas sin premio.'} Las acciones de la semana ya están gastadas y no podrás repetirla.`, stay, leave: 'Abandonar y volver a la oficina', yes, no }); }
+export function quit(ui, T, stay, yes, no, cup) {
+  if (cup) {
+    const n = cup.left - (cup.now && !T.tt ? 1 : 0), rest = T.tt ? `en ${n === 1 ? 'el circuito que te falta' : `los ${n} circuitos que te faltan`} se te apunta el peor tiempo` : n ? `en ${n === 1 ? 'la carrera que te falta' : `las ${n} carreras que te faltan`} sumas 0 puntos` : '';
+    return ask(ui, { title: 'Estás abandonando el torneo', text: `Si sales, lo pierdes: ${[cup.now && !T.tt ? 'esta carrera cuenta como abandono' : '', rest].filter(Boolean).join(' y ')}. Lo que ya has corrido cuenta, y ahora verás el resultado final.`, stay, leave: 'Abandonar y ver el resultado', yes, no });
+  }
+  ask(ui, { title: 'Estás abandonando la carrera', text: `${T.cup?.bet ? `Pierdes los ${eur(T.stake)} de la apuesta.` : T.rounds.length > 1 ? 'Dejas la prueba entera: ya no sumas nada más en ella.' : 'Te quedas sin premio.'} Las acciones de la semana ya están gastadas y no podrás repetirla.`, stay, leave: 'Abandonar y volver a la oficina', yes, no });
+}

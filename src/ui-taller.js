@@ -25,7 +25,7 @@ function table(ui) { let B = ui.banco; if (B && B.page === ui.page && B.id === u
 // ---------- las páginas ----------
 export function shopPages(ui) {
   const o = ui.o, { S, C, at } = bench(ui), D = ui.draft, has = C.free ? D ? [D.id] : [] : CR.garage(C); if (!D || !has.includes(D.id)) return {};
-  const back = C.free ? 'garage' : ui.from || 'c-hub', page = (name, k) => { const tune = k === at + 'tuning', B = ui.page === k ? table(ui) : { room: 'pintar' }, rows = tune ? T.places(D, B.room) : works(ui, D, C, S, has); return { title: name, back, shop: true, rows, ...(tune ? { tab: B.room, tabs: Object.entries(T.ROOMS) } : {}) }; };
+  const back = C.free ? 'garage' : ui.from || 'c-hub', page = (name, k) => { const tune = k === at + 'tuning', B = ui.page === k ? table(ui) : { room: 'pintar' }, rows = tune ? T.places(D, B.room, C.free) : works(ui, D, C, S, has); return { title: name, back, shop: true, rows, ...(tune ? { tab: B.room, tabs: Object.entries(T.ROOMS) } : {}) }; };
   return { [at + 'taller']: page(C.free ? 'Piezas' : 'Taller', at + 'taller'), [at + 'tuning']: page(C.free ? 'Personalizar' : 'Taller de tuning', at + 'tuning') };
 }
 /** La lista del taller: lo que más cunde, el estado del coche, las piezas por grupos y lo que se hace con el coche entero. */
@@ -41,7 +41,7 @@ function works(ui, D, C, S, has) {
 }
 const rowNow = ui => ui.def.rows[ui.row], shelfOf = r => r?.of || r?.key;
 /** Opciones de la parte elegida, con las que chocan al final. */
-function ways(ui) { const r = rowNow(ui); if (!r || r.act || r.go) return r ? [{ label: '', kind: 'llano', items: [{ id: 'ir', name: r.btn || `Ir a ${T.ROOMS[r.go]}`, go: r.act || (() => enter(ui, r.go)) }] }] : []; const k = shelfOf(r), W = T.ways(ui.draft, k, ui.o.tones()), X = T.clashes(ui.draft, k); if (X.length) W[0].items.push(...X.map(q => ({ ...q, put: d => d, photo: T.photo(ui.draft, k, q) }))); return W; }
+function ways(ui) { const r = rowNow(ui); if (!r || r.act || r.go) return r ? [{ label: '', kind: 'llano', items: [{ id: 'ir', name: r.btn || `Ir a ${T.ROOMS[r.go]}`, go: r.act || (() => enter(ui, r.go)) }] }] : []; const k = shelfOf(r), W = T.ways(ui.draft, k, ui.o.tones()), X = T.clashes(ui.draft, k); if (X.length) W[0].items.push(...X.map(q => ({ ...q, big: undefined, put: d => d, photo: T.photo(ui.draft, k, q) }))); return W; }
 
 // ---------- pintar la pantalla ----------
 export function paintShop(ui, box) {

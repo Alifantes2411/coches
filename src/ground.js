@@ -32,6 +32,7 @@ export function made(name, code, tex, { wet = [.25, .7, 0], data = false, head =
       .replace('#include <color_fragment>', data ? '' : '#ifdef USE_COLOR\n diffuseColor.rgb *= clamp(vColor.rgb, 0., 3.);\n#endif')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gR, .05, 1.);')
       .replace('#include <normal_fragment_maps>', '{ vec3 N = normalize((vec4(normal, 0.) * viewMatrix).xyz), A = abs(N), T = A.y > .6 ? vec3(1., 0., 0.) : A.x > A.z ? vec3(0., 0., 1.) : vec3(1., 0., 0.), B = A.y > .6 ? vec3(0., 0., 1.) : vec3(0., 1., 0.); N = normalize(N + T * gNh.x + B * gNh.y); normal = normalize((viewMatrix * vec4(N, 0.)).xyz); }');
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n { vec3 g = reflectedLight.directSpecular; reflectedLight.directSpecular = g / (1. + g * mix(5.5, 1.2, smoothstep(.2, .6, uWet))); }'); // con el sol bajo y de cara, el brillo del suelo seco no tapa la pista
     if (wet[2]) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
       { float ny = normalize(vWN).y, f = .04 + .96 * pow(1. - clamp(normalize(cameraPosition - vW).y, 0., 1.), 5.), sh = 1. - gR; gl_FragColor.a = .4 * (1. - clamp(f * clamp(sh * sh * 1.05 + ${name === 'tierra' ? '0.' : '.07'}, 0., 1.), 0., 1.) * smoothstep(.93, .98, ny)); } // cuánto espeja: lo lee el paso de reflejos (post.js)`); };
   m.customProgramCacheKey = () => 'suelo-' + name + (tex.key || ''); return m;

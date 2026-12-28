@@ -6,7 +6,7 @@ import * as PARTS from './parts.js';
 import { gradeOf, topGrade } from './grados.js';
 import { MADE_IDS, REAL_IDS, bodyOf, isReal, realOn } from './catalogo.js';
 import { NATIONS, firstNames, lastNames } from './drivers.js';
-import { LOOK, stockLook } from './aspecto.js';
+import { LOOK, fitsCar, stockLook } from './aspecto.js';
 import { COUNTRIES, NEW, URBAN, homeOf } from './paises.js';
 import * as H from './historia.js';
 import { TITLES, hardOf, hardText, homeId, planOf } from './temporada.js';
@@ -17,8 +17,10 @@ import REAL from './assets/tiempos.json';
 import ARCADE from './assets/tiempos-arcade.json';
 export const GRID = 12, FEW = 4; // coches por nivel de un torneo; si en el último quedan menos de FEW, se suman al anterior, que llega así hasta quince
 // ---------- categorías: se corre en la del piloto, y el coche no puede pasar de sus CV ----------
+/** Tope de Amateur: 100 CV. Con marcas reales es de 110, porque el más flojo de esos diez coches ya tiene 101. */
+const SMALL = [100, 110];
 /** max: CV del coche (en Élite no hay límite); size: rivales que tiene; k: por cuánto se multiplican los puntos. */
-export const CLASSES = [{ id: 'P', name: 'Amateur', max: 130, size: 110, k: 1 }, { id: 'T', name: 'Turismos', max: 190, size: 104, k: 2 }, { id: 'X', name: 'Élite', max: Infinity, size: 100, k: 4 }], PEOPLE = CLASSES.reduce((n, c) => n + c.size, 0); // pilotos además de ti: nunca menos de cien por categoría
+export const CLASSES = [{ id: 'P', name: 'Amateur', get max() { return SMALL[+realOn()]; }, size: 110, k: 1 }, { id: 'T', name: 'Turismos', max: 250, size: 104, k: 2 }, { id: 'X', name: 'Élite', max: Infinity, size: 100, k: 4 }], PEOPLE = CLASSES.reduce((n, c) => n + c.size, 0); // pilotos además de ti: nunca menos de cien por categoría
 export const catOf = id => CLASSES.find(c => c.id === id), nextCat = id => CLASSES[CLASSES.findIndex(c => c.id === id) + 1], prevCat = id => CLASSES[CLASSES.findIndex(c => c.id === id) - 1];
 export const classOf = hp => CLASSES.find(c => hp <= c.max) || CLASSES[2], unlimited = c => c.max === Infinity, limitText = c => unlimited(c) ? 'sin límite de CV' : `hasta ${c.max} CV`, classText = c => `${c.name}, ${limitText(c)}`, ofLimit = (hp, c) => unlimited(c) ? `${hp} CV, sin límite` : `${hp} de ${c.max} CV`;
 /** Los que pueden ir a la fase de ascenso y los que suben. Lo mismo vale por abajo: los 25 últimos de Turismos y de Élite se juegan el puesto y los 10 más lentos bajan. */
@@ -55,13 +57,13 @@ export const carOf = p => ladder(p.m, p.k)[p.v], tierOf = p => p.k;
 /** El coche con el que un rival se presenta a un torneo o a una fase: en difícil, los que están en la mitad buena de su categoría llevan una mejora más que en normal, siempre dentro de los CV y del grado de su categoría. No depende de cómo vayas tú. */
 export const rigOf = (p, level) => { const L = ladder(p.m, p.k); return level === 'hard' && keen(p) >= ABLE[p.k] ? L.slice(p.v + 1).find(q => q.pr > L[p.v].pr + 2) || L[p.v] : L[p.v]; };
 /** Coches con los que se corre en cada categoría. */
-const GENUINE = { P: ['c3', 'p206', 'fiesta', 'ibiza', 'clio', 'polo', 'corsa'], T: ['corsa', 'punto', 'mini', 'corsa', 'punto', 'p206', 'c3'], X: ['mini', 'delta', 'mini', 'delta', 'punto'] };
+const GENUINE = { P: ['c3', 'p206', 'fiesta', 'ibiza', 'clio', 'polo'], T: ['corsa', 'punto', 'mini', 'corsa', 'punto', 'p206', 'c3'], X: ['mini', 'delta', 'mini', 'delta', 'punto'] };
 // de los inventados corren los que tienen planta de correr: ni camionetas, ni monovolúmenes, ni todocaminos grandes. En Amateur, los que caben en un sueldo
 const RACY = ['urbano', 'kei', 'compacto', 'tres', 'berlina', 'familiar', 'coupe', 'muscular', 'central', 'clasico', 'suv', 'camperita']; let made;
-const invented = () => made ||= (() => { const L = MADE_IDS.filter(id => RACY.includes(bodyOf(id))).map(id => [id, hpOf(id), WORTH(id)]), on = f => L.filter(f).map(q => q[0]); return { P: on(([, hp, p]) => hp >= 74 && hp <= 130 && p < 12500), T: on(([, hp, p]) => hp >= 118 && hp <= 190 && p < 26000), X: on(([id, hp]) => hp >= 180 && bodyOf(id) !== 'suv') }; })();
+const invented = () => made ||= (() => { const L = MADE_IDS.filter(id => RACY.includes(bodyOf(id))).map(id => [id, hpOf(id), WORTH(id)]), on = f => L.filter(f).map(q => q[0]); return { P: on(([, hp, p]) => hp >= 62 && hp <= 100 && p < 12500), T: on(([, hp, p]) => hp >= 118 && hp <= 250 && p < 44000), X: on(([id, hp]) => hp >= 220 && bodyOf(id) !== 'suv') }; })();
 /** Los coches de una categoría, del más flojo al más rápido con todas las piezas. */
 const lines = {}, rated = k => lines[k + realOn()] ||= [...new Set(fit(k))].sort((a, b) => ladder(a, k)[2].pr - ladder(b, k)[2].pr);
-const SKILL = { P: [18, 62], T: [42, 78], X: [58, 94] };
+const SKILL = { P: [14, 60], T: [42, 78], X: [58, 94] };
 /** Coche para un piloto: quien es bueno encuentra quien le preste uno rápido, y al que empieza le toca uno humilde. */
 const ride = (p, r) => { const L = rated(p.k), [a, b] = SKILL[p.k], q = (levelOf(p) - a) / (b - a) * .72 + r() * .42 - .06; return L[Math.max(0, Math.min(L.length - 1, Math.floor(q * L.length)))]; };
 const fit = k => (realOn() ? GENUINE : invented())[k], fits = p => hpOf(p.m) <= catOf(p.k).max;
@@ -74,7 +76,7 @@ export function clubbed(p, cv) { const L = clubCars(cv); return L.includes(p.m) 
 export const clubCar = (p, cv) => ladder(p.m, '', cv)[p.v];
 /** Aspecto del coche de un piloto: siempre el suyo, y más vistoso cuanto más ha mejorado. */
 export function lookFor(p) {
-  const L = stockLook(), r = seq(p.i * 7919 + 13), pick = (k, a = 0) => { const K = LOOK[k].list; return K[a + Math.floor(r() * (K.length - a))].id; }, tone = ['#f4f4f0', '#111315', '#e02d1b', '#ffc73a', '#1a4fa8', '#0f7a3c', '#e8640c']; L.num = 1 + (p.i * 37) % 99; const w = pick('wrap', 1), d = pick('design', 1), c1 = tone[Math.floor(r() * 7)], c2 = tone[Math.floor(r() * 7)], s = pick('spoiler', 1), f = pick('front', 1), k = pick('skirts', 1), h = pick('hood', 1), t = pick('tips', 1);
+  const L = stockLook(), r = seq(p.i * 7919 + 13), pick = (k, a = 0) => { const K = LOOK[k].list.filter((q, i) => !i || fitsCar(p.m, k, q.id)); return K[Math.min(K.length - 1, a + Math.floor(r() * (K.length - a)))].id; }, tone = ['#f4f4f0', '#111315', '#e02d1b', '#ffc73a', '#1a4fa8', '#0f7a3c', '#e8640c']; L.num = p.d || 0; const w = pick('wrap', 1), d = pick('design', 1), c1 = tone[Math.floor(r() * 7)], c2 = tone[Math.floor(r() * 7)], s = pick('spoiler', 1), f = pick('front', 1), k = pick('skirts', 1), h = pick('hood', 1), t = pick('tips', 1);
   if (p.v > 0) L.design = d; if (p.v > 1) Object.assign(L, { wrap: w, c1, c2: c2 === c1 ? '#111315' : c2 }); if (p.v > 2) Object.assign(L, { front: f, spoiler: s, calipers: 'rojo' }); if (p.v > 3) Object.assign(L, { skirts: k, hood: h, tips: t }); if (p.v > 4) L.arches = 'anchas';
   // cada parte del vinilo, de un color distinto; los más preparados llevan además cristales, faros y neón a su gusto
   const other = (...no) => { const K = tone.filter(c => !no.includes(c)); return K[Math.floor(r() * K.length)]; }; L.c3 = other(L.c1, L.c2); L.c4 = other(L.c1, L.c2, L.c3); const q = r(), g = r(), z = ['#1f6bff', '#22ff5a', '#ff1c12', '#a12bff', '#ff7a10', '#00e0ff', '#ff2fa0'][Math.floor(r() * 7)]; if (p.v > 2 && q < .5) Object.assign(L, { tint: 'oscuras', ct: ['#101418', '#0c2f6b', '#5a3510', '#0d4a2a', '#3a1266'][Math.floor(g * 5)] }); if (p.v > 3 && g < .4) L.lights = pick('lights', 1); if (p.v > 3 && q > .72) Object.assign(L, { neon: 'bajos', n1: z, n2: z, n3: z }); if (p.v > 2 && g > .75) { L.rims = 'propio'; L.cw = other(p.c); } if (p.v > 0) L.plate = pick('plate'); return L;
@@ -87,13 +89,15 @@ export const nameOf = p => `${p.f} ${p.l}`, shortOf = p => `${p.f[0]}. ${p.l}`;
 /** Piloto nuevo, con un utilitario. `young`: chaval que empieza con un coche de serie. */
 function born(W, r, young) {
   const n = NATIONS[r() < .22 ? 0 : Math.floor(r() * NATIONS.length)]; let f, l, k = 0; do { f = firstNames(n)[Math.floor(r() * firstNames(n).length)]; l = lastNames(n)[Math.floor(r() * lastNames(n).length)]; } while (W.ps.some(p => p.l === l && (p.f === f || k < 12)) && ++k < 40);
-  const a = young ? 16 + Math.floor(r() * 2.4) : 18 + Math.floor(r() * 20), top = 45 + r() * 50, s = young ? 18 + r() * 24 : Math.max(15, top - Math.max(0, 25 - a) * (1.2 + r() * 2.2) - r() * 6);
+  const a = young ? 18 + Math.floor(r() * 2.4) : 18 + Math.floor(r() * 20), top = 45 + r() * 50, s = young ? 18 + r() * 24 : Math.max(15, top - Math.max(0, 25 - a) * (1.2 + r() * 2.2) - r() * 6);
   const p = { i: W.next++, f, l, n, a, q: young ? Math.floor(r() * 12) : Math.round(Math.max(0, a - 17 - r() * 5) * (38 + r() * 34)), s: +s.toFixed(1), g: Math.round(Math.max(top, s)), t: KINDS[Math.floor(r() * KINDS.length)], m: '', c: PAINTS[Math.floor(r() * PAINTS.length)], v: young ? 0 : Math.max(0, Math.min(TOP, Math.floor((s - 26) / 11 + r() * 2 - .6))), k: 'P', e: Math.round(300 + r() * 1800), w: 0, r: [], o: 0, fa: young ? +(top / 40).toFixed(1) : 0 }; p.m = ride(p, r); return p;
 }
 /** Coche acorde con la categoría a la que llega un piloto. */
-function suit(p, r) { const L = fit(p.k); if (fits(p) && (p.k === 'P' || L.includes(p.m) || r() >= .7)) return; p.m = ride(p, r); }
-/** Otro coche para un piloto que quiere mejorar, dentro de su categoría. */
-function dream(p, r) { if (realOn() && p.k !== 'P') { const m = p.k === 'X' ? 'delta' : p.m === 'corsa' ? 'mini' : 'corsa'; return p.k === 'X' || p.m !== 'mini' ? m : p.m; } const L = fit(p.k).filter(m => WORTH(m) > WORTH(p.m) * 1.15); return L.length ? some(L, r) : p.m; }
+function suit(p, r) { const L = fit(p.k); if (L.includes(p.m)) return; p.m = ride(p, r); }
+/** Coche que toca por el puesto en la clasificación, de 0 (el último) a 1 (el líder): cuanto más arriba, mejor coche y con más piezas. */
+const share = (pos, n) => n > 1 ? 1 - (pos - 1) / (n - 1) : 1, seat = (k, q) => { const L = rated(k); return L[Math.round(Math.max(0, Math.min(1, q)) * (L.length - 1))]; }, kitFor = q => Math.max(0, Math.min(TOP, Math.round(.6 + q * (TOP - .6))));
+/** Reparte los coches de cada categoría según la clasificación, con algo de azar: siempre hay quien corre por encima o por debajo de lo que lleva. */
+function align(W, abs, r) { for (const { id } of CLASSES) { const R = ranking(W, abs, null, id); for (const { p, pos } of R) { const q = share(pos, R.length) + (r() - .5) * .16; p.m = seat(id, q); p.v = kitFor(q + (r() - .5) * .2); } } }
 /** Coche equivalente del otro catálogo: siempre el mismo para el mismo piloto. */
 const twin = (i, k) => { const L = fit(k), r = seq(i * 6151 + k.charCodeAt(0) * 17); return some(L, r); };
 /** Pone a todo el mundo coches del catálogo que está activo. Cada piloto recuerda el del otro, así que volver atrás los deja como estaban. */
@@ -164,7 +168,9 @@ export function reference(track, cls, arc) { const r = seq([...track].reduce((n,
 export const recordOf = (rec, track, cls, arc) => rec?.[track]?.[cls] || reference(track, cls, arc);
 /** Récords de un mundo nuevo: la mejor vuelta de los que mandan en cada categoría. */
 function firstRecords(W) { const rec = {}, r = seq(W.seed ^ 0x5bd1e995); for (const { id } of CLASSES) { const best = W.ps.filter(p => p.k === id).sort((a, b) => b.s + carOf(b).pr * .3 - a.s - carOf(a).pr * .3).slice(0, 9); for (const track of EVERY) { let h = null, near = 1e9; const L = []; for (const p of best) { const t = lapOf(track, ladder(p.m, id)[TOP].pr, handsOf(p, 'normal', () => .7 + r() * .3).k, W.arc), like = t * (.98 + r() * .04); /* cada uno tiene sus circuitos. Con coches tan distintos como los inventados, el récord de salida no es el del mejor de todos: así se puede batir */ L.push(t); if (like < near) { near = like; h = p; } } (rec[track] ||= {})[id] = holder(h, L.sort((a, b) => a - b)[realOn() ? 0 : 2]); } } return rec; }
-export function cleanRecords(raw) { const out = {}; for (const track of EVERY) for (const { id } of CLASSES) { const h = raw?.[track]?.[id]; if (h && Number.isFinite(h.t) && h.t > 5 && Number.isInteger(h.i) && typeof h.n === 'string' && NATIONS.includes(h.c) && CARS[h.m]) (out[track] ||= {})[id] = { t: h.t, i: h.i, n: h.n.replace(/[<>&"]/g, '').slice(0, 30), c: h.c, m: h.m, ...(CARS[h.x] ? { x: h.x } : {}) }; } return out; }
+/** Récord de un coche que ya no cabe en la categoría en la que se hizo: pasa a la de arriba, si allí también vale. */
+const rise = L => { const h = L.P; if (hpOf(h.m) <= SMALL[+isReal(h.m)]) return; delete L.P; if (!L.T || h.t < L.T.t) L.T = h; };
+export function cleanRecords(raw) { const out = {}; for (const track of EVERY) for (const { id } of CLASSES) { const h = raw?.[track]?.[id]; if (h && Number.isFinite(h.t) && h.t > 5 && Number.isInteger(h.i) && typeof h.n === 'string' && NATIONS.includes(h.c) && CARS[h.m]) (out[track] ||= {})[id] = { t: h.t, i: h.i, n: h.n.replace(/[<>&"]/g, '').slice(0, 30), c: h.c, m: h.m, ...(CARS[h.x] ? { x: h.x } : {}) }; } for (const L of Object.values(out)) if (L.P) rise(L); return out; }
 // ---------- fase de ascenso ----------
 /** Mejor vuelta que haría un piloto en un circuito: sale de vueltas de verdad de la IA (tools/circuitos.mjs medir), corregidas por su coche y sus manos. `arc`: en la conducción arcade se va más deprisa y tiene su propia tabla. */
 export function lapOf(track, pr, k, arc) { const R = (arc ? ARCADE : REAL)[track], i = pr < R[1][0] ? 0 : 1, [a, b] = [R[i], R[i + 1]], t = a[1] + (b[1] - a[1]) * (pr - a[0]) / (b[0] - a[0]); return t * (1 + Math.max(0, 308 - pr) * .0014) * (.84 / k) ** HANDS; }
@@ -212,10 +218,14 @@ export function live(W, abs, quiet, me) {
   sideRaces(W, abs, r, wk); for (const [track, p, t, cls] of W.fell || []) { const e = W.ps.find(q => q.i === p.i); if (e) renown(e, RENOWN.rec); const k = wk.rec.findIndex(q => q.track === track && q.cls === cls); if (k >= 0) wk.rec.splice(k, 1); wk.rec.push({ track, cls, t, i: p.i }); }
   const fell = W.fell?.sort((a, b) => 'XTP'.indexOf(a[3]) - 'XTP'.indexOf(b[3]))[0]; delete W.fell; if (fell && r() < .6) tell('rec', `${nameOf(fell[1])} bate el récord de ${placeOf(fell[0])}`, `${clock(fell[2])} con su ${CARS[fell[1].m].name}, en ${catOf(fell[3]).name}.`, 'pista:' + fell[0], fell[1].i);
   const best = new Set(ranking(W, abs).slice(0, 40).map(q => q.p.i)); let told = 0; if (me?.pr) chase(W, abs, me, r, tell, wk);
+  const spot = new Map(CLASSES.flatMap(c => { const R = ranking(W, abs, null, c.id); return R.map(q => [q.p.i, share(q.pos, R.length)]); }));
   for (const p of W.ps) {
     p.s = +Math.max(10, Math.min(p.g, p.s + (p.a < 24 ? .16 : p.a < 31 ? .07 : p.a < 35 ? .01 : -.05) * (.4 + r() * 1.2))).toFixed(2); p.fa = +((p.fa || 0) * RENOWN.cool).toFixed(1); p.e += Math.round(40 + p.s * 2.2 + p.fa * RENOWN.cash + (best.has(p.i) ? 120 : 0)); p.r = p.r.filter(q => q[0] >= abs + 1 - YEAR); // los de hace un año justo ya no cuentan, pero se guardan para poder comparar
     if (p.v < TOP && p.e > PRICE[p.v + 1] * 1.5 && r() < .045) { p.e -= PRICE[p.v + 1]; p.v++; if (best.has(p.i) && told++ < 1 && r() < .5) tell('pieza', `${nameOf(p)} mejora su coche`, `${CARS[p.m].name}: ${GAINS[p.v]}. Ya tiene ${carOf(p).hp} CV.`, 'car', p.i); }
-    else if (p.v >= (p.k === 'P' ? 3 : 4) && r() < .04) { const m = dream(p, r), cost = WORTH(m) - WORTH(p.m) * .6; if (p.m !== m && p.e > cost * .3) { const old = CARS[p.m].name; p.e = Math.max(200, p.e - Math.round(cost * .3)); p.m = m; p.v = 2; wk.buys.push({ i: p.i, from: old, m, hp: carOf(p).hp }); if (best.has(p.i) || p.o && p.o <= 10) tell('coche', `${nameOf(p)} cambia de coche`, `Deja su ${old} y ficha un ${CARS[m].name} con ayuda de su patrocinador.`, 'car', p.i); } }
+    else if (r() < .06) { // el coche va detrás de la clasificación: quien sube encuentra quien le preste uno mejor y quien se hunde lo pierde
+      const L = rated(p.k), at = L.indexOf(p.m) / Math.max(1, L.length - 1), q = spot.get(p.i) ?? 0, m = seat(p.k, q); if (m === p.m || at >= 0 && Math.abs(q - at) < (L.length > 8 ? .15 : .3)) continue;
+      const old = CARS[p.m].name, up = q > at; if (up) p.e = Math.max(200, p.e - Math.max(0, Math.round((WORTH(m) - WORTH(p.m) * .6) * .3))); p.m = m; p.v = Math.max(up ? 2 : 0, Math.min(p.v, kitFor(q))); wk.buys.push({ i: p.i, from: old, m, hp: carOf(p).hp }); if (up && (best.has(p.i) || p.o && p.o <= 10)) tell('coche', `${nameOf(p)} cambia de coche`, `Deja su ${old} y ficha un ${CARS[m].name} con ayuda de su patrocinador.`, 'car', p.i);
+    }
   }
   if (abs % YEAR === YEAR - 1 && W.asc !== abs) promote(W, abs, me);
   if (r() < .3) { const L = W.ps.filter(p => p.a > 30 && p.w + p.q > 60).map(p => [p, p.a * 1.4 - p.s * .3 + (p.o || 60) * .08 + r() * 26]).sort((a, b) => b[1] - a[1]); if (L[0]) { retire(W, L[0][0], abs, tell); fill(W, r, abs, tell, L[0][0]); } } // de vez en cuando alguien lo deja a mitad de temporada y corre el escalafón
@@ -248,10 +258,15 @@ function sideRaces(W, abs, r, wk) {
 /** Reparte a los pilotos en categorías según lo buenos que son, con coches acordes. */
 function sortOut(W, r) { W.ps.map(p => [p, levelOf(p) + r() * 10]).sort((a, b) => b[1] - a[1]).forEach(([p], i) => { p.k = i < CLASSES[2].size ? 'X' : i < CLASSES[2].size + CLASSES[1].size ? 'T' : 'P'; const m = p.m; p.m = ride(p, r); if (m !== p.m) p.v = Math.max(1, Math.min(TOP, 1 + Math.floor(r() * 5))); }); return W; }
 /** Mundo nuevo con un año ya corrido, para que la clasificación empiece llena. Acaba justo antes de la semana `abs`. */
-export function newWorld(seed = Math.floor(Math.random() * 4e9), abs = YEAR, arc = false) { const W = { arc, seed: seed >>> 0 || 1, next: 1, ps: [], news: [], done: -1, did: '', asc: -1, rec: {}, h: H.newBook() }, r = dice(W); while (W.ps.length < PEOPLE) W.ps.push(born(W, r, r() < .16)); sortOut(W, r); for (const p of W.ps) p.fa = fameOf(p); W.rec = firstRecords(W); for (let w = abs - YEAR; w < abs; w++) live(W, w, w < abs - 3); return W; }
+export function newWorld(seed = Math.floor(Math.random() * 4e9), abs = YEAR, arc = false) { const W = { arc, lim: LIM, seed: seed >>> 0 || 1, next: 1, ps: [], news: [], done: -1, did: '', asc: -1, rec: {}, h: H.newBook() }, r = dice(W); while (W.ps.length < PEOPLE) W.ps.push(born(W, r, r() < .16)); sortOut(W, r); for (const p of W.ps) p.fa = fameOf(p); W.rec = firstRecords(W); for (let w = abs - YEAR; w < abs; w++) live(W, w, w < abs - 3); align(W, abs, r); return W; }
+/** Los límites de CV de una partida: cambia cuando cambian las reglas. */
+const LIM = '100-250';
+/** Partida de cuando los límites eran 130 y 190 CV: cada uno sigue en su categoría y con sus puntos, y quien lleva un coche que ya no toca lo cambia por otro. */
+function relimit(W) { const r = dice(W); for (const p of W.ps) if (!fit(p.k).includes(p.m)) p.m = ride(p, r); }
 /** Guardado de otra sesión: si algo no cuadra, se empieza un mundo nuevo. A uno de antes de las licencias se le reparten las categorías. */
 export function cleanWorld(W, abs, arc = false) { const n = Number.isFinite; if (!W || !Array.isArray(W.ps) || W.ps.length < 60 || !n(W.seed) || !n(W.next) || !W.ps.every(p => n(p.i) && typeof p.f === 'string' && typeof p.l === 'string' && NATIONS.includes(p.n) && CARS[p.m] && TEMPERS[p.t] && p.v >= 0 && p.v <= TOP && n(p.s) && n(p.e) && Array.isArray(p.r))) return newWorld(undefined, abs, arc); W.arc = arc; delete W.wk; for (const p of W.ps) if (!n(p.q)) p.q = Math.round(Math.max(0, p.a - 18) * (40 + p.i * 7 % 30)); /* partidas sin experiencia apuntada */ for (const p of W.ps) if (!n(p.fa) || p.fa < 0 || p.fa > 100) p.fa = catOf(p.k) ? fameOf(p) : 10; /* y sin fama: hasta la 1.16.4 */ W.news = Array.isArray(W.news) ? W.news.filter(q => typeof q?.t === 'string').slice(0, 40) : [];
-  if (!W.ps.every(p => catOf(p.k) && fits(p))) { sortOut(W, dice(W)); for (const p of W.ps) p.r = p.r.map(([w, q]) => [w, Math.round(q * .4), p.k]); } W.asc ??= -1; delete W.fell; W.h = H.cleanBook(W.h, TRACKS, CARS, NATIONS); const R = cleanRecords(W.rec); W.rec = Object.keys(R).length === EVERY.length && EVERY.every(t => CLASSES.every(c => R[t][c.id])) ? R : { ...firstRecords(W), ...R }; return grow(recast(W), abs); }
+  for (const p of W.ps) p.a = n(p.a) ? Math.max(18, p.a) : 25; /* hasta la 1.17.2 los había de 16 y 17 */ const moved = W.lim !== LIM && W.ps.every(p => catOf(p.k)); if (moved) { relimit(W); align(W, abs, dice(W)); } W.lim = LIM;
+  if (!W.ps.every(p => catOf(p.k) && fits(p))) { sortOut(W, dice(W)); for (const p of W.ps) p.r = p.r.map(([w, q]) => [w, Math.round(q * .4), p.k]); } W.asc ??= -1; delete W.fell; W.h = H.cleanBook(W.h, TRACKS, CARS, NATIONS); const R = cleanRecords(W.rec); if (moved) { const F = firstRecords(W); for (const t of EVERY) for (const c of ['P', 'T']) if (R[t]?.[c]?.i !== 0) (R[t] ||= {})[c] = F[t][c]; } W.rec = Object.keys(R).length === EVERY.length && EVERY.every(t => CLASSES.every(c => R[t][c.id])) ? R : { ...firstRecords(W), ...R }; return grow(recast(W), abs); }
 /** Completa las categorías de una partida que tenía menos pilotos: llegan de otros campeonatos, con sus puntos del último año, repartidos entre los que ya había. */
 function grow(W, abs) {
   if (CLASSES.every(c => W.ps.filter(p => p.k === c.id).length >= 100)) return W; const r = dice(W), add = []; for (const c of CLASSES) for (let n = c.size - W.ps.filter(p => p.k === c.id).length; n > 0; n--) { let p; const [a, z] = SKILL[c.id], b = a + (z - a) * .75; for (let k = 0; k < 60; k++) { p = born(W, r, c.id === 'P' && r() < .3); W.next--; if (levelOf(p) > a && levelOf(p) < b) break; } W.next++; p.k = c.id; p.m = ride(p, r); p.v = Math.min(TOP, 1 + Math.floor(r() * 5)); p.fa = fameOf(p); W.ps.push(p); add.push(p); }
