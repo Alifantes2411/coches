@@ -1,7 +1,7 @@
 // Neumáticos: qué se cuenta de cada tipo en los menús y cómo se pinta su estado en carrera. Los números salen del catálogo de piezas.
 import { COMPONENTS } from '../engine/index.ts';
 import { choices, withPart } from './parts.js';
-const NOTE = {
+export const NOTE = {
   Tire_Eco_Hard: 'Dura y con poco agarre. Avisa mucho antes de deslizar y casi no se gasta.', Tire_AllSeason: 'Agarra bien desde la salida, también con lluvia y en tierra. En asfalto seco se queda corta.', Tire_Comfort_Standard: 'La de serie. Equilibrada y previsible.',
   Tire_Sport_Street: 'Más agarre y dirección más directa, con poco desgaste.', Tire_SemiSlick_Track: 'Mucho agarre en asfalto. Rinde a tope tras media vuelta y se gasta.', Tire_Slick_Race: 'La más rápida en caliente. Sale fría, se gasta deprisa y con lluvia o en tierra no agarra.', Tire_Rally_Gravel: 'Tacos para tierra, barro y lluvia. En asfalto seco desliza y se recalienta.',
 };

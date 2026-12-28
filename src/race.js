@@ -10,9 +10,16 @@ export { LENGTHS, cleanLength };
 export const lapsFor = (id, len) => lapsOf(id) * LENGTHS[cleanLength(len)].k;
 /** Eliminación: segundos hasta la primera y entre una y otra. */
 export const KNOCK = { corta: [50, 25], media: [70, 45], larga: [90, 80] };
+export const FULL = 12, MOST = 15; // coches de una carrera normal y los que puede llegar a haber en el último nivel de un torneo
+/** Metros entre un coche y el siguiente: ocho y, donde la recta es corta, algo menos para que los de atrás no salgan en plena curva. */
+const staggerOf = T => T.stagger ??= [8, 7.2, 6.5, 6].find(d => { for (let m = 9; m <= 9 + (MOST - 1) * d; m += 2) if (Math.abs(T.k[Math.floor((T.len - m) / T.ds) % T.N]) > .012) return false; return true; }) || 6;
+/** Sitio de cada uno en la parrilla, a un lado y a otro: [metros por la pista, lado]. */
+export const spotOf = (T, i) => [T.len - 9 - i * staggerOf(T), i % 2 ? 2.6 : -2.6];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-// ritmo de los 7 rivales, del mejor al peor: qué parte del agarre usan. En difícil todos ruedan cerca del límite y el primero, en él
+// ritmo de los rivales, del mejor al peor: qué parte del agarre usan. En difícil todos ruedan cerca del límite y el primero, en él
 export const SKILL = { easy: [.70, .68, .66, .64, .62, .60, .58], normal: [.88, .86, .84, .82, .80, .78, .76], hard: [.995, .99, .985, .98, .972, .964, .955] };
+/** Ritmo del rival que hace el puesto `rank` de `n`: los mismos del mejor al peor, haya los que haya. */
+export const skillOf = (level, rank = 0, n = 7) => { const L = SKILL[level], x = Math.min(1, Math.max(0, n > 1 ? rank / (n - 1) : 0)) * (L.length - 1), i = Math.min(L.length - 2, Math.floor(x)); return L[i] + (L[i + 1] - L[i]) * (x - i); };
 const TRAIL = 48, STEP = 2, REACH = 72, smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }; // estela: un punto cada dos metros, y hasta dónde llega
 /** Carácter neutro, el de los rivales fuera del modo carrera. Los demás están en mundo.js. */
 const CALM = { near: 1, room: 1, late: 1, err: 0, wet: 1, block: 0, nerve: 0, fold: 0, rage: 0, late2: 0 };
@@ -23,9 +30,9 @@ export class Race {
     const ground = new TrackGround(track, this.weather.materials, this.weather); this.world = new World(ground, SIMULATION.substeps, [new VehicleStage(), new WallStage(track)]);
     this.world.onContact = c => { const A = this.cars[c.vehicle].v, B = c.other >= 0 ? this.cars[c.other].v : null, h = Math.min(1, c.impactSpeed / (B ? 7 : 9)); A.hit = Math.max(A.hit, h); A.hitSide = c.side; if (B) { B.hit = Math.max(B.hit, h); if (c.impactSpeed > 1.8) { const a = this.cars[c.vehicle], b = this.cars[c.other]; for (const [p, q] of [[a, b], [b, a]]) if (this.t - (p.touchAt[q.idx] ?? -9) > 1.5) { p.touch[q.idx] = (p.touch[q.idx] || 0) + 1; p.touchAt[q.idx] = this.t; } } } }; // `touch`: golpes de cada uno con cada uno
     this.cars = entries.map((e, i) => {
-      const v = new Vehicle(e.model, track, ground, e.build, arcade && (e.player ? arcade : RIVAL)), id = this.world.add(v.sim), tf = this.world.transforms[id]; v.in = this.world.inputs[id]; v.tf = tf; v.onPlace = () => tf.snap(); v.place(track.len - 9 - i * 8, i % 2 ? 2.6 : -2.6); v.sim.wind = this.weather.wind; v.prog = -9 - i * 8; v.hold = true; if (e.damage) v.sim.damage.load(e.damage);
+      const v = new Vehicle(e.model, track, ground, e.build, arcade && (e.player ? arcade : RIVAL)), id = this.world.add(v.sim), tf = this.world.transforms[id]; v.in = this.world.inputs[id]; v.tf = tf; v.onPlace = () => tf.snap(); v.place(...spotOf(track, i)); v.sim.wind = this.weather.wind; v.prog = spotOf(track, i)[0] - track.len; v.hold = true; if (e.damage) v.sim.damage.load(e.damage);
       const c = { v, player: !!e.player, idx: i, laps: 0, lapStart: 0, lapT: 0, last: 0, best: 0, total: 0, done: false, pos: i + 1, ai: null, lastS: v.pr.s, times: [], trace: [], touch: [], touchAt: [], trail: new Float64Array(TRAIL * 3).fill(NaN), pull: new Float64Array(entries.length), ram: 0, hole: Math.min(1.08, Math.max(.86, Math.sqrt(v.sim.params.aero.cdA / .68))) }; // `hole`: un coche grande abre más hueco
-      if (!e.player) { const k = e.hands?.k ?? SKILL[level][e.rank ?? 0]; c.ai = { off: v.pr.lat, k, mood: e.hands?.temper || CALM, slip: 0, next: 4 + i * 2.3, map: null, prof: null, t: i * 1.7, stuck: 0, rev: 0, press: 0, mad: 0, was: 0, foe: !!e.hands?.foe, clock: 0 }; this.pace(c); }
+      if (!e.player) { const k = e.hands?.k ?? skillOf(level, e.rank, entries.length - (entries.some(q => q.player) ? 1 : 0)); c.ai = { off: v.pr.lat, k, mood: e.hands?.temper || CALM, slip: 0, next: 4 + i * 2.3, map: null, prof: null, t: i * 1.7, stuck: 0, rev: 0, press: 0, mad: 0, was: 0, foe: !!e.hands?.foe, start: e.hands?.start ?? .5, clock: 0 }; this.pace(c); }
       return c;
     });
   }
@@ -50,11 +57,14 @@ export class Race {
     v.sim.eddy = sp * (.045 * rough * (.5 * Math.sin(t * 13.7 + q) + .3 * Math.sin(t * 24.9 + q * 1.7) + .2 * Math.sin(t * 43.3 + q * 2.3)) + .022 * draw); // remolinos, y el borde del hueco que tira hacia dentro
   }
   begin() { this.state = 'count'; this.count = 0; }
-  /** Lo bien que sale un rival: los buenos casi siempre la clavan, pero a cualquiera se le puede atragantar. Cambia de una carrera a otra con quien corre. */
-  start(c) { let h = 17; for (const o of this.cars) h = Math.imul(h ^ o.v.id.length * 31 + o.v.id.charCodeAt(0) + o.idx * 7, 48271) & 0x7fffffff; h = Math.imul(h ^ (c.idx + 1) * 7919, 48271) & 0x7fffffff; const r = h / 0x7fffffff; return Math.max(.25, Math.min(1, .35 + c.ai.k * .6 - (r < .12 ? .45 : r * .3))); }
+  /** Cómo sale un rival, según lo que se le da la salida (`ai.start`, de 0 a 1): `at`, segundos que tarda en soltar el embrague desde que se apaga el semáforo; `q`, lo buena que es la arrancada; `slip`, si la estropea por pasarse de gas y patina (si no, se queda corto). Los buenos casi siempre la clavan, pero a cualquiera se le puede atragantar. Cambia de una carrera a otra con quien corre. */
+  start(c) {
+    let h = 17; for (const o of this.cars) h = Math.imul(h ^ o.v.id.length * 31 + o.v.id.charCodeAt(0) + o.idx * 7, 48271) & 0x7fffffff; const roll = () => (h = Math.imul(h ^ (c.idx + 1) * 7919, 48271) & 0x7fffffff) / 0x7fffffff; const r = roll(), z = roll(), w = roll(), s = c.ai.start, bad = r < .20 - .16 * s;
+    return { at: .06 + (1 - s) * .24 + z * (.05 + (1 - s) * .11), q: Math.max(.2, Math.min(1, .35 + c.ai.k * .6 + (s - .5) * .75 - (bad ? .45 : r * .3))), slip: bad && w < .55 };
+  }
   step(dt, input) {
-    if (this.state === 'count') { this.count += dt; this.lights = Math.min(5, Math.floor(this.count)); if (this.count > 5.9) { this.state = 'race'; this.lights = 0; for (const c of this.cars) { const at = c.v.rpm / c.v.info.red, q = c.v.go(c.ai ? this.start(c) : undefined); c.go = { q, high: at > GREEN[1] }; } } }
-    const run = this.state === 'race' || this.state === 'end'; if (run) this.t += dt;
+    if (this.state === 'count') { this.count += dt; this.lights = Math.min(5, Math.floor(this.count)); if (this.count > 5.9) { this.state = 'race'; this.lights = 0; for (const c of this.cars) if (c.ai && !c.player) c.go = this.start(c); else { const at = c.v.rpm / c.v.info.red, q = c.v.go(); c.go = { q, high: at > GREEN[1] }; } } }
+    const run = this.state === 'race' || this.state === 'end'; if (run) this.t += dt; if (run && this.t < 1) for (const c of this.cars) if (c.ai && !c.player && c.v.hold && this.t >= c.go.at) c.v.go(c.go.q); // cada rival reacciona cuando puede
     this.weather.update(run ? dt : 0); const W = this.weather; if (Math.abs(W.wet - (this.wetSeen ??= W.wet)) > .04) { this.wetSeen = W.wet; this.queue = this.cars.filter(c => c.ai); } if (this.queue?.length) this.pace(this.queue.pop()); // uno por tick, para no dar tirones
     for (const c of this.cars) {
       if (c.out && !c.player) { c.v.control({ throttle: 0, brake: 1, delta: 0 }); continue; } // eliminado: se queda donde está hasta que se lo llevan
@@ -123,7 +133,7 @@ export class Race {
     const vi = Math.floor((S + sp * 0.12) / T.ds) % T.N; let tv = Math.min(ai.prof[vi], cap); if (Math.abs(v.pr.lat) > HALF) tv = Math.min(tv, 22); tv *= .55 + .45 * Math.min(...dm.grip) - .06 * (1 - Math.min(...dm.damper)); tv *= Math.sqrt(clamp(v.tyreState, .6, 1.02)); // con la suspensión tocada o las gomas frías o gastadas, menos ritmo
     if (chased) tv *= 1 - M.nerve * ai.press; if (ai.t < ai.slip) tv *= ai.over; const lo = Math.abs(ai.off - line); if (lo > 1 && Math.abs(T.racing.k[idx]) > 0.006) tv *= 1 - Math.min(0.08, lo * 0.014); if (avoiding && turnIn && ai.side === turnIn && ai.sideT > ai.t) tv *= 1 + .03 * (M.late || 1) + (hot ? .015 : 0); // se tira por dentro: apura la frenada con el agarre que le queda
     const e = tv - v.vx; let throttle = clamp(0.35 + e * 0.6, 0, 1), brake = e < -0.5 ? clamp(-e * 0.22, 0, 1) : 0; if (brake) throttle = 0; if (Math.abs(v.pr.lat) > HALF - .9) brake = Math.min(brake, .35); // con dos ruedas fuera, un frenazo lo hace trompear
-    const D = v.sim.params.drive, slip = Math.max(...(D === 'RWD' ? [2, 3] : D === 'FWD' ? [0, 1] : [0, 1, 2, 3]).map(i => v.sr[i] > .02 ? v.sim.tyres[i].slip : 0)); if (slip > 1.3) throttle *= clamp(1 - (slip - 1.3) * .6, .25, 1); // no quema rueda con motores potentes
+    const D = v.sim.params.drive, slip = Math.max(...(D === 'RWD' ? [2, 3] : D === 'FWD' ? [0, 1] : [0, 1, 2, 3]).map(i => v.sr[i] > .02 ? v.sim.tyres[i].slip : 0)); if (slip > 1.3 && !(c.go?.slip && this.t < 1.6)) throttle *= clamp(1 - (slip - 1.3) * .6, .25, 1); // no quema rueda con motores potentes
     // desatasco
     // rescate: si lleva mucho sin avanzar, vuelve a la trazada en el primer hueco libre
     if (v.prog > (ai.mp ?? -1e9) + 4) { ai.mp = v.prog; ai.mt = this.t; } if (this.t - (ai.mt ?? this.t) > 9 && this.t > 8) { const s = S + 14, o = T.racing.off[Math.floor(s / T.ds) % T.N]; if (!this.cars.some(q => { if (q === c) return false; const g = ((q.v.pr.s - s + L * 1.5) % L) - L / 2; return Math.abs(g) < 12; })) { v.place(s % L, o, 8); v.prog += 14; c.lastS = v.pr.s; ai.mp = v.prog; ai.mt = this.t; ai.off = o; ai.rev = ai.stuck = 0; } }
