@@ -166,24 +166,31 @@
 "anker": {
 "paso": "exportar",
 "lod0": {
-"triangulos": 816433,
-"guardados": 227468,
-"vertices": 296436,
-"comunes": 558
+"triangulos": 824869,
+"guardados": 232059,
+"vertices": 296905,
+"comunes": 563
 },
 "lod1": {
-"triangulos": 90291
+"triangulos": 85633
 },
 "lod2": {
-"triangulos": 25234
+"triangulos": 24822
 },
-"bytes": 854602,
-"estado": "construido",
-"avisos": {},
+"bytes": 911420,
+"estado": "con avisos",
+"avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 6 %",
+""
+]
+}
+},
 "error": null,
-"triangulos": 683793,
+"triangulos": 692229,
 "rasgos": 26,
-"segundos": 20.6
+"segundos": 32.2
 },
 "ankersturm": {
 "estado": "con avisos",
@@ -237,21 +244,27 @@
 "bytes": 882576
 },
 "ardesia": {
-"estado": "fallo",
+"estado": "con avisos",
 "avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 12 %",
+""
+]
+},
 "aperturas": {
 "Door_FL": [
 [
 0.3,
 "Interior",
-52,
+46,
 [
-0.67,
+0.66,
 0.81,
-0.41
+0.4
 ],
 [
-0.07,
+0.09,
 0.04,
 0.24
 ]
@@ -259,24 +272,24 @@
 ]
 }
 },
-"error": "KeyError: 'Chassis_Core'",
+"error": null,
 "paso": "exportar",
-"triangulos": 584701,
+"triangulos": 588544,
 "rasgos": 24,
-"segundos": 38.9,
+"segundos": 25.6,
 "lod0": {
-"triangulos": 663250,
-"guardados": 176794,
-"vertices": 221753,
-"comunes": 553
+"triangulos": 664864,
+"guardados": 184020,
+"vertices": 246282,
+"comunes": 546
 },
 "lod1": {
-"triangulos": 75321
+"triangulos": 75643
 },
 "lod2": {
-"triangulos": 21169
+"triangulos": 21248
 },
-"bytes": 715299
+"bytes": 788507
 },
 "barami": {
 "estado": "fallo",
@@ -707,31 +720,31 @@
 "cuca": {
 "paso": "exportar",
 "lod0": {
-"triangulos": 657211,
-"guardados": 166410,
-"vertices": 217536,
-"comunes": 448
+"triangulos": 664121,
+"guardados": 170303,
+"vertices": 219073,
+"comunes": 450
 },
 "lod1": {
-"triangulos": 68691
+"triangulos": 66995
 },
 "lod2": {
-"triangulos": 18884
+"triangulos": 18767
 },
-"bytes": 686510,
+"bytes": 725447,
 "estado": "con avisos",
 "avisos": {
-"medidas": {
-"morro": [
-1.853,
-1.81
+"rasgos": {
+"faro_limpio": [
+"tapado 4 %",
+""
 ]
 }
 },
 "error": null,
-"triangulos": 557531,
+"triangulos": 564441,
 "rasgos": 22,
-"segundos": 12.2
+"segundos": 19.6
 },
 "curlew": {
 "estado": "construido",
@@ -1244,26 +1257,33 @@
 "bytes": 721724
 },
 "habr": {
-"estado": "construido",
-"avisos": {},
+"estado": "con avisos",
+"avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 7 %",
+""
+]
+}
+},
 "error": null,
 "paso": "exportar",
-"triangulos": 684011,
+"triangulos": 691312,
 "rasgos": 27,
-"segundos": 29.3,
+"segundos": 34.0,
 "lod0": {
-"triangulos": 763061,
-"guardados": 226404,
-"vertices": 311598,
-"comunes": 584
+"triangulos": 767632,
+"guardados": 226387,
+"vertices": 302252,
+"comunes": 585
 },
 "lod1": {
-"triangulos": 91938
+"triangulos": 86782
 },
 "lod2": {
-"triangulos": 25413
+"triangulos": 24660
 },
-"bytes": 881977
+"bytes": 928647
 },
 "hakobu": {
 "estado": "fallo",
@@ -1371,30 +1391,30 @@
 "estado": "con avisos",
 "avisos": {
 "rasgos": {
-"piloto_led": [
-2,
-4
+"faro_limpio": [
+"tapado 3 %",
+""
 ]
 }
 },
 "error": null,
 "paso": "exportar",
-"triangulos": 650000,
+"triangulos": 664937,
 "rasgos": 27,
-"segundos": 46.2,
+"segundos": 26.3,
 "lod0": {
-"triangulos": 782640,
-"guardados": 209746,
-"vertices": 278743,
-"comunes": 559
+"triangulos": 797577,
+"guardados": 218502,
+"vertices": 286185,
+"comunes": 561
 },
 "lod1": {
-"triangulos": 88119
+"triangulos": 84492
 },
 "lod2": {
-"triangulos": 24664
+"triangulos": 24567
 },
-"bytes": 797070
+"bytes": 868175
 },
 "huizache": {
 "estado": "con avisos",
@@ -1598,23 +1618,23 @@
 }
 },
 "error": null,
-"paso": "comprobar",
-"triangulos": 607535,
+"paso": "exportar",
+"triangulos": 612222,
 "rasgos": 26,
-"segundos": 20.1,
+"segundos": 27.4,
 "lod0": {
-"triangulos": 740175,
-"guardados": 198657,
-"vertices": 272144,
-"comunes": 458
+"triangulos": 744862,
+"guardados": 207933,
+"vertices": 296758,
+"comunes": 456
 },
 "lod1": {
-"triangulos": 71936
+"triangulos": 72481
 },
 "lod2": {
-"triangulos": 20191
+"triangulos": 20366
 },
-"bytes": 817195
+"bytes": 908266
 },
 "kaede": {
 "estado": "construido",
@@ -2028,26 +2048,33 @@
 "bytes": 692486
 },
 "lipka": {
-"estado": "construido",
-"avisos": {},
+"estado": "con avisos",
+"avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 7 %",
+""
+]
+}
+},
 "error": null,
 "paso": "exportar",
-"triangulos": 616338,
+"triangulos": 621853,
 "rasgos": 24,
-"segundos": 18.6,
+"segundos": 24.8,
 "lod0": {
-"triangulos": 748978,
-"guardados": 177496,
-"vertices": 245634,
-"comunes": 569
+"triangulos": 754493,
+"guardados": 180201,
+"vertices": 246983,
+"comunes": 573
 },
 "lod1": {
-"triangulos": 81308
+"triangulos": 77887
 },
 "lod2": {
-"triangulos": 22467
+"triangulos": 21932
 },
-"bytes": 747975
+"bytes": 795590
 },
 "loarre": {
 "estado": "con avisos",
@@ -2706,48 +2733,55 @@
 "bytes": 840205
 },
 "pipit": {
-"estado": "construido",
-"avisos": {},
+"estado": "con avisos",
+"avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 2 %",
+""
+]
+}
+},
 "error": null,
 "paso": "exportar",
-"triangulos": 528324,
+"triangulos": 529618,
 "rasgos": 24,
-"segundos": 11.8,
+"segundos": 21.8,
 "lod0": {
-"triangulos": 622884,
-"guardados": 158547,
-"vertices": 205852,
-"comunes": 439
+"triangulos": 624178,
+"guardados": 160673,
+"vertices": 205667,
+"comunes": 436
 },
 "lod1": {
-"triangulos": 66889
+"triangulos": 65180
 },
 "lod2": {
-"triangulos": 18234
+"triangulos": 18051
 },
-"bytes": 642388
+"bytes": 684713
 },
 "plover": {
 "estado": "construido",
 "avisos": {},
 "error": null,
 "paso": "exportar",
-"triangulos": 603274,
+"triangulos": 607413,
 "rasgos": 25,
-"segundos": 24.7,
+"segundos": 24.3,
 "lod0": {
-"triangulos": 679594,
-"guardados": 184997,
-"vertices": 265857,
+"triangulos": 683733,
+"guardados": 188202,
+"vertices": 264187,
 "comunes": 563
 },
 "lod1": {
-"triangulos": 79547
+"triangulos": 77487
 },
 "lod2": {
-"triangulos": 20704
+"triangulos": 20384
 },
-"bytes": 769208
+"bytes": 815796
 },
 "praline": {
 "estado": "con avisos",
@@ -2802,26 +2836,33 @@
 "bytes": 925086
 },
 "ritournelle": {
-"estado": "construido",
-"avisos": {},
+"estado": "con avisos",
+"avisos": {
+"rasgos": {
+"faro_limpio": [
+"tapado 3 %",
+""
+]
+}
+},
 "error": null,
 "paso": "exportar",
-"triangulos": 543264,
+"triangulos": 559558,
 "rasgos": 23,
-"segundos": 14.8,
+"segundos": 25.5,
 "lod0": {
-"triangulos": 642944,
-"guardados": 157828,
-"vertices": 202366,
-"comunes": 522
+"triangulos": 659238,
+"guardados": 166155,
+"vertices": 211279,
+"comunes": 527
 },
 "lod1": {
-"triangulos": 72363
+"triangulos": 72770
 },
 "lod2": {
-"triangulos": 19506
+"triangulos": 20076
 },
-"bytes": 666135
+"bytes": 730540
 },
 "routa": {
 "estado": "con avisos",
@@ -3957,33 +3998,26 @@
 "bytes": 872909
 },
 "vrba": {
-"estado": "con avisos",
-"avisos": {
-"medidas": {
-"morro": [
-1.964,
-1.91
-]
-}
-},
+"estado": "construido",
+"avisos": {},
 "error": null,
 "paso": "exportar",
-"triangulos": 651085,
+"triangulos": 655892,
 "rasgos": 23,
-"segundos": 17.4,
+"segundos": 26.9,
 "lod0": {
-"triangulos": 750765,
-"guardados": 197387,
-"vertices": 255467,
-"comunes": 546
+"triangulos": 755572,
+"guardados": 200138,
+"vertices": 254712,
+"comunes": 549
 },
 "lod1": {
-"triangulos": 77200
+"triangulos": 75068
 },
 "lod2": {
-"triangulos": 21413
+"triangulos": 21051
 },
-"bytes": 785175
+"bytes": 829214
 },
 "whinchat": {
 "estado": "construido",
