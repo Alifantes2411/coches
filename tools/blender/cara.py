@@ -306,6 +306,33 @@ class Cara:
             if s.pos_parrilla is None:
                 s.pos_parrilla = R.P.mean(0)
 
+    def traseras(s):
+        """Huecos del paragolpes trasero: salidas de aire, antinieblas y catadióptricos."""
+        for i, o in enumerate(s.c.get('traseras', [])):
+            reg = f'atras{i}'
+            if not (s.lab == reg).any():
+                continue
+            cen = o.get('centro', 0)
+            R = s.region(reg)
+            R = R.both() if cen else R
+            P, D, tipo = Patch(R, s.yz), o.get('hondo', .030), o['tipo']
+            put = (lambda m, a, col=None: s.add('Bumper_Rear', m, a, col)) if cen else (lambda m, a, col=None: s.lr('Bumper_Rear', m, a, col))
+            luz_ = tipo in ('niebla', 'reflex')
+            D = .012 if luz_ else D
+            for m, a in s.marco(R, [(-JUNTA, .004), (-JUNTA, .012), (.003, .014), (.010, D)], ['junta', 'negro', 'negro']):
+                put(m, a)
+            I = inset(R, .0022 if luz_ else .008)
+            if luz_:
+                B = Mesh(I.P - I.N * .005, I.N, I.T, I.G) if tipo == 'niebla' else I
+                put(panel(B, 0, .0018, .004)[0], 'rojo_reflex' if tipo == 'reflex' else 'negro_brillo')
+                if tipo == 'niebla':
+                    put(panel(inset(R, .010), 0, .0012, .004)[0], 'rojo_reflex')
+                continue
+            put(Mesh(I.P - I.N * D, I.N, I.T), 'junta')
+            pat = {'lamas': 'lamas', 'malla': 'rombos', 'fina': 'fina', 'panal': 'panal'}.get(tipo)
+            if pat:
+                put(s.malla_hueco(offset_poly(o['poly'], -.004), s.yz, P, o.get('hmalla', .012), pat, o), o.get('acabado', 'negro'))
+
     def niebla(s, R, P, poly, o, put):
         cen = poly.mean(0)
         r = o.get('r_foco', min(np.ptp(poly[:, 0]), np.ptp(poly[:, 1])) * .36)

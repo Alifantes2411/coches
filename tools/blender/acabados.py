@@ -267,7 +267,7 @@ ACABADOS = {
     'hierro': ('hierro', None), 'disco': ('disco', None), 'pinza': ('metal_claro', '#5a5d61'), 'pinza_color': ('claro', '#c21a1a'), 'escape': ('escape', None), 'escape_viejo': ('hierro', '#c9bfb4'),
     'bajos': ('bajos', None), 'aislante': ('moqueta', '#1a1a1c'), 'forro': ('bajos', '#a0a0a0'), 'radiador': ('radiador', None), 'motor': ('fundido', '#e6e8ea'), 'motor_negro': ('grano_ext', None), 'motor_color': ('claro', '#a01818'),
     'manguito': ('goma', None), 'bateria': ('etiqueta', None), 'deposito': ('claro', '#dcdcd4'), 'tapon': ('claro', '#d8b21a'), 'azul_tapon': ('claro', '#1f58b0'), 'cobre': ('metal_claro', '#b06a42'),
-    'ambar': ('reflectante', '#f07a08'), 'rojo_reflex': ('reflectante', '#a00a0c'), 'blanco_reflex': ('reflectante', '#eef1f3'),
+    'cinta': ('tela', '#b3121a'), 'faldilla': ('claro_mate', '#b3121a'), 'ambar': ('reflectante', '#f07a08'), 'rojo_reflex': ('reflectante', '#a00a0c'), 'blanco_reflex': ('reflectante', '#eef1f3'),
     'espejo': ('espejo', None), 'antena': ('satin', None), 'tuerca': ('cromo', None), 'cardan': ('hierro', '#b0b2b5'), 'amortiguador': ('claro', '#c9a21a'), 'muelle': ('claro', '#9a1c1c'),
     'emblema_canto': ('cromo', None), 'caja': ('bajos', None), 'suela': ('cepillado', '#9a9ea2'), 'rejilla': ('malla', None), 'panal': ('panal', None), 'altavoz': ('altavoz', None), 'carbono': ('carbono', None), 'cepillado': ('cepillado', None),
 }

@@ -17,7 +17,7 @@ export async function cargaTexturas(url, anis = 8) {
 }
 
 const CABEZA_V = 'attribute vec4 dano; varying vec3 vDano; varying float vMetal; varying vec3 vCoche;\n';
-const CUERPO_V = '#include <begin_vertex>\n  vDano = dano.xyz; vMetal = dano.w; vCoche = position;';
+const CUERPO_V = '#include <begin_vertex>\n  vDano = dano.xyz; vMetal = dano.w; vCoche = position;\n  vColor.rgb *= vColor.rgb;';      // el color de vértice viaja en raíz cuadrada para que lo oscuro no salga a escalones
 const CABEZA_F = `varying vec3 vDano; varying float vMetal; varying vec3 vCoche; uniform sampler2D tDesgaste; float gPelado = 0., gSucio = 0.;
   float h3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
   // teselas irregulares: x = distancia a la grieta, y = número de la tesela
@@ -57,13 +57,17 @@ const CRISTAL = `
 const LENTE = `
   { float hi = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), lo = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), tinte = smoothstep(.15, .5, hi - lo); diffuseColor.rgb *= mix(.12, .42, tinte); diffuseColor.a = mix(diffuseColor.a * .7, max(diffuseColor.a, .74), tinte); }
   if (vDano.z + vDano.y > .02) { float g = clamp(max(vDano.z, vDano.y * .8), 0., 1.); vec2 t = teselas(vec2(vCoche.x * 1.2 + vCoche.z, vCoche.y) * 26.); if (t.y < (g - .22) * 1.35) discard; float w = 1. - smoothstep(.02, .07, t.x); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.75), w * .6); diffuseColor.a = max(diffuseColor.a, w * .65); }`;
+// atlas de detalle: el alfa del color de vértice dice qué dibujo toca (255 = las coordenadas ya son las buenas) y las coordenadas van en repeticiones de ese dibujo
+const ATLAS = `
+  { float d = floor(vColor.a * 255. + .5); vec2 q = vTes; if (d < 254.5) { vec2 t = 1. - abs(mod(vTes, 2.) - 1.); q = (vec2(mod(d, 8.), floor(d / 8.)) * 256. + 12. + vec2(t.x, 1. - t.y) * 232.) / 2048.; } uvD = q; }`;
 const LUZ = `\n  totalEmissiveRadiance *= 1. - smoothstep(.12, .30, max(vDano.z, vDano.y * .8));`;
 
-function dañable(m, tipo, T, U = {}) {
+function dañable(m, tipo, T, U = {}, atlas = false) {
   m.onBeforeCompile = s => {
     s.uniforms.tDesgaste = { value: T.desgaste }; Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + CABEZA_V).replace('#include <begin_vertex>', CUERPO_V);
     let f = s.fragmentShader.replace('#include <common>', '#include <common>\n' + (tipo === 'cristal' ? 'uniform vec2 uGolpe;\n' : '') + CABEZA_F);
+    if (tipo === 'detalle' && atlas) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n varying vec2 vTes;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTes = uv;'); f = f.replace('#include <uv_pars_fragment>', '#include <uv_pars_fragment>\n varying vec2 vTes; vec2 uvD;\n#define vMapUv uvD\n#define vNormalMapUv uvD\n#define vRoughnessMapUv uvD\n#define vMetalnessMapUv uvD').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + ATLAS); }
     const tras = '#include <metalnessmap_fragment>';     // aquí ya existen color, rugosidad y metal
     f = f.replace(tras, tras + ({ pintura: PINTURA, detalle: DETALLE, cristal: CRISTAL, lente: LENTE, luz: '' }[tipo] ?? ''));
     if (tipo === 'luz') f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + LUZ);
@@ -72,7 +76,7 @@ function dañable(m, tipo, T, U = {}) {
     if (tipo === 'cristal' || tipo === 'lente') f = f.replace('#include <opaque_fragment>', `{ float aR = clamp(max(totalSpecular.r, max(totalSpecular.g, totalSpecular.b)), 0., 1.), aT = diffuseColor.a + (1. - diffuseColor.a) * aR; outgoingLight = (totalDiffuse * diffuseColor.a + totalSpecular) / max(aT, .004); diffuseColor.a = aT; }\n#include <opaque_fragment>`);
     s.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => 'coche3d-' + tipo; m.vertexColors = true; return m;
+  m.customProgramCacheKey = () => 'coche3d-' + tipo + (atlas ? '-atlas' : ''); m.vertexColors = true; return m;
 }
 
 const comunes = new WeakMap();
@@ -80,7 +84,7 @@ const comunes = new WeakMap();
 export function comun(T) {
   let C = comunes.get(T); if (C) return C;
   C = {
-    Detail: dañable(new THREE.MeshStandardMaterial({ name: 'Detail', map: T.detalle_c, normalMap: T.detalle_n, roughnessMap: T.detalle_orm, metalnessMap: T.detalle_orm, roughness: 1, metalness: 1 }), 'detalle', T),
+    Detail: dañable(new THREE.MeshStandardMaterial({ name: 'Detail', map: T.detalle_c, normalMap: T.detalle_n, roughnessMap: T.detalle_orm, metalnessMap: T.detalle_orm, roughness: 1, metalness: 1 }), 'detalle', T, {}, true),
     Tire: dañable(new THREE.MeshStandardMaterial({ name: 'Tire', map: T.neumatico_c, normalMap: T.neumatico_n, roughness: .88, metalness: 0 }), 'detalle', T),
   };
   C.Detail.normalScale.y = C.Tire.normalScale.y = -1; comunes.set(T, C); return C;
@@ -94,9 +98,9 @@ export function material(def, T) {
   if (n.startsWith('Paint') || n === 'Rim') {
     const cc = def.extensions?.KHR_materials_clearcoat; tipo = n === 'Rim' ? 'detalle' : 'pintura';
     m = new THREE.MeshPhysicalMaterial({ ...o, normalMap: n === 'Rim' ? T.barniz_n : T.pintura_n, clearcoat: cc?.clearcoatFactor ?? 0, clearcoatRoughness: cc?.clearcoatRoughnessFactor ?? 0, clearcoatNormalMap: cc ? T.barniz_n : null });
-    if (cc) m.clearcoatNormalScale.set(1, -1);
+    if (cc) m.clearcoatNormalScale.set(.6, -.6);
   } else if (n === 'Glass') { m = new THREE.MeshStandardMaterial({ ...o, map: T.cristal, transparent: true, side: THREE.DoubleSide, depthWrite: false }); m.userData.golpe = { value: new THREE.Vector2(0, 1.1) }; return dañable(m, 'cristal', T, { uGolpe: m.userData.golpe }); }
   else if (n === 'Lens') { m = new THREE.MeshStandardMaterial({ ...o, normalMap: T.lente_n, transparent: true, depthWrite: false }); tipo = 'lente'; }
   else { m = new THREE.MeshStandardMaterial({ ...o, normalMap: T.lente_n, emissive: new THREE.Color().setRGB(...(def.extras?.emite ?? [0, 0, 0])), emissiveIntensity: 0 }); tipo = 'luz'; }
-  const e = def.normalTexture?.scale ?? 1; m.normalScale.set(e, -e); return dañable(m, tipo, T);
+  const e = def.extras?.normal ?? 1; m.normalScale.set(e, -e); return dañable(m, tipo, T);
 }

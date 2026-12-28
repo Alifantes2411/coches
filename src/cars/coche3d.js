@@ -1,51 +1,33 @@
-// Coches modelados en Blender: lee los .glb de modelos/coches, despliega lo que va guardado una sola vez (mitades y gemelas) y da funciones sencillas
-// para abrir puertas, capó y portón, girar ruedas y encender luces. Ejes: delante +Z, arriba +Y, izquierda del coche +X, metros.
+// Coches modelados en Blender: monta en Three.js lo que lee `formato3d.js` y da funciones sencillas para abrir puertas, capó y portón, girar ruedas y
+// encender luces. Ejes: delante +Z, arriba +Y, izquierda del coche +X, metros.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { material } from './materiales3d.js';
+import { abreCoche, abreComun } from './formato3d.js';
+export { abreCoche, abreComun };
 
-const cargador = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-cargador.register(p => ({ name: 'MATERIALES_COMUNES', loadMaterial: i => { const d = p.json.materials[i], m = new THREE.MeshBasicMaterial({ name: d.name }); m.userData.def = d; return Promise.resolve(m); } }));
-
-/** Copia reflejada en x (la derecha a partir de la izquierda). */
+/** Geometría de Three.js a partir de { P, N, U, C, I }. */
+export function geometria(q) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(q.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(q.N, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(q.U, 2)); g.setAttribute('color', new THREE.BufferAttribute(q.C, 4, true)); g.setIndex(new THREE.BufferAttribute(q.I, 1)); return g;
+}
+/** Copia reflejada en x (la derecha a partir de la izquierda). Comparte lo que no cambia. */
 export function refleja(g) {
-  const r = new THREE.BufferGeometry(), sg = { position: 1, normal: 1 };
-  for (const [k, a] of Object.entries(g.attributes)) {
-    if (!sg[k]) { r.setAttribute(k, a); continue; }
-    const s = a.itemSize, n = a.count, st = a.isInterleavedBufferAttribute ? a.data.stride : s, of = a.offset ?? 0, src = a.isInterleavedBufferAttribute ? a.data.array : a.array, q = new src.constructor(n * s);
-    for (let i = 0; i < n; i++) for (let c = 0; c < s; c++) q[i * s + c] = c ? src[i * st + of + c] : -src[i * st + of]; r.setAttribute(k, new THREE.BufferAttribute(q, s, a.normalized));
-  }
-  const I = g.index.array, J = new I.constructor(I.length); for (let i = 0; i < I.length; i += 3) { J[i] = I[i]; J[i + 1] = I[i + 2]; J[i + 2] = I[i + 1]; } r.setIndex(new THREE.BufferAttribute(J, 1)); r.userData = { ...g.userData }; return r;
+  const r = new THREE.BufferGeometry(); for (const k of ['uv', 'color']) r.setAttribute(k, g.attributes[k]); const P = g.attributes.position.array.slice(), N = g.attributes.normal.array.slice(); for (let i = 0; i < P.length; i += 3) P[i] = -P[i]; for (let i = 0; i < N.length; i += 4) N[i] = -N[i];
+  r.setAttribute('position', new THREE.BufferAttribute(P, 3)); r.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); const J = g.index.array.slice(); for (let i = 0; i < J.length; i += 3) { const t = J[i + 1]; J[i + 1] = J[i + 2]; J[i + 2] = t; } r.setIndex(new THREE.BufferAttribute(J, 1)); return r;
 }
-const lee = a => { if (!a.isInterleavedBufferAttribute) return a.array; const s = a.itemSize, st = a.data.stride, q = new a.data.array.constructor(a.count * s); for (let i = 0; i < a.count; i++) for (let c = 0; c < s; c++) q[i * s + c] = a.data.array[i * st + a.offset + c]; return q; };
-/** Geometría entera a partir de una con trozos que se reflejan. `trozos` = [[vértice, nº, índice, nº]…]. */
-function despliega(g, trozos) {
-  const I = g.index.array, n = g.attributes.position.count, nv = trozos.reduce((s, t) => s + t[1], 0), ni = trozos.reduce((s, t) => s + t[3], 0), N = n + nv, r = new THREE.BufferGeometry();
-  for (const [k, a] of Object.entries(g.attributes)) { const s = a.itemSize, src = lee(a), q = new src.constructor(N * s); q.set(src); let o = n; for (const [v, c] of trozos) { q.set(src.subarray(v * s, (v + c) * s), o * s); if (k === 'position' || k === 'normal') for (let i = 0; i < c; i++) q[(o + i) * s] *= -1; o += c; } r.setAttribute(k, new THREE.BufferAttribute(q, s, a.normalized)); }
-  const J = new (N < 65536 ? Uint16Array : Uint32Array)(I.length + ni); J.set(I); let o = n, w = I.length; const nuevos = [];
-  for (const [v, c, i0, ic] of trozos) { nuevos.push([o, c, w, ic]); for (let i = 0; i < ic; i += 3) { J[w + i] = I[i0 + i] - v + o; J[w + i + 1] = I[i0 + i + 2] - v + o; J[w + i + 2] = I[i0 + i + 1] - v + o; } w += ic; o += c; }
-  r.setIndex(new THREE.BufferAttribute(J, 1)); r.userData = { ...g.userData, nuevos }; return r;
-}
-const mallas = o => { const L = []; if (o.isMesh) L.push(o); for (const c of o.children) if (c.isMesh && !c.userData.pieza) L.push(c); return L; };
-const cercania = { Glass: 2, Lens: 1 };
+const cercania = { Glass: 2, Lens: 1 }, EJE = new THREE.Vector3(), GIRO = new THREE.Quaternion(), V1 = new THREE.Vector3();
+const malla = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = mat.name !== 'Glass' && mat.name !== 'Lens'; m.receiveShadow = true; m.renderOrder = cercania[mat.name] ?? 0; return m; };
+const deColor = (a, T, mat) => n => mat[n] ??= material(a.materiales[n] ?? { name: n }, T);
 
 export class Coche3D {
-  /** `gltf`: archivo leído; `T`: texturas comunes. */
-  constructor(gltf, T, compartidos = {}) {
-    this.raiz = gltf.scene.children[0]; this.raiz.removeFromParent(); this.ficha = this.raiz.userData; this.piezas = {}; this.pivotes = {}; this.abiertas = {}; this.meta = {}; this.mat = compartidos;
-    const por = {}, geo = {}; this.raiz.traverse(o => por[o.name] = o);
-    const pon = m => { const d = m.material.userData.def; m.material = this.mat[d.name] ??= material(d, T); m.castShadow = d.name !== 'Glass' && d.name !== 'Lens'; m.receiveShadow = true; m.renderOrder = cercania[d.name] ?? 0; };
-    for (const o of Object.values(por)) if (o.userData.pieza && !o.userData.copia) for (const m of mallas(o)) { const u = m.geometry.userData; if (u.mitad) m.geometry = despliega(m.geometry, [[0, u.vertices, 0, u.mitad]]); m.geometry.userData = {}; pon(m); }
-    for (const o of Object.values(por)) if (o.userData.copia) for (const m of mallas(por[o.userData.copia])) { const k = m.geometry.uuid + (o.userData.refleja ? 'r' : ''); geo[k] ??= o.userData.refleja ? refleja(m.geometry) : m.geometry; const q = new THREE.Mesh(geo[k], m.material); q.castShadow = m.castShadow; q.receiveShadow = true; q.renderOrder = m.renderOrder; o.add(q); }
-    this.raiz.updateWorldMatrix(true, true); const inv = this.raiz.matrixWorld.clone().invert();
-    for (const o of Object.values(por)) {
-      const p = o.userData.pieza, v = o.userData.pivote_de; if (v) this.pivotes[v] = o;
-      if (p) { const c = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv); this.piezas[p] = { nombre: p, nodo: o, centro: c, mallas: mallas(o) }; }
+  /** `a`: coche leído con `abreCoche`; `T`: texturas comunes; `mat`: materiales que se quieran compartir. */
+  constructor(a, T, mat = {}) {
+    this.archivo = a; this.ficha = a.nodos[0].extras; this.piezas = {}; this.pivotes = {}; this.abiertas = {}; this.meta = {}; this.mat = mat; this.luces = { Head: 0, Tail: 0, Turn: 0 };
+    const M = deColor(a, T, mat), G = a.completo(), geo = {}, O = a.nodos.map(n => { const o = new THREE.Object3D(); o.name = n.name; if (n.translation) o.position.fromArray(n.translation); o.userData = { ...n.extras }; return o; }); a.nodos.forEach((n, i) => n.children?.forEach(c => O[i].add(O[c]))); this.raiz = O[0];
+    for (const p in a.piezas) {
+      const z = a.piezas[p], de = z.copia ?? p, L = []; for (const m in G[de] ?? {}) { const k = de + m, g = geo[k] ??= geometria(G[de][m]), q = malla(z.refleja ? geo[k + 'r'] ??= refleja(g) : g, M(m)); O[z.i].add(q); L.push(q); }
+      this.piezas[p] = { nombre: p, nodo: O[z.i], centro: new THREE.Vector3(...z.centro), mallas: L };
     }
-    for (const [k, o] of Object.entries(this.pivotes)) { o.userData.reposo = { p: o.position.clone(), q: o.quaternion.clone() }; if (this.piezas[k]) this.piezas[k].pivote = o; }
-    for (const m of Object.values(this.mat)) if (m.name === 'Glass' && !compartidos.Glass) this.mat.Glass = m;
-    this.luces = { Head: 0, Tail: 0, Turn: 0 };
+    for (const o of O) if (o.userData.pivote_de) { const k = o.userData.pivote_de; this.pivotes[k] = o; o.userData.reposo = { p: o.position.clone(), q: o.quaternion.clone() }; if (this.piezas[k]) this.piezas[k].pivote = o; }
   }
   /** Piezas con bisagra: Door_FL, Door_FR, Door_RL, Door_RR, Hood, Trunk_Lid. */
   get bisagras() { return Object.keys(this.pivotes).filter(k => this.pivotes[k].userData.bisagra); }
@@ -73,26 +55,19 @@ export class Coche3D {
   pinta(color, i = 1) { const m = this.mat[i === 2 ? 'Paint2' : 'Paint']; if (m) m.color.set(color); }
   cuenta() { let t = 0, d = 0; this.raiz.traverse(o => { if (o.isMesh && o.visible) { t += o.geometry.index.count / 3; d++; } }); return { triangulos: t, llamadas: d }; }
 }
-const EJE = new THREE.Vector3(), GIRO = new THREE.Quaternion(), V1 = new THREE.Vector3();
 
-/** Versión ligera (nivel 1 o 2): un cuerpo por material, con el tramo de índices de cada pieza en `tramos`, y cuatro ruedas. */
+/** Versión ligera (nivel 1 o 2): un cuerpo por material, con el tramo de índices de cada pieza en `userData.tramos`, y cuatro ruedas. */
 export class CocheLigero {
-  constructor(raiz, T, compartidos = {}) {
-    this.raiz = raiz; this.mat = compartidos; this.cuerpo = []; this.ruedas = {}; const por = {}; raiz.traverse(o => por[o.name] = o); const geo = {};
-    const pon = m => { const d = m.material.userData.def; m.material = this.mat[d.name] ??= material(d, T); m.castShadow = d.name !== 'Glass' && d.name !== 'Lens'; m.receiveShadow = true; m.renderOrder = cercania[d.name] ?? 0; };
-    for (const o of Object.values(por)) if (/_Body$/.test(o.name)) for (const m of mallas(o)) {
-      const L = m.geometry.userData.tramos, dobla = L.filter(t => t[5]), g = dobla.length ? despliega(m.geometry, dobla.map(t => t.slice(1, 5))) : m.geometry, tr = [];
-      for (const t of L) { tr.push({ pieza: t[0], v: t[1], nv: t[2], i: t[3], ni: t[4] }); if (t[5]) { const n = g.userData.nuevos[dobla.indexOf(t)]; tr.push({ pieza: typeof t[5] === 'string' ? t[5] : t[0], v: n[0], nv: n[1], i: n[2], ni: n[3] }); } }
-      g.userData = {}; m.geometry = g; pon(m); m.userData.tramos = tr; this.cuerpo.push(m);
-    }
-    for (const w of ['FL', 'FR', 'RL', 'RR']) { const o = Object.values(por).find(q => q.name.endsWith(`_Wheel_${w}`)); this.ruedas[w] = o; if (!o) continue; if (!o.userData.copia) for (const m of mallas(o)) pon(m); }
-    for (const w of ['FR', 'RL', 'RR']) { const o = this.ruedas[w]; if (o?.userData.copia) for (const m of mallas(this.ruedas.FL)) { const k = m.geometry.uuid + o.userData.refleja; geo[k] ??= o.userData.refleja ? refleja(m.geometry) : m.geometry; const q = new THREE.Mesh(geo[k], m.material); q.castShadow = true; q.receiveShadow = true; o.add(q); } }
+  constructor(a, nivel, T, mat = {}) {
+    this.archivo = a; this.nivel = nivel; this.ficha = a.nodos[0].extras; this.mat = mat; this.cuerpo = []; this.ruedas = {}; const M = deColor(a, T, mat), { cuerpo, rueda } = a.ligero(nivel), R = `${a.ex.raiz}_LOD${nivel}`; this.raiz = new THREE.Object3D(); this.raiz.name = R;
+    const c = new THREE.Object3D(); c.name = R + '_Body'; this.raiz.add(c); for (const m in cuerpo) { const q = malla(geometria(cuerpo[m]), M(m)); q.userData.tramos = cuerpo[m].tramos; c.add(q); this.cuerpo.push(q); }
+    const G = Object.entries(rueda).map(([m, q]) => [geometria(q), M(m)]), E = G.map(([g, m]) => [refleja(g), m]);
+    for (const w of ['FL', 'FR', 'RL', 'RR']) { const p = new THREE.Object3D(), o = new THREE.Object3D(); p.name = `${R}_Wheel_${w}_Pivot`; o.name = `${R}_Wheel_${w}`; p.position.fromArray(a.piezas['Wheel_' + w].centro); p.add(o); this.raiz.add(p); for (const [g, m] of w[1] === 'R' ? E : G) o.add(malla(g, m)); this.ruedas[w] = o; }
   }
   cuenta() { let t = 0, d = 0; this.raiz.traverse(o => { if (o.isMesh && o.visible) { t += o.geometry.index.count / 3; d++; } }); return { triangulos: t, llamadas: d }; }
 }
 
-const lee_ = async b => cargador.parseAsync(b instanceof Uint8Array ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b, '');
-/** Lee el coche completo. `datos`: ArrayBuffer del .glb. */
-export async function cargaCoche(datos, T, compartidos) { return new Coche3D(await lee_(datos), T, compartidos); }
-/** Lee los dos niveles ligeros: devuelve [nivel 1, nivel 2]. */
-export async function cargaNiveles(datos, T, compartidos = {}) { const g = await lee_(datos); return g.scene.children.slice().map(r => { r.removeFromParent(); return new CocheLigero(r, T, compartidos); }); }
+/** Lee el coche completo. `datos`: bytes del .glb.gz (o el archivo ya abierto con `abreCoche`). `comun`: lo que da `abreComun`. */
+export async function cargaCoche(datos, comun, T, mat) { return new Coche3D(datos.nodos ? datos : await abreCoche(datos, comun), T, mat); }
+/** Los dos niveles ligeros: [nivel 1, nivel 2]. Comparten materiales. */
+export async function cargaNiveles(datos, comun, T, mat = {}) { const a = datos.nodos ? datos : await abreCoche(datos, comun); return [new CocheLigero(a, 1, T, mat), new CocheLigero(a, 2, T, mat)]; }

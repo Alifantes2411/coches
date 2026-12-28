@@ -67,7 +67,7 @@ def polilinea(pts, n=160):
 def cresta(t, a, b):
     """Perfil de pliegue: 1 en la línea y cae a 0 en `a` por arriba y en `b` por debajo, con arista viva."""
     x = np.where(t >= 0, t / a, -t / b)
-    return np.clip(1 - x, 0, 1) ** 1.6
+    return np.clip(1 - x, 0, 1) ** 2.2      # más de 2: la curvatura también llega a cero en el borde y el reflejo no hace dientes
 
 
 class Nervios:
@@ -104,7 +104,7 @@ class Nervios:
             elif tipo == 'surco':
                 d = -H * np.exp(-(t / B) ** 2)
             elif tipo == 'concha':
-                d = -H * np.clip(1 - np.where(t > 0, t / A, -t / B) ** 2, 0, 1) ** 1.5
+                d = -H * np.clip(1 - np.where(t > 0, t / A, -t / B) ** 2, 0, 1) ** 2.5
             elif tipo == 'escalon':
                 d = H * smooth(-B / 2, B / 2, t) * smooth(A * 2.2, A, t)
             elif tipo == 'domo':
@@ -122,6 +122,9 @@ class Nervios:
             L = (-B / 2, B / 2)
         for d in L:
             M = imprint(M, lambda P, N, d=d: np.where((P[:, Y] < h.W * .25) & (z == 'lado'), 1., f(uv(P))[0] - d), en, size=o.get('malla', .040), band=.004)
+        # y más filas paralelas a la línea en la ladera: la normal solo cambia de fila a fila y el reflejo sale recto
+        for d in {'pliegue': (-B * .85, -B * .4, A * .22, A * .55), 'surco': (-B * 1.8, B * 1.8), 'concha': (-B * .85, -B * .45, A * .42, A * .85), 'escalon': (0,), 'domo': (0,)}[tipo]:
+            M = imprint(M, lambda P, N, d=d: np.where((P[:, Y] < h.W * .25) & (z == 'lado'), 1., f(uv(P))[0] - d), en, size=.075, band=.0, snap=.34)
         if tipo in ('concha',) or B > .03:
             M = refine(M, lambda P, N: f(uv(P))[0], en, .045, min(max(A, B), .12), 1)
 

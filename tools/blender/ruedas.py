@@ -1,8 +1,6 @@
 """Ruedas: neumático, llanta de radios o tapacubos, disco y pinza. Se dibujan con el buje en el origen, el eje en y y la cara de fuera hacia +y."""
 import numpy as np
 from malla import *
-from chapa import tubo, aligera
-from montaje import reduce
 import acabados as ac
 
 
@@ -11,12 +9,10 @@ def sm(a, b, k):
     return np.minimum(a, b) - e * e * k / 4
 
 
-def neumatico(R, r, w, seg=64, filas=None):
+def neumatico(R, r, w, seg=112):
     """Perfil con talón, protector, flanco abombado y hombro. uv: u da la vuelta, v del talón interior al exterior."""
     h = w / 2
     lado = [(r - .006, .76), (r + .006, .90), (r + .014, .945), (r + .022, .955), (r + .030, .995), (r + (R - r) * .45, 1.055), (r + (R - r) * .66, 1.045), (R - .024, 1.00), (R - .012, .955), (R - .0045, .88), (R - .0010, .76)]
-    if filas:                 # versión ligera: solo algunas filas del flanco (las dos últimas mandan en la textura)
-        lado = [lado[i] for i in filas]
     prof = [(a, -h * b) for a, b in lado] + [(R, -h * .40), (R, 0), (R, h * .40)] + [(a, h * b) for a, b in lado[::-1]]
     p = np.array(prof)
     L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
@@ -159,15 +155,16 @@ def freno(D, grueso=.022, color='pinza', ang=155, trasera=False, y=-.012):
     return out
 
 
+LLANTA = (.215, .20)       # medida de dibujo; cada coche la estira a la suya, así una llanta se guarda una sola vez
+
+
 class Ruedas:
     def ruedas(s):
-        h, q = s.s, s.rim
-        r = s.rimr
-        niv = s.nivel
-        ty, uv = neumatico(h.R, r, h.tw, (112, 40, 20)[niv], (None, [0, 3, 5, 7, 9, 10], [0, 5, 9, 10])[niv])
+        h, q, r = s.s, s.rim, s.rimr
+        ty, uv = neumatico(h.R, r, h.tw, 112)
         if not hasattr(s, '_llanta'):
-            s._llanta = llanta(q, r, h.tw)
-        cara = s._llanta if not niv else reduce(s._llanta, min(1, (1, 2500, 620)[niv] / len(s._llanta.T)), False)
+            M, k = llanta(q, *LLANTA), np.array([r / LLANTA[0], h.tw / LLANTA[1], r / LLANTA[0]])
+            s._llanta = Mesh(M.P * k, unit(M.N / k), M.T, M.G)
         depor = s.deportivo
         Df = min(r - .034, .120 + (.045 if depor else .010) + max(0, r - .2) * .6)
         Dr = Df * .92
@@ -175,13 +172,9 @@ class Ruedas:
         for e, x0 in (('F', h.axle), ('R', -h.axle)):
             c = np.array([x0, s.via, h.R])
             s.lr(f'Tire_{e}%', ty.move(c), 'Tire', uv=uv)
-            s.lr(f'Rim_{e}%', cara.move(c), 'Rim')
+            s.lr(f'Rim_{e}%', s._llanta.move(c), 'Rim')
             for m, a in freno(Df if e == 'F' else Dr, .024 if e == 'F' else .014, s.c.get('pinza', 'pinza_color' if depor else 'pinza'), 160 if e == 'F' else 20, e == 'R'):
                 uvd = None
-                if niv:
-                    if niv == 2 and a != 'disco':
-                        continue
-                    m = reduce(m, (1, .34, .20)[niv], False)
                 if a == 'disco':        # marcas de giro: u = radio, v = vuelta
                     q, D = np.hypot(m.P[:, 0], m.P[:, 2]), Df if e == 'F' else Dr
                     uvd = ac.en_tesela('disco', np.clip((q / D - .6) / .4, .01, .99), .5 + .45 * np.sin(np.arctan2(m.P[:, 2], m.P[:, 0])))

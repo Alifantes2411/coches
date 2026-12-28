@@ -60,169 +60,179 @@ def junta(L):
     return dict(P=np.concatenate([a[0] for a in L]), N=np.concatenate([a[1] for a in L]), T=np.concatenate([a[2] + k for a, k in zip(L, o)]), UV=np.concatenate([a[3] for a in L]), C=np.concatenate([a[4] for a in L]))
 
 
-def limpia(d, kn=30, ku=4096):
-    """Suelda vértices iguales y quita caras degeneradas."""
-    P, N, UV, C = d['P'], unit(d['N']), d['UV'], d['C']
-    k = np.concatenate([np.round(P / 1e-5), np.round(N * kn), np.round(UV * ku), np.round(C * 64)], 1).astype(np.int64)
-    _, f, inv = np.unique(k, axis=0, return_index=True, return_inverse=True)
-    T = inv.ravel()[d['T']]
-    A, B, D = P[f][T[:, 0]], P[f][T[:, 1]], P[f][T[:, 2]]
-    ok = (T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2]) & (np.linalg.norm(np.cross(B - A, D - A), axis=1) > 2e-10)
-    T = T[ok]
-    # nada de la misma cara dos veces
-    s = np.sort(T, 1)
-    _, i = np.unique(s, axis=0, return_index=True)
+def suelda(M, UV=None):
+    """Suelda vértices iguales y quita caras nulas o repetidas sin cambiar el orden: dos piezas iguales en sitios distintos quedan con los mismos triángulos."""
+    N = unit(M.N)
+    k = [np.round(M.P / 1e-5), np.round(N * 30)] + ([np.round(np.asarray(UV) * 4096)] if UV is not None else [])
+    _, f, inv = np.unique(np.concatenate(k, 1).astype(np.int64), axis=0, return_index=True, return_inverse=True)
+    T = f[inv.ravel()][M.T]
+    P = M.P
+    A, B, D = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]
+    T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2]) & (np.linalg.norm(np.cross(B - A, D - A), axis=1) > 2e-10)]
+    _, i = np.unique(np.sort(T, 1), axis=0, return_index=True)
     T = T[np.sort(i)]
     u, inv = np.unique(T, return_inverse=True)
-    return dict(P=P[f][u], N=N[f][u], T=inv.reshape(-1, 3), UV=UV[f][u], C=C[f][u])
+    return P[u], N[u], inv.reshape(-1, 3).astype(np.int32), None if UV is None else np.asarray(UV, float)[u]
 
 
-def reduce(M, ratio, borde=True, suave=0):
-    """Menos triángulos conservando el aspecto: la normal de cada vértice nuevo se toma del original más parecido."""
-    from chapa import aligera
-    from scipy.spatial import cKDTree
-    if ratio >= .98 or len(M.T) < 16:
-        return M
-    R = aligera(M, ratio, borde, minimo=0)
-    if not len(R.T):
-        return M
-    if suave:
-        R = R.renormal(suave)
-    k = min(8, len(M.P))
-    d, i = cKDTree(M.P).query(R.P, k=k)
-    c = np.einsum('ijk,ik->ij', M.N[i], R.N) - d / (d[:, :1] + .02) * .15
-    j = c.argmax(1)
-    n = M.N[i[np.arange(len(R.P)), j]]
-    ok = (n * R.N).sum(1) > .6
-    R.N[ok] = n[ok]
-    return R
+def voltea(P, N, T, vueltas=8):
+    """Elige la diagonal de cada par de triángulos que va a lo largo de la curva (la que une normales parecidas): así los reflejos salen rectos y no en dientes de sierra."""
+    T = T.copy()
+    f = lambda t: np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]])
+    for _ in range(vueltas):
+        n = len(T)
+        E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
+        op, de = np.concatenate([T[:, 2], T[:, 0], T[:, 1]]), np.tile(np.arange(n), 3)
+        k = np.minimum(E[:, 0], E[:, 1]).astype(np.int64) * len(P) + np.maximum(E[:, 0], E[:, 1])
+        o = np.argsort(k, kind='stable')
+        k2 = k[o]
+        i = np.nonzero((k2[1:] == k2[:-1]) & np.r_[True, k2[1:-1] != k2[:-2]] & np.r_[k2[2:] != k2[1:-1], True])[0]
+        x, y = o[i], o[i + 1]
+        x = np.where(E[x, 0] == E[y, 1], x, -1)
+        ok = x >= 0
+        x, y = x[ok], y[ok]
+        a, b, c, d = E[x, 0], E[x, 1], op[x], op[y]
+        nd = lambda u, v: ((N[u] - N[v]) ** 2).sum(1)
+        ld = lambda u, v: ((P[u] - P[v]) ** 2).sum(1)
+        viejo, nuevo = nd(a, b) + .0004 * ld(a, b) / (ld(a, b) + ld(c, d)), nd(c, d) + .0004 * ld(c, d) / (ld(a, b) + ld(c, d))
+        t1, t2 = np.stack([a, d, c], 1), np.stack([d, b, c], 1)
+        f0, f1, f2 = f(T[de[x]]) + f(T[de[y]]), f(t1), f(t2)
+        A = np.linalg.norm(f0, axis=1) + 1e-18
+        q = unit(f0)
+        g = viejo - nuevo
+        ok = (g > np.maximum(1.5e-4, .12 * viejo)) & (c != d) & ((f1 * q).sum(1) > .16 * A) & ((f2 * q).sum(1) > .16 * A) & (ld(c, d) < 3.4 * ld(a, b))
+        if not ok.any():
+            break
+        j = np.nonzero(ok)[0]
+        j = j[np.lexsort((np.round(P[a[j]] + P[b[j]], 5)[:, 0], -np.round(g[j], 7)))]
+        # un volteo por triángulo en cada vuelta: gana el que más mejora
+        rango = np.full(n, len(j))
+        for z in (de[x[j]], de[y[j]]):
+            np.minimum.at(rango, z, np.arange(len(j)))
+        r = np.arange(len(j))
+        j = j[(rango[de[x[j]]] == r) & (rango[de[y[j]]] == r)]
+        T[de[x[j]]], T[de[y[j]]] = t1[j], t2[j]
+    return T
 
 
-# cuánto queda de cada grupo en los niveles 1 (rivales cercanos) y 2 (lejanos). Tamaño: lo menor que eso se quita.
-REBAJA = dict(interior=.62, motor=.72, frontal=.72, herraje=.6)        # nivel 0: lo que se ve menos lleva menos triángulos
-NIVEL = {1: dict(piel=.42, dentro=.10, optica=.40, detalle=.38, rueda=1, interior=.13, motor=.10, frontal=.10, herraje=.25, minimo=.022), 2: dict(piel=.085, dentro=0, optica=.10, detalle=.12, rueda=1, interior=.022, motor=0, frontal=0, herraje=0, minimo=.075)}
+GRUPOS = ['cara', 'piel', 'dentro', 'optica', 'detalle', 'rueda', 'interior', 'motor', 'frontal', 'herraje']
+PATRON = {'Lens': 'lisa', 'Emissive_Tail': 'prismas', 'Emissive_Turn': 'prismas', 'Emissive_Head': 'lisa', 'Emissive_Reverse': 'lisa'}
 
 
 class Montaje:
-    def monta(s, nivel=0):
-        """Reparte las mallas por pieza y material. nivel 0: todo; 1 y 2: versiones ligeras."""
+    def monta(s):
+        """`s.mallas`: cada malla del coche con su pieza, material, dibujo, tinte y grupo. `s.piezas`: lo mismo junto por pieza y material, para medir y comprobar."""
         acab = {**ac.ACABADOS, **s.acabados}
-        out = {}
-        q = NIVEL.get(nivel)
-        partes = s.parts
-        if q:
-            s.nivel = nivel
-            guarda, s.parts, s._grupo = s.parts, {}, 'rueda'
-            s.ruedas()
-            ruedas, s.parts, s.nivel = s.parts, guarda, 0
-            partes = {**{p: L for p, L in guarda.items() if not p.startswith(('Tire', 'Rim', 'Brake'))}, **ruedas}
-        for parte, L in partes.items():
-            if q:      # une por acabado antes de reducir: menos trozos y mejor reparto
-                J = {}
-                for m, mat, col, uv, g in L:
-                    e = np.ptp(m.P, 0) if len(m.P) else np.zeros(3)
-                    fijo = uv is not None or (col is not None and np.ndim(col) > 1)
-                    if q[g] == 0 or (np.sort(e)[2] < q['minimo'] and g != 'optica') or (nivel == 2 and (fijo and mat == 'Glass')):
-                        if not (nivel == 2 and mat == 'Glass'):
-                            continue
-                    if fijo and mat != 'Glass':
-                        J.setdefault(len(J), (m, mat, col, uv, g))
-                    else:
-                        k = (mat, None if col is None else tuple(np.ravel(col)), g)
-                        J.setdefault(k, []).append(m)
-                L = []
-                for k, v in J.items():
-                    if isinstance(v, tuple):
-                        L.append(v)
-                    else:
-                        L.append((reduce(join(v).weld(), q[k[2]] * (.6 if k[0] == 'Glass' else 1), nivel == 1 and k[2] == 'piel', 62), k[0], k[1], None, k[2]))
+        s.mallas = []
+        for parte, L in s.parts.items():
             for m, mat, col, uv, g in L:
                 if not len(m.T):
                     continue
-                if not q and g in REBAJA and uv is None and (col is None or np.ndim(col) < 2) and len(m.T) > 160:
-                    m = reduce(m, REBAJA[g], False)
+                P, N, T, U = suelda(m, uv)
+                if not len(T):
+                    continue
+                if g == 'cara' or mat == 'Glass':
+                    T = voltea(P, N, T)
+                dest = 'Engine' if g == 'motor' and parte == 'Chassis_Core' else parte      # el motor va aparte: se mueve entero en un choque
+                tinte = np.ones(4)
+                if col is not None:
+                    tinte[:len(np.ravel(col))] = np.ravel(col)
                 if mat in ESPECIALES:
-                    name = mat
-                    if uv is None:
-                        m, w, _ = caja_uv(m)
-                        if mat == 'Glass':
-                            uv = ac.en_cristal(w[:, 0] / .024, np.full(len(w), .97), s.c.get('lunas_oscuras') and parte in ('Glass_RL', 'Glass_RR', 'Glass_Rear', 'Glass_Quarter'))
-                        elif mat == 'Lens' or mat.startswith('Emissive'):
-                            uv = ac.en_lente({'Emissive_Tail': 'prismas', 'Emissive_Turn': 'prismas'}.get(mat, s.estria if mat == 'Lens' else 'lisa'), w)
-                        else:
-                            uv = w / PASO_PINTURA
-                    c = np.ones((len(m.P), 4))
-                    if col is not None:
-                        col = np.atleast_2d(np.asarray(col, float))
-                        c[:, :col.shape[1]] = col
+                    name, tes = mat, (s.estria if mat == 'Lens' else PATRON.get(mat))
+                    if mat == 'Glass' and U is None:
+                        raise ValueError('cristal sin coordenadas en ' + parte)
                 else:
-                    name = 'Detail'
-                    c = np.ones((len(m.P), 4))
+                    name, tes = 'Detail', None
                     if mat != 'Detail':
                         tes, tin = acab[mat]
-                        esc = ac.TESELAS[tes][1]
-                        if uv is None:
-                            if tes in CON_DIBUJO and not q:
-                                ext = np.sort(np.ptp(m.P, 0))
-                                if ext[1] > esc * .55 or ext[2] > esc * 1.2:
-                                    m = cuadricula(m, esc)
-                            m, w, _ = caja_uv(m)
-                            uv = ac.doblar(tes, w)
-                        c = np.ones((len(m.P), 4))
                         if tin:       # la tesela neutra es clara: el tinte la lleva al color pedido
-                            c[:, :3] = np.clip(np.array(ac.lin(tin)) / np.array(ac.lin(ac.TESELAS[tes][0][1])), 0, 1)
-                    if col is not None:
-                        c[:, :3] *= np.asarray(col, float)[..., :3]
-                dest = 'Engine' if not q and g == 'motor' and parte == 'Chassis_Core' else parte      # el motor y las suspensiones van aparte: se mueven enteros en un choque
-                out.setdefault(dest, {}).setdefault(name, []).append((m.P, m.N, m.T, np.asarray(uv, float), c))
-        r = {p: {k: limpia(junta(L), *((30, 4096), (9, 1024), (5, 256))[nivel]) for k, L in d.items()} for p, d in out.items()}
-        r = {p: {k: d for k, d in q_.items() if len(d['T'])} for p, q_ in r.items()}
-        r = {p: q_ for p, q_ in r.items() if q_}
-        if nivel == 0:
-            s.herr = {p: np.concatenate(q_) for p, q_ in ((p, [m.P for m, *_, g in L if g == 'herraje']) for p, L in s.parts.items()) if q_}
-            s.piezas = r
-        else:
-            s.niveles[nivel] = r
+                            tinte[:3] *= np.clip(np.array(ac.lin(tin)) / np.array(ac.lin(ac.TESELAS[tes][0][1])), 0, 1)
+                s.mallas.append(dict(parte=dest, mat=name, tes=tes, tinte=tinte, g=g, P=P, N=N, T=T, UV=U, AO=np.ones(len(P))))
+        R = {}
+        for m in s.mallas:
+            R.setdefault(m['parte'], {}).setdefault(m['mat'], []).append(m)
+        une = lambda L: dict(P=np.concatenate([m['P'] for m in L]), N=np.concatenate([m['N'] for m in L]), T=np.concatenate([m['T'] + o for m, o in zip(L, np.cumsum([0] + [len(m['P']) for m in L]))]))
+        s.piezas = {p: {k: une(L) for k, L in q.items()} for p, q in R.items()}
+        s.herr = {}
+        for m in s.mallas:
+            if m['g'] == 'herraje':
+                s.herr.setdefault(m['parte'], []).append(m['P'])
+        s.herr = {p: np.concatenate(L) for p, L in s.herr.items()}
         return s
 
     def tris(s, parte=None):
         return sum(len(d['T']) for p, q in s.piezas.items() for d in q.values() if parte is None or p == parte)
 
+    def para_blender(s):
+        """Piezas con coordenadas de textura y color de vértice completos, para dibujar en Blender y para el .blend: los dibujos se cortan por casillas
+        porque allí no hay un material que los repita. En el juego lo hace el propio material y no hace falta cortar nada."""
+        out = {}
+        for d in s.mallas:
+            M, uv = Mesh(d['P'], d['N'], d['T']), d['UV']
+            ao = d['AO']
+            if uv is None:
+                tes = d['tes']
+                if d['mat'] == 'Detail' and tes in CON_DIBUJO:
+                    e, esc = np.sort(np.ptp(M.P, 0)), ac.TESELAS[tes][1]
+                    if e[1] > esc * .55 or e[2] > esc * 1.2:
+                        M = cuadricula(M, esc)
+                M, w, _ = caja_uv(M)
+                uv = ac.doblar(tes, w) if d['mat'] == 'Detail' else ac.en_lente(tes, w) if tes else w / PASO_PINTURA
+                from scipy.spatial import cKDTree
+                dd, i = cKDTree(np.concatenate([d['P'], d['N'] * .02], 1)).query(np.concatenate([M.P, M.N * .02], 1), k=min(3, len(d['P'])))
+                dd, i = np.reshape(dd, (len(M.P), -1)), np.reshape(i, (len(M.P), -1))
+                q = 1 / (dd + 1e-5)
+                ao = (ao[i] * q).sum(1) / q.sum(1)
+            c = np.repeat(d['tinte'][None], len(M.P), 0)
+            if not d['mat'].startswith('Emissive'):
+                c[:, :3] *= ao[:, None]
+            out.setdefault(d['parte'], {}).setdefault(d['mat'], []).append((M.P, M.N, M.T, np.asarray(uv, float), c))
+        return {p: {k: junta(L) for k, L in q.items()} for p, q in out.items()}
+
     def oclusion(s, rayos=28, distancia=.30, suelo=.30):
-        """Oclusión ambiental por vértice sobre el coche montado; se multiplica en el color de vértice y así juntas, huecos y bajos tienen fondo."""
-        L = [(p, k, d) for p, q in s.piezas.items() for k, d in q.items()]
-        op = [(p, k, d) for p, k, d in L if k not in ('Glass', 'Lens')]       # lo transparente no tapa
-        o = np.cumsum([0] + [len(d['P']) for _, _, d in op])
-        P, N = np.concatenate([d['P'] for _, _, d in op]), np.concatenate([d['N'] for _, _, d in op])
-        T = np.concatenate([d['T'] + a for (_, _, d), a in zip(op, o)])
-        g = len(P)
+        """Oclusión ambiental por vértice sobre el coche montado: juntas, huecos y bajos tienen fondo. En la cara de fuera de la chapa se mide sin los
+        añadidos (molduras, tiradores, rótulos) y se promedia en unos centímetros: así no sale un dentado que siga los triángulos."""
+        L = [m for m in s.mallas if m['mat'] not in ('Glass', 'Lens')]       # lo transparente no tapa
+        o = np.cumsum([0] + [len(d['P']) for d in L])
+        P, N = np.concatenate([d['P'] for d in L]), np.concatenate([d['N'] for d in L])
+        T = np.concatenate([d['T'] + a for d, a in zip(L, o)])
         piso = np.array([[-4, -2, 0], [4, -2, 0], [4, 2, 0], [-4, 2, 0]], float)
-        A = luz(np.concatenate([P, piso]), np.concatenate([T, [[g, g + 1, g + 2], [g, g + 2, g + 3]]]), P, N, rayos, distancia)
+
+        def escena(t):
+            g = len(P)
+            return np.concatenate([P, piso]), np.concatenate([t, [[g, g + 1, g + 2], [g, g + 2, g + 3]]])
+        A = luz(*escena(T), P, N, rayos, distancia)
         # quita el grano: media con los vecinos que miran hacia el mismo lado
         E = np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0)
         w = np.clip((N[E[:, 0]] * N[E[:, 1]]).sum(1), 0, 1) ** 4 / (.004 + np.linalg.norm(P[E[:, 0]] - P[E[:, 1]], axis=1))
+        g = len(P)
         for _ in range(2):
             sa, sw = A * 60, np.full(g, 60.)
             for a, b in ((0, 1), (1, 0)):
                 sa = sa + np.bincount(E[:, a], w * A[E[:, b]], g)
                 sw = sw + np.bincount(E[:, a], w, g)
             A = sa / sw
-        tono = lambda A: suelo + (1 - suelo) * np.clip(A, 0, 1) ** 1.15
-        s._tapa = (np.concatenate([P, piso]), np.concatenate([T, [[g, g + 1, g + 2], [g, g + 2, g + 3]]]))
-        A = tono(A)
-        for q in s.niveles.values():       # los niveles ligeros miden la luz contra el coche completo
-            for p, z in q.items():
-                for k, d in z.items():
-                    if k not in ('Glass', 'Lens') and not k.startswith('Emissive'):
-                        f = tono(luz(*s._tapa, d['P'], d['N'], rayos, distancia, .004))
-                        d['C'][:, :3] *= (.28 + .72 * f if p in ('Interior', 'Steering_Wheel') else .25 + .75 * f if k == 'Rim' else f)[:, None]
-        for (p, k, d), a in zip(op, o):
-            d['AO'] = A[a:a + len(d['P'])]
-            if p in ('Interior', 'Steering_Wheel'):      # dentro no llega casi luz: se aclara para que se lea
-                d['AO'] = .28 + .72 * d['AO']
-            f = d['AO'][:, None]
-            if not k.startswith('Emissive'):
-                d['C'][:, :3] *= f if k != 'Rim' else .25 + .75 * f
+        cara = np.zeros(g, bool)
+        for d, a in zip(L, o):
+            if d['g'] == 'cara':
+                cara[a:a + len(d['P'])] = True
+        if cara.any():
+            from scipy.spatial import cKDTree
+            fuera = np.concatenate([np.full(len(d['T']), d['g'] in ('detalle', 'optica', 'herraje')) for d in L])
+            i = np.nonzero(cara)[0]
+            B = luz(*escena(T[~fuera]), P[i], N[i], rayos * 2, distancia, .003)
+            k = cKDTree(P[i])
+            dd, j = k.query(P[i], k=64, distance_upper_bound=.060)
+            ok = np.isfinite(dd)
+            j = np.where(ok, j, 0)
+            q = np.exp(-(np.where(ok, dd, 9) / .028) ** 2) * np.clip((N[i][j] * N[i][:, None]).sum(-1), 0, 1) ** 6 + 1e-9 * (dd == 0)
+            A[i] = (q * B[j]).sum(1) / q.sum(1)
+        A = suelo + (1 - suelo) * np.clip(A, 0, 1) ** 1.15
+        for d, a in zip(L, o):
+            ao = A[a:a + len(d['P'])]
+            if d['parte'] in ('Interior', 'Steering_Wheel'):      # dentro no llega casi luz: se aclara para que se lea
+                ao = .28 + .72 * ao
+            d['AO'] = .25 + .75 * ao if d['mat'] == 'Rim' else ao
         return s
 
 

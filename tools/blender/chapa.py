@@ -157,8 +157,10 @@ class Chapa(Car):
 
     def reparte(s, part, M, lado=False, pinta=None):
         """Añade la cara de fuera separada por acabados."""
+        g0, s._grupo = s._grupo, 'cara'
         for g in np.unique(M.G):
             (s.lr if lado else s.add)(part, M.take(M.G == g), pinta or s.PINTA[int(g)])
+        s._grupo = g0
 
     def pieza(s, part, M, lado=False, gap=JUNTA, roll=CANTO, thick=CHAPA, ease=None, canto=None, dentro='Paint', pinta=None, ratio=.35):
         """Pieza de chapa completa. thick: grosor (número o función de P, N). canto(P) → acabado de la vuelta de cada borde."""

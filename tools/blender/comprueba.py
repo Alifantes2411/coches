@@ -74,7 +74,7 @@ def mallas(k):
             f = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
             a = np.linalg.norm(f, axis=1)
             rev = ((f * N[T].sum(1)).sum(1) < 0) & (a > 1e-9)
-            bad = dict(nulos=int((a < 1e-12).sum()), reves=int(rev.sum()), raros=int((~np.isfinite(P)).sum() + (~np.isfinite(N)).sum() + (~np.isfinite(d['UV'])).sum()))
+            bad = dict(nulos=int((a < 1e-12).sum()), reves=int(rev.sum()), raros=int((~np.isfinite(P)).sum() + (~np.isfinite(N)).sum()))
             if bad['raros'] or bad['nulos'] > .002 * len(T) + 2 or bad['reves'] > .004 * len(T) + 2:
                 out[f'{p}/{m}'] = {**bad, 'de': len(T)}
     return out

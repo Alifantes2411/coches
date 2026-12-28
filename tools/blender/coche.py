@@ -34,7 +34,6 @@ class Coche(Chapa, Cara, Ruedas, Remates, Habitaculo, Mecanica, Montaje):
         s.imarca = MARCAS.index(c['brand'])
         s.plazas = s.c.get('plazas', 5)
         s.acabados = {'asiento': ('tela', s.c.get('interior', {}).get('tela', '#6d6f72')), **s.c.get('acabados', {})}
-        s.niveles, s.nivel = {}, 0
         s.estria = s.c.get('faro', {}).get('estria', 'estrias' if s.year < 1998 else 'lisa')
 
     def ejes_bisagra(s):
@@ -115,14 +114,14 @@ class Coche(Chapa, Cara, Ruedas, Remates, Habitaculo, Mecanica, Montaje):
         k = {'Tire': 1.35, 'Rim': 1.05, 'Brake': .62}.get(parte.split('_')[0], .5)
         return (0, lado * k, 0)
 
-    def construye(s, ao=True, niveles=False):
+    def construye(s, ao=True):
         s.cut()
         s.ejes_bisagra()
         g = lambda n: setattr(s, '_grupo', n)
         g('piel'), s.carroceria()
         s.superficies()
         g('optica'), s.faros(), s.pilotos()
-        g('detalle'), s.tomas()
+        g('detalle'), s.tomas(), s.traseras()
         g('rueda'), s.ruedas()
         g('detalle'), s.remates()
         s._mete = .030
@@ -132,8 +131,6 @@ class Coche(Chapa, Cara, Ruedas, Remates, Habitaculo, Mecanica, Montaje):
         s._mete = None
         g('herraje'), s.herrajes()
         s.monta()
-        if niveles:
-            s.monta(1), s.monta(2)
         if ao:
             s.oclusion()
         return s

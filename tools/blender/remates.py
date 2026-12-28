@@ -283,6 +283,17 @@ class Remates:
             n, r, z, half = A['focos'] if not c.get('focos') else c['focos']
             ys = [half * (i * 2 + 1) / (n - 1) for i in range(n // 2)] if n > 2 else [half]
             s.focos('Grille_Insert', [(sg * y, z) for y in ys for sg in (1, -1)], r)
+        if A.get('faldillas'):
+            s.faldillas(*A['faldillas'])
+        for o in A.get('reflectantes', []):      # tiras pegadas: dict(pts=[(y, z)…], alto, acabado, pieza)
+            L = resample(np.array(o['pts'], float), 14)
+            p, n = s.zagaP(L)
+            s.lr(o.get('pieza', 'Bumper_Rear'), sweep(p + n * .002, .005, o.get('alto', .018), up=np.repeat([[0, 0, 1.]], 14, 0), taper=1 - .30 * abs(np.linspace(-1, 1, 14)) ** 16), o.get('acabado', 'rojo_reflex'))
+        for y, z in A.get('ganchos', []):      # cinta de remolque: lazo de tela roja que sale del paragolpes trasero
+            p, n = s.zagaP(np.array([[abs(y), z]]))
+            q = p[0] * [1, np.sign(y) or 1, 1]
+            L = q + np.array([[.02, 0, 0], [-.030, 0, .004], [-.060, 0, -.018], [-.066, 0, -.050], [-.052, 0, -.074], [-.034, 0, -.060], [-.020, 0, -.030], [.02, 0, -.012]])
+            s.add('Bumper_Rear', sweep(resample(L, 18), .030, .0035, up=np.repeat([[0, 1., 0]], 18, 0) if 0 else np.repeat([[1., 0, .3]], 18, 0), round_=False), 'cinta')
         an = c.get('antena', {'tipo': 'varilla'})
         x = an.get('x', h.xq + .16 if not h.deck else h.xq + .10)
         p, n = s.techoP(np.array([[x, .002]]))
@@ -301,6 +312,23 @@ class Remates:
                 xs = np.cos(e) * L / 2 - .055 * k ** 1.2
                 sec.append(np.stack([p[0] + xs, w * np.sin(e) * (1 - .4 * np.cos(e)), np.full(14, p[2] - .006 + .062 * k)], 1))
             s.add('Chassis_Core', tubo(np.array(sec), angle=60), an.get('acabado', 'Paint'))
+
+    def faldillas(s, col='negro', alto=.17, ruedas='FR'):
+        """Faldillas de goma detrás de las ruedas, como en los coches de tramos."""
+        h = s.s
+        for w, x0 in (('F', h.axle), ('R', -h.axle)):
+            if w not in ruedas:
+                continue
+            x = x0 - s.Ra * .90 - .012
+            z1 = s.zw - s.Ra * .42
+            y1 = s.costado(np.array([[x0 - s.Ra - .010, max(z1, h.bottom(x0) + .05)]]))[0][0, 1] - .012
+            y0 = y1 - h.tw - .035
+            z0 = max(.075, z1 - alto)
+            F = [[(x + .012 - .034 * t, lerp(y0, y1, u) , lerp(z1, z0, t)) for u in np.linspace(0, 1, 6)] for t in np.linspace(0, 1, 5)]
+            M = grid(np.array(F), angle=60)
+            if M.N[:, 0].mean() > 0:
+                M = Mesh(M.P, -M.N, M.T[:, ::-1])
+            s.lr('Fender_F%' if w == 'F' else 'Chassis_Core', panel(M, 0, .0005, .004)[0], col)
 
     def puente(s, H=.17, cu=.165, half=.62):
         """Alerón de puente: ala con perfil sobre dos pies, en la tapa del maletero."""
@@ -426,7 +454,7 @@ class Remates:
         q = s.borde_bajo('paraF', 1)
         c = s.s
         d = unit(np.stack([np.maximum(q[:, 0] - c.x0f, .02), q[:, 1] * .9, 0 * q[:, 0]], 1))
-        out = q + d * (.095 + sale) + [0, 0, -.012]
+        out = q + d * (.050 + sale) + [0, 0, -.012]
         base0 = q + d * .010 + [0, 0, .004]
         n = 26
         out, base0 = resample(out, n), resample(base0, n)

@@ -78,7 +78,7 @@ def materiales(k):
     c, car = k.c, k.car
     pin = c.get('pintura', {})
     tipo = pin.get('tipo', 'metalizada')
-    P = dict(color=ac.lin(pin.get('color', car['color'])), barniz=1., rbarniz=.035, nbarniz='barniz_n')
+    P = dict(color=ac.lin(pin.get('color', car['color'])), barniz=1., rbarniz=.06, nbarniz='barniz_n')
     P.update({'solida': dict(rough=.48, metal=0.), 'metalizada': dict(rough=.36, metal=.42, normal='pintura_n', fnormal=.38), 'perlada': dict(rough=.34, metal=.24, normal='pintura_n', fnormal=.28), 'mate': dict(rough=.55, metal=.25, barniz=.15, rbarniz=.45)}[tipo])
     f = car.get('stripe') or (car.get('lado') or [['#111214']])[0][0]
     ll = c.get('llanta_acabado', 'plata')
@@ -120,7 +120,7 @@ def suelta(k, giros=None, explota=0.):
     from malla import rot
     M = {n: material(n, p) for n, p in materiales(k).items()}
     obs = []
-    for parte, q in k.piezas.items():
+    for parte, q in k.para_blender().items():
         piv, R = None, None
         ab = k.abre(parte, giros or {})
         for mt, d in q.items():

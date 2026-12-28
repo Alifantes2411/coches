@@ -190,6 +190,16 @@ class Car(Nervios):
         tl = sdf(soften(t['pts'], t.get('r', .02)))
         cut('tail', lambda P: tl(s.rv(P)), zone('zaga', 'lado'), size=.016)
         cut('br', lambda P: P[:, Z] - curve(c['corteR'], s.sr(P)), zone('zaga', 'lado'), size=.035)
+        for i, o in enumerate(c.get('traseras', [])):     # huecos del paragolpes trasero: mismo formato que las tomas, visto desde detrás
+            p = np.array(o['pts'], float)
+            if o.get('centro', 0):
+                p = np.concatenate([p, p[::-1] * [-1, 1]])
+            o['poly'] = soften(p, o.get('r', .012))
+            g = sdf(o['poly'])
+            cut(f'at{i}', lambda P, g=g: np.where(P[:, X] < 0, g(P[:, [Y, Z]]), 1.), zone('zaga', 'lado') if not o.get('centro', 0) else zone('zaga'), size=.018)
+        for k, sg in (('cara_baja', 1), ('zaga_baja', -1)):      # parte de abajo del paragolpes en otro acabado: [(y, z)…]
+            if c.get(k):
+                cut(k, lambda P, k=k, sg=sg: np.where(P[:, X] * sg > 0, P[:, Z] - curve(c[k]['z'], P[:, Y]), 1.), zone('frente' if sg > 0 else 'zaga', 'lado'), size=.045)
         K = c['porton']
         kp = sdf(soften(np.concatenate([np.array(K['pts'], float), np.array(K['pts'], float)[::-1] * [-1, 1]]), K.get('r', .03)))
         xe = h.B8
@@ -269,6 +279,8 @@ class Car(Nervios):
             lab[g['maletero'] & (v['bed'] < 0)] = 'caja'
         lab[(g['zaga'] | g['lado']) & (x < 0) & (v['tail'] < 0)] = 'piloto'
         lab[g['luneta'] & (v['rs'] < 0)] = 'lunetaN'
+        for i, o in enumerate(c.get('traseras', [])):
+            lab[(lab == 'paraR') & (v[f'at{i}'] < 0)] = f'atras{i}'
         for a in ('af', 'ar'):
             lab[band & (v[a] < 0)] = 'nada'
         s.lab, s.zona = lab, M.G.copy()
@@ -300,6 +312,9 @@ class Car(Nervios):
             arriba &= abs(C[:, X] - xb) < c['puertas'].get('ancho_pilar', .075)
         if n:
             A[arriba] = n
+        for k, reg in (('cara_baja', 'paraF'), ('zaga_baja', 'paraR')):
+            if c.get(k):
+                A[(s.lab == reg) & (v[k] < 0)] = c[k].get('acabado', 4)
         # revestido de plástico en pasos de rueda y bajos
         r = c.get('revestido')
         if r:
