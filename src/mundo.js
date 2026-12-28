@@ -120,8 +120,12 @@ export const LOOSE = ['Carrera de los Talleres', 'Nocturna del Polígono', 'Prem
 // ---------- clasificación ----------
 /** Puntos que siguen valiendo en la semana `abs`: los de las últimas 52. Con `cls`, solo los ganados en esa categoría. */
 export const sumOf = (r, abs, cls) => r.reduce((n, [w, p, c]) => w > abs - YEAR && w <= abs && (!cls || c === cls) ? n + p : n, 0);
-/** Puntos que caducan al pasar a la semana `abs`. */
-export const fading = (r, abs) => r.reduce((n, [w, p]) => w === abs - YEAR ? n + p : n, 0);
+/** Puntos que caducan al pasar a la semana `abs`. Con `cls`, solo los de esa categoría: los de otra ya no contaban. */
+export const fading = (r, abs, cls) => r.reduce((n, [w, p, c]) => w === abs - YEAR && (!cls || c === cls) ? n + p : n, 0);
+/** Lo que hizo el año pasado en el torneo de la semana `abs`: {pts, cls, place, lv}, o nada si no lo corrió. `place` y `lv` solo se guardan para ti. */
+export const yearAgo = (r, abs) => { const q = r.find(q => q[0] === abs - YEAR); return q ? { pts: q[1], cls: q[2], place: q[3] || 0, lv: q[4] || 0 } : null; };
+/** El peor puesto que, repetido en las tres carreras, da más de `n` puntos en ese nivel. 0: ni ganándolo todo. `size`: cuántos corren. */
+export function placeFor(cls, lv, size, n) { for (let k = size; k; k--) if (3 * pointsFor(cls, k, lv) + extraFor(cls, k, lv) > n) return k; return 0; }
 /** Tabla ordenada: [{p, pts, pos}]. Sin `cls`, la mundial con todos; con ella, la de esa categoría. Tú solo sales en la tuya, con 0 puntos si no has corrido. `me`: tu fila {i: 0, r, k, …}. */
 export function ranking(W, abs, me, cls) { if (me && cls && me.k !== cls) me = null; const L = W.ps.filter(p => !cls || p.k === cls).map(p => ({ p, pts: sumOf(p.r, abs, cls) })); if (me) L.push({ p: me, pts: sumOf(me.r, abs, cls) }); L.sort((a, b) => b.pts - a.pts || (b.p.s || 0) - (a.p.s || 0) || a.p.i - b.p.i); const k = L.findIndex(q => !q.p.i); if (k >= 0 && !L[k].pts) L.push(L.splice(k, 1)[0]); L.forEach((q, i) => { q.pos = i + 1; }); return L; }
 export const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`;
@@ -204,7 +208,7 @@ export function live(W, abs, quiet, me) {
   const fell = W.fell?.sort((a, b) => 'XTP'.indexOf(a[3]) - 'XTP'.indexOf(b[3]))[0]; delete W.fell; if (fell && r() < .6) tell('rec', `${nameOf(fell[1])} bate el récord de ${placeOf(fell[0])}`, `${clock(fell[2])} con su ${CARS[fell[1].m].name}, en ${catOf(fell[3]).name}.`, 'pista:' + fell[0], fell[1].i);
   const best = new Set(ranking(W, abs).slice(0, 40).map(q => q.p.i)); let told = 0; if (me?.pr) chase(W, abs, me, r, tell, wk);
   for (const p of W.ps) {
-    p.s = +Math.max(10, Math.min(p.g, p.s + (p.a < 24 ? .16 : p.a < 31 ? .07 : p.a < 35 ? .01 : -.05) * (.4 + r() * 1.2))).toFixed(2); p.fa = +((p.fa || 0) * RENOWN.cool).toFixed(1); p.e += Math.round(40 + p.s * 2.2 + p.fa * RENOWN.cash + (best.has(p.i) ? 120 : 0)); p.r = p.r.filter(q => q[0] > abs + 1 - YEAR);
+    p.s = +Math.max(10, Math.min(p.g, p.s + (p.a < 24 ? .16 : p.a < 31 ? .07 : p.a < 35 ? .01 : -.05) * (.4 + r() * 1.2))).toFixed(2); p.fa = +((p.fa || 0) * RENOWN.cool).toFixed(1); p.e += Math.round(40 + p.s * 2.2 + p.fa * RENOWN.cash + (best.has(p.i) ? 120 : 0)); p.r = p.r.filter(q => q[0] >= abs + 1 - YEAR); // los de hace un año justo ya no cuentan, pero se guardan para poder comparar
     if (p.v < TOP && p.e > PRICE[p.v + 1] * 1.5 && r() < .045) { p.e -= PRICE[p.v + 1]; p.v++; if (best.has(p.i) && told++ < 1 && r() < .5) tell('pieza', `${nameOf(p)} mejora su coche`, `${CARS[p.m].name}: ${GAINS[p.v]}. Ya tiene ${carOf(p).hp} CV.`, 'car', p.i); }
     else if (p.v >= (p.k === 'P' ? 3 : 4) && r() < .04) { const m = dream(p, r), cost = WORTH(m) - WORTH(p.m) * .6; if (p.m !== m && p.e > cost * .3) { const old = CARS[p.m].name; p.e = Math.max(200, p.e - Math.round(cost * .3)); p.m = m; p.v = 2; wk.buys.push({ i: p.i, from: old, m, hp: carOf(p).hp }); if (best.has(p.i) || p.o && p.o <= 10) tell('coche', `${nameOf(p)} cambia de coche`, `Deja su ${old} y ficha un ${CARS[m].name} con ayuda de su patrocinador.`, 'car', p.i); } }
   }
