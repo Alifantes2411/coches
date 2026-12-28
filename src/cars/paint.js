@@ -8,15 +8,20 @@ import { WATER } from '../agua.js';
 export const RELIEF = `uniform sampler2D tH;
   vec3 relief(vec3 N, vec3 pos, vec2 uv, float s) { vec2 a = dFdx(uv), b = dFdy(uv); float h = texture2D(tH, uv).r, hx = texture2D(tH, uv + a).r - h, hy = texture2D(tH, uv + b).r - h; vec3 sx = dFdx(pos), sy = dFdy(pos), r1 = cross(sy, N), r2 = cross(N, sx); float d = dot(sx, r1); vec3 g = sign(d) * (hx * r1 + hy * r2) * s; return normalize(abs(d) * N - g + N * 1e-12); }`;
 // pigmento: los colores vivos absorben más de lo que dice la muestra, y de canto la luz atraviesa más capa y sale más hondo
-const PIGMENT = 'vec3 pigment(vec3 c, float nv) { float mx = max(c.r, max(c.g, c.b)), sat = mx > 0. ? 1. - min(c.r, min(c.g, c.b)) / mx : 0.; return c * (1. - .36 * sat * smoothstep(.05, .4, mx)) * mix(.58, 1., smoothstep(0., .85, nv)); }';
+export const PIGMENT = 'vec3 pigment(vec3 c, float nv) { float mx = max(c.r, max(c.g, c.b)), sat = mx > 0. ? 1. - min(c.r, min(c.g, c.b)) / mx : 0.; return c * (1. - .36 * sat * smoothstep(.05, .4, mx)) * mix(.58, 1., smoothstep(0., .85, nv)); }';
 // aspecto del taller de tuning: vinilo proyectado (tres tiras: costados y desarrollo de morro a zaga, medidas en vinilos.js), fibra de carbono, capó y techo de otro tono, y acabado
-const DRESS = `uniform sampler2D tWrap; uniform float uWrap, uPearl; uniform vec4 uFin, uHd, uSkin, uFit; uniform vec3 uTonoC, uTonoT;
+export const DRESS = `uniform sampler2D tWrap; uniform float uWrap, uPearl; uniform vec4 uFin, uHd, uSkin, uFit; uniform vec3 uTonoC, uTonoT;
   vec4 wrapAt(vec3 p, vec3 n) { if (uWrap < .5) return vec4(0.); p = vec3((p.x - uFit.y) * uFit.x, p.y * uFit.z, p.z * uFit.w); vec3 a = abs(n); float s = p.x + sign(p.x) * smoothstep(.9, 1.4, abs(p.x)) * (1. - p.y) * .9; vec2 q = vec2((s + 2.75) / 5.5, (.5 - p.z / 1.8) / 3.), c = vec2((p.x + 2.2) / 4.4, (n.z > 0. ? .6667 : .3333) + clamp(p.y / 1.5, .004, .996) / 3.), k = vec2(p.x / 4.4, p.y / 4.5), g = dFdx(q), h = dFdy(q), i = dFdx(k), j = dFdy(k); return a.z > max(a.x, a.y) * .92 ? textureGrad(tWrap, c, i, j) : textureGrad(tWrap, q, g, h); }
   // sarga 2x2 de mechones de 6 mm: cada mechón coge la luz según hacia dónde va
   vec3 weave(vec3 p, vec3 n, inout vec3 bend) { vec3 a = abs(n); vec2 q = (a.y > max(a.x, a.z) ? p.xz : a.z > a.x ? p.xy : p.zy) / .0060; vec2 i = floor(q), f = fract(q) - .5; float w = max(fwidth(q.x), fwidth(q.y)), k = 1. - smoothstep(.25, .9, w), o = step(1.5, mod(i.x + i.y, 4.)), c = o > .5 ? f.x : f.y; bend = (o > .5 ? vec3(c, 0., .10) : vec3(.10, 0., c)) * .55 * k; return vec3(.021, .022, .025) * mix(1.25, (.55 + 1.5 * o) * (1.15 - 1.6 * c * c), k); }
   float hoodAt(vec3 p) { float z = abs(p.z), x0 = uSkin.z, xm = uSkin.w, h = p.x < xm ? mix(uHd.x, uHd.y, clamp((p.x - x0) / (xm - x0), 0., 1.)) : mix(uHd.y, uHd.z, clamp((p.x - xm) / .33, 0., 1.)), e = min(min(h - z, p.x - x0 + .33 * z * z), p.y - uHd.w); return clamp(e / max(fwidth(e), 1e-4) + .5, 0., 1.); }
   float roofAt(vec3 p, vec3 n) { return smoothstep(.45, .60, n.y) * step(uFin.w, p.y); }`;
-const H31 = 'float h31(vec3 p){ p = fract(p * vec3(.1031,.1030,.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }';
+export const H31 = 'float h31(vec3 p){ p = fract(p * vec3(.1031,.1030,.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }';
+
+// gotas sobre el barniz: perlas en lo alto, regueros que bajan en los costados; devuelve la inclinación de la superficie en ejes del coche
+export const BEADS = `vec3 beads(float px) { vec3 n = normalize(vON), a = abs(n); bool top = a.y > .62; float cell = top ? .017 : .024, near = 1. - smoothstep(.10, .42, px / cell); if (near <= 0.) return vec3(0.);
+          vec3 e1 = a.y > max(a.x, a.z) || a.z > a.x ? vec3(1., 0., 0.) : vec3(0., 0., 1.), e2 = top ? vec3(0., 0., 1.) : vec3(0., 1., 0.); if (top) e1 = vec3(1., 0., 0.); vec2 q = vec2(dot(vObj, e1), dot(vObj, e2)) / cell; if (!top) { float c = floor(q.x); q.y = q.y * .42 + uTm * (.25 + .9 * h31(vec3(c, 3., 1.))) * step(.62, h31(vec3(c, 9., 2.))); }
+          vec2 id = floor(q), f = fract(q) - .5; float r = h31(vec3(id, 5.)); if (r < .34) return vec3(0.); vec2 j = (vec2(h31(vec3(id, 11.)), h31(vec3(id, 17.))) - .5) * .42; float R = .13 + .24 * fract(r * 7.3), d = length(f - j) / R; if (d > 1.) return vec3(0.); vec2 g = (f - j) / R * smoothstep(1., .72, d); return (e1 * g.x + e2 * g.y) * near; }`;
 
 // ---------- reflejo en vivo: el coche enfocado sustituye el entorno fijo por el cubo que se refresca a cada fotograma ----------
 const LIVEDEF = `uniform samplerCube uLive; uniform float uLiveK, uMine;
@@ -59,10 +64,7 @@ export function paintMaterial(u, color, part = 0, ext = 0) {
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform sampler2D tDetail, tAux; uniform float uBrake, uRev, uPos, uFlake, uInside, uBelt, uDirt, uPart; uniform vec3 uRoof; uniform float uWet, uTm, uMojado; varying vec3 vObj, vON, vEye; vec4 gDet, gAux; float gPaint, gLens = 0., gRefl = 0., gDirt = 0., gFlake, gCarb = 0.; vec3 gBend = vec3(0.); ${H31} ${PIGMENT} ${DRESS} ${RELIEF}
-        // gotas sobre el barniz: perlas en lo alto, regueros que bajan en los costados; devuelve la inclinación de la superficie en ejes del coche
-        vec3 beads(float px) { vec3 n = normalize(vON), a = abs(n); bool top = a.y > .62; float cell = top ? .017 : .024, near = 1. - smoothstep(.10, .42, px / cell); if (near <= 0.) return vec3(0.);
-          vec3 e1 = a.y > max(a.x, a.z) || a.z > a.x ? vec3(1., 0., 0.) : vec3(0., 0., 1.), e2 = top ? vec3(0., 0., 1.) : vec3(0., 1., 0.); if (top) e1 = vec3(1., 0., 0.); vec2 q = vec2(dot(vObj, e1), dot(vObj, e2)) / cell; if (!top) { float c = floor(q.x); q.y = q.y * .42 + uTm * (.25 + .9 * h31(vec3(c, 3., 1.))) * step(.62, h31(vec3(c, 9., 2.))); }
-          vec2 id = floor(q), f = fract(q) - .5; float r = h31(vec3(id, 5.)); if (r < .34) return vec3(0.); vec2 j = (vec2(h31(vec3(id, 11.)), h31(vec3(id, 17.))) - .5) * .42; float R = .13 + .24 * fract(r * 7.3), d = length(f - j) / R; if (d > 1.) return vec3(0.); vec2 g = (f - j) / R * smoothstep(1., .72, d); return (e1 * g.x + e2 * g.y) * near; }
+        ${BEADS}
         // fondo del piloto visto a través de la tulipa: rejilla de prismas a 3 cm de profundidad, con el paralaje de la refracción
         float prism(vec3 V, vec3 n) { vec3 r = refract(-V, n, .67); vec3 q = vObj + r * (.028 / max(.38, -dot(r, n))); vec2 u = vec2(q.z * 1.0 - sign(vObj.z) * q.x * .85, q.y) / .0082, f = fract(u) - .5; vec2 id = floor(u); float e = max(abs(f.x), abs(f.y)), w = max(fwidth(u.x), fwidth(u.y)), k = 1. - smoothstep(.25, .7, w);
           float b = .13 + 1.25 * pow(clamp(.50 + f.y * .95 + f.x * .45 * sin(id.x * 2.1 + id.y) + r.y * .35, 0., 1.), 2.4); b *= mix(1., smoothstep(.50, .42, e) * .45 + .55, k); return mix(.46, b, k); }`)

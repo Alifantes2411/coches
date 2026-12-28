@@ -126,7 +126,12 @@ class Mesh:
         return Mesh(s.P * f, s.N * f, s.T[:, ::-1], s.G)
 
     def both(s, tol=1e-5):
-        return join([s, s.mirror()]).weld(tol)
+        eje = abs(s.P[:, 1]) < 1e-4          # en el eje las dos mitades comparten punto y normal: si no, queda una raja
+        P, N = s.P.copy(), s.N.copy()
+        P[eje, 1] = 0
+        N[eje] = unit(N[eje] * [1, 0, 1])
+        M = Mesh(P, N, s.T, s.G)
+        return join([M, M.mirror()]).weld(tol)
 
     def weld(s, tol=1e-5):
         k = np.round(s.P / tol).astype(np.int64)
@@ -199,7 +204,11 @@ def _mid(M, a, b, t):
 
 def _split(M, E, t, mark):
     """Parte las aristas E (pares ordenados) en t. Devuelve la malla nueva y los índices de los puntos creados."""
-    p, n = _mid(M, E[:, 0], E[:, 1], t)
+    if mark == 'recto':
+        k = np.reshape(t, (-1, 1))
+        p, n = M.P[E[:, 0]] * (1 - k) + M.P[E[:, 1]] * k, unit(M.N[E[:, 0]] * (1 - k) + M.N[E[:, 1]] * k)
+    else:
+        p, n = _mid(M, E[:, 0], E[:, 1], t)
     base, big = len(M.P), len(M.P) + 1
     keys = E[:, 0].astype(np.int64) * big + E[:, 1]
     o = np.argsort(keys)
@@ -251,8 +260,8 @@ def refine(M, f, zone, size, band, steps=3):
     return M
 
 
-def imprint(M, f, zone, size=.022, band=.006, snap=.18):
-    """Graba el contorno f(P, N)=0 en la malla: después ninguna cara de la zona lo cruza."""
+def imprint(M, f, zone, size=.022, band=.006, snap=.18, quietos=None):
+    """Graba el contorno f(P, N)=0 en la malla: después ninguna cara de la zona lo cruza. quietos(P) → vértices que no se pueden arrimar (los de una arista ya grabada: si se movieran, su reflejo saldría a mordiscos)."""
     M = refine(M, f, zone, size, band)
     T = M.T[zone(M)]
     if not len(T):
@@ -268,20 +277,34 @@ def imprint(M, f, zone, size=.022, band=.006, snap=.18):
     M = M.copy()
 
     def root(a, b, va, vb):
-        lo, hi, fa = np.zeros(len(a)), np.ones(len(a)), va
-        t = va / (va - vb)
-        for _ in range(7):
+        """Cruce exacto: cuerda con el truco de Illinois. A medias (partiendo por la mitad) quedaba hasta medio milímetro de error, y en un pliegue eso se ve en el reflejo."""
+        lo, hi, fl, fh, lado = np.zeros(len(a)), np.ones(len(a)), va.copy(), vb.copy(), np.zeros(len(a))
+        t = fl / (fl - fh)
+        for _ in range(9):
             p, n = _mid(M, a, b, t)
             ft = f(p, n)
-            same = ft * fa > 0
-            lo, hi = np.where(same, t, lo), np.where(same, hi, t)
-            t = (lo + hi) / 2
+            igual = ft * fl > 0
+            fh = np.where(igual, np.where(lado > 0, fh / 2, fh), ft)
+            fl = np.where(igual, ft, np.where(lado < 0, fl / 2, fl))
+            lo, hi = np.where(igual, t, lo), np.where(igual, hi, t)
+            lado = np.where(igual, 1, -1)
+            q = fl - fh
+            nt = np.where(abs(q) > 1e-14, lo + (hi - lo) * fl / np.where(abs(q) > 1e-14, q, 1), t)
+            t = np.where(abs(ft) < 1e-7, t, np.clip(nt, lo, hi))
+            if (abs(ft) < 1e-6).all():
+                break
         return t
     a, b = a[x], b[x]
     t = root(a, b, v[a], v[b])
     # los vértices casi pegados al contorno se llevan hasta él, para no dejar astillas
     near, d = np.where(t < .5, a, b), np.minimum(t, 1 - t)
     s = d < snap
+    if s.any():
+        p, n = _mid(M, a, b, t)
+        libre = ((M.N[near] * n).sum(1) > .9996) | (np.linalg.norm(M.P[near] - p, axis=1) < .0007)      # tampoco se arrima el que lleva otra normal: está en un pliegue
+        if quietos is not None:
+            libre &= ~quietos(M.P[near])
+        s &= libre
     if s.any():
         o = np.argsort(d[s])
         w, i = np.unique(near[s][o], return_index=True)
@@ -459,7 +482,7 @@ def grid(P, closed_u=False, closed_v=False, flip=False, angle=None, cap=None):
             c0 = len(X)
             X = np.concatenate([X, X[r].mean(0)[None]])
             k = np.stack([r, np.roll(r, -1), np.full(V, c0)], 1)
-            ends.append(k[:, ::-1] if e == 0 else k)
+            ends.append(k if e == 0 else k[:, ::-1])
         T = np.concatenate([T] + ends)
         # el sentido de las tapas depende del de la rejilla
     if flip:
@@ -545,9 +568,13 @@ def sweep(path, w, h, up=None, closed=False, round_=True, taper=None, angle=40):
     if round_ == 2:
         a = np.arange(8) / 8 * 2 * np.pi
         c = np.stack([np.cos(a), np.sin(a)], 1) * .5
+    if round_ == 3:      # perfil fino de cantos redondos, para lo que se ve de cerca
+        a = np.arange(14) / 14 * 2 * np.pi + .2
+        q = abs(np.cos(a)) ** 3.4 + abs(np.sin(a)) ** 3.4
+        c = np.stack([np.cos(a), np.sin(a)], 1) * .5 / q[:, None] ** (1 / 3.4)
     k = np.ones(n) if taper is None else np.asarray(taper, float)
     X = p[:, None] + s[:, None] * (c[:, 0] * w)[None, :, None] * k[:, None, None] + u[:, None] * (c[:, 1] * h)[None, :, None] * k[:, None, None]
-    return orient_local(grid(X, closed_u=closed, closed_v=True, angle=angle if round_ != 2 else 80, cap=None if closed else 3), p)
+    return orient_local(grid(X, closed_u=closed, closed_v=True, angle=angle if round_ not in (2, 3) else 80, cap=None if closed else 3), p)
 
 
 def orient_local(M, path):
@@ -581,3 +608,38 @@ def disc(poly3, normal=None):
     if normal is not None and (M.N[-1] @ np.asarray(normal)) < 0:
         M = Mesh(M.P, -M.N, M.T[:, ::-1])
     return M
+
+
+def tupida(M, size, vueltas=9):
+    """Parte las aristas más largas que `size` hasta que la malla queda pareja (para dar relieve fino)."""
+    for _ in range(vueltas):
+        E = _tri_edges(M.T)
+        L = np.linalg.norm(M.P[E[:, 0]] - M.P[E[:, 1]], axis=1)
+        k = L > size * 1.35
+        if not k.any():
+            break
+        M, _i = _split(M, E[k], np.full(k.sum(), .5), None)
+    return M
+
+
+def trozos(M):
+    """Partes sueltas de una malla."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    if not len(M.T):
+        return []
+    E = np.concatenate([M.T[:, [0, 1]], M.T[:, [1, 2]]])
+    _, c = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), shape=(len(M.P),) * 2), directed=False)
+    c = c[M.T[:, 0]]
+    return [M.take(c == i) for i in np.unique(c)]
+
+
+def relieve(M, alto, angle=None):
+    """Mueve cada punto `alto` metros por su normal y recalcula normales."""
+    return Mesh(M.P + M.N * np.reshape(alto, (-1, 1)), M.N, M.T, M.G).renormal(angle)
+
+
+def celdillas(u, v, paso):
+    """Cojines de `paso` metros: 0 en las juntas, 1 en el centro."""
+    a, b = (u / paso) % 1 * 2 - 1, (v / paso) % 1 * 2 - 1
+    return (1 - a * a) * (1 - b * b)

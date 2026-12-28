@@ -1,0 +1,9 @@
+// Fotos de los coches con la interfaz del juego: `COCHES=carpeta node tools/blender/juego.mjs salida casos.json [ancho] [nuevo,actual]`. Casos: [{ n: nombre, id, v: vista | "puesto" | [ojo, blanco, ángulo], …estado de `pon` }].
+import { abre } from './banco.mjs'; import fs from 'node:fs'; import path from 'node:path';
+const RAIZ = path.resolve(import.meta.dirname, '../..'), [dir, casos, ancho = '900', cual = 'nuevo'] = process.argv.slice(2), L = JSON.parse(casos[0] === '[' ? casos : fs.readFileSync(casos)); fs.mkdirSync(dir, { recursive: true });
+const b64 = f => fs.readFileSync(path.join(RAIZ, 'src/assets', f)).toString('base64');
+for (const q of cual.split(',')) {
+  const B = await abre({ ancho: +ancho, alto: Math.round(ancho * 9 / 16), entrada: 'tools/blender/juego.js', cabeza: ['piezas.bin', ...fs.readdirSync(path.join(RAIZ, 'src/assets/coches')).filter(f => /-/.test(f)).map(f => 'coches/' + f)].map(f => `<script type="text/plain" id="coche-${path.basename(f, '.bin')}">${b64(f)}</script>`).join('') }); await B.p.evaluate(v => { window.SIN_COCHES3D = v; }, q === 'actual');
+  for (const c of L) try { if (q === 'actual' || c.viejo) await B.p.evaluate(([id, b]) => { (window.GARAJE ??= {})[id] = b; }, [c.id, b64(`coches/${c.id}.bin`)]); const que = await B.p.evaluate(([id, o]) => pon(id, o), [c.id, c]), m = await B.p.evaluate(([id, v]) => v === 'puesto' ? puesto(id) : Array.isArray(v) ? ojo(id, ...v) : foto(v), [c.id, c.v]); await B.foto(`${dir}/${c.n}_${q}.png`); console.log(c.n, que, JSON.stringify(m)); } catch (e) { console.log(c.n, q, e.message.slice(0, 700)); }
+  const e = [...new Set(B.errores)].filter(q => !/ReadPixels/.test(q)); if (e.length) console.log(e.slice(0, 6).join('\n')); console.log('fallos', JSON.stringify(await B.p.evaluate('fallos'))); await B.cierra();
+}

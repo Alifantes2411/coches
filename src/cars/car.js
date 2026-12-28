@@ -4,7 +4,7 @@ import { ZONES } from '../../engine/index.ts';
 import { MODELS } from './modelos.js';
 import { atlasMaps } from './body.js';
 import { paintAside } from './atlas.js';
-import { assemble, cabinFor, specFor } from './inventados/montar.js';
+import { assemble, cabinFor, specFor, sinIndice } from './inventados/montar.js';
 import { drawCluster, clusterOf } from './interior.js';
 import { damageUniforms, damageable, PART } from './damage.js';
 import { bucketMaterial, cutDepth, flakeOf, glassMaterial, lively, packMaterial, paintMaterial, paintUniforms, slice } from './paint.js';
@@ -16,6 +16,9 @@ import { fitRim, loadPieces } from './piezas.js';
 import { BRANDS } from './inventados/marcas.js';
 import { crestMat } from './mats.js';
 import { wrapTexture } from './vinilos.js';
+import { CAL, FINISH, GILT, RIM, SHADE, SKIN, WRAPS, flameGeo, flameMaterial, glowRing } from './comunes.js';
+import { crearCoche, modelo3d, sueltaModelo } from './coche-juego.js';
+import { abre3d } from './archivos3d.js';
 import { Driver } from './driver.js';
 import { dressSeat } from '../piloto.js';
 import { unpack } from './horno.js';
@@ -33,14 +36,18 @@ function capZ(g) { if (!capAt.has(g)) { const P = g.attributes.position; let z =
 const cache = {}, wait = {};
 /** Descomprime la plantilla de un modelo. Hay que esperarla antes de `createCar`. */
 const shared = {}, common = k => shared[k] ||= unpack(k);
-export const loadModel = id => wait[id] ||= Promise.all([unpack(id, !!specFor(id)), loadPieces(), ...(specFor(id) ? [common('inv-comun'), common('cab-' + cabinFor(id))] : [])]).then(async ([T, , C, K]) => { const D = C && await paintAside(T.trace); if (C) T = assemble(id, T, C, K); return adopt(id, T, D); });
+export const loadModel = id => wait[id] ||= nuevo(id).then(M => M || viejo(id));
+/** Coche de Blender, si lo hay. Si su archivo falta o no se deja leer, sale el de siempre y queda apuntado en `fallos`. */
+export const fallos = [];
+async function nuevo(id) { if (!specFor(id) || globalThis.SIN_COCHES3D) return null; try { const [{ a, T, hilo }, C] = await Promise.all([abre3d(id), common('inv-comun'), loadPieces()]); return cache[id] = modelo3d(id, a, T, C.driver, hilo); } catch (e) { fallos.push([id, e.message]); console.warn(`coche nuevo ${id}: ${e.message}; sale el de siempre`); return null; } }
+const viejo = id => Promise.all([unpack(id, !!specFor(id)), loadPieces(), ...(specFor(id) ? [common('inv-comun'), common('cab-' + cabinFor(id))] : [])]).then(async ([T, , C, K]) => { const D = C && await paintAside(T.trace); if (C) T = assemble(id, T, C, K); return adopt(id, T, D); });
 export const isLoaded = id => !!cache[id], fichaOf = id => specFor(id) || MODELS[id];
 /** Suelta un modelo inventado que ya no se usa: libera su memoria y la de la tarjeta. Se puede volver a cargar. */
 export function dropModel(id) {
-  const T = cache[id]; if (!T || !T.trace) return false; delete cache[id]; delete wait[id]; const G = new Set(), add = g => { if (g?.isBufferGeometry) G.add(g); }; [T.B.body, T.B.glass, T.B.lamp, T.B.low.body, T.B.low.glass, T.kit.geo, T.kitLow, T.guts, T.bulbs, T.bowls, T.third, T.bucketGeo, T.tail, ...Object.values(T.shells), ...T.mirrors.map(q => q.geo), ...T.rest.map(q => q.geo), ...Object.values(T.tipGeo || {}), ...(T.kits ? [...T.kits.values()].map(k => k.geo) : [])].forEach(add); T.wheel.group.traverse(o => add(o.geometry)); add(T.wheel.near); add(T.wheel.far); for (const g of G) g.dispose(); for (const t of Object.values(T.B.maps)) t.dispose(); T.wheel.group.getObjectByName('giro').material.map?.dispose(); for (const r of T.rest) { r.mat.map?.dispose(); r.mat.dispose(); } return true;
+  const T = cache[id]; if (T?.nuevo) { delete cache[id]; delete wait[id]; sueltaModelo(T); return true; } if (!T || !T.trace) return false; delete cache[id]; delete wait[id]; const G = new Set(), add = g => { if (g?.isBufferGeometry) G.add(g); }; [T.B.body, T.B.glass, T.B.lamp, T.B.low.body, T.B.low.glass, T.kit.geo, T.kitLow, T.guts, T.bulbs, T.bowls, T.third, T.bucketGeo, T.tail, ...Object.values(T.shells), ...T.mirrors.map(q => q.geo), ...T.rest.map(q => q.geo), ...Object.values(T.tipGeo || {}), ...(T.kits ? [...T.kits.values()].map(k => k.geo) : [])].forEach(add); T.wheel.group.traverse(o => add(o.geometry)); add(T.wheel.near); add(T.wheel.far); for (const g of G) g.dispose(); for (const t of Object.values(T.B.maps)) t.dispose(); T.wheel.group.getObjectByName('giro').material.map?.dispose(); for (const r of T.rest) { r.mat.map?.dispose(); r.mat.dispose(); } return true;
 }
 /** Completa una plantilla con lo que no se puede guardar: texturas, cuadro vivo y trozos de la malla de piezas. */
-export function adopt(id, T, D) { T.spec = fichaOf(id); T.B.maps = T.B.ext ? plain() : atlasMaps(D || T.B.maps); T.inter.cluster = clusterOf(T.inter.group, id); T.kit.sub = k => slice(T.kit.geo, T.kit.range[k]); return cache[id] = T; }
+export function adopt(id, T, D) { T.spec = fichaOf(id); T.driver = sinIndice(T.driver); T.B.maps = T.B.ext ? plain() : atlasMaps(D || T.B.maps); T.inter.cluster = clusterOf(T.inter.group, id); T.kit.sub = k => slice(T.kit.geo, T.kit.range[k]); return cache[id] = T; }
 
 /** Las carrocerías de artista llevan el color en los vértices: sus texturas son un punto. */
 const dot = v => { const t = new THREE.DataTexture(new Uint8Array([v, v, v, 255]), 1, 1); t.needsUpdate = true; return t; }, plain = () => ({ detail: dot(0), aux: dot(255), height: dot(0) }), NONE = { aux: dot(0) };
@@ -48,7 +55,7 @@ const NQ = new THREE.Euler(), BQ = new THREE.Quaternion(), BX = new THREE.Vector
 /** Piezas sueltas a la medida de un modelo ya cargado, para enseñarlas en la tienda. */
 export const ownParts = { rim: id => cache[id]?.wheel.near || null, wing: (id, w) => { const T = cache[id], k = T && w !== 'serie' ? buildKit(T, { ...stockLook(), spoiler: w }) : null; return k && k.geo; } };
 export function createCar(id, color) {
-  const T = cache[id], { spec, B } = T, root = new THREE.Group(), chassis = new THREE.Group(); root.add(chassis);
+  if (cache[id]?.nuevo) return crearCoche(cache[id], color); const T = cache[id], { spec, B } = T, root = new THREE.Group(), chassis = new THREE.Group(); root.add(chassis);
   const u = paintUniforms(B.maps), mine = { value: 0 }, paint = paintMaterial(u, color, 0, B.ext), glass = glassMaterial(B.maps, .46, GLOSS, 0, spec.big ? [spec.cx - .3, spec.cx - .55] : undefined), lampGlass = glassMaterial(B.maps, .03, 1.5, 1); u.uRoof.value.fromArray(T.inter.roof); u.uBelt.value = spec.beltY + .10; if (spec.big) u.uFit.value.set(4.02 / spec.length, spec.am, 1.44 / spec.height, .83 / spec.halfWidth);
   B.body.boundingBox || B.body.computeBoundingBox(); const U = damageUniforms(B.body.boundingBox, spec.axle, spec.wheelR, spec.halfWidth, T.P), mats = [], own = new Map(); const hurt = m => { if (!own.has(m)) own.set(m, damageable(m.clone(), U)); return own.get(m); }, keep = m => { mats.push(m); return m; };
   keep(lively(damageable(paint, U, 'paint'), mine, false)); keep(lively(damageable(glass, U, 'glass'), mine)); keep(lively(damageable(lampGlass, U, 'lens'), mine));
@@ -89,7 +96,6 @@ export function createCar(id, color) {
   let extra = null, look = '', shadeOf = .46, gloss = GLOSS; const extras = [], clearKit = () => { for (const o of extras) o.removeFromParent(); extras.length = 0; };
   function mount() { clearKit(); if (!extra) return; const whole = mesh(extra.geo, kitM); whole.castShadow = true; whole.userData.near = true; whole.name = 'tuning'; whole.visible = !split || kit.visible; extras.push(whole); if (split) split.forEach((g, k) => { const s = slice(extra.geo, extra.range[k]); if (!s) return; const o = mesh(s, k ? kitM : kitC, g); o.castShadow = o.userData.near = true; o.visible = !kit.visible; extras.push(o); });
     for (const [m, L] of Object.entries(extra.glow || {})) for (const q of L) { const o = mesh(q.geo, m === 'luz' ? lensM : redM, split ? split[q.part] : chassis); o.userData.near = true; o.userData.own = true; extras.push(o); } }
-  const FINISH = { brillo: [-1, -1, 1, 0, .02], satinado: [.40, -1, .30, 0, .42], mate: [.72, .12, .05, 0, .6], perlado: [-1, -1, 1, 1, .02], cromo: [.07, 1, .5, 0, .02] }, SKIN = { color: 0, negro: 1, carbono: 2, blanco: 3, propio: 4 }, RIM = { negro: ['#0c0d0f', .30, .2], blanco: ['#e9ebea', .34, 0], antracita: ['#33363b', .34, .6], oro: ['#b88a2c', .30, .75], bronce: ['#6d4a2a', .34, .75], rojo: ['#a30d10', .32, .1] };
   const show = on => { kit.visible = !on; if (extras[0]) extras[0].visible = !on; if (guts) guts.visible = on; split?.forEach((g, k) => { g.visible = on && state[k] < 2 || g.parent !== chassis; for (const o of g.children) if (o.userData.near && !o.userData.own && !T.rest.some((r, i) => badges[i] === o)) o.visible = on; }); if (!on) split?.forEach(g => { g.visible = true; }); };
   const seatOf = () => { if (!T.seat) return chassis; const g = new THREE.Group(); g.position.set(...T.seat); chassis.add(g); return g; };
   const BB = B.body.boundingBox, car = { size: new THREE.Vector3(BB.max.x, BB.max.y, BB.max.z),
@@ -166,28 +172,11 @@ export function createCar(id, color) {
   }; car.setColor(color); return car;
 }
 // ---------- lo que se enciende ----------
-/** Corona que brilla encima del disco: más viva en la pista que barre la pastilla. */
-function glowRing(outer, to, mats) {
-  const g = glowRing.g ||= new Map(); let geo = g.get(outer); if (!geo) { geo = new THREE.RingGeometry(.079, outer, 48, 4); const P = geo.attributes.position, c = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { const r = (Math.hypot(P.getX(i), P.getY(i)) - .079) / (outer - .079), a = Math.atan2(P.getY(i), P.getX(i)); c.fill((.35 + .65 * Math.sin(Math.min(1, r * 1.05) * PI * .86 + .22)) * (.90 + .10 * Math.sin(a * 5)), i * 3, i * 3 + 3); } geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.set(outer, geo); }
-  const m = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); mats.push(m); const o = new THREE.Mesh(geo, m); o.position.z = .0125; o.visible = false; o.userData.near = true; to.add(o); return o;
-}
 /** Lo que queda del kit en el coche pierde lo que iba cogido a un paragolpes que ya no está en su sitio: si no, se vería flotando. */
 function trimmed(m, spec, all) { // `all`: toda la zona del paragolpes; sin él, solo la tira baja que asoma por debajo
   const low = { value: new THREE.Vector3(spec.axle + spec.wheelR * .62, .30 + (spec.lift || 0), all) };
   const b = m.onBeforeCompile, key = m.customProgramCacheKey.call(m); m.onBeforeCompile = (s, r) => { b.call(m, s, r); s.uniforms.uLow = low; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uOn; uniform vec3 uLoose; uniform vec4 uReg, uHood; uniform vec3 uHoodX, uLow;')
     .replace('#include <clipping_planes_fragment>', 'if (uOn > 0. && (uLoose.x > 0. && vObj.x > uLow.x && vObj.y < uLow.y || uLow.z > .5 && (uLoose.x > 0. && min(vObj.x - uReg.x, mix(uHood.w + .012, uReg.y, smoothstep(.36, .44, abs(vObj.z))) - vObj.y) > 0. || uLoose.x > 0. && vObj.x > uReg.x - .24 && vObj.y - uHoodX.z < .30 || uLoose.y > 0. && min(-uReg.z - vObj.x, uReg.w - vObj.y) > 0.))) discard;\n#include <clipping_planes_fragment>'); }; m.customProgramCacheKey = () => key + '|corte'; return m;
 }
-/** Fogonazo: tres láminas cruzadas a lo largo del chorro, con el núcleo azul junto al tubo y la punta naranja. */
-function flameGeo() {
-  if (flameGeo.g) return flameGeo.g; const P = [], U = []; for (let i = 0; i < 3; i++) { const a = i * PI / 3, c = Math.cos(a) * .085, s = Math.sin(a) * .085, q = [[0, -1], [-1, -1], [-1, 1], [0, -1], [-1, 1], [0, 1]]; for (const [x, w] of q) { P.push(x * .44, w * c, w * s); U.push(-x, w); } }
-  const g = flameGeo.g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); return g;
-}
-const flameMaterial = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 }, seed: { value: 0 } }, vertexShader: 'varying vec2 q; void main(){ q = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: `varying vec2 q; uniform float k, seed; float n(float x){ return sin(x * 3.1 + seed * 7.) * .5 + sin(x * 7.7 + seed * 13.) * .3 + sin(x * 15. - seed * 5.) * .2; }
-    void main(){ float x = q.x, w = (.30 + .75 * sqrt(x) * (1. - x * .72)) * (1. + .30 * n(x * 2.2)), r = abs(q.y + .16 * n(x * 1.7 + 3.) * x) / max(w, .02), e = pow(max(0., 1. - r), 1.6) * smoothstep(1., .35, x + .22 * n(q.y * 2.)) * smoothstep(0., .03, x);
-      vec3 c = mix(vec3(.25, .55, 2.2), vec3(2.6, 1.05, .22), smoothstep(.02, .30, x)); c = mix(c, vec3(1.6, .28, .03), smoothstep(.45, 1., x)); c += vec3(1.4, 1.2, .9) * pow(e, 3.); gl_FragColor = vec4(c * e * k * 7., 1.); }` });
-const CAL = { rojo: ['#b3100c', .30, .05], amarillo: ['#e0a800', .32, .05], azul: ['#1450b8', .30, .1], oro: ['#b88a2c', .30, .7] };
-const GILT = { malla: '#d2b06a', multi: '#d2b06a', brujula: '#d8c08a', cuatro: '#e0cc98', garganta: '#b08a66', seis: '#9a7450', rally: '#f4f4f4', disco: '#f4f4f4', tramo: '#f4f4f4' }; // llantas que vienen doradas: el velo al girar también
-const SHADE = { serie: .46, claras: .10, suaves: .56, medias: .70, oscuras: .86, negras: .97, espejo: .90 }, WRAPS = ['wrap', 'plate', 'c1', 'c2', 'c3', 'c4', 'cd', 'cn', 'num'];
 const GLOSS = 1.95; // un cristal refleja por sus dos caras
 const NOPAINT = { uFlake: { value: 0 }, uDirt: { value: 0 } }, BP = new THREE.Vector3();

@@ -1,0 +1,156 @@
+"""Reparto de los 128 coches: arquetipo de cada uno y las decisiones de dibujo que lo hacen distinto de los demás.
+D[id] = dict(a=arquetipo, H, cow, ws, zc, zN… (ver trazos.py)). Lo que no se dice aquí sale de la clase; la cara y la zaga, de la marca y la época (rostros.py)."""
+
+ARQUETIPOS = {
+    1: 'Compacto urbano curvo', 2: 'Berlina o familiar media europea', 3: 'Utilitario ágil clásico', 4: 'Compacto moderno afilado', 5: 'SUV o crossover anguloso', 6: 'Compacto de corte deportivo',
+    7: 'Monovolumen compacto modular', 8: 'Compacto o berlina generalista', 9: 'Compacto deportivo de tracción delantera', 10: 'Utilitario juvenil', 11: 'Berlina deportiva de tracción total',
+    12: 'Familiar deportivo de calle', 13: 'Coupé GT de motor delantero', 14: 'Hot hatch ensanchado de rally', 15: 'Sedán ejecutivo afilado', 16: 'Liftback o fastback', 17: 'Pickup doble cabina de asfalto',
+    18: 'Pickup utilitaria ligera', 19: 'Monovolumen familiar clásico', 20: 'Deportivo clásico o neoclásico'}
+D = {}
+
+
+def C(id, a, H, cow, ws, zc, zN, xq, dr, zT, **k):
+    """H alto; cow: pie de la luna detrás del eje; ws: grados de la luna; zc: alto del pie de la luna; zN: borde del capó; xq: fin del techo contado desde el eje trasero; dr: caída del techo; zT: alto de la zaga."""
+    D[id] = dict(a=a, H=H, cow=cow, ws=ws, zc=zc, zN=zN, xq=xq, dr=dr, zT=zT, **k)
+
+
+# ------------------------------------------------------------------------------------------------ urbanos
+C('farruca', 3, 1.405, .20, 28.5, .950, .690, .16, .100, 1.000, rg=.250, panza=.85, xk=.34, morro='cuña', sec='noventa', esq='media', cinta='cuña', custodia='pico', pico=.42, largoF=1.12, fl=(.014, .14))
+C('saci', 10, 1.450, .24, 34, .965, .745, -.16, .045, .945, rg=.085, panza=.80, xk=.50, morro='suave', zaga='recta', sec='noventa', esq='media', cinta='recta', largoF=1.14, luz=.040)
+C('mirabelle', 1, 1.560, .06, 30, 1.030, .770, -.04, .190, 1.010, rg=.160, panza=.52, xk=.44, kdr=.24, morro='redondo', sec='dosmil', cinta='arco', custodia='tri', esq=(2.3, 2.4), planta='huso')
+C('falter', 4, 1.495, .10, 37, 1.035, .835, -.25, .035, .985, rg=.050, panza=.78, xk=.50, morro='recto', zaga='recta', sec='diez', esq='dura', cinta='recta', tum=.745, pilarC_ancho=.12)
+C('hinata', 4, 1.515, -.04, 26, 1.050, .770, -.26, .095, 1.085, rg=.150, panza=.88, xk=.40, morro='afilado', zaga='corte', sec='diez', esq='media', cinta='cuña', custodia='pico', pico=.6)
+C('nuri', 4, 1.480, .20, 31, 1.045, .870, -.10, .080, 1.075, rg=.120, panza=.50, xk=.36, morro='afilado', zaga='corte', sec='veinte', esq='dura', cinta='escalera', pilarC_ancho=.13, tum=.69)
+C('brindille', 1, 1.575, .02, 43, 1.060, .880, -.20, .060, .990, rg=.080, panza=.42, xk=.52, morro='alto', zaga='recta', sec='veinte', esq=(2.7, 3.0), cinta='recta', tum=.75, custodia='tri', vuelo=-.03)
+# ------------------------------------------------------------------------------------------------ kei
+C('akane', 3, 1.345, .28, 32, .915, .690, -.16, .055, .930, rg=.110, panza=.92, xk=.46, morro='recto', zaga='recta', sec='noventa', esq='dura', cinta='recta', tum=.72, largoF=1.12, kmorro=.8)
+C('komichi', 7, 1.685, .00, 54, 1.060, .870, -.30, .020, .975, rg=.030, panza=.62, xk=.50, morro='alto', zaga='caja', sec='recta', esq='dura', cinta='recta', tum=.79, custodia='tri', kmorro=.75, custodia_ancho=.05)
+# ------------------------------------------------------------------------------------------------ compactos
+C('kaiku', 14, 1.390, 0.36, 35, 0.950, 0.765, -0.2, 0.030, 0.950, rg=.120, panza=.95, xk=.50, morro='recto', zaga='recta', sec='ochenta', esq='dura', cinta='recta', planta='caja', fl=(.040, .16), custodia='tri', pilarC_ancho=.10)
+C('solea', 9, 1.405, .22, 27, .960, .675, .02, .140, 1.015, rg=.330, panza=.66, xk=.36, morro='redondo', sec='dosmils', esq='media', cinta='cuña', fl=(.022, .17), planta='cintura')
+C('tuisku', 14, 1.400, 0.38, 31, 0.975, 0.735, -0.08, 0.070, 1.020, rg=0.14, panza=.70, xk=.44, morro='suave', sec='hombro', esq='media', cinta='recta', fl=(.034, .19), planta='cintura', custodia='tri')
+C('dubek', 8, 1.515, 0.16, 32.5, 1.000, 0.780, -0.36, 0.040, 0.940, rg=0.05, panza=.72, xk=.48, morro='suave', zaga='recta', sec='dosmils', esq='media', cinta='recta', custodia='tri', custodia_ancho=.12, tum=.72)
+C('loarre', 6, 1.450, .14, 26.5, 1.005, .725, .04, .150, 1.070, rg=.360, panza=.60, xk=.38, morro='redondo', sec='dosmils', esq='media', cinta='cuña', custodia='tri')
+C('fura', 6, 1.440, 0.42, 33.5, 0.985, 0.800, -0.3, 0.110, 0.935, rg=0.045, panza=.80, xk=0.38, morro='alto', zaga='escalon', sec='hombro', esq='dura', cinta='recta', planta='cintura', custodia='pico', pico=.35, custodia_ancho=.10)
+C('kante', 8, 1.460, 0.3, 30, 0.975, 0.735, -0.14, 0.045, 0.985, rg=0.2, panza=.68, xk=.50, morro='suave', zaga='suave', sec='diez', esq='media', cinta='recta', pilarC_ancho=.18)
+C('ventisca', 9, 1.420, .22, 26, .985, .690, .10, .185, 1.075, rg=.420, panza=.62, xk=.32, morro='afilado', zaga='corte', sec='dosmils', esq='media', cinta='cuña', fl=(.028, .18), planta='cintura', luz=.030)
+C('zambra', 4, 1.435, .20, 27.5, .990, .730, -.08, .130, 1.060, rg=.230, panza=.64, xk=.34, morro='afilado', zaga='corte', sec='diez', esq='media', cinta='cuña', custodia='tri', fl=(.016, .15))
+C('byeol', 4, 1.450, .30, 28, 1.015, .835, -.20, .115, 1.085, rg=.150, panza=.48, xk=.38, morro='afilado', zaga='corte', sec='veinte', esq='dura', cinta='escalera', pilarC_ancho=.15)
+C('tsumuji', 14, 1.450, .34, 30, 1.020, .800, .00, .150, 1.085, rg=.170, panza=.58, xk=.28, morro='ceño', zaga='corte', sec='talla', esq='media', cinta='cuña', fl=(.046, .20), planta='avispa', largoF=1.20, pilarC_ancho=.12, luz=.030)
+C('taepung', 14, 1.495, .06, 25.5, 1.030, .840, -.20, .110, 1.100, rg=.420, panza=1.0, xk=.44, morro='ceño', zaga='corte', sec='talla', esq='dura', cinta='cuña', fl=(.030, .16), custodia='tri', luz=.030)
+# ------------------------------------------------------------------------------------------------ tres puertas
+C('louhi', 14, 1.340, 0.5, 38, 0.915, 0.785, -0.08, 0.020, 0.905, rg=0.11, panza=1.0, xk=.52, morro='recto', zaga='recta', sec='ochenta', esq='cuadrada', cinta='recta', planta='caja', fl=(.034, .13), largoF=1.16, pilarC_ancho=.10, archn=2.6)
+C('kitsune', 3, 1.345, .28, 28, .895, .640, -.30, .065, .930, rg=.085, panza=.78, xk=.40, morro='cuña', zaga='recta', sec='noventa', esq='media', cinta='recta', largoF=1.20, kmorro=.85)
+C('alegria', 10, 1.435, .22, 31.5, .955, .715, -.12, .055, .965, rg=.170, panza=.76, xk=.50, morro='suave', zaga='suave', sec='noventa', esq='media', cinta='recta', largoF=1.14, pilarC_ancho=.12)
+C('cabriole', 3, 1.430, .12, 27, .965, .690, .10, .130, .985, rg=.330, panza=.58, xk=.36, morro='redondo', sec='dosmil', esq='blanda', cinta='arco', largoF=1.18, custodia='cuarto')
+C('akebono', 10, 1.415, .18, 28, .945, .675, -.36, .070, .990, rg=.060, panza=.70, xk=.44, morro='cuña', zaga='escalon', sec='dosmil', esq='media', cinta='cuña', largoF=1.18, custodia='pico', pico=.30)
+C('cabriolers', 14, 1.385, .22, 27.5, .945, .675, .02, .120, 1.005, rg=.260, panza=.62, xk=.34, morro='redondo', sec='dosmils', esq='blanda', cinta='cuña', largoF=1.16, custodia='pico', pico=.45, fl=(.040, .20), planta='cintura', luz=.028)
+C('jota', 10, 1.440, .16, 30, .985, .735, -.06, .100, 1.025, rg=.200, panza=.66, xk=.42, morro='suave', sec='dosmils', esq='blanda', cinta='cuña', largoF=1.16, pilarC_ancho=.12)
+C('buleria', 9, 1.395, .26, 26.5, .965, .695, .14, .170, 1.055, rg=.330, panza=.60, xk=.30, morro='afilado', zaga='corte', sec='dosmils', esq='media', cinta='cuña', fl=(.026, .17), largoF=1.18, pilarC_ancho=.15, planta='cintura', luz=.028)
+C('boitata', 8, 1.490, .18, 32, 1.000, .785, -.22, .055, .985, rg=.095, panza=.52, xk=.50, morro='redondo', zaga='suave', sec='dosmil', esq='blanda', cinta='arco', largoF=1.18, tum=.73)
+C('libellule', 1, 1.505, .10, 34, .990, .745, .14, .230, .965, rg=.200, panza=.40, xk=.48, kdr=.25, morro='redondo', zaga='gota', sec='barril', esq=(2.3, 2.3), cinta='arco', largoF=1.22, fl=(.026, .20))
+C('zenzero', 10, 1.440, .30, 32, .975, .765, .16, .145, 1.010, rg=.150, panza=.50, xk=.34, morro='alto', zaga='gota', sec='barril', esq='blanda', cinta='cadera', largoF=1.16, fl=(.026, .18), pilarC_ancho=.12)
+C('kantesturm', 9, 1.420, 0.32, 30, 0.970, 0.715, -0.3, 0.045, 0.990, rg=0.095, panza=.70, xk=.50, morro='suave', zaga='escalon', sec='diez', esq='dura', cinta='recta', largoF=1.24, pilarC_ancho=.20, fl=(.022, .15), luz=.028)
+C('dunlin', 3, 1.400, .40, 42, 1.000, .815, -.24, .020, .960, rg=.075, panza=.46, xk=.50, morro='alto', zaga='recta', sec='hombro', esq='media', cinta='recta', largoF=1.18, tum=.74, fl=(.020, .12))
+# ------------------------------------------------------------------------------------------------ berlinas
+C('halla', 11, 1.440, 0.34, 34, 0.955, 0.740, 0.24, 0.050, 0.985, dl=0.6, zg=.985, panza=.82, morro='recto', zaga='recta', sec='noventa', esq='dura', cinta='recta')
+C('lipka', 8, 1.440, .22, 31.5, .975, .730, .22, .085, 1.050, dl=.520, zg=1.035, panza=.66, morro='redondo', zaga='suave', sec='dosmil', esq='blanda', cinta='arco')
+C('arashi', 11, 1.460, 0.26, 30.5, 0.975, 0.725, 0.08, 0.065, 1.005, dl=0.5, zg=1.02, panza=.72, morro='redondo', zaga='escalon', sec='noventa', esq='blanda', cinta='recta', luz=.044)
+C('akatsuki', 11, 1.385, 0.46, 28.5, 0.940, 0.665, 0.46, 0.085, 1.020, dl=0.74, zg=0.98, panza=.88, morro='recto', zaga='corte', sec='dosmils', esq='dura', cinta='cuña', fl=(.026, .16), luz=.030)
+C('vantail', 16, 1.470, .14, 25.5, .985, .705, .40, .150, 1.040, deck=0, rg=.420, panza=.58, xk=.34, kdr=.30, morro='redondo', zaga='suave', sec='dosmil', esq='blanda', cinta='arco', custodia='tri', custodia_ancho=.08)
+C('plover', 15, 1.440, .48, 31, .975, .745, .42, .080, .925, dl=.860, zg=1.010, panza=.50, morro='clasico', zaga='gota', sec='dosmil', esq='blanda', cinta='arco', lomo=.022)
+C('kaede', 2, 1.475, 0.1, 25.5, 0.995, 0.705, 0.04, 0.115, 1.080, dl=0.44, zg=1.06, panza=.64, morro='suave', zaga='suave', sec='dosmils', esq='media', cinta='cuña')
+C('saltflat', 15, 1.475, .44, 33, 1.035, .865, .26, .055, 1.080, dl=.760, zg=1.055, panza=.95, morro='ceño', zaga='recta', sec='setenta', esq='dura', cinta='recta', planta='caja', tum=.66)
+C('iara', 8, 1.500, .14, 30, 1.010, .770, .12, .080, 1.095, dl=.430, zg=1.065, panza=.60, morro='redondo', zaga='suave', sec='dosmils', esq='media', cinta='cuña', luz=.044)
+C('anker', 15, 1.435, .44, 29, .985, .730, .36, .085, 1.020, dl=.640, zg=1.010, panza=.66, morro='suave', zaga='escalon', sec='diez', esq='media', cinta='recta', luz=.030)
+C('holme', 2, 1.460, 0.44, 31.5, 0.995, 0.820, 0.24, 0.070, 1.000, dl=0.6, zg=1.015, panza=.76, morro='alto', zaga='suave', sec='hombro', esq='media', cinta='recta', planta='cintura', custodia='tri', custodia_ancho=.10)
+C('ankersturm', 15, 1.435, .50, 28, 1.000, .800, .38, .095, 1.065, dl=.700, zg=1.025, panza=.62, morro='ceño', zaga='corte', sec='talla', esq='dura', cinta='recta', fl=(.032, .19), planta='cintura', luz=.026)
+C('ardesia', 15, 1.410, .48, 26.5, .970, .700, .40, .130, 1.050, dl=.500, zg=1.025, panza=.56, xk=.30, morro='flecha', zaga='corte', sec='talla', esq='media', cinta='cadera', fl=(.024, .20), planta='cintura', luz=.028, kmorro=.7)
+C('habr', 16, 1.460, .26, 26.5, 1.005, .775, .14, .145, 1.085, dl=.360, zg=1.075, panza=.66, xk=.34, morro='afilado', zaga='corte', sec='veinte', esq='media', cinta='recta', custodia='tri', custodia_ancho=.06, luz=.030)
+C('barami', 16, 1.450, -.02, 23.5, .985, .690, .36, .200, 1.085, deck=0, rg=.340, panza=.66, xk=.34, kdr=.27, morro='flecha', zaga='corte', sec='veinte', esq='media', cinta='cuña', custodia='tri', luz=.028, kmorro=.75)
+# ------------------------------------------------------------------------------------------------ familiares
+C('norrsken', 12, 1.455, 0.54, 39, 0.970, 0.835, -0.8, 0.010, 0.930, rg=.050, panza=.95, xk=.50, morro='recto', zaga='caja', sec='ochenta', esq='cuadrada', cinta='recta', planta='caja', custodia='larga', tum=.73)
+C('routa', 12, 1.450, .34, 31, .965, .730, -.66, .040, .965, rg=.160, panza=.80, xk=.48, morro='suave', zaga='recta', sec='noventa', esq='dura', cinta='recta', custodia='larga', fl=(.022, .15))
+C('sarriette', 2, 1.505, .14, 27, 1.015, .755, -.52, .130, 1.020, rg=.230, panza=.50, xk=.38, morro='redondo', zaga='gota', sec='dosmil', esq='blanda', cinta='arco', custodia='larga')
+C('fieldfare', 12, 1.475, .42, 31, .995, .780, -.46, .110, .980, rg=.300, panza=.50, xk=.40, morro='clasico', zaga='gota', sec='barril', esq='blanda', cinta='arco', custodia='larga')
+C('sardana', 12, 1.435, .24, 27, .985, .715, -.40, .150, 1.075, rg=.330, panza=.64, xk=.32, morro='afilado', zaga='corte', sec='diez', esq='media', cinta='cuña', custodia='pico', pico=.45)
+C('vinterled', 12, 1.545, .40, 32, 1.060, .870, -.66, .045, 1.030, rg=.130, panza=.80, xk=.46, morro='alto', zaga='recta', sec='hombro', esq='dura', cinta='recta', planta='cintura', custodia='larga', luz=.050)
+C('speicher', 12, 1.460, .46, 29.5, .985, .735, -.70, .060, .985, rg=.230, panza=.68, xk=.44, morro='suave', zaga='escalon', sec='diez', esq='media', cinta='recta', custodia='larga', luz=.030)
+C('javor', 2, 1.510, 0.12, 27.5, 1.000, 0.750, -0.92, 0.050, 1.010, rg=.080, panza=.74, xk=.46, morro='recto', zaga='escalon', sec='diez', esq='dura', cinta='recta', custodia='larga', tum=.72)
+C('itadori', 12, 1.440, 0.18, 26, 0.995, 0.720, -0.72, 0.095, 1.085, rg=0.19, panza=.62, xk=0.36, morro='afilado', zaga='corte', sec='veinte', esq='media', cinta='cuña', custodia='larga', pico=.55, luz=.030)
+# ------------------------------------------------------------------------------------------------ cupés
+C('linnet', 20, 1.245, .62, 33, .870, .660, .56, .100, .760, deck=0, rg=.300, panza=.50, xk=.34, morro='clasico', zaga='gota', sec='barril', esq=(2.4, 2.5), cinta='cadera', custodia='cuarto', largoF=1.10, fl=(.016, .20))
+C('onca', 20, 1.285, .50, 34, .885, .690, .50, .085, .860, deck=0, rg=.170, panza=.92, xk=.38, morro='ceño', zaga='caja', sec='setenta', esq='media', cinta='cadera', custodia='pico', pico=.40, largoF=1.12, planta='avispa', luz=.038)
+C('tsubame', 20, 1.325, .44, 33, .890, .665, .16, .050, .935, deck=0, rg=.260, panza=1.0, xk=.44, morro='recto', zaga='recta', sec='ochenta', esq='cuadrada', cinta='recta', planta='caja', largoF=1.20, custodia='cuarto', luz=.036)
+C('oboro', 20, 1.225, .48, 28, .830, .590, .66, .075, .865, dl=.880, zg=.880, panza=.62, xk=.40, morro='flecha', zaga='suave', sec='noventa', esq='blanda', cinta='recta', largoF=1.18, custodia=None, kmorro=.8, luz=.030)
+C('tobikage', 13, 1.330, .50, 29, .895, .650, .46, .060, .955, dl=.780, zg=.935, panza=.76, xk=.42, morro='cuña', zaga='escalon', sec='noventa', esq='media', cinta='recta', largoF=1.26, custodia='cuarto', fl=(.026, .18), planta='cintura', luz=.028, kmorro=.8)
+C('curlew', 20, 1.215, 0.50, 34, 0.850, 0.640, 0.62, 0.060, 0.780, dl=.80, zg=.865, panza=.46, xk=0.46, morro='redondo', zaga='gota', sec='barril', esq=(2.3, 2.3), cinta='cadera', largoF=1.14, custodia=None, lomo=.020, fl=(.018, .20))
+C('winkel', 13, 1.380, .46, 28.5, .940, .690, .34, .080, 1.000, dl=.560, zg=.985, panza=.66, xk=.44, morro='suave', zaga='escalon', sec='dosmils', esq='media', cinta='recta', largoF=1.30, custodia='cuarto', luz=.030)
+C('shirogane', 13, 1.315, 0.68, 31, 0.900, 0.670, 0.44, 0.190, 1.010, deck=0, rg=0.06, panza=.56, xk=.26, kdr=.34, morro='flecha', zaga='corte', sec='dosmils', esq='blanda', cinta='cadera', largoF=1.18, custodia='opera', fl=(.034, .22), planta='avispa', luz=.026, kmorro=.8)
+C('falcata', 13, 1.275, .72, 29, .870, .610, .56, .150, .905, deck=0, rg=.230, panza=.50, xk=.32, kdr=.32, morro='flecha', zaga='pico', sec='baja', esq='blanda', cinta='cadera', largoF=1.22, custodia='opera', fl=(.024, .22), planta='cintura', luz=.026)
+C('peregrine', 13, 1.360, .72, 28, .950, .715, .40, .130, 1.000, dl=.560, zg=.985, panza=.52, xk=.34, morro='clasico', zaga='suave', sec='dosmils', esq='blanda', cinta='cadera', largoF=1.30, custodia='cuarto', fl=(.028, .24), planta='cintura', luz=.026)
+C('mudejar', 13, 1.340, .68, 29.5, .955, .745, .48, .150, 1.015, deck=0, rg=.260, panza=.66, xk=.32, kdr=.32, morro='ceño', zaga='corte', sec='talla', esq='media', cinta='cadera', largoF=1.28, custodia='opera', fl=(.030, .20), planta='avispa', luz=.026)
+C('verdial', 9, 1.340, .34, 26, .930, .665, .10, .170, 1.020, deck=0, rg=.240, panza=.64, xk=.30, kdr=.30, morro='afilado', zaga='corte', sec='veinte', esq='media', cinta='cuña', largoF=1.24, custodia='pico', pico=.5, luz=.028)
+C('suzaku', 13, 1.280, .56, 28, .880, .620, .58, .105, .990, dl=.640, zg=.950, panza=.54, xk=.36, morro='flecha', zaga='corte', sec='talla', esq='blanda', cinta='cadera', largoF=1.18, custodia='opera', fl=(.030, .22), planta='avispa', luz=.026, kmorro=.75)
+C('revontuli', 20, 1.350, .54, 34, .940, .755, .40, .050, .955, dl=.620, zg=.960, panza=1.0, xk=.44, morro='ceño', zaga='caja', sec='ochenta', esq='dura', cinta='recta', largoF=1.24, custodia='cuarto', fl=(.034, .15), planta='caja', luz=.030)
+# ------------------------------------------------------------------------------------------------ musculares
+C('drywash', 20, 1.305, .68, 35, .910, .735, .62, .070, .900, deck=0, rg=.260, panza=.92, xk=.36, kdr=.30, morro='ceño', zaga='caja', sec='setenta', esq='dura', cinta='cadera', largoF=1.30, custodia='cuarto', planta='avispa', luz=.044, kmorro=1.5)
+C('tumbleweed', 20, 1.285, .76, 30, .895, .660, .52, .060, .930, dl=.760, zg=.940, panza=.98, xk=.42, morro='cuña', zaga='recta', sec='ochenta', esq='dura', cinta='recta', largoF=1.34, custodia='opera', opera=.20, luz=.036)
+C('stampeder', 20, 1.340, .56, 30, .910, .690, .46, .070, .985, dl=.700, zg=.960, panza=.56, xk=.42, morro='suave', zaga='suave', sec='dosmil', esq='media', cinta='cadera', largoF=1.28, custodia='cuarto', planta='cintura', luz=.034)
+C('thunderhead', 13, 1.380, .64, 28.5, .970, .775, .48, .110, 1.010, deck=0, rg=.300, panza=.66, xk=.34, kdr=.30, morro='ceño', zaga='corte', sec='diez', esq='dura', cinta='cadera', largoF=1.30, custodia='opera', planta='avispa', fl=(.026, .20), luz=.030)
+C('diamondback', 13, 1.390, .62, 32, 1.000, .830, .42, .060, 1.055, dl=.640, zg=1.010, panza=1.0, xk=.44, morro='ceño', zaga='caja', sec='talla', esq='cuadrada', cinta='cadera', largoF=1.30, custodia='pico', pico=.5, planta='avispa', fl=(.040, .18), luz=.028, archn=2.2)
+# ------------------------------------------------------------------------------------------------ motor central
+C('salama', 14, 1.390, .16, 37, .945, .735, -.04, .025, .985, deck=0, rg=.200, panza=.95, xk=.50, morro='recto', zaga='recta', sec='ochenta', esq='dura', cinta='recta', planta='caja', fl=(.050, .16), largoF=1.12, custodia=None, tum=.62, luz=.040)
+C('saetta', 20, 1.130, -.02, 24, .785, .515, .80, .045, .860, dl=1.14, zg=.900, panza=1.05, xk=.40, morro='cuña', zaga='caja', sec='ochenta', esq='dura', cinta='cuña', largoF=1.22, custodia=None, planta='caja', fl=(.030, .18), luz=.030)
+C('lucciola', 20, 1.170, .04, 26, .790, .535, .82, .045, .825, dl=.980, zg=.850, panza=.90, xk=.42, morro='cuña', zaga='recta', sec='ochenta', esq='media', cinta='cuña', largoF=1.18, custodia='opera', opera=.12, luz=.030)
+C('suzume', 20, 1.180, .12, 29, .795, .590, .82, .040, .835, dl=.840, zg=.850, panza=.66, xk=.42, morro='suave', zaga='recta', sec='noventa', esq='media', cinta='cuña', largoF=1.14, custodia=None, luz=.028, tum=.62)
+C('kagero', 20, 1.205, .10, 27, .805, .560, .76, .065, .860, dl=.940, zg=.870, panza=.54, xk=.38, morro='flecha', zaga='suave', sec='noventa', esq='blanda', cinta='arco', largoF=1.18, custodia='opera', opera=.12, luz=.028, kmorro=.8)
+C('vespro', 20, 1.150, 0.02, 24, 0.790, 0.530, 0.98, 0.070, 0.885, dl=0.52, zg=.895, panza=.66, xk=.36, morro='flecha', zaga='pico', sec='baja', esq='media', cinta='cuña', largoF=1.20, custodia='opera', opera=.14, planta='cintura', luz=.026)
+C('wren', 20, 1.125, .10, 27.5, .780, .565, .82, .050, .845, dl=.980, zg=.860, panza=.42, xk=.42, morro='redondo', zaga='pico', sec='baja', esq='blanda', cinta='cadera', largoF=1.10, custodia=None, planta='avispa', luz=.026, fl=(.026, .20))
+C('whinchat', 20, 1.200, .14, 30, .805, .585, .70, .110, .800, dl=.640, zg=.865, panza=.44, xk=.40, morro='redondo', zaga='gota', sec='barril', esq=(2.3, 2.3), cinta='arco', largoF=1.14, custodia='opera', opera=.12, lomo=.020, luz=.028, vuelo=-.06)
+C('zirkel', 13, 1.260, .18, 28, .835, .600, .62, .120, .815, dl=.560, zg=.900, panza=.44, xk=.34, morro='redondo', zaga='gota', sec='dosmil', esq='blanda', cinta='cadera', largoF=1.22, custodia='cuarto', lomo=.030, luz=.028, fl=(.030, .24), planta='cintura', vuelo=-.05)
+C('rovente', 20, 1.195, 0.16, 26.5, 0.810, 0.560, 0.66, 0.060, 0.950, dl=0.98, zg=0.93, panza=.60, xk=.36, morro='afilado', zaga='corte', sec='talla', esq='media', cinta='cadera', largoF=1.20, custodia='opera', opera=.12, planta='avispa', luz=.026, kmorro=1.6)
+C('fulmine', 20, 1.115, -.06, 22.5, .765, .480, .74, .100, .915, dl=.560, zg=.905, panza=.80, xk=.34, morro='flecha', zaga='corte', sec='talla', esq='media', cinta='cuña', largoF=1.24, custodia='opera', opera=.12, planta='avispa', luz=.024, fl=(.030, .22))
+C('bochorno', 20, 1.150, .04, 24, .785, .505, .82, .060, .955, dl=.900, zg=.905, panza=.70, xk=.38, morro='afilado', zaga='pico', sec='baja', esq='dura', cinta='cadera', largoF=1.20, custodia=None, planta='avispa', luz=.024, kmorro=1.8, fl=(.034, .20))
+# ------------------------------------------------------------------------------------------------ todocaminos
+C('meerkat', 5, 1.640, .28, 38, 1.100, .930, -.38, .025, 1.050, rg=.060, panza=.90, xk=.50, morro='muro', zaga='caja', sec='recta', esq='dura', cinta='recta', tum=.74, luz=.056, fl=(.022, .12), custodia='tri')
+C('mapinguari', 5, 1.665, .16, 31.5, 1.115, .865, -.32, .075, 1.080, rg=.150, panza=.54, xk=.44, morro='redondo', zaga='suave', sec='dosmils', esq='blanda', cinta='arco', luz=.054, custodia='tri')
+C('giboulee', 5, 1.625, .10, 32, 1.130, .890, -.24, .165, 1.090, rg=.170, panza=.42, xk=.42, morro='alto', zaga='gota', sec='diez', esq=(2.4, 2.5), cinta='arco', luz=.052, custodia='tri', custodia_ancho=.06)
+C('petenera', 5, 1.590, .24, 27.5, 1.105, .860, -.18, .150, 1.180, rg=.240, panza=.62, xk=.34, morro='afilado', zaga='corte', sec='veinte', esq='media', cinta='cuña', luz=.050, custodia='pico', pico=.45, fl=(.020, .16))
+C('mireu', 5, 1.610, .20, 30, 1.125, .925, -.34, .080, 1.170, rg=.120, panza=.50, xk=.40, morro='afilado', zaga='corte', sec='talla', esq='dura', cinta='escalera', luz=.050, pilarC_ancho=.14)
+C('alva', 5, 1.645, .38, 33.5, 1.125, .955, -.42, .035, 1.070, rg=.070, panza=.88, xk=.48, morro='ceño', zaga='recta', sec='hombro', esq='dura', cinta='recta', planta='cintura', luz=.052, custodia='tri', custodia_ancho=.10, archn=2.4)
+C('shizuku', 5, 1.660, .30, 31, 1.130, .940, -.48, .060, 1.120, rg=.130, panza=.72, xk=.44, morro='caja', zaga='recta', sec='diez', esq='media', cinta='recta', luz=.056, custodia='tri', custodia_ancho=.12, fl=(.018, .14))
+C('funke', 5, 1.575, .08, 30.5, 1.070, .880, -.30, .055, 1.075, rg=.090, panza=.70, xk=.46, morro='afilado', zaga='recta', sec='veinte', esq='media', cinta='recta', luz=.044, custodia='tri', tum=.72)
+C('haneul', 5, 1.560, -.06, 24.5, 1.040, .800, .04, .205, 1.175, rg=.330, panza=.72, xk=.38, kdr=.27, morro='afilado', zaga='corte', sec='talla', esq='media', cinta='cuña', luz=.044, custodia='tri', custodia_ancho=.04)
+# ------------------------------------------------------------------------------------------------ todocaminos grandes
+C('ironwood', 5, 1.850, .50, 39, 1.220, 1.080, -.98, .010, 1.150, rg=.045, panza=1.0, xk=.52, morro='muro', zaga='caja', sec='setenta', esq='cuadrada', cinta='recta', planta='caja', luz=.054, custodia='larga', tum=.73, archn=2.7)
+C('sandveld', 5, 1.865, .42, 41, 1.200, 1.060, -.88, .015, 1.140, rg=.040, panza=.92, xk=.54, morro='muro', zaga='caja', sec='recta', esq='cuadrada', cinta='recta', planta='caja', luz=.066, custodia='larga', tum=.76, df=.10, archn=2.5)
+C('sahuaro', 5, 1.835, .46, 35, 1.225, 1.085, -.88, .045, 1.180, rg=.100, panza=.80, xk=.46, morro='caja', zaga='recta', sec='hombro', esq='dura', cinta='recta', luz=.060, custodia='larga', fl=(.024, .16), archn=2.5)
+C('brocken', 5, 1.730, .46, 31, 1.150, .970, -.62, .090, 1.150, rg=.260, panza=.70, xk=.40, morro='suave', zaga='escalon', sec='diez', esq='media', cinta='recta', luz=.044, custodia='larga', fl=(.022, .17))
+C('skare', 5, 1.695, .46, 32.5, 1.150, .995, -.70, .055, 1.105, rg=.140, panza=.86, xk=.44, morro='ceño', zaga='recta', sec='hombro', esq='dura', cinta='recta', planta='cintura', luz=.046, custodia='larga')
+C('smrk', 5, 1.755, .26, 33, 1.150, .965, -.84, .040, 1.095, rg=.060, panza=.74, xk=.48, morro='caja', zaga='escalon', sec='diez', esq='dura', cinta='recta', luz=.046, custodia='larga', tum=.74, archn=2.4)
+C('sanmaru', 5, 1.700, 0.08, 27, 1.130, 0.930, -0.86, 0.100, 1.180, rg=.150, panza=.62, xk=.40, morro='afilado', zaga='corte', sec='veinte', esq='dura', cinta='cuña', luz=.044, custodia='larga')
+# ------------------------------------------------------------------------------------------------ todoterrenos
+C('springhaas', 5, 1.880, .34, 68, 1.215, 1.115, -.62, .000, 1.130, rg=.020, panza=1.0, xk=.50, morro='muro', zaga='caja', sec='recta', cinta='recta', planta='caja', tum=.82, luz=.075, largoF=1.02, custodia='cuarto', fl=(.034, .10), curva=.05, curvaT=.03, df=.05, curvaQ=.02, kmorro=.6, archn=2.5)
+C('duiker', 5, 1.840, .40, 52, 1.185, 1.035, -.66, .010, 1.120, rg=.040, panza=.95, xk=.50, morro='muro', zaga='caja', sec='ochenta', cinta='recta', planta='caja', tum=.77, luz=.070, largoF=1.10, custodia='cuarto', fl=(.026, .14), curva=.12, df=.06, archn=2.5)
+C('yamaji', 5, 1.865, .30, 41, 1.190, .985, -.98, .020, 1.150, rg=.070, panza=.72, xk=.48, morro='caja', zaga='caja', sec='noventa', esq='dura', cinta='recta', tum=.75, luz=.064, custodia='larga', fl=(.030, .18), curva=.20)
+C('biznaga', 5, 1.765, .40, 38, 1.155, .985, -.70, .035, 1.140, rg=.130, panza=.88, xk=.46, morro='recto', zaga='recta', sec='noventa', esq='dura', cinta='cuña', tum=.74, luz=.064, custodia='larga', fl=(.022, .14), curva=.20, archn=2.3)
+C('koppie', 5, 1.935, .30, 50, 1.215, 1.075, -.90, .005, 1.160, rg=.035, panza=.86, xk=.56, morro='muro', zaga='caja', sec='recta', cinta='recta', planta='caja', tum=.79, luz=.072, custodia='larga', fl=(.034, .12), curva=.13, df=.13, archn=2.5)
+# ------------------------------------------------------------------------------------------------ camionetas
+C('huizache', 18, 1.650, .40, 39, 1.095, .950, 1.42, .030, 1.080, dl=2.200, zg=1.075, panza=.95, xk=.46, morro='recto', zaga='caja', sec='ochenta', esq='dura', cinta='recta', luz=.062, largoF=1.14, custodia=None, curvaC=.02, pilarC=1.6)
+C('mezquite', 17, 1.765, .48, 36, 1.170, 1.030, .62, .030, 1.150, dl=1.600, zg=1.140, panza=.84, xk=.46, morro='recto', zaga='caja', sec='hombro', esq='dura', cinta='recta', luz=.064, curvaC=.02, pilarC=1.6, archn=2.4)
+C('hakobu', 17, 1.800, 0.16, 29.5, 1.170, 0.910, 0.58, 0.070, 1.185, dl=1.560, zg=1.175, panza=.60, xk=.42, morro='suave', zaga='recta', sec='dosmils', esq='media', cinta='cuña', luz=.062, curvaC=.04, pilarC=1.2, fl=(.024, .18))
+C('kokerboom', 17, 1.850, .52, 42, 1.205, 1.080, .58, .015, 1.170, dl=1.540, zg=1.160, panza=.95, xk=.48, morro='muro', zaga='caja', sec='recta', cinta='recta', luz=.072, curvaC=.02, pilarC=1.8, fl=(.036, .13), archn=2.5)
+C('cardon', 17, 1.865, .56, 34, 1.260, 1.145, .60, .040, 1.250, dl=1.620, zg=1.225, panza=.90, xk=.44, morro='caja', zaga='caja', sec='talla', cinta='recta', luz=.060, curvaC=.02, pilarC=1.8, fl=(.030, .16), archn=2.6)
+C('nopalera', 18, 1.495, .22, 31.5, 1.000, .770, 1.10, .040, 1.030, dl=1.860, zg=1.030, panza=.68, xk=.46, morro='suave', zaga='recta', sec='dosmil', esq='media', cinta='recta', largoF=1.14, custodia=None, curvaC=.02, luz=.050, pilarC=1.2)
+C('curupira', 18, 1.555, .16, 30, 1.050, .820, .84, .085, 1.090, dl=1.400, zg=1.070, panza=.56, xk=.40, morro='redondo', zaga='recta', sec='dosmils', esq='blanda', cinta='cuña', largoF=1.14, custodia='opera', opera=.20, curvaC=.16, luz=.056, fl=(.026, .16))
+# ------------------------------------------------------------------------------------------------ monovolúmenes
+C('ombrelle', 19, 1.620, -.08, 26, 1.075, .780, -.34, .140, 1.050, rg=.170, panza=.62, xk=.42, kdr=.25, morro='redondo', zaga='gota', sec='dosmil', esq='blanda', cinta='arco', custodia='larga')
+C('minato', 19, 1.670, -.02, 29, 1.080, .800, -.62, .040, 1.060, rg=.070, panza=.70, xk=.46, morro='suave', zaga='recta', sec='dosmils', esq='dura', cinta='recta', custodia='larga', tum=.75)
+C('packer', 7, 1.690, .14, 37, 1.105, .885, -.58, .020, 1.010, rg=.045, panza=.70, xk=.52, morro='recto', zaga='caja', sec='recta', esq='cuadrada', cinta='recta', custodia='larga', tum=.78)
+# ------------------------------------------------------------------------------------------------ clásicos
+C('pipit', 20, 1.430, .36, 45, .965, .800, .38, .070, .780, dl=.700, zg=.965, panza=.36, xk=.46, morro='clasico', zaga='clasica', sec='barril', esq=(2.3, 2.3), cinta='arco', largoF=1.00, custodia=None, lomo=.040, fl=(.030, .16), luz=.030)
+C('hyrske', 20, 1.415, .38, 43, .950, .800, .40, .045, .900, dl=.880, zg=.955, panza=.72, xk=.48, morro='clasico', zaga='clasica', sec='setenta', esq='media', cinta='recta', largoF=1.08, custodia='cuarto', planta='caja', luz=.040)
+C('ritournelle', 20, 1.520, .22, 50, 1.000, .755, .00, .120, .915, deck=0, rg=.240, panza=.62, xk=.50, morro='clasico', zaga='clasica', sec='barril', esq=(2.4, 2.4), cinta='recta', custodia='tri', custodia_ancho=.10, luz=.048, fl=(.020, .14))
+C('vrba', 20, 1.395, .30, 44, .940, .815, .20, .040, .915, dl=.700, zg=.945, panza=.82, xk=.48, morro='recto', zaga='recta', sec='setenta', esq='dura', cinta='recta', planta='caja', luz=.040)
+C('cuca', 20, 1.360, .32, 42, .925, .755, -.08, .035, .905, deck=0, rg=.170, panza=.86, xk=.48, morro='recto', zaga='recta', sec='setenta', esq='dura', cinta='recta', largoF=1.02, luz=.040, planta='caja')

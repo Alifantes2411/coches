@@ -1,5 +1,5 @@
 // El almacén del modo carrera: lo que lleva roto cada coche, los recambios que tienes y los juegos de neumáticos. Los golpes se quedan hasta que los arreglas, y entre las carreras de una prueba solo se puede usar lo que has traído. Sin dependencias gráficas.
-import { COMPONENTS, Damage } from '../engine/index.ts';
+import { COMPONENTS, Damage, SAVED } from '../engine/index.ts';
 import { JOBS, price } from './workshop.js';
 import { careOf, isBad, nameOf, service, servicePrice, wear } from './mantenimiento.js';
 import { carPrice } from './catalogo.js';
@@ -24,7 +24,7 @@ export const rateOf = (C, id) => LENGTHS[C.length].repair * .3 * cap(Math.sqrt(c
 // ---------- lo roto ----------
 export function damageOf(C, id) { const d = new Damage(); d.load(C.dmg[id]); return d; }
 /** Guarda los golpes con los que acaba un coche; si está entero, no guarda nada. */
-export function setDamage(C, id, list) { if (!C.owned[id]) return; const L = (list || []).map(v => Math.round(v * 1e3) / 1e3); if (L.some(v => v > 0)) C.dmg[id] = L; else delete C.dmg[id]; }
+export function setDamage(C, id, list) { if (!C.owned[id]) return; const L = (list || []).map(v => Math.round(v * 1e3) / 1e3); if (L.some((v, i) => i < SAVED && v > 0)) C.dmg[id] = L; else delete C.dmg[id]; }
 /** Todo lo que se puede arreglar o cambiar en un coche: [{k, name, hit, level, need, have, size, hours, state, tone, cost, spare}]. `hit`: es de golpes y no de mantenimiento; `level`: 0, entero; `need`: recambios que hacen falta; `cost`: lo que cobra el taller por dejarlo nuevo; `spare`: lo que vale un recambio. */
 export function parts(C, id) {
   const d = damageOf(C, id), r = rateOf(C, id), have = k => C.box.p[id]?.[k] || 0;
@@ -95,7 +95,7 @@ export function roll(C, id, km, long = 1) { if (!C.owned[id] || !(km > 0)) retur
 export function clean(C, raw) {
   const int = (v, m) => Number.isInteger(v) && v > 0 ? Math.min(m, v) : 0; C.box = { lv: Math.min(SHELVES.length - 1, int(raw.box?.lv, 9)), p: {} }; C.sets = {}; C.dmg = {};
   for (const id in C.owned) {
-    if (Array.isArray(raw.dmg?.[id]) && raw.dmg[id].length === 50 && raw.dmg[id].every(Number.isFinite)) setDamage(C, id, raw.dmg[id]);
+    const hurt = raw.dmg?.[id]; if (Array.isArray(hurt) && hurt.length >= SAVED && hurt.slice(0, SAVED).every(Number.isFinite)) { const d = new Damage(); d.load(hurt); setDamage(C, id, d.save()); } // `load` descarta los golpes de detrás si no cuadran
     const keys = [...JOBS.map(j => j.part), ...careOf(id).map(q => q.id)], p = {}; for (const k of keys) { const n = int(raw.box?.p?.[id]?.[k], 12); if (n) p[k] = n; } if (Object.keys(p).length) C.box.p[id] = p;
     const can = choices(id, C.builds[id], 'tyres'), ok = t => can.list.includes(t), now = can.now, S = raw.sets?.[id]; let L = (Array.isArray(S?.L) ? S.L : []).filter(q => q && ok(q.t)).slice(0, 12).map(q => ({ t: q.t, w: Number.isFinite(q.w) ? cap(q.w, 0, 1) : 0 })), on = S && L[S.on]?.t === now ? S.on : L.findIndex(q => q.t === now);
     if (!S) { const own = (raw.owned?.[id] || []).filter(t => ok(t) && t !== now); L = [now, ...new Set(own)].map(t => ({ t, w: 0 })); on = 0; } else if (on < 0) { L.push({ t: now, w: 0 }); on = L.length - 1; } C.sets[id] = { on, L }; C.owned[id] = C.owned[id].filter(k => COMPONENTS[k]?.slot !== 'tyres');

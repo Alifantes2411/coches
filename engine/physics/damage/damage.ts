@@ -20,6 +20,11 @@ const MAX_CRUSH = [0.60, 0.60, 0.60, 0.35, 0.35, 0.60, 0.60, 0.60, 0.35, 0.35]; 
 const POWER_LOSS = 0.42, DRAG_GAIN = 0.45, LIFT_GAIN = 0.10; // fracción, fracción, m² de Cl·A
 const TOE = 0.045, CAMBER = 0.07, DAMPER_LOSS = 0.65, GRIP_LOSS = 0.16; // rad, rad, fracción, fracción
 
+/** Golpes guardados para volver a dibujar la chapa: cuántos como mucho y cuántos números ocupa cada uno (x, z, ΔV, ángulo del empuje). */
+export const MAX_HITS = 12, HIT_SIZE = 4;
+/** Un golpe: punto en fracciones de media longitud y media anchura, ΔV (m/s) y dirección del empuje (rad, atan2(nz, nx)). `n`: número de orden. */
+export interface Hit { n: number; x: number; z: number; dv: number; a: number }
+
 /** Lo que se puede reparar por separado. Cada parte guarda el aplastamiento que le ha llegado. */
 export type Part = 'body' | 'engine' | 'suspension' | 'glass';
 export const PARTS: ReadonlyArray<Part> = ['engine', 'suspension', 'body', 'glass'];
@@ -37,6 +42,11 @@ export class Damage {
   readonly grip = new Float64Array([1, 1, 1, 1]); // × μ: una rueda torcida apoya de canto
   /** Cambia con cada golpe que deja marca: el render lo usa para saber cuándo repintar. */
   version = 0;
+  /** Los golpes que han hundido chapa, en orden y como mucho MAX_HITS: solo sirven para dibujarla, la física no los mira. */
+  readonly hits: Hit[] = [];
+  /** Las últimas marcas tal como llegaron, también los roces: el render aplica las que aún no ha visto (`n`). */
+  readonly recent: Hit[] = [];
+  private serial = 0;
   private sumW = 0; private sumX = 0; private sumZ = 0; private dvx = 0; private dvz = 0;
 
   /**
@@ -86,7 +96,20 @@ export class Damage {
       this.scrape[i] = Math.max(this.scrape[i], Math.min(1, this.crush[i] / MAX_CRUSH[i] * 1.5));
       marked = true;
     }
-    if (marked) { this.version++; this.apply(); }
+    if (marked) { this.note(x, z, deltaV, Math.atan2(nz, nx)); this.version++; this.apply(); }
+  }
+  /** Apunta el golpe para el render. Los seguidos en el mismo sitio y, si ya no caben, el más flojo se suman al más parecido: energía, no metros. */
+  private note(x: number, z: number, dv: number, a: number): void {
+    const h: Hit = { n: ++this.serial, x: clamp(x, -1, 1), z: clamp(z, -1, 1), dv, a };
+    this.recent.push(h); if (this.recent.length > 16) this.recent.shift();
+    if (dv <= ELASTIC) return;
+    const H = this.hits, last = H[H.length - 1];
+    if (last && apart(last, h) < 0.2) { join(last, h); return; }
+    H.push({ ...h }); if (H.length <= MAX_HITS) return;
+    let k = 0; for (let i = 1; i < H.length; i++) if (H[i].dv < H[k].dv) k = i;
+    const [weak] = H.splice(k, 1); let near: Hit | null = null, best = 0.9;
+    for (const o of H) { const d = apart(o, weak); if (d < best) { best = d; near = o; } }
+    if (near) join(near, weak);
   }
 
   /** Fracción de aplastamiento de una zona, 0..1. */
@@ -101,22 +124,31 @@ export class Damage {
   }
   repair(part: Part): void {
     this.parts[part].fill(0);
-    if (part === 'body') this.scrape.fill(0);
+    if (part === 'body') { this.scrape.fill(0); this.hits.length = 0; }
     this.version++; this.apply();
   }
   /** Arreglo a medias: a la parte le queda `k` (0..1) de lo que tenía. */
   ease(part: Part, k: number): void {
     for (let i = 0; i < ZONES; i++) { this.parts[part][i] *= k; if (part === 'body') this.scrape[i] *= k; }
+    if (part === 'body') { for (const h of this.hits) h.dv = ELASTIC + (h.dv - ELASTIC) * k; if (k < 0.02) this.hits.length = 0; }
     this.version++; this.apply();
   }
   /** Daño general, 0..1. */
   get level(): number { let m = 0, s = 0; for (let i = 0; i < ZONES; i++) { const r = this.ratio(i); m = Math.max(m, r); s += r; } return clamp(0.6 * m + 0.4 * s / 5, 0, 1); }
 
-  save(): number[] { return [...PARTS.flatMap(p => [...this.parts[p]]), ...this.scrape]; }
+  /** Los 50 números de siempre (partes y pintura) y, detrás, los golpes, de HIT_SIZE en HIT_SIZE. */
+  save(): number[] { return [...PARTS.flatMap(p => [...this.parts[p]]), ...this.scrape, ...this.hits.flatMap(h => [h.x, h.z, h.dv, h.a])]; }
   load(state: ReadonlyArray<number> | null | undefined): void {
     for (let i = 0; i < ZONES; i++) {
       PARTS.forEach((p, k) => { this.parts[p][i] = clamp(state?.[i + k * ZONES] ?? 0, 0, MAX_CRUSH[i]); });
       this.scrape[i] = clamp(state?.[i + PARTS.length * ZONES] ?? 0, 0, 1);
+    }
+    this.hits.length = this.recent.length = 0;
+    const extra = state ? state.slice(SAVED) : [], n = extra.length / HIT_SIZE;
+    // si lo de detrás no cuadra (o la chapa está entera), valen solo los 50 primeros
+    if (n && Number.isInteger(n) && n <= MAX_HITS && extra.every(Number.isFinite) && this.crush.some(c => c > 0)) for (let i = 0; i < n; i++) {
+      const [x, z, dv, a] = extra.slice(i * HIT_SIZE, (i + 1) * HIT_SIZE);
+      if (dv > ELASTIC && dv < 200) this.hits.push({ n: ++this.serial, x: clamp(x, -1, 1), z: clamp(z, -1, 1), dv, a });
     }
     this.version++; this.apply();
   }
@@ -145,6 +177,15 @@ export class Damage {
       this.grip[i] = 1 - GRIP_LOSS * b;
     }
   }
+}
+/** Lo que se guardaba antes de apuntar los golpes: cuatro partes y la pintura, zona a zona. */
+export const SAVED = (PARTS.length + 1) * ZONES;
+const apart = (a: Hit, b: Hit): number => Math.hypot(a.x - b.x, (a.z - b.z) * 0.6, (1 - Math.cos(a.a - b.a)) * 1.5);
+/** Suma `b` en `a`. El sitio y la dirección quedan en los del más fuerte. */
+function join(a: Hit, b: Hit): void {
+  const e = Math.hypot(a.dv - ELASTIC, b.dv - ELASTIC);
+  if (b.dv > a.dv) { a.x = b.x; a.z = b.z; a.a = b.a; }
+  a.dv = ELASTIC + e;
 }
 const WHEEL_ZONES: ReadonlyArray<readonly [number, number]> = [[0, 9], [2, 3], [7, 8], [5, 4]]; // esquina, lateral
 const WEIGHTS = new Float64Array(ZONES);
