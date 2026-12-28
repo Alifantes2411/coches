@@ -1,5 +1,9 @@
 <h1><img src="escritorio/icono.png" width="56" alt=""> The Last Tenth</h1>
 
+## [⬇ Descargar el juego para Windows](https://github.com/Alifantes2411/coches/releases/latest)
+
+Se abre la última versión, con su número y sus novedades. Abajo, en **Assets**, pulsa el archivo que acaba en `Instalador.exe`. Hace falta haber entrado en GitHub con una cuenta que vea este repositorio.
+
 Juego de carreras 3D para PC con mando de PS5 o teclado: 128 coches de 16 marcas inventadas, 88 circuitos en 24 países, 16 de ellos por las calles de una ciudad, rally con clima, 44 torneos para elegir y un modo carrera en el que llevas a un piloto por medio mundo, de Amateur a Élite.
 
 ![Frenada en el Circuito de la Costa](capturas/frenada-costa.jpg)
