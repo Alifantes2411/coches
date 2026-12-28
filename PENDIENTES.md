@@ -28,5 +28,5 @@ Estado: ⬜ por hacer · 🔧 en marcha · 🧪 programado, falta unirlo y proba
 | 22 | Puntos del torneo: al empezar, los del año anterior; al acabar, la diferencia real conseguida | sencillo | 🧪 |
 | 23 | Reparto justo de puntos entre torneos de distinto nivel. Elegido: cada nivel da un 25 % menos que el anterior | complejo | 🧪 |
 | 3D-1 | Piloto de 3 coches rehechos en Blender: el doble de polígonos o más, texturas de verdad, puertas, capó y portón que se abren, y deformación según el golpe | modelos 3D | 🔧 |
-| 3D-2 | Los otros 125 coches, en lotes y con registro de errores, después del piloto | modelos 3D | 🔧 |
+| 3D-2 | Los otros 125 coches, en lotes y con registro de errores. Tope: 400 MB entre los 128 | modelos 3D | 🔧 |
 | 3D-3 | Meter los coches nuevos y su destrucción en el juego | modelos 3D | ⬜ |
