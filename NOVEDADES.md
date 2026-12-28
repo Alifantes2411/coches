@@ -24,6 +24,15 @@
 - 16 vinilos nuevos: tigre, leopardo, escamas, telaraña, cerezo en flor, zarpazo, pintura que chorrea, brochazos, flechas, facetas, píxeles y más. Cada parte lleva el color que quieras.
 - Los alerones ya no se apoyan en la antena, y las matrículas y los escapes quedan siempre a la vista.
 
+**Gráficos**
+- Página nueva en Opciones, Imagen: «Gráficos avanzados», con doce opciones que se manejan con el mando. Resolución interna, suavizado de bordes, límite de fotogramas, sombras, hierba, reflejos y más. Todo viene en automático.
+- Suavizado de bordes a elegir: FXAA, SMAA, MSAA 4x, TAA, o el más avanzado, que junta TAA, SMAA y MSAA 4x.
+- Texturas con relieve en la grava, la tierra, la hierba, el asfalto y la piedra. Vienen puestas en Ultra y Alta.
+- Las calidades Media y Baja dibujan la escena más pequeña y la reconstruyen: van más ligeras y las vallas y los cables parpadean menos.
+- Los pilotos de los coches lejanos pesan mucho menos.
+- La matrícula y los detalles de tu coche ya no salen borrosos en marcha.
+- Contador de fotogramas por segundo, si lo quieres.
+
 ## 1.17.4
 
 **El tiempo, según la época del año**
