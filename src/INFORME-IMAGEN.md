@@ -1,4 +1,22 @@
-# Informe de la mejora de imagen (1.12.0 y 1.17.0)
+# Informe de la mejora de imagen (1.12.0, 1.17.0 y 1.17.5)
+
+## Lo que añade la 1.17.5
+
+| Qué | Cómo | Dónde |
+|---|---|---|
+| Gráficos avanzados | Doce opciones sueltas por encima de la calidad: suavizado, resolución interna, límite de fotogramas, relieve, suelos, nitidez a lo lejos, sombras, hierba, objetos, reflejos y contador | `graficos.js`, página `o-graficos` |
+| Reconstrucción de la imagen | La escena se dibuja más pequeña y el antialias temporal la devuelve a tamaño completo, con 32 posiciones por píxel | `taa` en `post.js`, `scale` en `QUALITY` |
+| Suavizado a elegir | Apagado, FXAA, SMAA, MSAA 4x, TAA, o TAA, SMAA y MSAA 4x a la vez | `smaa.js`, `AA` en `graficos.js` |
+| Texturas con relieve | Se sigue la mirada dentro de la textura hasta tocar fondo, en asfalto, tierra, hierba, grava, piedra y roca. Hasta 20 m (Normal) o 36 m (Alto) | `RELIEF` en `ground.js` |
+| Pilotos de lejos | A más de 16 m, un cuerpo con muchos menos triángulos. Antes iban los doce completos: 668.000 triángulos | `lejos.js` |
+| Tu coche, nítido en marcha | El antialias temporal solo seguía a ocho coches y a veces el tuyo se quedaba fuera; tampoco contaba el balanceo de la carrocería. Ahora van primero los más cercanos | `render` en `post.js` |
+
+| Autódromo, recta, 1280 × 720 | 1.17.2 | Ahora |
+|---|---|---|
+| Media | 2.358 ms, 3,37 M de triángulos | 1.455 ms, 2,91 M |
+| Baja | 1.140 ms, 2,79 M | 997 ms, 2,35 M |
+
+Son tiempos por fotograma dibujando con el procesador, sin tarjeta gráfica: valen para comparar, no como fluidez real. De fábrica: relieve Alto en Ultra, Normal en Alta y apagado en Media y Baja. La tabla «Calidades» de más abajo es la de la 1.12.0: ahora Media y Baja llevan antialias temporal, sin MSAA, y dibujan al 77 % y al 70 %; Baja saca la imagen al 85 %, y las sombras de Media son de 3072.
 
 ## Lo que añade la 1.17.0
 
@@ -108,7 +126,8 @@ En `circo.js`, todos propios y con marcas inventadas: camión de equipo con carp
 
 ## Límites
 
-- En Media y Baja no hay antialias temporal: las vallas y los cables parpadean más.
+- Al 50 % de resolución interna, lo fino (rótulos, retrovisores) pierde detalle en marcha.
+- El relieve no cambia la silueta: el borde de la pista sigue siendo recto.
 - Los reflejos del suelo mojado solo enseñan lo que está en pantalla.
 - Los coches aparcados y las autocaravanas son sencillos: están hechos para verse desde la pista.
 - `dist/zonas.js` pasa de 25 a 48 MB.
