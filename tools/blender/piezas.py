@@ -1,5 +1,7 @@
 """Despiece de la carrocería: corta la superficie por sus juntas y da a cada pieza canto, grosor y fondo."""
 import numpy as np
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
 from malla import *
 from malla import _inward
@@ -143,6 +145,14 @@ class Car(Nervios):
                 out['GQ' if i == 0 else f'GQ{i}'] = soften(p, d.get('rq', .03))
         return out
 
+    def bajos_dos(s, P):
+        """Altura sobre la línea del segundo color: paralela a la cintura y, en el morro, justo por debajo de los faros."""
+        h, o = s.s, s.c['dos']
+        z = h.crest(P[:, X]) + o['dz']
+        if o.get('zf') is not None:
+            z = lerp(z, o['zf'], smooth(h.axle - .10, h.axle + s.Ra + .10, P[:, X]))
+        return P[:, Z] - z
+
     def medida(s, modo, P, sesgo=0., morro=None):
         """Coordenada en la que se miden las franjas."""
         if modo == 'cintura' and morro:
@@ -202,7 +212,7 @@ class Car(Nervios):
         # línea de cintura (separa el marco de la ventanilla del cuerpo de la puerta) y borde del revestido de plástico
         cut('cinta', lambda P: P[:, Z] - h.crest(P[:, X]) - .006, zone('cabina', 'lado'), size=.05)
         if c.get('dos'):      # bajos de otro color
-            cut('dos', lambda P: P[:, Z] - h.crest(P[:, X]) - c['dos']['dz'], band, size=.05)
+            cut('dos', s.bajos_dos, band, size=.05)
         rv = c.get('revestido')
         if rv:
             zr = lambda P: h.bottom(P[:, X]) + rv[1] if np.isscalar(rv[1]) else curve(rv[1], P[:, X])
@@ -351,6 +361,21 @@ class Car(Nervios):
                 v = v[v != lab[i]]
                 if len(v):
                     lab[i] = max(set(v), key=list(v).count)
+        # trozos sueltos de una pieza (el pico de un faro que asoma en la aleta, por ejemplo)
+        for r, tope in (('faro', .12), ('piloto', .08), ('pilotoT', .08), ('capo', .03), ('porton', .03), ('paraF', .02), ('paraR', .02), ('puertaF', .03), ('puertaR', .03)):
+            u = lab[par[:, 0]] == lab[par[:, 1]]
+            u &= lab[par[:, 0]] == r
+            i = np.nonzero(lab == r)[0]
+            if not len(i):
+                continue
+            _, com = connected_components(coo_matrix((np.ones(u.sum()), (par[u, 0], par[u, 1])), (len(lab),) * 2), False)
+            A_ = np.bincount(com[i], area[i], com.max() + 1)
+            for q in np.nonzero((A_ > 0) & (A_ < tope * A_.max()))[0]:
+                t = (com == q) & (lab == r)
+                v = lab[par[t[par[:, 0]] & ~t[par[:, 1]], 1]]
+                v = v[v != 'nada']
+                if len(v):
+                    lab[t] = max(set(v), key=list(v).count)
         return lab
 
     def acabado(s, C, v):

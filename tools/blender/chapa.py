@@ -246,20 +246,21 @@ class Chapa(Car):
             r = (roll * np.maximum(k, .02))[:, None]
             r2, r3 = p - d * r * .75 - n * r, p - d * r * .75 - n * th(p, n)[:, None]
             m1 = canto(p) if canto else None
+            m1 = None if m1 == 'Paint' else m1
             # la vuelta del borde lleva el acabado de la chapa de al lado; la pared va negra: es lo que se ve por la junta
+            G = np.array([M.G[cara_de.get((L[i], L[(i + 1) % len(L)]), 0)] for i in range(len(L))])
             R1, R2 = ribbon([p, r2], [n, unit(-d + n * .25)]), ribbon([r2, r3], [unit(-d + n * .25), -d])
             if (k > .5).all():
                 rims.append((R1, 'junta'))
             elif m1 or pinta:
                 rims.append((R1, m1 or pinta))
             else:
-                G = np.array([M.G[cara_de.get((L[i], L[(i + 1) % len(L)]), 0)] for i in range(len(L))])
                 for g in np.unique(G):
                     rims.append((R1.take(np.tile(G == g, 2)), s.PINTA[int(g)]))
             if (k > .5).all():
                 rims.append((R2, 'junta'))
             else:            # donde la pieza sigue sin junta no hay pared que valga
-                rims.append((R2, m1 or pinta or 'Paint'))
+                rims.append((R2, m1 or pinta or s.PINTA[int(np.bincount(G).argmax())]))
             I.P[L] = r3
         s.reparte(part, M, lado, pinta)
         for m, a in rims:

@@ -93,6 +93,11 @@ class Aderezos:
             m = up & (abs(C[:, Y] - v) < .035)
             bx.append(C[m, X].min() if m.any() else np.nan)
         bx = np.array(bx)
+        if not h.deck:
+            zl = min(p[1] for p in s.c['luneta']['pts']) - .040
+            half = min(half, T.P[abs(T.P[:, Z] - zl) < .03][:, Y].max() - .010)
+            y = half * k
+            bx = s.zagaP(np.stack([np.linspace(0, half, 23), np.full(23, zl)], 1))[0][:, X]
         bx = np.where(np.isnan(bx), np.nanmax(bx), bx)
         for _ in range(4):
             bx[1:-1] = (bx[:-2] + 2 * bx[1:-1] + bx[2:]) / 4
@@ -317,23 +322,26 @@ class Aderezos:
         h, v = s.s, s.viejo
         y, z = .10 * h.W, lerp(float(s.pasa.zr(v.bt)), h.roof(h.xq), .33)
         p = s.zagaP(np.array([[y, z]]))[0][0]
-        c0 = np.array([0, 0, 0.])
-        q = [m for m in s.parts['Tire_FL'] + s.parts['Rim_FL']]
-        P = np.concatenate([m[0].P for m in s.parts['Tire_FL']])
-        c0 = (P.min(0) + P.max(0)) / 2
-        ho = np.ptp(P[:, Y]) / 2
-        R = rot((0, 0, 1), 90)                 # la cara de fuera (y+) mira hacia atrás (x−)
-        w = np.array([p[X] - ho - .030, -y, z])
+        ho = h.tw / 2
+        w = np.array([p[X] - ho - .034, -y, z])
+        R0 = h.R * .97
         g, s._grupo = s._grupo, 'rueda'
         with s.rasgo('repuesto'):
-            for m in q:
-                M, mat, col, uv, _g, _r, ve = m
-                a, s._ve = s._ve, ve
-                s.add('Trunk_Lid', Mesh((M.P - c0) @ R.T + w, M.N @ R.T, M.T, M.G), mat, col, uv)
-                s._ve = a
+            # funda negra con costura, reborde y el nombre de la marca
+            pr = [(.0004, ho + .004), (R0 * .55, ho + .004), (R0 * .80, ho + .001), (R0 * .93, ho - .008), (R0 * .985, ho - .024), (R0, ho - .050), (R0, -ho + .040), (R0 * .97, -ho + .012), (R0 * .90, -ho), (R0 * .50, -ho + .004), (.0004, -ho + .004)]
+            s.add('Trunk_Lid', coloca(orient(lathe(pr, 96, angle=38)), w, -EX), 'plastico')
+            for r_, z_ in ((R0 * .90, ho - .0040), (R0 * 1.001, ho - .056)):
+                a = np.arange(96) / 96 * 2 * np.pi
+                B = base(-EX)
+                s.add('Trunk_Lid', sweep(w - EX * z_ + (B[:, 0] * np.cos(a)[:, None] + B[:, 2] * np.sin(a)[:, None]) * r_, .006, .005, up=np.repeat([-EX], 96, 0), closed=True, round_=2), 'goma')
         s._grupo = g
         s.add('Trunk_Lid', coloca(lathe([(.0004, .07), (.055, .07), (.075, .02), (.105, .0), (.115, -.02)], 32, angle=40), np.array([p[X] - .004, -y, z]), -EX), 'negro')
-        s.repu = w - [ho, 0, 0]
+        with s.rasgo('emblema_tras'):
+            s.emblema('Trunk_Lid', w - [ho + .003, 0, R0 * .22], -EX, .060, .006)
+        for r in s.c.get('rotulos', []):
+            if r.get('rasgo') == 'marca_tras':
+                with s.rasgo('marca_tras'):
+                    s.rotulo('Trunk_Lid', r['t'], w - [ho + .0035, 0, -R0 * .20], -EX, .044, 'letra_clara', ancho=R0 * 1.25, espacio=1.3)
 
     def barra_luz(s, o):
         """Tira de luz de lado a lado bajo el borde del capó."""

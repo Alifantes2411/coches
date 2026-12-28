@@ -76,7 +76,7 @@ def llanta(q, r, w):
         t = np.clip((dist - .045) / (rr - .045), 0, 1)
         if cap:
             u0, u1, w0 = q['u0'] * k, q['u1'] * k, q['w']
-            vv = abs(dist * np.sin(ang) - q.get('off', 0))
+            vv = abs(v - q.get('off', 0))
             a_, b_ = abs(u - (u0 + u1) / 2) - (u1 - u0) / 2 + .004, vv - w0 * (.7 + .3 * u / u1) + .004
             win = np.hypot(np.maximum(a_, 0), np.maximum(b_, 0)) + np.minimum(np.maximum(a_, b_), 0) - .004
             return -win
@@ -89,7 +89,7 @@ def llanta(q, r, w):
     M = imprint(M, lambda P, N: forma(P), lambda m: np.ones(len(m.T), bool), size=.0062, band=.002, snap=.22)
     S = tupida(M.take(forma(M.center()) < 0), .0062)
     ancho = min(q.get('w0', .02), q.get('w1', .02))
-    canal = not cap and not q.get('slot') and ancho > .0195
+    canal = not cap and not q.get('slot') and .0195 < ancho < .040
 
     def alto(P):
         dist = np.hypot(P[:, 0], P[:, 2])

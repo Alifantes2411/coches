@@ -429,19 +429,25 @@ class Habitaculo:
             s.add(I, cojin(S, 8, 34, 40), 'moqueta')
         elif tipo == 'tapa':
             x0, x1 = s.xresp + .06, h.B + .115
+            cen = s.central()                 # motor central: ahí va el vano, sin moqueta y con la tapa hasta el motor
+            forro = 'bajos' if cen else 'moqueta'
+            if cen:
+                x0 = s.xresp - .02
             zf = zb or h.zdif + .13
             w2 = w - .02
             zt = h.zg - .030
             G = np.array([[[x0, -w2, zf], [x0, w2, zf]], [[x1, -w2 * .92, zf], [x1, w2 * .92, zf]]])
-            s.add(I, hacia(grid(G), EZ), 'moqueta')
+            s.add(I, hacia(grid(G), EZ), forro)
             zu = c['corteR'][0][1] - .01
             for a, b, nn, zz in (([x0, -w2, 0], [x0, w2, 0], -EX, zt), ([x1, -w2 * .92, 0], [x1, w2 * .92, 0], EX, zu), ([x0, w2, 0], [x1, w2 * .92, 0], -EY, zt - .05), ([x0, -w2, 0], [x1, -w2 * .92, 0], EY, zt - .05)):
                 a, b = np.array(a, float), np.array(b, float)
                 k = np.linspace(0, 1, 9)[:, None]
-                s.add(I, hacia(grid(np.stack([a + (b - a) * k + EZ * zf, a + (b - a) * k + EZ * zz])), nn), 'moqueta')
+                s.add(I, hacia(grid(np.stack([a + (b - a) * k + EZ * zf, a + (b - a) * k + EZ * zz])), nn), forro)
+            if cen:
+                return
             y = np.linspace(-w, w, 17)
             P = np.stack([np.stack([np.full(17, s.xresp + .09), y, np.full(17, s.zresp + .005)], 1), np.stack([np.full(17, h.xg + .06), y * .95, np.full(17, h.zg - .035)], 1)])
-            s.add(I, hacia(grid(P), EZ), 'moqueta')
+            s.add(I, hacia(grid(P), EZ), forro)
             for sg in (1, -1):     # altavoces de la bandeja
                 s.add(I, coloca(lathe([(.075, 0), (.073, .008), (.0004, .010)], 32, angle=50), lerp(P[0][8 + sg * 4], P[1][8 + sg * 4], .5), EZ), 'negro')
         else:

@@ -173,10 +173,12 @@ class Cara:
             mio = lambda q: (fl_(np.atleast_2d(q)) < .004) & (de_[kd_.query(np.atleast_2d(q))[1]] == it_)       # dentro del contorno y en esta óptica
             E = [e for e in c['el'] if mio(e[:2])]
             red = c.get('redondos') and len(R.P) and True
+            if red:           # el redondo mira casi como su chapa: así la parábola queda a ras y no al fondo de un tubo
+                a = unit(FW * .42 + nm * .58)
             with s.rasgo('faro', 2):
                 bordes = cKDTree(np.concatenate([resample(R.P[L], 160, True) for L in loops(R.T)]))
                 d0 = .012 if red else .024
-                fondo = s.optica(R, a, part, d0, pared, CLARO, aro=c.get('aro'), estrias=s.year < 1994)
+                fondo = s.optica(R, a, part, d0, pared, CLARO, collar=('parabola' if s.year < 1996 else 'reflector') if red else 'negro', aro=c.get('aro'), estrias=s.year < 1994)
             # focos: dónde caben detrás de la lente
             Q = []
             for u, v, r in E:
@@ -188,7 +190,7 @@ class Cara:
                 Q.append((p[0] - a * s.tras(R, p[0], a, r * 1.08), r))
             with s.rasgo('faro_foco', 2 * len(Q)):
                 for q, r in Q:
-                    (s.proyector if proy and not red else s.parabola)(part, q, a, r)
+                    s.proyector(part, q, a, r) if proy and not red else s.parabola(part, q, a, r, mat='parabola' if s.year < 1996 else 'reflector')
             # intermitente: en el sitio más despejado, tirando hacia fuera
             if not red:
                 lo, hi = uv.min(0), uv.max(0)
@@ -224,16 +226,25 @@ class Cara:
                     d = d + .0013 * esc * (1 - cerca) * smooth(.008, .016, de)
                 X = np.stack([fondo(M.P[i:i + 1], d[i])[0] for i in range(0)], 0) if 0 else M.P + (R.P.mean(0) - M.P) * (.10 * np.minimum(1, d / .05))[:, None] * (0 if len(Q) else 1) - a * d[:, None]
                 with s.ve(ve_):
-                    s.lr(part, Mesh(X, M.N, M.T).renormal(32), pared if not red else 'reflector')
+                    s.lr(part, Mesh(X, M.N, M.T).renormal(32), pared if not red else 'parabola' if s.year < 1996 else 'reflector')
             # luz diurna: tubo de led siguiendo el dibujo de la marca, con su canal detrás
             L = [np.array(w) for w in c.get('drl', []) if mio(np.array([np.mean(w, 0)]))[0] or mio(np.array(w)[:1])[0]]
-            with s.rasgo('faro_drl', 2 if L else 0):
-                for w in L:
+            trozos_ = []
+            for w in L:            # el tubo se corta al llegar a cada foco
+                w = resample(w, 72)
+                tapa = np.zeros(72, bool)
+                for u, v, r in E:
+                    tapa |= np.hypot(w[:, 0] - u, w[:, 1] - v) < min(r * 1.05, .032) * 1.22
+                for t in np.split(np.arange(72), np.nonzero(np.diff(tapa.astype(int)))[0] + 1):
+                    if not tapa[t[0]] and len(t) > 5:
+                        trozos_.append(w[t])
+            with s.rasgo('faro_drl', 2 if L or c.get('anillo') and red else 0):
+                for w in trozos_:
                     w = resample(w, 72)
                     for _ in range(7):
                         w[1:-1] = (w[:-2] + 2 * w[1:-1] + w[2:]) / 4
                     w = np.clip(w, lo + .010, hi - .010)
-                    ww = c.get('drlw', .0105)
+                    ww = c.get('drlw', float(np.clip((hi[1] - lo[1]) * .13, .0065, .0105)))
                     p, n = P(w, -.0135)
                     s.lr(part, sweep(p, ww, .008, up=n, round_=3), 'Emissive_Head')
                     p, n = P(w, -.0185)
@@ -336,8 +347,10 @@ class Cara:
                         m = X.take(X.G == i)
                         if len(m.T):
                             k = 'red' if i == 0 else Z[i - 1][1]
-                            with s.rasgo('piloto_zona', 2 if i and ve_ == 'fino' and i not in vistas else 0):
-                                s.lr(part, m, 'lampara_roja' if i == 0 else 'Emissive_Tail' if k == 'red' else 'Emissive_Turn' if k in ('amber', 'orange') else 'reflector')
+                            if i and ve_ == 'fino':
+                                s._zv = getattr(s, '_zv', set()) | {(ir_ if suelto else -1, i)}
+                                s.tiene['piloto_zona'] = 2 * len(s._zv)
+                            s.lr(part, m, 'lampara_roja' if i == 0 else 'Emissive_Tail' if k == 'red' else 'Emissive_Turn' if k in ('amber', 'orange') else 'reflector')
             # bombillas detrás de lo claro: marcha atrás e intermitente
             hay = any(k in ('amber', 'orange') for _, k in Z)
             for z, k in Z:
@@ -358,14 +371,17 @@ class Cara:
                     tr = len(pos) == 2 and j == 1 or len(pos) == 1 and not hay
                     lr(part, m, 'Emissive_Turn' if tr else 'lampara_clara', uv=np.zeros((len(m.P), 2)) if tr else None)
             L = [np.array(w) for w in c.get('led', [])] if s.year >= 2008 else []
-            with s.rasgo('piloto_led', 2 * len(L) if part[1] == 'a' else 0):
-                for w in L:
+            s._led = getattr(s, '_led', set())
+            with s.rasgo('piloto_led', 0):
+                for iw, w in enumerate(L):
                     w = resample(w, 60)
                     for _ in range(4):
                         w[1:-1] = (w[:-2] + 2 * w[1:-1] + w[2:]) / 4
                     w = w[cerca.query(w)[0] < .007]
                     if len(w) < 6:
                         continue
+                    s._led.add(iw)
+                    s.tiene['piloto_led'] = 2 * len(s._led)
                     p, n = P(w, -.0090)
                     if s._entera:
                         o_ = np.argsort(p[:, 1])

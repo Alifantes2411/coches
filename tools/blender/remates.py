@@ -79,19 +79,24 @@ class Remates(Aderezos):
 
     def limpia_tras(s):
         h = s.s
-        if s.c['porton']['tipo'] != 'porton' or not s.c.get('limpia_tras', 1):
+        if s.c['porton']['tipo'] != 'porton' or not s.c.get('limpia_tras', 1) or s.ad.get('persiana'):
             return
         L = np.array(s.c['luneta']['pts'])
         R = Patch(s.M.take(np.isin(s.zona, [ZONES['luneta'], ZONES['zaga']])), lambda P: P[:, [Y, Z]])
         zb = L[:, 1].min()
         w = min(.46, L[:, 0].max() - .06)
+        nz = R(np.array([[.05, zb + .05]]))[1][0, 2]
+        e = max(.30, float(np.sqrt(max(0, 1 - nz ** 2))))          # en lunas tumbadas, lo que se avanza por el cristal sube menos
         f = lambda y, z, d: (lambda p, n: (p * [1, np.sign(y) or 1, 1], n * [1, np.sign(y) or 1, 1]))(*[a[0] for a in R(np.array([[abs(y), z]]), d)])
-        piv, np_ = f(.030, zb - .034, .0)
+        # si hay letras debajo de la luna, el eje sale del cristal
+        sube = .066 * e if any(abs(r['y']) < .3 and abs(r['z'] - zb + .034) < r['alto'] / 2 + .026 for r in s.c.get('rotulos', [])) else 0
+        zb += sube
+        piv, np_ = f(.030, zb - .034 * e, .0)
         with s.rasgo('limpia_tras'):
             put = lambda m, a: s.add('Trunk_Lid', m, a)
             put(coloca(lathe([(.0003, .024), (.010, .023), (.0155, .016), (.017, .002), (.019, -.002)], 32, angle=45), piv, np_), 'negro')
             y = np.linspace(-.02, -w, 22)
-            q = [f(b, zb + .034 + .014 * i / 21, .0070) for i, b in enumerate(y)]
+            q = [f(b, zb + (.034 + .014 * i / 21) * e, .0070) for i, b in enumerate(y)]
             p, n = np.array([a for a, _ in q]), np.array([b for _, b in q])
             put(sweep(p, .0055, .010, up=n, round_=3), 'goma')
             put(sweep((p + n * .0070)[1:-1], .012, .0055, up=n[1:-1], round_=3, taper=1 - .4 * abs(np.linspace(-1, 1, 20)) ** 6), 'negro')
@@ -411,15 +416,22 @@ class Remates(Aderezos):
             e_ = np.arange(12) / 12 * 2 * np.pi      # si la chapa hace escalón, se apoya en lo más salido
             pa, _n = s.zagaP(np.stack([abs(q[1] * np.cos(e_)), q[0] + q[1] * np.sin(e_)], 1))
             p = p + n * max(0, ((pa * np.stack([0 * e_ + 1, np.sign(np.cos(e_)), 0 * e_ + 1], 1) - p) @ (n[0] * [1, 0, 1])).max())
-            with s.rasgo('emblema_tras'):
-                s.emblema('Trunk_Lid', p[0] * [1, 0, 1], n[0] * [1, 0, 1], q[1])
+            s._emb = p[0] * [1, 0, 1], n[0] * [1, 0, 1], q[1]
+            if not ((s.viejo.f.get('spare') or s.viejo.q.get('spare')) and s.viejo.cola == 'box'):      # con rueda de repuesto va en su buje
+                with s.rasgo('emblema_tras'):
+                    s.emblema('Trunk_Lid', *s._emb)
         # nombres: se arriman al borde de la tapa sin pisar los pilotos
         T, L = s.region('porton').P, s.region('piloto', 'pilotoT').P
         import acabados as ac_
         claro = np.dot(ac_.lin(s.c.get('pintura', {}).get('color', s.car['color'])), [.21, .72, .07]) > .32
         letra = 'letra_oscura' if claro else 'letra_clara'
+        zl = min(p[1] for p in c['luneta']['pts']) if not s.s.deck else 9
+        rep = (s.viejo.f.get('spare') or s.viejo.q.get('spare')) and s.viejo.cola == 'box'
         for r in c.get('rotulos', []):   # texto, y (+ derecha del coche visto por detrás), z, alto
+            if rep and r.get('rasgo') == 'marca_tras':       # va en la funda de la rueda
+                continue
             z, sg, al = r['z'], np.sign(r['y']), r.get('alto', .026)
+            z = min(z, zl - .018 - al / 2) if z < zl + .05 else z
             an = np.ptp(s.letras(r['t'], r.get('espacio', 1.12), r.get('fuente', ''))[0][:, 0]) * al / 2
             tope = min(T[abs(T[:, 2] - z) < .04][:, 1].max(), np.append(L[abs(L[:, 2] - z) < .03][:, 1], 9).min()) - .022 - an
             sg = sg or 1
@@ -434,8 +446,11 @@ class Remates(Aderezos):
                         y = min(abs(r['y']), tope)
                         z = zp - .070 - al * .6 if zp - .080 - al > Tz[:, 2].min() else zp + .070 + al * .6
             p, n = s.zagaP(np.array([[max(y, .001), z]]))
+            letra_ = letra
+            if c.get('dos') and s.bajos_dos(p)[0] < 0:
+                letra_ = 'letra_oscura' if np.dot(ac_.lin(c['dos']['color']), [.21, .72, .07]) > .32 else 'letra_clara'
             with s.rasgo(r.get('rasgo', 'rotulo')):
-                s.rotulo(r.get('pieza', 'Trunk_Lid'), r['t'], p[0] * [1, sg if y > .01 else 0, 1], n[0] * [1, sg, 1], al, r.get('acabado', letra), fuente=r.get('fuente', ''), lector=s.zagaP, espacio=r.get('espacio', 1.12))
+                s.rotulo(r.get('pieza', 'Trunk_Lid'), r['t'], p[0] * [1, sg if y > .01 else 0, 1], n[0] * [1, sg, 1], al, r.get('acabado', letra_), fuente=r.get('fuente', ''), lector=s.zagaP, espacio=r.get('espacio', 1.12))
 
     def kit(s):
         return {'gloss': 'negro_brillo', 'paint': 'Paint'}.get(s.ad.get('kit'), s.c.get('aderezos', {}).get('kit_acabado', 'negro'))
@@ -692,8 +707,8 @@ class Remates(Aderezos):
         h = s.s
         z = h.zchin if frente > 0 else h.zdif
         b = np.array([h.bottom(x) for x in p[:, 0]])
-        libre = np.hypot(p[:, 0] - h.axle * frente, p[:, 2] - s.zw) > s.Ra + .022
-        q = p[(p[:, 2] < np.minimum(b, z) + .012 + .02) & (p[:, 0] * frente > h.axle) & (p[:, 1] > 1.5e-3) & libre]
+        libre = (np.hypot(p[:, 0] - h.axle * frente, p[:, 2] - s.zw) > s.Ra + .022) | (p[:, 1] < h.W - h.tw - .10)
+        q = p[(p[:, 2] < np.maximum(np.minimum(b, z) + .032, p[:, 2].min() + .030)) & (p[:, 0] * frente > h.axle) & (p[:, 1] > 1.5e-3) & libre]
         q = q[np.argsort(q[:, 1])]
         # una sola línea: en cada ancho, el punto más salido (en el centro puede haber varios casi iguales)
         ys = np.concatenate([[0], np.linspace(.02, q[:, 1].max(), 40)])

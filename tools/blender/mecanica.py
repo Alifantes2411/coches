@@ -3,6 +3,9 @@ import numpy as np
 from malla import *
 from chapa import tira, tubo, aligera
 from cara import coloca, base
+from forma import ZONES
+from scipy.spatial import cKDTree
+from habitaculo import hacia
 
 EX, EY, EZ = np.eye(3)
 
@@ -36,14 +39,35 @@ class Mecanica:
         h, c = s.s, s.c
         CH = 'Chassis_Core'
         o = c.get('motor', {})
-        tipo = o.get('tipo', {'k': 'l', 'a': 'l', 'o': 'b', 'm': 'v'}.get(s.car['motor'].get('k', 'a'), 'l'))
+        tipo = o.get('tipo', {'k': 'l', 'a': 'l', 'o': 'b', 'm': 'v', 'e': 'e', 'E': 'e'}.get(s.car['motor'].get('k', 'a'), 'l'))
         zcap = lambda x, y=0: float(s.capoP(np.array([[x, abs(y) + .002]]))[0][0, 2])
         x0, x1 = s.c['puertas']['xa'] + .16, h.F - .40
         xm = lerp(x0, x1, .52)
         zb = s.zvano
         top = zcap(xm) - .105
         put = lambda m, a: s.add(CH, m, a)
-        if tipo == 'l':        # cuatro en línea atravesado
+        capo = zcap, x0, x1, xm, top
+        if s.central():         # el motor va detrás de los asientos, bajo la tapa trasera
+            K = s.M.take(np.isin(s.zona, [ZONES[z] for z in ('maletero', 'zaga', 'luneta')]) & (s.M.center()[:, 2] > h.zT - .30))
+            kd = cKDTree(K.P[:, :2])
+            zcap = lambda x, y=0: float(K.P[kd.query([[x, abs(y)]], 6)[1][0], 2].max())
+            xm = lerp(s.xresp - .10, -h.axle - .16, .50)
+            zb = h.zdif + .10
+            top = min(zcap(xm), zcap(xm - .2)) - .105
+        if tipo == 'e':        # eléctrico: inversor y cargador en una caja con aletas, y los cables naranjas
+            put(box((xm, 0, (zb + top) / 2 - .02), (.38, .56, top - zb - .06), .03), 'motor')
+            put(box((xm, 0, top - .035), (.40, .60, .07), .022, 4), 'aluminio')
+            for i in range(15):
+                put(box((xm - .02, -.245 + i * .035, top + .004), (.30, .007, .014), .002), 'aluminio')
+            put(box((xm + .165, .02, top + .002), (.05, .34, .012), .004), 'motor_negro')
+            for sg in (1, -1):
+                put(box((xm - .20, sg * .17, top - .03), (.05, .11, .05), .010), 'alta_tension')
+                for d in (-.022, .022):
+                    s.tubo3(CH, [[xm - .215, sg * .17 + d, top - .03], [xm - .27, sg * .17 + d, top - .035], [xm - .29, sg * .21 + d, top - .12], [xm - .25, sg * .26 + d, zb + .06]], .011, 'alta_tension', 12)
+            for x_, y_ in ((-.17, -.27), (-.17, .27), (.17, -.27), (.17, .27)):
+                s.tornillo(CH, (xm + x_, y_, top + .001), EZ)
+            s.tubo3(CH, [[xm + .19, -.20, top - .06], [xm + .28, -.22, top - .07], [xm + .33, -.30, top - .16]], .017, 'manguito', abrazaderas=True)
+        elif tipo == 'l':        # cuatro en línea atravesado
             put(box((xm, .02, (zb + top) / 2 - .03), (.24, .52, top - zb - .10), .015), 'motor')
             for i in range(6):
                 put(box((xm + .124, -.20 + i * .088, (zb + top) / 2 - .05), (.014, .016, (top - zb) * .5), .004), 'motor')
@@ -97,7 +121,12 @@ class Mecanica:
             s.tubo3(CH, [[xm + .20, 0, zt - .045], [xm + .30, 0, zt - .04], [xm + .38, -.16, zt - .05], [xm + .40, -.30, zt - .08]], .045, 'manguito', abrazaderas=True)
             for r_, p in ((.085, (xm + .25, 0, zb + .12)), (.050, (xm + .25, .16, zb + .26)), (.045, (xm + .25, -.16, zb + .26)), (.035, (xm + .25, 0, zb + .33))):
                 put(coloca(lathe([(.0004, .012), (r_ * .5, .010), (r_ * .9, .012), (r_, .010), (r_ * .92, 0), (r_, -.010), (r_ * .9, -.012)], 28, angle=35), np.array(p, float), EX), 'acero')
+        zcap, x0, x1, xm, top = capo
+        zb = s.zvano
         s._grupo = 'frontal'
+        if s.central():
+            s.maletero_del(zcap, x0, x1)
+            return
         # accesorios del vano: batería, filtro, vasos de expansión, servofreno, torretas
         yb = min(.52, c['capoL'][0][1] - .13)
         xt = h.axle
@@ -139,6 +168,30 @@ class Mecanica:
         if s.deportivo:
             put(sweep(resample(np.array([[xt - .02, -(yt - .03), zt + .020], [xt - .02, -.2, zt + .042], [xt - .02, .2, zt + .042], [xt - .02, yt - .03, zt + .020]]), 16), .030, .018, round_=2), 'aluminio')
 
+    def central(s):
+        return s.car['body'] == 'central'
+
+    def maletero_del(s, zcap, x0, x1):
+        """Con el motor detrás, bajo el capó hay un maletero: cubeta forrada y una tapa de plástico que llega a los bordes."""
+        h, c = s.s, s.c
+        yb = min(c['capoL'][0][1], c['capoL'][-1][1] if len(c['capoL']) > 1 else 9) + .02
+        x = np.linspace(x0 - .06, x1 + .02, 60)
+        y = np.linspace(-yb, yb, 61)
+        Z = np.array([[zcap(a, b) - .050 for b in y] for a in x])
+        a0, a1, b1 = x0 + .07, x1 - .10, min(.40, yb - .12)
+        d = np.maximum.reduce([a0 - x[:, None] + 0 * y, x[:, None] - a1 + 0 * y, abs(y) - b1 + 0 * x[:, None]])     # <0 dentro de la cubeta
+        zf = max(s.zvano + .03, Z.min() - .42)
+        k = smooth(.004, -.030, d)
+        borde = .010 * np.exp(-((d - .012) / .010) ** 2)
+        P = np.stack([np.repeat(x[:, None], 61, 1), np.repeat(y[None], 60, 0), lerp(Z + borde, zf, k)], 2)
+        M = hacia(grid(P, angle=50), EZ)
+        den = d.reshape(-1)[cKDTree(P.reshape(-1, 3)).query(M.P)[1]][M.T].mean(1) < -.004
+        s.add('Chassis_Core', M.take(den), 'moqueta')
+        s.add('Chassis_Core', M.take(~den), 'motor_negro')
+        for sg in (1, -1):      # tapones del limpia y del freno
+            put = np.array([x0 + .015, sg * (yb - .09), zcap(x0 + .015, yb - .09) - .046])
+            s.add('Chassis_Core', coloca(lathe([(.0004, .018), (.024, .016), (.026, .002), (.034, 0)], 24, angle=40), put, EZ), 'azul_tapon' if sg > 0 else 'negro')
+
     def frontal(s):
         """Detrás del paragolpes: traviesa, radiador, travesaño y soportes. También detrás del trasero."""
         h, c = s.s, s.c
@@ -164,7 +217,7 @@ class Mecanica:
         for sg in (1, -1):
             s.add(CH, box((xr, sg * .445, (zr0 + zr1) / 2), (.045, .055, zr1 - zr0 + .01), .008), 'motor_negro')
         s.add(CH, box((xr + .005, 0, zr1 + .022), (.075, 2 * yl, .040), .010), 'bajos')
-        s.add(CH, sweep(np.stack([x, y, np.full(21, z)], 1), .110, .050, up=np.repeat([EX], 21, 0)), 'aluminio')
+        s.add(CH, sweep(np.stack([x, y, np.full(21, z)], 1), .110, .050, up=np.repeat([EX], 21, 0)), 'bajos')
         s.add(CH, box((xr + .005, 0, zr0 - .022), (.075, 1.06, .040), .010), 'bajos')
         s.add(CH, coloca(lathe([(.180, -.03), (.180, .0), (.170, .003)], 40, angle=30), np.array([xr - .035, 0, (zr0 + zr1) / 2]), -EX), 'motor_negro')
         for sg in (1, -1):      # largueros
@@ -225,7 +278,8 @@ class Mecanica:
             eje = s.ejes[f'Door_{k}']
             borde = lambda z, lado: E.P[abs(E.P[:, 2] - z) < .035][np.argmin(E.P[abs(E.P[:, 2] - z) < .035][:, 0] * lado)]
             R = .045 if k == 'F' else .066
-            for z in (pu['bajo'] + .15, h.crest(xa) - .16):
+            libre = lambda z: k == 'R' or np.hypot(eje[0] + .06 - h.axle, z - s.zw) > s.Ra + .02      # si caería dentro del paso de rueda, no va
+            for z in filter(libre, (pu['bajo'] + .15, h.crest(xa) - .16)):
                 a = np.radians(np.linspace(212, 318, 14))
                 q = np.stack([eje[0] + R * np.cos(a), eje[1] + R * np.sin(a), np.full(14, z)], 1)
                 s.lr(f'Door_{k}%', sweep(q, .036, .007, up=unit(q - [eje[0], eje[1], z]), round_=False), 'acero')
@@ -238,7 +292,8 @@ class Mecanica:
             z = (pu['bajo'] + h.crest(xa)) / 2
             a = np.radians(np.linspace(222, 300, 9))
             q = np.stack([eje[0] + (R + .02) * np.cos(a), eje[1] + (R + .02) * np.sin(a), np.full(9, z)], 1)
-            s.lr(f'Door_{k}%', sweep(q, .018, .005, up=unit(q - [eje[0], eje[1], z]), round_=False), 'negro')
+            if libre(z):
+                s.lr(f'Door_{k}%', sweep(q, .018, .005, up=unit(q - [eje[0], eje[1], z]), round_=False), 'negro')
             # cerradura en el canto trasero y resbalón en el pilar
             z = h.crest(pu['xb'] if k == 'F' else pu['xe']) - .21
             b = borde(z, 1)

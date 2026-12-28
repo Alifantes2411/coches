@@ -74,15 +74,15 @@ def mallas(k):
             f = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
             a = np.linalg.norm(f, axis=1)
             rev = ((f * N[T].sum(1)).sum(1) < 0) & (a > 1e-9)
-            bad = dict(nulos=int((a < 1e-12).sum()), reves=int(rev.sum()), raros=int((~np.isfinite(P)).sum() + (~np.isfinite(N)).sum()))
-            if bad['raros'] or bad['nulos'] > .002 * len(T) + 2 or bad['reves'] > .004 * len(T) + 2:
+            bad = dict(nulos=int((a < 1e-12).sum()), reves=int(rev.sum()), raros=int((~np.isfinite(P)).sum() + (~np.isfinite(N)).sum()), area=round(float(a[rev].sum() / max(a.sum(), 1e-12)), 4))
+            if bad['raros'] or bad['nulos'] > .002 * len(T) + 2 or bad['reves'] > 2 and bad['area'] > .004:
                 out[f'{p}/{m}'] = {**bad, 'de': len(T)}
     return out
 
 
 def medidas(k):
     h = k.s
-    P = np.concatenate([d['P'] for p in ('Bumper_Front', 'Bumper_Rear', 'Fender_FL', 'Fender_RL', 'Door_FL') for m, d in k.piezas[p].items() if m == 'Paint'] or [d['P'] for d in k.piezas['Bumper_Front'].values()])
+    P = np.concatenate([d['P'] for p in ('Bumper_Front', 'Bumper_Rear', 'Fender_FL', 'Fender_RL', 'Door_FL') for m, d in k.piezas[p].items() if m in ('Paint', 'Paint2')] or [d['P'] for d in k.piezas['Bumper_Front'].values()])
     t = np.concatenate([d['P'] for d in k.piezas['Tire_FL'].values()])
     r = dict(morro=(P[:, 0].max(), h.F), radio=(np.ptp(t[:, 2]) / 2, h.R), eje=((t[:, 0].max() + t[:, 0].min()) / 2, h.axle), suelo=(t[:, 2].min(), 0))
     return {a: [round(float(x), 3) for x in b] for a, b in r.items() if abs(b[0] - b[1]) > .03}

@@ -87,7 +87,7 @@ def materiales(k):
     if k.rim.get('tone') and 'llanta_acabado' not in c:      # el tono del coche actual
         R = dict(color=ac.lin(k.rim['tone']), rough=.32, metal=k.rim.get('metal', .55 if max(ac.lin(k.rim['tone'])) > .1 else .25))
     if k.rim.get('paint') and 'llanta_acabado' not in c:
-        R = dict(color=P['color'], rough=.40, metal=.15)
+        R = dict(color=ac.lin('#b9bdc1'), rough=.36, metal=.35)
     if c.get('llanta_color'):
         R['color'] = ac.lin(c['llanta_color'])
     return {'Paint': P, 'Paint2': {**P, 'color': ac.lin(f), 'metal': 0., 'rough': .5, 'barniz': .25, 'rbarniz': .22}, 'Rim': {**R, 'normal': 'barniz_n'},

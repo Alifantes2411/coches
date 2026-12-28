@@ -12,7 +12,7 @@ from piezas import Patch
 AQUI = os.path.dirname(os.path.abspath(__file__))
 CAT = json.load(open(os.path.join(AQUI, 'datos/catalogo.json')))
 CARROS = {c['id']: c for c in CAT['cars']}
-ACAB = {'chrome': 'cromo', 'gloss': 'negro_brillo', 'black': 'negro', 'plastic': 'plastico', 'mesh': 'metal_malla', 'paint': 'Paint'}
+ACAB = {'chrome': 'cromo', 'gloss': 'negro_brillo', 'black': 'negro', 'plastic': 'plastico', 'mesh': 'metal_malla', 'paint': 'Paint', 'ribete': 'ribete'}
 _ = lambda a, b, t: a + (b - a) * t
 
 
@@ -440,7 +440,7 @@ def aplica(k):
     c['acabados'] = {**{{6: 'franja2', 7: 'franja3'}[a]: ('claro', col) for col, a in tonos.items() if a > 1}, **c.get('acabados', {})}
     if car.get('dos') and not car.get('plain'):
         col, y, *fil = car['dos']
-        c['dos'] = dict(color=col, dz=y * (h.crest(0) - h.bottom(0)) / (v.b - v.g), filete=fil[0] if fil else None)
+        c['dos'] = dict(color=col, dz=y * (h.crest(0) - h.bottom(0)) / (v.b - v.g), filete=fil[0] if fil else None, zf=float(min(p[:, 2].min() for p in p3)) - .012 if p3 else None)
     two = car.get('roof', f.get('roof'))
     if two and not car.get('plain'):
         c['techo2'] = 2
@@ -558,7 +558,9 @@ def rasgos(k):
     if f.get('nostril'):
         R['ollares'] = 2
     F, foc = v.faros()
-    R['faro'], R['faro_foco'], R['intermitente'] = 2, 2 * max(1, len(foc)), 2
+    R['faro'], R['intermitente'] = 2, 2
+    if len(foc):
+        R['faro_foco'] = 2 * len(foc)
     if L.get('bezel'):
         R['faro_aro'] = 2 * len(F)
     if car['year'] >= 2008 and (L.get('drl') or L.get('ring') and L.get('round')):
