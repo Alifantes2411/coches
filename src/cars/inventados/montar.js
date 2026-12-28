@@ -17,7 +17,7 @@ export const cabinFor = id => cabinOf(byId[id], specFor(id).warpK);
 const share = (g, set) => { const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, set[k] || g.attributes[k]); o.setIndex(g.index); if (g.drawRange.count !== Infinity) o.setDrawRange(g.drawRange.start, g.drawRange.count); o.boundingSphere = g.boundingSphere; return o; };
 const bytes = c => { const q = new THREE.Color(c); return [q.r, q.g, q.b].map(v => Math.round(Math.sqrt(v) * 255)); };
 const suits = {}; /** Piloto con el mono de la marca. */
-function pilot(D, brand) {
+export function pilot(D, brand) {
   if (suits[brand]) return suits[brand]; const [, suit, trim] = TRIM[brand], a = D.geo.attributes.aC, C = a.array.slice(), S = bytes(suit), R = bytes(trim); for (let i = 0; i < C.length; i += 3) { const q = C[i] === 255 && C[i + 1] === 0 && C[i + 2] === 255 ? S : C[i] === 0 && C[i + 1] === 255 && C[i + 2] === 255 ? R : null; if (q) C.set(q, i); }
   const set = { aC: new THREE.BufferAttribute(C, 3, true) }; return suits[brand] = { ...D, geo: share(D.geo, set), inside: share(D.inside, set) };
 }

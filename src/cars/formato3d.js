@@ -109,14 +109,16 @@ export class Archivo {
     if (f.malla !== undefined) for (const q of this.mallas[f.malla]) if (q.I[nv]) vuelca(da(q.mat), q, { nv, pal: this.pal, gan: 1, c, base, esp });
     for (const t of this.inst[k] ?? []) if (seVe(t.nv, nv) && t.q.I[nv]) vuelca(da(this.pal[t.pi].mat), t.q, { nv, M: t.M, pal: this.pal, pi: t.pi, gan: t.gan, c, base, esp });
   }
-  /** Nivel 0: { pieza: { material: geometría } }, solo de las piezas que no son copia de otra. */
-  completo() { const R = {}; for (const p in this.piezas) { if (this.piezas[p].copia) continue; const S = {}; this.mete(p, 0, m => S[m] ??= new Monton(m)); const g = {}; for (const m in S) if (S[m].ni) g[m] = S[m].cierra(); if (Object.keys(g).length) R[p] = g; } return R; }
-  /** Niveles 1 y 2: { cuerpo: { material: geometría con tramos }, rueda: { material: geometría } } con la rueda delantera izquierda centrada en su buje. */
+  /** Nivel 0, pieza a pieza (solo las que no son copia de otra): va dando [pieza, { material: geometría }], para poder repartirlo entre varios fotogramas. */
+  *porPiezas() { for (const p in this.piezas) { if (this.piezas[p].copia) continue; const S = {}; this.mete(p, 0, m => S[m] ??= new Monton(m)); const g = {}; for (const m in S) if (S[m].ni) g[m] = S[m].cierra(); if (Object.keys(g).length) yield [p, g]; } }
+  /** Nivel 0 entero: { pieza: { material: geometría } }. */
+  completo() { return Object.fromEntries(this.porPiezas()); }
+  /** Niveles 1 y 2: { cuerpo: { material: geometría con tramos }, rueda, freno: { material: geometría } }, con la rueda delantera izquierda centrada en su buje. El freno no gira. */
   ligero(nv) {
-    const S = {}, W = {}, tr = {}; const orden = Object.keys(this.piezas).filter(p => !/^(Tire|Rim|Brake_Disc|Wheel)_/.test(p));
+    const S = {}, W = {}, B = {}, tr = {}; const orden = Object.keys(this.piezas).filter(p => !/^(Tire|Rim|Brake_Disc|Wheel)_/.test(p));
     for (const p of orden) { const antes = {}; this.mete(p, nv, m => { S[m] ??= new Monton(m, 4096, 12288); antes[m] ??= [S[m].n, S[m].ni]; return S[m]; }, true); for (const m in antes) { const [v, i] = antes[m]; if (S[m].ni > i) (tr[m] ??= []).push({ pieza: p, v, nv: S[m].n - v, i, ni: S[m].ni - i }); } }
-    for (const a of ['Tire', 'Rim', 'Brake_Disc']) if (this.piezas[a + '_FL']) this.mete(a + '_FL', nv, m => W[m] ??= new Monton(m));
-    const cuerpo = {}, rueda = {}; for (const m in S) if (S[m].ni) cuerpo[m] = { ...S[m].cierra(), tramos: tr[m] }; for (const m in W) if (W[m].ni) rueda[m] = W[m].cierra(); return { cuerpo, rueda };
+    for (const a of ['Tire', 'Rim', 'Brake_Disc']) if (this.piezas[a + '_FL']) { const X = a[0] === 'B' ? B : W; this.mete(a + '_FL', nv, m => X[m] ??= new Monton(m)); }
+    const cuerpo = {}, rueda = {}, freno = {}; for (const m in B) if (B[m].ni) freno[m] = B[m].cierra(); for (const m in S) if (S[m].ni) cuerpo[m] = { ...S[m].cierra(), tramos: tr[m] }; for (const m in W) if (W[m].ni) rueda[m] = W[m].cierra(); return { cuerpo, rueda, freno };
   }
 }
 /** Marca de un vértice (alerón 1, cola de escape 2, tercera luz o pinza 3) a partir del alfa de su color. */

@@ -21,6 +21,7 @@ export function nucleo(responde) {
       if (!nuevos.length) break;
       const m = nuevos.length / 2;
       for (const [k, s] of [['P', 3], ['N', 3], ['U', 2], ['C', 4]]) { const v = A[k], q = new Float32Array((n + m) * s); q.set(v); for (let i = 0; i < m; i++) { const a = nuevos[i * 2] * s, b = nuevos[i * 2 + 1] * s; for (let c = 0; c < s; c++) q[(n + i) * s + c] = (v[a + c] + v[b + c]) / 2; } A[k] = q; }
+      if (A.F) { const v = A.F, q = new Int16Array((n + m) * 4); q.set(v); for (let i = 0; i < m; i++) { const a = nuevos[i * 2] * 4, b = nuevos[i * 2 + 1] * 4, o = (n + i) * 4; q[o] = (v[a] + v[b]) / 2; q[o + 1] = (v[a + 1] + v[b + 1]) / 2; q[o + 2] = (v[a + 2] + v[b + 2]) / 2; q[o + 3] = v[a + 3]; } A.F = q; }     // sitio de fábrica: la clase y la normal cifrada no se promedian
       I = T;
     }
     return I;
@@ -41,15 +42,15 @@ export function nucleo(responde) {
   /** Prepara una malla: copia de trabajo, chapa afinada y normales de partida. */
   function viva(q) {
     if (q.P) return q; const n0 = q.P0.length / 3, N = new Float32Array(n0 * 3); for (let i = 0; i < n0; i++) for (let k = 0; k < 3; k++) N[i * 3 + k] = q.Nq[i * 4 + k] / q.esc; q.tipo = q.Nq.constructor;
-    if (q.refina) { const A = { P: q.P0, N, U: q.U, C: q.C }, I = refina(A, q.I, .042), n = A.P.length / 3; q.I = n < 65536 ? new Uint16Array(I) : new Uint32Array(I); q.P0 = A.P; q.N0 = A.N; if (n > n0) { const c = new Uint8Array(n * 4); for (let i = 0; i < n * 4; i++) c[i] = round(A.C[i]); q.base = { I: q.I.slice(), U: A.U, C: c }; } } else q.N0 = N;
-    const n = q.n = q.P0.length / 3; delete q.Nq; delete q.U; delete q.C; q.P = q.P0.slice(); q.N = new q.tipo(n * 4); q.D = new Uint8Array(n * 4); for (const t of q.trozos) { if (t.nv < 0) t.nv = n; if (t.metal) for (let i = t.v; i < t.v + t.nv; i++) q.D[i * 4 + 3] = 255; }
+    if (q.refina) { const A = { P: q.P0, N, U: q.U, C: q.C, F: q.F }, I = refina(A, q.I, .042), n = A.P.length / 3; q.I = n < 65536 ? new Uint16Array(I) : new Uint32Array(I); q.P0 = A.P; q.N0 = A.N; if (n > n0) { const c = new Uint8Array(n * 4); for (let i = 0; i < n * 4; i++) c[i] = round(A.C[i]); q.base = { I: q.I.slice(), U: A.U, C: c, F: A.F }; } } else q.N0 = N;
+    const n = q.n = q.P0.length / 3; delete q.Nq; delete q.U; delete q.C; delete q.F; q.P = q.P0.slice(); q.N = new q.tipo(n * 4); q.D = new Uint8Array(n * 4); for (const t of q.trozos) { if (t.nv < 0) t.nv = n; if (t.metal) for (let i = t.v; i < t.v + t.nv; i++) q.D[i * 4 + 3] = 255; }
     q.G = grupos(q.P0, q.N0); q.B0 = normales(q.P0, q.I, q.G, new Float32Array(n * 3)); q.B1 = new Float32Array(n * 3); return q;
   }
   /** Recalcula las normales y manda la malla. */
   function sube(K, q) {
     const { P, N, N0, I, G, B0, B1, esc } = q; q.sucia = false; B1.fill(0); normales(P, I, G, B1);
     for (let i = 0; i < G.length; i++) { const k = G[i] * 3, j = i * 3, o = i * 4, x = N0[j] + B1[k] - B0[k], y = N0[j + 1] + B1[k + 1] - B0[k + 1], z = N0[j + 2] + B1[k + 2] - B0[k + 2], l = esc / (hypot(x, y, z) || 1); N[o] = x * l; N[o + 1] = y * l; N[o + 2] = z * l; }
-    const r = { t: 'malla', c: K.c, e: K.e, k: q.k, P: P.slice(), N: N.slice(), D: q.D.slice() }, tr = [r.P.buffer, r.N.buffer, r.D.buffer]; if (q.base) { r.base = q.base; tr.push(q.base.I.buffer, q.base.U.buffer, q.base.C.buffer); q.base = null; } responde(r, tr);
+    const r = { t: 'malla', c: K.c, e: K.e, k: q.k, P: P.slice(), N: N.slice(), D: q.D.slice() }, tr = [r.P.buffer, r.N.buffer, r.D.buffer]; if (q.base) { r.base = q.base; tr.push(q.base.I.buffer, q.base.U.buffer, q.base.C.buffer); if (q.base.F) tr.push(q.base.F.buffer); q.base = null; } responde(r, tr);
   }
   const limpia = K => { for (const q of K.mallas) if (q?.sucia) sube(K, q); };
 

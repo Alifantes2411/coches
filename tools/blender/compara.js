@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { loadModel, createCar, fichaOf } from '../../src/cars/car.js';
 import '../../src/emblemas.js';
 import { Damage } from '../../engine/physics/damage/damage.ts';
-const viejos = {}, giro = new THREE.Group(); giro.rotation.y = -Math.PI / 2;      // el actual mira a +X; el nuevo, a +Z
+window.SIN_COCHES3D = true; const viejos = {}, giro = new THREE.Group(); giro.rotation.y = -Math.PI / 2;      // el actual mira a +X; el nuevo, a +Z
 window.viejo = async (id, g) => {     // g = { x, z (fracciones de media longitud y media anchura), dv, nx, nz } como los recibe la física
   await loadModel(id); const c = viejos[id] ??= createCar(id, fichaOf(id).color); giro.clear(); giro.add(c.root); c.root.visible = true; c.setDamage(null); window.solo(giro); if (!g) return 0; const d = new Damage(); d.hit(g.x, g.z, g.dv, g.nx, g.nz); const t = performance.now(); c.setDamage(d); return +(performance.now() - t).toFixed(1);
 };
