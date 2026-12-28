@@ -2,7 +2,7 @@
 import { sexRow, vestir, wornBy } from './ui-vestir.js';
 import { PALETTE } from './ui.js';
 import * as CR from './carrera.js';
-import { shopPages } from './ui-tienda.js';
+import { shopPages } from './ui-taller.js';
 import { final, hubPages, leave, rivals, wetNote } from './ui-hub.js';
 import { LEVELS, lapsFor } from './race.js';
 import { LENGTHS, LENGTH_NEW } from './duracion.js';
@@ -85,8 +85,8 @@ export function careerPages(ui, link, go) {
 }
 /** Prepara el coche que se enseña y el borrador al entrar en una página. Devuelve la página a la que de verdad se va. */
 export function enterCareer(ui, page) {
-  const S = ui.o.career, C = ui.o.cfg.career, has = CR.garage(C), bench = ['c-taller', 'c-tuning', 'c-pieza'].includes(page), office = ui.page === 'c-hub' || !ui.page.startsWith('c-'); ui.sure = false; if (!['c-ranking', 'c-jovenes', 'c-rival'].includes(page)) leave(ui); if (page === 'c-ranking' && ui.page !== 'c-rival' && ui.page !== 'c-hub' && ui.seen === undefined) ui.seen = C.cat; if (page === 'c-hub') ui.gp = null; if (page === 'c-calendario') ui.mes = null; if (!C.pilot && !['c-vestir', 'c-duracion'].includes(page)) page = 'c-piloto'; if (page === 'c-hub' && ui.page !== 'c-hub') ui.news = '';
-  if ((['c-garaje', 'c-taller', 'c-tuning', 'c-pieza', 'c-cuidado', 'c-almacen', 'c-gomas'].includes(page) || page.startsWith('c-crono')) && !has.length) page = 'c-marcas'; if (page === 'c-calendario' || page === 'c-tareas' && ui.page !== 'c-patro' && !Object.values(CR.TASKS).some(t => t.page?.(C) === ui.page)) ui.news = ''; if (page === 'c-ascenso' && ui.page !== page) ui.upFrom = ['c-tareas', 'c-temporada'].includes(ui.page) ? ui.page : 'c-hub'; if (/^c-(copa|gp)-fin$/.test(page) && (!has.length || (page === 'c-gp-fin' ? CR.over(C) : CR.looseBlocked(C, cupOf(ui, C)) === 'limite'))) page = page.replace('fin', 'coche');
+  const S = ui.o.career, C = ui.o.cfg.career, has = CR.garage(C), bench = ['c-taller', 'c-tuning'].includes(page), office = ui.page === 'c-hub' || !ui.page.startsWith('c-'); ui.sure = false; if (!['c-ranking', 'c-jovenes', 'c-rival'].includes(page)) leave(ui); if (page === 'c-ranking' && ui.page !== 'c-rival' && ui.page !== 'c-hub' && ui.seen === undefined) ui.seen = C.cat; if (page === 'c-hub') ui.gp = null; if (page === 'c-calendario') ui.mes = null; if (!C.pilot && !['c-vestir', 'c-duracion'].includes(page)) page = 'c-piloto'; if (page === 'c-hub' && ui.page !== 'c-hub') ui.news = '';
+  if ((['c-garaje', 'c-taller', 'c-tuning', 'c-cuidado', 'c-almacen', 'c-gomas'].includes(page) || page.startsWith('c-crono')) && !has.length) page = 'c-marcas'; if (page === 'c-calendario' || page === 'c-tareas' && ui.page !== 'c-patro' && !Object.values(CR.TASKS).some(t => t.page?.(C) === ui.page)) ui.news = ''; if (page === 'c-ascenso' && ui.page !== page) ui.upFrom = ['c-tareas', 'c-temporada'].includes(ui.page) ? ui.page : 'c-hub'; if (/^c-(copa|gp)-fin$/.test(page) && (!has.length || (page === 'c-gp-fin' ? CR.over(C) : CR.looseBlocked(C, cupOf(ui, C)) === 'limite'))) page = page.replace('fin', 'coche');
   if (page === 'c-garaje' && office || !['c-comprar', 'c-ficha', 'c-marcas', 'c-modelos', 'c-garaje', 'c-cuidado', 'c-almacen', 'c-gomas', 'c-piloto'].includes(page) && !bench || bench && office || !['c-comprar', 'c-ficha', 'c-marcas', 'c-modelos'].includes(page) && !has.includes(ui.view)) ui.view = C.model || ui.view; ui.view ||= CR.browse(ui.o.IDS, CR.FILTERS)[0];
   if (bench && has.length) { if (ui.page === 'c-garaje' || ui.page.endsWith('-coche') || office) ui.from = office ? 'c-hub' : ui.page; ui.draft = S.fresh(ui.view); S.draft(ui.draft); /* lo que se estaba probando sin pagar se queda en la tienda */ } else { ui.draft = null; S.draft(null); S.aim(null); } return page;
 }
