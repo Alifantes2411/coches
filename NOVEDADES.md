@@ -1,5 +1,10 @@
 # Novedades
 
+## 1.17.1
+
+**Arreglado**
+- Las fotos del concesionario y las de los circuitos, en los menús y en las pantallas de carga, ya enseñan los coches nuevos. En la 1.17.0 todavía salían los antiguos.
+
 ## 1.17.0
 
 **Los 128 coches, rehechos**

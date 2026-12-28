@@ -1,5 +1,5 @@
 // Empaqueta todo en un único archivo: dist/coches.html
-import esbuild from 'esbuild'; import fs from 'fs'; import { fingerprint, DIR } from './tools/huella.mjs'; import { hazCoches3d } from './tools/coches3d.mjs';
+import esbuild from 'esbuild'; import fs from 'fs'; import { execFileSync } from 'child_process'; import { fingerprint, DIR } from './tools/huella.mjs'; import { hazCoches3d } from './tools/coches3d.mjs';
 const mark = fingerprint(), marks = fs.existsSync(DIR + '/huella.json') ? JSON.parse(fs.readFileSync(DIR + '/huella.json')) : {}, old = Object.keys(marks).filter(k => marks[k] !== mark); if (Object.keys(marks).length < 149) old.push('y faltan coches');
 if (old.length && !process.env.PRUEBA) { console.error('Los coches guardados no corresponden al código: ' + old.join(', ') + '. Ejecuta antes: node tools/hornear.mjs falta'); process.exit(1); }
 const NUEVOS = [...fs.readFileSync('src/cars/inventados/nuevos.js', 'utf8').matchAll(/^  add\('\w+', '(\w+)'/gm)].map(m => m[1]); // los de la 1.15 van en otro archivo: con ellos dentro, coches.html pasaría de 100 MB
@@ -18,3 +18,5 @@ const zone = 'src/assets/zonas/', zp = Object.fromEntries(fs.readdirSync(zone).f
 // los coches de Blender, un archivo por coche: se leen de uno en uno. La carpeta no se guarda en git (sale de modelos/coches, que ya está)
 { const r = hazCoches3d(); console.log(r ? `dist/coches3d ${r.coches} coches, ${(r.bytes / 1e6).toFixed(1)} MB` : 'AVISO: no hay coches de Blender en modelos/coches; saldrán los antiguos'); }
 { const n = fs.statSync('dist/coches.html').size; if (n > 104e6) console.warn(`AVISO: dist/coches.html ocupa ${(n / 1e6).toFixed(1)} MB y GitHub no admite más de 104,8`); }
+// y el índice del código, para que nunca se quede viejo
+execFileSync(process.execPath, ['tools/mapa.mjs'], { stdio: 'inherit' });

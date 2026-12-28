@@ -6,11 +6,11 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 128 coches de 16 marcas
 
 ## Jugar
 
-**Instalado en Windows (10 u 11, 64 bits):** descarga `The-Last-Tenth-<versión>-Instalador.exe` de la última versión en [*Releases*](https://github.com/Alifantes2411/coches/releases/latest), ábrelo y sigue los pasos. Ocupa unos 380 MB, no pide permisos de administrador y no necesita internet para jugar. Se abre a pantalla completa: F11 la quita y pone, y se sale desde «Salir», en el menú. **Para actualizar,** Opciones → «Actualizar el juego»: si hay una versión posterior, la descarga, comprueba que es la original, la instala encima y vuelve a abrir el juego con tus ajustes, colores y piezas. Desde la 1.1.0 o anterior no existe ese botón: abre el instalador nuevo una vez.
+**Instalado en Windows (10 u 11, 64 bits):** descarga `The-Last-Tenth-<versión>-Instalador.exe` de la última versión en [*Releases*](https://github.com/Alifantes2411/coches/releases/latest), ábrelo y sigue los pasos. La descarga son unos 420 MB e instalado ocupa unos 700 MB; no pide permisos de administrador y no necesita internet para jugar. Se abre a pantalla completa: F11 la quita y pone, y se sale desde «Salir», en el menú. **Para actualizar,** Opciones → «Actualizar el juego»: si hay una versión posterior, la descarga, comprueba que es la original, la instala encima y vuelve a abrir el juego con tus ajustes, colores y piezas. Desde la 1.1.0 o anterior no existe ese botón: abre el instalador nuevo una vez.
 
 **En el navegador, sin instalar:**
 
-1. En [*Releases*](https://github.com/Alifantes2411/coches/releases/latest), descarga `The-Last-Tenth-<versión>-navegador.zip` y descomprímelo en una carpeta, sin separar lo que trae. `coches2.js` lleva los 25 coches de la versión 1.15. `ciudad.js` lleva las texturas de las ciudades: sin él se juega a todo menos a los circuitos urbanos. `zonas.js` lleva los paisajes de cada país: sin él, los circuitos salen con el paisaje común.
+1. En [*Releases*](https://github.com/Alifantes2411/coches/releases/latest), descarga `The-Last-Tenth-<versión>-navegador.zip` y descomprímelo en una carpeta, sin separar lo que trae. La carpeta `coches3d` lleva los 128 coches rehechos en Blender: sin ella salen los antiguos. `coches2.js` lleva los antiguos de la versión 1.15, de reserva. `ciudad.js` lleva las texturas de las ciudades: sin él se juega a todo menos a los circuitos urbanos. `zonas.js` lleva los paisajes de cada país: sin él, los circuitos salen con el paisaje común.
 2. Abre `coches.html` con Chrome o Edge. No hay que instalar nada ni hace falta internet. Los coches van ya hechos, así que no hay que esculpirlos en cada arranque.
 3. Conecta el mando por USB o Bluetooth y pulsa cualquier botón. Para los gatillos adaptativos del DualSense, pulsa con el ratón en Opciones → Mando y teclas → «Gatillos del mando de PS5» y elígelo. En el programa instalado se activan solos.
 
@@ -288,7 +288,7 @@ Qué hay en cada archivo: [`MAPA.md`](MAPA.md), que se hace solo. Cómo se traba
 
 ```bash
 npm install
-npm run build     # genera dist/coches.html, dist/coches2.js, dist/ciudad.js, dist/zonas.js y dist/musica
+npm run build     # genera dist/coches.html, dist/coches3d, dist/coches2.js, dist/ciudad.js, dist/zonas.js y dist/musica, y rehace MAPA.md
 npm run hornear   # solo si cambias la forma de un coche: los esculpe y los guarda en src/assets/coches (minuto y medio); build avisa si hace falta
 npm test          # tipos, pruebas del motor, de las sensaciones, del modo carrera, del mundo de pilotos, de los retos y las estadísticas, de la pelea en pista, de los choques, de todos los circuitos, de la conducción arcade, de las piezas de carrocería en cada coche y de las actualizaciones
 node tools/carteles.mjs   # fotos de los coches para el concesionario, si cambian de forma
