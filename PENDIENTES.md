@@ -1,6 +1,6 @@
 # Pendientes
 
-Estado: ⬜ por hacer · 🔧 en marcha · 🧪 programado, falta unirlo y probarlo entero · ✅ hecho · 💬 espera tu decisión
+Estado: ⬜ por hacer · 🔧 en marcha · 🧪 programado y probado, saldrá en la próxima versión · ✅ hecho · 💬 espera tu decisión
 
 | N.º | Qué | Reparto | Estado |
 |--:|---|---|:-:|
@@ -18,7 +18,7 @@ Estado: ⬜ por hacer · 🔧 en marcha · 🧪 programado, falta unirlo y proba
 | 12 | Quitar «entrenar la salida»: ya existe la clasificación | complejo | 🔧 |
 | 13 | Al pasar de semana, volver al menú principal, en Resumen | sencillo | 🧪 |
 | 14 | Ver la ficha de estadísticas de los competidores desde el panel del torneo | sencillo | 🧪 |
-| 15 | Estadísticas generales del modo carrera más interesantes | sencillo | 🔧 |
+| 15 | Estadísticas generales del modo carrera más interesantes | sencillo | 🧪 |
 | 16 | Doce participantes por carrera y torneos por nivel (Japón 1: del 1 al 12; Japón 2: del 13 al 24…), en todas las categorías | complejo | 🧪 |
 | 17 | Al empezar el modo carrera se elige la duración: cortos, estándar (de serie) o largos | sencillo | 🧪 |
 | 18 | Tu piloto también tiene valoración y rasgo: sale del primer torneo y cambia con cada uno | complejo | 🔧 |
