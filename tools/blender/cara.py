@@ -326,7 +326,7 @@ class Cara:
                 B = Mesh(I.P - I.N * .005, I.N, I.T, I.G) if tipo == 'niebla' else I
                 put(panel(B, 0, .0018, .004)[0], 'rojo_reflex' if tipo == 'reflex' else 'negro_brillo')
                 if tipo == 'niebla':
-                    put(panel(inset(R, .010), 0, .0012, .004)[0], 'rojo_reflex')
+                    put(panel(inset(R, .006), 0, .0012, .004)[0], 'rojo_reflex')
                 continue
             put(Mesh(I.P - I.N * D, I.N, I.T), 'junta')
             pat = {'lamas': 'lamas', 'malla': 'rombos', 'fina': 'fina', 'panal': 'panal'}.get(tipo)

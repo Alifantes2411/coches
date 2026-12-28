@@ -97,6 +97,36 @@ def aligera(M, ratio, borde=True, minimo=60):
     return out
 
 
+def justos(p, tol=.0005, largo=.060):
+    """Índices de los puntos que hacen falta para seguir un contorno cerrado sin apartarse más de `tol`."""
+    n = len(p)
+    if n < 12:
+        return np.arange(n)
+    # esquinas de partida: las más separadas
+    a = int(np.linalg.norm(p - p.mean(0), axis=1).argmax())
+    b = int(np.linalg.norm(p - p[a], axis=1).argmax())
+    q = lambda i: p[i % n]
+    fijos, pila = {a, b}, [(a, b if b > a else b + n), (b, a if a > b else a + n)]
+    while pila:
+        i, j = pila.pop()
+        if j - i < 2:
+            continue
+        k = np.arange(i + 1, j)
+        u = q(j) - q(i)
+        L = np.linalg.norm(u)
+        r = p[k % n] - q(i)
+        t = np.clip(r @ u / max(L * L, 1e-12), 0, 1)
+        e = np.linalg.norm(r - t[:, None] * u, axis=1)
+        m = int(e.argmax())
+        if e[m] < tol:
+            if L < largo:
+                continue
+            m = len(k) // 2
+        fijos.add(int(k[m] % n))
+        pila += [(i, int(k[m])), (int(k[m]), j)]
+    return np.array(sorted(fijos))
+
+
 class Chapa(Car):
     """Todo lo que es carrocería. Las piezas se guardan en `parts`: nombre → [(malla, acabado, color de vértice, uv)…]."""
 
@@ -192,7 +222,7 @@ class Chapa(Car):
             s._grupo = g
         return M, I
 
-    def marco(s, U, rows, mats, flip=True, sel=None, angle=38):
+    def marco(s, U, rows, mats, flip=True, sel=None, angle=38, fino=.0005):
         """Paredes de un hueco. U: zona que lo tapa; rows: [(meter, hondo)…], números o funciones de (p, n)."""
         out = []
         for L in loops(U.T):
@@ -200,6 +230,8 @@ class Chapa(Car):
             p, n, d = U.P[L], U.N[L], _inward(U, L)
             if sel is not None and not sel(p):
                 continue
+            k = justos(p, fino)
+            p, n, d = p[k], n[k], d[k]
             R = []
             for r in rows:
                 if callable(r):

@@ -111,11 +111,11 @@ export function nucleo(responde) {
       for (let i = t.v; i < t.v + t.nv; i++) {
         const j = i * 3, x = P[j] + ox, y = P[j + 1] + oy, z = P[j + 2] + oz, x0 = P0[j] + ox, y0 = P0[j + 1] + oy, z0 = P0[j + 2] + oz;
         if (dob) {     // capó: dos mitades casi rígidas que se levantan por la línea de doblez
-          if (!en(K, C, x, y, dob.z1 - .02, x0, y0, z0, true, OUT)) continue; const ad = -OUT[2], tt = cl((z0 - dob.z0) / dob.L), l2 = dob.L / 2, h = min(.40, sqrt(max(0, l2 * l2 - ((dob.L - ad) / 2) ** 2)) * .80) * sm(.01, .09, ad), tc = .50 + .07 * (caras(x0 * 2.1 + 7, 3.3, C.fase) - .5) * 2, te = tt < tc ? tt / tc : (1 - tt) / (1 - tc), pi = te > .93 ? .93 + (te - .93) * .55 : te;
+          if (!en(K, C, x, y, dob.z1 - .02, x0, y0, z0, true, OUT)) continue; const ad = -OUT[2], tt = cl((z0 - dob.z0) / dob.L), l2 = dob.L / 2, h = min(.40, sqrt(max(0, l2 * l2 - ((dob.L - ad) / 2) ** 2)) * .80) * sm(.01, .19, ad), tc = .50 + .07 * (caras(x0 * 2.1 + 7, 3.3, C.fase) - .5) * 2, te = tt < tc ? tt / tc : (1 - tt) / (1 - tc), pi = te > .93 ? .93 + (te - .93) * .55 : te;
           P[j + 2] -= ad * tt; P[j + 1] += h * pi + ad * .05 * tt; const f = caras(x0 * 5 + 20, y0 * 5, z0 * 5 + 20) - .5; P[j + 1] += f * min(.03, ad * .16) * sm(0, .2, tt) * (1 - .4 * pi); const k = i * 4, ar = min(1, ad * 1.6 * exp(-(((tt - tc) / .10) ** 2)) + ad * .5 * sm(.75, 1, tt)); D[k + 1] = max(D[k + 1], ar * 255); D[k + 2] = max(D[k + 2], sm(.80, 1, tt) * min(1, ad * 2) * 200); toc = true; continue;
         }
         if (!en(K, C, x, y, z, x0, y0, z0, liso, OUT)) continue; P[j] += OUT[0]; P[j + 1] += OUT[1]; P[j + 2] += OUT[2]; toc = true;
-        if (!liso) { const k = i * 4, a = OUT[3] * 255, b = OUT[4] * 255; if (a > D[k + 1]) D[k + 1] = a; if (b > D[k + 2]) D[k + 2] = b; if (b * .35 > D[k]) D[k] = b * .35; }
+        if (!liso) { const k = i * 4, a = OUT[3] * 255, b = OUT[4] * 255; if (a > D[k + 1]) D[k + 1] = a; if (b > D[k + 2]) D[k + 2] = b; const e = b * .35 * sm(.05, .16, C.D); if (e > D[k]) D[k] = e; }
       }
       if (toc) q.sucia = true;
       if (toc && luna) { const a = [9, 9, 9], b = [-9, -9, -9]; for (let i = t.v; i < t.v + t.nv; i++) for (let c = 0; c < 3; c++) { const e = P[i * 3 + c] - P0[i * 3 + c]; if (e < a[c]) a[c] = e; if (e > b[c]) b[c] = e; } x9[p] = hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); }  // cuánto se ha torcido el hueco de la luna: es lo que la rompe

@@ -1,7 +1,7 @@
-"""Genera coches por lotes. Cada coche va por pasos (construir, comprobar, exportar, dibujar) y un fallo se apunta en el registro sin parar el resto.
+"""Genera coches por lotes. Cada coche va por pasos (construir, comprobar y, si se pide, dibujar) y un fallo se apunta en el registro sin parar el resto.
 
 uso: python lote.py id [id…] [--sin-ao] [--vistas f34,r34,lado] [--blend] [--solo-render] [--res 760x420] [--parte i/n]
-Deja: modelos/coches/<id>.glb y <id>_lod.glb, <id>.json (ficha) · modelos/registro.json · hojas en la carpeta temporal (--hojas ruta)"""
+Deja <id>.pkl en la carpeta temporal y apunta en modelos/registro.json. Después, `comun.py` escribe los .glb de todos a la vez, porque lo que se repite se guarda una sola vez."""
 import fcntl, json, os, pickle, subprocess, sys, time, traceback
 import numpy as np
 
@@ -44,38 +44,31 @@ def carga(f):
 
 def coche(id, tmp, ao=True, vistas=(), blend=False, res=(760, 420), solo_render=False, muestras=12):
     from coche import Coche
-    import comprueba, exporta, escena
-    from estudio import scene, shoot
+    import comprueba
     paso, t0 = 'construir', time.time()
     try:
         f = os.path.join(tmp, id + '.pkl')
         if solo_render and os.path.exists(f):
             k = carga(f)
         else:
-            k = Coche(id).construye(ao=ao, niveles=True)
+            k = Coche(id).construye(ao=ao)
             guarda(k, f)
             paso = 'comprobar'
             r = comprueba.todo(k)
             graves = {a: [q for q in L if q[0] >= .3 and q[2] > 40] for a, L in r['aperturas'].items()}
             avisos = dict(faltan=r['faltan'], medidas=r['medidas'], mallas={a: b for a, b in r['mallas'].items() if b['raros'] or b['reves'] > .03 * b['de']}, aperturas={a: q for a, q in graves.items() if q})
             avisos = {a: b for a, b in avisos.items() if b}
-            paso = 'exportar'
-            os.makedirs(SALIDA, exist_ok=True)
-            exporta.crudo(k, os.path.join(tmp, id))
-            o = subprocess.run(['node', os.path.join(AQUI, 'empaqueta.mjs'), os.path.join(tmp, id), SALIDA], capture_output=True, text=True)
-            if o.returncode:
-                raise RuntimeError(o.stderr[-600:])
-            i = json.loads(o.stdout.strip().split('\n')[-1])
-            for e in ('.json', '.bin'):
-                os.remove(os.path.join(tmp, id + e))
-            apunta(id, estado='exportado' if not avisos else 'con avisos', avisos=avisos, error=None, paso='exportar', lod0=i['lod0'], lod1=i.get('lod1'), lod2=i.get('lod2'), bytes_lod=i.get('bytes_lod'), segundos=round(time.time() - t0, 1))
-            print(id, 'ok', round(time.time() - t0, 1), 's', json.dumps(i), json.dumps(avisos), flush=True)
+            apunta(id, estado='construido' if not avisos else 'con avisos', avisos=avisos, error=None, paso='comprobar', triangulos=k.tris(), segundos=round(time.time() - t0, 1))
+            print(id, 'ok', round(time.time() - t0, 1), 's', k.tris(), 'triángulos', json.dumps(avisos), flush=True)
         if blend:
             paso = 'blend'
+            import exporta
             os.makedirs(os.path.join(RAIZ, 'modelos/blend'), exist_ok=True)
             exporta.blend(k, os.path.join(RAIZ, 'modelos/blend', id + '.blend'))
         if vistas:
             paso = 'dibujar'
+            import escena
+            from estudio import scene, shoot
             scene(res, muestras, 1.7)
             escena.suelta(k, {}, 0)
             z = max(1., (k.s.F - k.s.B) / 4.35)

@@ -13,8 +13,8 @@ const { abs, min, max, sqrt, exp, floor, hypot, sign, PI } = Math, { en, giro, A
 /** Formas de lo golpeado: medio ancho y medio alto de la cara que empuja (m) y cuánto se hunde por la misma fuerza. */
 export const FORMAS = { muro: { a: 9, b: 9, k: 1 }, coche: { a: .85, b: .34, k: .95 }, poste: { a: .13, b: 9, k: 1.35 }, esquina: { a: .10, b: .40, k: 1.18, cuña: .85 }, bordillo: { a: .6, b: .08, k: .5 } };
 const LUNA = /^Glass_/, V = new THREE.Vector3(), V2 = new THREE.Vector3(), Q = new THREE.Quaternion(), M4 = new THREE.Matrix4(), OUT = new Float64Array(5), EJE = (x, y, z, a) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(x, y, z), a);
-/** Cuánto se sube a la tarjeta por fotograma entre todos los coches (bytes). Se cuenta de fotograma en fotograma. */
-export const CUPO = { bytes: 700 * 1024 }; let gastado = 0, pendiente = false; const gasta = n => { gastado += n; if (!pendiente) { pendiente = true; queueMicrotask(() => { gastado = 0; pendiente = false; }); } }; let serie = 0;
+/** Tope por fotograma entre todos los coches: bytes que se suben a la tarjeta y milisegundos de recogida. Lo que no quepa espera al siguiente. */
+export const CUPO = { bytes: 700 * 1024, ms: 1.5 }; let gastado = 0, desde = 0, pendiente = false, serie = 0; const gasta = n => { gastado += n; if (!pendiente) { pendiente = true; desde = performance.now(); queueMicrotask(() => { gastado = 0; pendiente = false; }); } };
 
 export class Destruccion {
   /** @param coche Coche3D o CocheLigero. @param o puerto (de `preparaHilo`; si falta, calcula aquí mismo), ficha, mundo (grupo donde caen las piezas), alRomper(tipo, pieza, punto), alSoltar(pieza, objeto), suelo(x, z), velocidad */
@@ -52,7 +52,7 @@ export class Destruccion {
   recoge(todo) {
     for (;;) {
       while (this.llega.length) {
-        if (!todo && gastado > CUPO.bytes) return; const r = this.llega.shift();
+        gasta(0); if (!todo && (gastado > CUPO.bytes || performance.now() - desde > CUPO.ms)) return; const r = this.llega.shift();
         if (r.t === 'malla') this.sube(r); else if (r.t === 'sale') this.saleLigera(r); else if (r.t === 'fin') { const o = this.enCurso; this.enCurso = null; if (o?.fin) o.fin(r); }
       }
       if (this.enCurso || !this.cola.length) return; const o = this.enCurso = this.cola.shift(); this.calienta(1e9); o.envia(); if (!this.puerto.directo) return;
@@ -150,7 +150,7 @@ export class Destruccion {
     const raiz = this.coche.raiz, mundo = this.o.mundo ?? raiz.parent;
     o.userData.local ??= { p: o.position.clone(), q: o.quaternion.clone() }; raiz.updateWorldMatrix(true, true); (mundo ?? raiz).attach(o);
     const R = raiz.getWorldQuaternion(new THREE.Quaternion()), a = (i, k) => (AZAR[(nc * 53 + p.length * 17 + i) & 4095] - .5) * k, b = this.caja[p] ?? [-.2, 0, -.2, .2, .5, .2], out = V.set((b[0] + b[3]) / 2 * .8, 0, sign(b[2] + b[5]) * .4), vel = new THREE.Vector3(out.x * 1.4 - C.n[0] * C.dv * .16 + a(1, 1), 1.3 + a(2, 1.2) + C.dv * .06, out.z * 1.6 - C.n[2] * C.dv * .16 + a(3, 1)).applyQuaternion(R);
-    const bo = new THREE.Box3().setFromObject(o), me = bo.getSize(new THREE.Vector3()).multiplyScalar(.5), ce = bo.getCenter(new THREE.Vector3()).sub(o.position); if (this.o.velocidad) vel.add(this.o.velocidad); this.volando.push({ p, o, v: vel, w: new THREE.Vector3(a(4, 9), a(5, 5), a(6, 9)), medio: me, centro: ce.applyQuaternion(o.quaternion.clone().invert()), local: this.esquinas(o), t: 0 }); this.o.alSoltar?.(p, o);
+    if (this.o.velocidad) vel.add(this.o.velocidad); this.volando.push({ p, o, v: vel, w: new THREE.Vector3(a(4, 9), a(5, 5), a(6, 9)), local: this.esquinas(o), t: 0 }); this.o.alSoltar?.(p, o);
   }
   esquinas(o) { const L = [], inv = M4.copy(o.matrixWorld).invert().clone(), b = new THREE.Box3(); o.traverse(q => { if (!q.isMesh) return; const P = q.geometry.attributes.position, n = P.count, I = q.geometry.index, k = max(1, floor(I.count / 260)), T = inv.clone().multiply(q.matrixWorld); for (let i = 0; i < I.count; i += k) { V.fromBufferAttribute(P, I.getX(i)).applyMatrix4(T); b.expandByPoint(V); } }); for (let i = 0; i < 8; i++) L.push(new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z)); return L; }
 
