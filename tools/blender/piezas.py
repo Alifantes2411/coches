@@ -100,7 +100,7 @@ class Car(Nervios):
         g = d.get('marco', .042)          # del borde de la puerta al cristal
         ap, rl = d.get('pilar', .050), d.get('canal', .020)
         rail = lambda x: h.rail(x) - rl
-        xa, xb, xe = d['xa'], d['xb'], d['xe']
+        xa, xb, xe = d['xa'], d['xb'], d.get('xe')
         belt = lambda x: h.crest(x)
         A0, A1 = np.array([h.xA - ap, belt(h.xA)]), np.array([h.xwr - ap - .01, rail(h.xwr)])
         at = lambda p, q, t: p + (q - p) * t
@@ -110,10 +110,18 @@ class Car(Nervios):
         # canto delantero y pilar central: [(desvío en x, altura 0 faldón … 1 cintura)…]; cada marca y época tiene su corte
         fA = [(xa + dx, lerp(zs, belt(xa), t)) for dx, t in d.get('frente', [(-.012, 0), (0, .16), (0, .55), (-.025, .92)])]
         fB = [(xb + dx, lerp(zs, belt(xb), t)) for dx, t in d.get('pilarB', [(0, 0), (0, .2), (-.008, 1)])]
-        front = [*fA, (min(xa - .05, A0[0] - .0), belt(xa) + .004), tuple(cut(belt(h.xA) + .06)), tuple(cut(rail(h.xwr) - .05)), *up, *fB[::-1]]
         sill = lambda x: belt(x) + d.get('alfeizar', .016)
-        xg0 = A0[0] - .055
-        fg = [(xg0 + .02, sill(xg0)), tuple(cut(belt(h.xA) + .075) - [g * .75, 0]), tuple(cut(rail(h.xwr) - .05) - [g * .75, .012])] + [(x, rail(x) - g) for x in np.linspace(A1[0] - .075, xBt + .034, 9)] + [(xb + .030, sill(xb))]
+        if 'xv' in d:        # el marco sube casi recto y delante queda un triángulo fijo
+            xv, zv = d['xv'], d['zv']
+            alto = [tuple(cut(zv + .03)), tuple(cut(rail(h.xwr) - .05))] if zv < rail(h.xwr) - .10 else []
+            up = up if alto else [u for u in up if u[0] < xv - .06]
+            top = min(zv, rail(xv) - .012)
+            front = [*fA, (xv, belt(xv) + .03), (xv - .012, top - .02), *alto, *up, *fB[::-1]]
+            fg = [(xv - g * .9, sill(xv)), (xv - .010 - g * .9, top - .03 - g * .6), *[tuple(np.array(a) - [g * .75, .012]) for a in alto[1:]]] + [(x, rail(x) - g) for x in np.linspace(A1[0] - .075, xBt + .034, 9) if x < xv - .08] + [(xb + .030, sill(xb))]
+        else:
+            front = [*fA, (min(xa - .05, A0[0] - .0), belt(xa) + .004), tuple(cut(belt(h.xA) + .06)), tuple(cut(rail(h.xwr) - .05)), *up, *fB[::-1]]
+            xg0 = A0[0] - .055
+            fg = [(xg0 + .02, sill(xg0)), tuple(cut(belt(h.xA) + .075) - [g * .75, 0]), tuple(cut(rail(h.xwr) - .05) - [g * .75, .012])] + [(x, rail(x) - g) for x in np.linspace(A1[0] - .075, xBt + .034, 9)] + [(xb + .030, sill(xb))]
         out = {'DF': soften(front, d.get('r', .03)), 'GF': soften(fg, d.get('rg', .016))}
         if d.get('puertas', 5) == 5:
             xt, ze = d['xt'], d['ze']
@@ -123,7 +131,9 @@ class Car(Nervios):
             rg = [(xb - .034, sill(xb)), *[(x, rail(x) - g) for x in np.linspace(xBt - .036, xt + d.get('gt', .03), 9)], (lerp(xt, xq, .55) + g * .9, lerp(rail(xt), belt(xe), .5)), (xq + g, sill(xq))]
             out['GR'] = soften(rg, d.get('rg', .016))
         if 'custodia' in d:
-            out['GQ'] = soften(d['custodia'], d.get('rq', .03))
+            Q = d['custodia'] if np.ndim(d['custodia'][0][0]) else [d['custodia']]
+            for i, p in enumerate(Q):
+                out['GQ' if i == 0 else f'GQ{i}'] = soften(p, d.get('rq', .03))
         return out
 
     def medida(s, modo, P):
@@ -264,7 +274,7 @@ class Car(Nervios):
             if k in v:
                 lab[(g['lado'] | g['cabina']) & (v[k] < 0)] = n
         lab[(x < 0) & np.isin(lab, ['aletaF'])] = 'chasis'
-        for k, n in (('GF', 'lunaF'), ('GR', 'lunaR'), ('GQ', 'lunaQ')):
+        for k, n in (('GF', 'lunaF'), ('GR', 'lunaR'), ('GQ', 'lunaQ'), ('GQ1', 'lunaQ')):
             if k in v:
                 lab[g['cabina'] & (v[k] < 0)] = n
         # morro
