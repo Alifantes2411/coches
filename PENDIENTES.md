@@ -21,7 +21,7 @@ Estado: ⬜ por hacer · 🔧 en marcha · 🧪 programado y probado, saldrá en
 | 15 | Estadísticas generales del modo carrera más interesantes | sencillo | 🧪 |
 | 16 | Doce participantes por carrera y torneos por nivel (Japón 1: del 1 al 12; Japón 2: del 13 al 24…), en todas las categorías | complejo | 🧪 |
 | 17 | Al empezar el modo carrera se elige la duración: cortos, estándar (de serie) o largos | sencillo | 🧪 |
-| 18 | Tu piloto también tiene valoración y rasgo: sale del primer torneo y cambia con cada uno | complejo | 🔧 |
+| 18 | Tu piloto también tiene valoración y rasgo: sale del primer torneo y cambia con cada uno | complejo | 🧪 |
 | 19 | Acciones semanales en tarjetas, con acceso a las carreras | sencillo | 🧪 |
 | 20 | Habilidad nueva de los rivales: la fama, que los hace mejores | sencillo | 🧪 |
 | 21 | «Pasar de semana» arriba, a mano desde cualquier apartado y con Start, siempre con aviso | sencillo | 🧪 |
