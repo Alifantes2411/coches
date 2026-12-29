@@ -1,5 +1,13 @@
 # Novedades
 
+## 1.18.1
+
+**Taller**
+- 15 piezas nuevas, más bajas y más grandes que las que había: cinco delanteras, cinco faldones y cinco traseras. Como siempre, en el coche donde no encajan no se venden.
+- Si bajas la suspensión y una pieza tocaría el suelo, el taller no te deja bajar más y dice cuál es. Al revés también: si el coche va muy bajo y pones una pieza que tocaría, te dice cuánto hay que subirlo.
+- Las franjas de fábrica del techo y del capó ya no tapan el dorsal ni cortan el vinilo. Pasaba en ocho coches, entre ellos la Onça.
+- En los coches que ya traen faldón de serie, los faldones del taller lo cubren entero. Antes quedaban medio escondidos.
+
 ## 1.18.0
 
 **Boxes**

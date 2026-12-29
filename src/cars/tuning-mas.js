@@ -1,4 +1,5 @@
 // Más piezas del taller de tuning: frontales y zagas completas pegadas a la chapa, faldones, alerones, capós, techos, aletas y faros. Se generan a la medida de cada coche con las herramientas de tuning.js.
+import { bajasPiezas } from './tuning-bajas.js';
 const PI = Math.PI;
 /** `H`: las herramientas de tuning.js (medir, extruir, chapas…). Devuelve las piezas por hueco, como MAKE. */
 export function masPiezas(H) {
@@ -127,5 +128,6 @@ export function masPiezas(H) {
     dobletoma(M, add) { const x1 = M.roof[1] - .05, x0 = Math.max(M.roof[0] + .03, x1 - .34), H = .050, W = .062, zc = .19, S = new Soup(), D = new Soup(), h = (x, z, u) => H * smooth(0, .8, u) * (1 - smooth(W - .024, W + .010, Math.abs(z - zc))) - .0025 * smooth(W, W + .018, Math.abs(z - zc)) - .0004; patch(S, M, x0, x1, zc - W - .025, zc + W + .025, h, 26, 30); add(S.mirror(), 'kit', 0); const n = 14, y = z => M.top.at(x1, z) ?? 1; for (let i = 0; i < n; i++) { const a = zc - W + 2 * W * i / n, b = a + 2 * W / n; D.quad([x1 - .014, y(a) - .002, a], [x1 - .014, y(b) - .002, b], [x1 - .014, y(b) + h(x1, b, 1), b], [x1 - .014, y(a) + h(x1, a, 1), a], [1, 0, 0]); } add(D.mirror(), 'dark', 0); },
   };
   const lights = { seis(M, add) { lamps(M, add, [.09, .245, .40], .070, null); }, uno(M, add) { const m = M.T.ficha?.anclas?.matriculas?.del; lamps(M, add, [.135], .098, m ? m[1] + .175 : M.yF + .30); } };
-  return { front, skirts, rear, spoiler, hood, roof: techo, lights };
+  const bajas = bajasPiezas({ ...H, along, slat, post, tope }), con = (a, b) => ({ ...a, ...Object.fromEntries(Object.entries(b).map(([k, f]) => ['b' + k, f])) }); // con una b delante: hay nombres repetidos entre huecos
+  return { front: con(front, bajas.front), skirts: con(skirts, bajas.skirts), rear: con(rear, bajas.rear), spoiler, hood, roof: techo, lights };
 }
