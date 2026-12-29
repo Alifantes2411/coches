@@ -70,7 +70,7 @@ test('no se pueden montar piezas incompatibles', () => {
   const refuse = (c: CarData, parts: Build['parts']): void => { let threw = false; try { assemble(c, { parts }); } catch { threw = true; } ok(threw && conflicts(c, partIds(c, { parts })).length > 0, `${c.id} aceptó ${JSON.stringify(parts)}`); };
   for (const c of LABS.slice(2)) refuse(c, { turbo: 'Turbo_Kit_LowBoost' });
   refuse(LABS[6], { exhaust: 'Exhaust_Sport' }); refuse(LABS[6], { gearbox: 'Gearbox_DCT_Sport' }); refuse(CARS.c3, { gearbox: 'Gearbox_EV_Direct' }); refuse(CARS.c3, { differential: 'Diff_Clutch_2Way' }); refuse(LABS[1], { differential: 'Diff_Active_AWD_Rally' });
-  ok(optionsFor(CARS.c3, {}, 'turbo').length === 3 && optionsFor(LABS[4], {}, 'turbo').join() === 'Turbo_None' && optionsFor(LABS[2], {}, 'differential').includes('Diff_Active_AWD_Rally'), 'opciones');
+  ok(optionsFor(CARS.c3, {}, 'turbo').join() === 'Turbo_None,Turbo_Kit_LowBoost,Turbo_Kit_HighBoost,Supercharger_Kit' && optionsFor(LABS[4], {}, 'turbo').join() === 'Turbo_None,Turbo_Hybrid' && optionsFor(CARS.c3, { parts: { internals: 'Internals_Race' } }, 'turbo').includes('Turbo_Kit_Race') && optionsFor(CARS.c3, {}, 'cooling').join() === 'Cooling_Stock' && optionsFor(LABS[6], {}, 'ecu').join() === 'ECU_Stock,Inverter_Sport,Inverter_Race' && optionsFor(LABS[2], {}, 'differential').includes('Diff_Active_AWD_Rally'), 'opciones');
   for (const c of [...SAMPLE, ...LABS]) for (const s of SLOTS) for (const id of optionsFor(c, {}, s)) if (s !== 'engine') assemble(c, { parts: { [s]: id } });
   ok(Object.values(COMPONENTS).every(p => p.name && p.tier && SLOTS.includes(p.slot)), 'todas las piezas tienen nombre, nivel y hueco');
 });

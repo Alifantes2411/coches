@@ -30,11 +30,11 @@ function peaks(shape: Curve): [number, number] {
 /** Curva de par final: la forma del arquetipo, estirada para pasar por la potencia, el par y los regímenes del coche ya mejorado. */
 export function engineSpec(c: CarData, set: PartSet): EngineSpec {
   const a = set.engine, e = c.engine, kit = set.turbo.torqueCurvePoints, kind = kit ? 'turbo' : a.aspiration;
-  const upgrades = [set.airFilter, set.exhaust, set.ecu], electric = a.aspiration === 'electric';
+  const upgrades = [set.airFilter, set.exhaust, set.ecu, set.internals, set.camshaft, set.cooling], electric = a.aspiration === 'electric';
   const gain = (k: 'powerGain' | 'torqueGain'): number => upgrades.reduce((m, u) => m * (1 + (u[k]?.[kind] ?? 0)), 1);
   const hp = e.baseHorsepower * gain('powerGain') * (set.turbo.powerFactor ?? 1);
   const shape = new Curve(kit ?? a.torqueCurvePoints), [xT, xP] = peaks(shape);
-  const baseLimiter = e.limiterRpm ?? a.redlineRPM, shift = set.exhaust.peakShiftRpm ?? 0, extra = set.ecu.redlineShiftRpm ?? 0, limiterRpm = baseLimiter + extra;
+  const baseLimiter = e.limiterRpm ?? a.redlineRPM, shift = (set.exhaust.peakShiftRpm ?? 0) + (set.camshaft.peakShiftRpm ?? 0), extra = (set.ecu.redlineShiftRpm ?? 0) + (set.internals.redlineShiftRpm ?? 0), limiterRpm = baseLimiter + extra;
   const own = kit ? undefined : e; // un kit de turbo impone su propia forma
   const peakPowerRpm = Math.min(limiterRpm * 0.97, (own?.peakPowerRpm ?? (electric ? K.hpPerNmRpm * e.baseHorsepower / e.baseTorqueNm : xP * baseLimiter)) + shift + extra * 0.6);
   const peakTorqueRpm = electric ? peakPowerRpm : Math.min(peakPowerRpm * 0.97, (own?.peakTorqueRpm ?? xT * baseLimiter) + shift);
@@ -130,11 +130,11 @@ export function assemble(c: CarData, build: Build = {}): VehicleParams {
     front: toAxle(c.front, sprung * frontWeight / 2, set, rideDrop, tyre, build.kit?.wheelKg), rear: toAxle(c.rear, sprung * (1 - frontWeight) / 2, set, rideDrop, tyre, build.kit?.wheelKg),
     engine: {
       idle: engine.idleRpm * RPM_TO_RAD, launch: (c.engine.launchRpm ?? engine.idleRpm) * RPM_TO_RAD, redline: engine.redlineRpm * RPM_TO_RAD, limiter: engine.limiterRpm * RPM_TO_RAD,
-      inertia: a.rotatingInertia.base + a.rotatingInertia.perLitre * c.engine.displacementL, torque: si(engine.torque), friction: si(engine.friction), electric: engine.electric ? si(engine.electric) : null,
+      inertia: (a.rotatingInertia.base + a.rotatingInertia.perLitre * c.engine.displacementL) * (set.clutch.inertiaFactor ?? 1), torque: si(engine.torque), friction: si(engine.friction), electric: engine.electric ? si(engine.electric) : null,
       response, laggedShare: lag.laggedTorqueShare ?? a.laggedTorqueShare, consumption: a.fuelOrBatteryConsumptionRate, recovery: a.regenerationShare ? K.regenerationEfficiency : 0,
     },
     clutchCapacity: engine.nm * K.clutchMargin,
-    gearbox: { ratios: gearRatios(c, set), final: 1, reverse: g.fixedTotalRatio ?? c.gearbox.reverse * (c.gearbox.kmhPer1000 ? 1 : c.gearbox.final!), efficiency: g.efficiency, shiftTime: g.shiftTime, direct: !!g.direct },
+    gearbox: { ratios: gearRatios(c, set), final: 1, reverse: g.fixedTotalRatio ?? c.gearbox.reverse * (c.gearbox.kmhPer1000 ? 1 : c.gearbox.final!), efficiency: g.efficiency, shiftTime: g.shiftTime * (set.clutch.shiftFactor ?? 1), direct: !!g.direct },
     drive: c.drive, frontSplit: diff.frontSplit ?? c.frontSplit ?? 0.5,
     frontDiff: c.drive === 'RWD' ? OPEN : driven, rearDiff: c.drive === 'FWD' ? OPEN : driven, centreDiff: diff.centre,
     brakes: {

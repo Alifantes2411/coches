@@ -48,17 +48,25 @@ export const buildRating = (c: CarData, build?: Build): number => ratingOf(assem
 /** Gomas que un rival no monta por su cuenta: las de fuera del asfalto, nunca; las slick, solo si tú las llevas. */
 function special(id: string, start: Build): boolean { const t = COMPONENTS[id] as TyrePart; return (t.surfaceGrip.grass ?? 1) > 1.1 || (t.gripLat > 1.2 && start.parts?.tyres !== id); }
 
-/** Mejora un coche pieza a pieza hasta acercarse a `target` PR. Nunca baja de la serie. `order` desempata para que cada rival elija distinto. */
+/** Huecos en los que solo hay piezas de última hora: no entran en el primer intento. */
+const LATE_SLOTS: Slot[] = ['internals', 'camshaft', 'cooling', 'clutch'];
+
+/** Mejora un coche pieza a pieza hasta acercarse a `target` PR. Nunca baja de la serie. `order` desempata para que cada rival elija distinto. Primero lo intenta con las piezas corrientes; las `late`, solo si con ellas no llega. */
 export function matchBuild(c: CarData, target: number, order = 0, start: Build = {}): Build {
-  const parts: Partial<PartIds> = {}, stock = partIds(c), free = SLOTS.filter(s => s !== 'engine');
-  for (const s of free) { const id = start.parts?.[s]; if (id && !(s === 'tyres' && special(id, start)) && optionsFor(c, { parts }, s).includes(id)) parts[s] = id; }
+  const near = match(c, target, order, start, false); if (target - buildRating(c, near) <= 4) return near;
+  const more = match(c, target, order, start, true); return Math.abs(buildRating(c, more) - target) < Math.abs(buildRating(c, near) - target) ? more : near;
+}
+function match(c: CarData, target: number, order: number, start: Build, late: boolean): Build {
+  const parts: Partial<PartIds> = {}, stock = partIds(c), free = SLOTS.filter(s => s !== 'engine' && (late || !LATE_SLOTS.includes(s)));
+  for (const s of [...free].sort((a, b) => Number(b === 'internals') - Number(a === 'internals'))) { const id = start.parts?.[s]; // el interior del motor, antes que el turbo que lo necesita
+    if (id && (late || !COMPONENTS[id].late) && !(s === 'tyres' && special(id, start)) && optionsFor(c, { parts }, s).includes(id)) parts[s] = id; }
   const floor = buildRating(c); let gap = Math.abs(buildRating(c, { parts }) - target);
   for (let step = 0; step < 24 && gap > 1; step++) {
     let pick: [Slot, string] | null = null, found = gap;
     free.forEach((_, i) => {
       const s = free[(i * 3 + order) % free.length];
       for (const id of optionsFor(c, { parts }, s)) {
-        if (id === (parts[s] ?? stock[s]) || (s === 'tyres' && special(id, start))) continue;
+        if (id === (parts[s] ?? stock[s]) || (!late && COMPONENTS[id].late) || (s === 'tyres' && special(id, start))) continue;
         const v = buildRating(c, { parts: { ...parts, [s]: id } }), d = Math.abs(v - target);
         if (v >= floor && d < found - 0.5) { found = d; pick = [s, id]; }
       }
@@ -68,7 +76,7 @@ export function matchBuild(c: CarData, target: number, order = 0, start: Build =
   }
   for (const s of free) if (parts[s] === stock[s]) delete parts[s];
   if (gap > 2 && Object.keys(start.parts ?? {}).length) { // atascado partiendo de esas piezas: prueba desde la serie
-    const fresh = matchBuild(c, target, order); if (Math.abs(buildRating(c, fresh) - target) < gap) return fresh;
+    const fresh = match(c, target, order, {}, late); if (Math.abs(buildRating(c, fresh) - target) < gap) return fresh;
   }
   return Object.keys(parts).length ? { parts } : {};
 }
