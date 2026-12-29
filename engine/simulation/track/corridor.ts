@@ -33,6 +33,7 @@ export class Corridor {
   readonly racing: RacingLine;
   readonly feature: Uint8Array; // índice de `FEATURE`
   readonly pit: PitLane;
+  private readonly paveA: Float32Array; private readonly paveB: Float32Array; private readonly extra: Uint8Array; // asfalto de la calle de boxes: desde y hasta (m del eje), y a qué lado; hecho de antemano, para que `surface` no reserve memoria
   readonly lane: Uint8Array; // calle de boxes: 1 donde se entra, 2 separada por el muro, 3 donde se sale
   private readonly cells = new Map<number, number[]>();
 
@@ -56,7 +57,7 @@ export class Corridor {
     this.w = new Float64Array(N).fill(this.half); this.room = this.w;
     [this.bL, this.bR] = data.widths ? this.ownWidths(data.widths) : this.barriers(k);
     this.k = blur(k, 3);
-    this.feature = this.features(); this.lane = new Uint8Array(N); this.pit = this.pits();
+    this.feature = this.features(); this.lane = new Uint8Array(N); this.pit = this.pits(); this.extra = this.lane.map((z, i) => z || this.feature[i] ? 1 : 0); this.paveA = new Float32Array(N); this.paveB = new Float32Array(N); for (let i = 0; i < N; i++) if (this.lane[i]) { const z = this.lane[i] === 2; this.paveA[i] = z ? this.pit.inner - 1 : 0; this.paveB[i] = z ? 999 : this.apron(i); }
     for (let i = 0; i < N; i++) { const c = this.cell(x[i], z[i]); const l = this.cells.get(c); if (l) l.push(i); else this.cells.set(c, [i]); }
     this.racing = racingLine(this, data.widths ? this.w.map(w => w - 1.15) : this.half - 1.15);
     this.kerb = new Uint8Array(N); this.gravel = new Uint8Array(N);
@@ -176,8 +177,7 @@ export class Corridor {
     out.i = i; out.s = wrap(i + f, N) * ds; out.lat = -nz * (px - cx) + nx * (pz - cz); out.tx = nx; out.tz = nz;
     out.y = y[i] + (y[o] - y[i]) * t; out.grade = grade[i] + (grade[o] - grade[i]) * t;
     out.bL = bL[i] + (bL[o] - bL[i]) * t; out.bR = bR[i] + (bR[o] - bR[i]) * t;
-    if (this.lane[i] !== this.lane[o]) { out.bL = bL[i]; out.bR = bR[i]; }
-    if (this.lane[i] === 2 && out.lat * this.pit.side > (this.pit.side > 0 ? bR[i] : bL[i]) + 0.4) { const q = this.pit; if (q.side > 0) { out.bL = -q.inner; out.bR = q.outer; } else { out.bR = -q.inner; out.bL = q.outer; } } // en la calle de boxes, entre el muro y los garajes
+    if (this.lane[i] + this.lane[o] > 0) this.inLane(i, o, out);
     return out;
   }
 
@@ -188,12 +188,17 @@ export class Corridor {
     return { x: X(this.x) - nz * lat, y: X(this.y), z: X(this.z) + nx * lat, tx: nx, tz: nz, i };
   }
 
+  /** Las barreras junto a boxes: no se mezclan donde cambia la zona y, dentro de la calle, van del muro a los garajes. Aparte, para que `project` siga siendo corta. */
+  private inLane(i: number, o: number, out: Projection): void {
+    if (this.lane[i] !== this.lane[o]) { out.bL = this.bL[i]; out.bR = this.bR[i]; }
+    if (this.lane[i] !== 2) return; const q = this.pit;
+    if (q.side > 0) { if (out.lat > this.bR[i] + 0.4) { out.bL = -q.inner; out.bR = q.outer; } } else if (-out.lat > this.bL[i] + 0.4) { out.bR = -q.inner; out.bL = q.outer; }
+  }
   /** Índice de `SURFACE` en la posición proyectada. */
   surface(p: { i: number; lat: number; bL: number; bR: number }): number {
     const a = Math.abs(p.lat), side = p.lat < 0 ? 1 : 2;
     if (a <= this.w[p.i] || this.data.street) return this.dirt[p.i] ? SURFACE.dirt : SURFACE.asphalt;
-    if (this.lane[p.i] && side === (this.pit.side > 0 ? 2 : 1)) { if (this.lane[p.i] !== 2 ? a < this.apron(p.i) : a >= this.pit.inner - 1) return SURFACE.asphalt; }
-    if (this.feature[p.i]) return SURFACE.asphalt;
+    if (this.extra[p.i] && (this.feature[p.i] || p.lat * this.pit.side > 0 && a >= this.paveA[p.i] && a < this.paveB[p.i] && this.lane[p.i])) return SURFACE.asphalt;
     if (a <= this.half + KERB_WIDTH && this.kerb[p.i] & side) return SURFACE.kerb;
     const b = side === 1 ? p.bL : p.bR;
     return this.gravel[p.i] === side && a > this.half + 4 && a < b - 1.5 ? SURFACE.gravel : SURFACE.grass;

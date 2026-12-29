@@ -253,7 +253,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `engine/simulation/ground/flatGround.ts` 11 l. Plano infinito con zonas de firme opcionales. Para pruebas y para medir coches sin circuito. **Tiene:** FlatGround
 - `engine/simulation/ground/trackGround.ts` 38 l. Suelo de un circuito: altura y pendiente del pasillo más el relieve fino de cada firme. **Tiene:** KERB_PROFILE, relief, TrackGround
 - `engine/simulation/track/centreline.ts` 90 l. Eje del circuito: vértices con radio → rectas y arcos → muestreo uniforme con transiciones suaves. **Tiene:** SAMPLE_STEP, wrap, blur, buildCentreline, buildElevation
-- `engine/simulation/track/corridor.ts` 202 l. Circuito como pasillo: proyección rápida de puntos, zonas de firme (piano, grava, hierba) y límites. **Tiene:** Projection, newProjection, SURFACE, FEATURE, PitLane, Corridor
+- `engine/simulation/track/corridor.ts` 207 l. Circuito como pasillo: proyección rápida de puntos, zonas de firme (piano, grava, hierba) y límites. **Tiene:** Projection, newProjection, SURFACE, FEATURE, PitLane, Corridor
 - `engine/simulation/track/racingLine.ts` 39 l. Trazada ideal (mínima curvatura dentro del asfalto) y perfil de velocidad para un agarre dado. **Tiene:** RacingLine, racingLine, speedProfile
 - `engine/simulation/transform.ts` 41 l. Estado visible de un coche en dos ticks consecutivos. El render solo lee de aquí. **Tiene:** VisualState, newVisualState, TransformBuffer
 - `engine/simulation/weather.ts` 70 l. Clima: lluvia, suelo que se empapa o se seca, charcos y viento con rachas. Determinista: solo depende del tiempo de carrera. **Tiene:** puddle, Weather, gripOn, gripMap
