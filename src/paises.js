@@ -1,6 +1,7 @@
-// Los 24 países del campeonato, en el orden de la temporada: uno cada dos semanas, con tres circuitos cada uno. Sin dependencias.
+// Los 24 países del campeonato, en el orden de la temporada: uno cada dos semanas, con tres circuitos cada uno. Sin dependencias gráficas.
 // Circuito: [id, nombre, lon, lat, tipo, paisaje, descripción]. Tipo: c, circuito permanente; r, carretera cerrada; t, tramo de tierra. Los que ya existían llevan solo [id, lon, lat].
 // El trazado de los demás lo dibuja tools/circuitos.mjs y se guarda en engine/data/tracks/mundo.json; su ambiente sale de src/themes.js.
+import VARIANTES from '../engine/data/tracks/variantes.json' with { type: 'json' };
 export const COUNTRIES = [
   { id: 'ES', name: 'España', flag: 'es', of: 'de España', box: [-10.2, 34.6, 4.8, 44.4], tracks: [['alcaniz', -.206, 41.08], ['riglos', -.726, 42.349], ['sierra', -4.0, 40.78]] },
   { id: 'MA', name: 'Marruecos', flag: 'ma', of: 'de Marruecos', box: [-13.5, 27.5, -.8, 36], tracks: [
@@ -72,9 +73,12 @@ export const URBAN = [
   ['urbbuenosaires', 'Buenos Aires', 'AR', -58.4, -34.6, 'Del Obelisco a la plaza de Mayo por la Nueve de Julio'],
 ].map(([id, name, country, lon, lat, note]) => ({ id, name, country, lon, lat, note, kind: 'u', scene: 'ciudad', seed: [...id].reduce((n, q) => Math.imul(n, 31) + q.charCodeAt(0) | 0, 7) >>> 0 }));
 export const URBS = Object.fromEntries(URBAN.map(u => [u.id, u]));
+/** Otros trazados del mismo circuito (corto, al revés o con chicanes; tools/variantes.mjs): el circuito del que sale cada uno, los que tiene un circuito con él delante, y cómo se llama cada trazado. */
+const BASE = Object.fromEntries(VARIANTES.map(v => [v.id, v.base])), LAYOUT = { corta: 'Corto', reves: 'Al revés', chicane: 'Con chicanes' };
+export const baseOf = id => BASE[id] || id, layoutsOf = id => [baseOf(id), ...VARIANTES.filter(v => v.base === baseOf(id)).map(v => v.id)], layoutName = id => BASE[id] ? LAYOUT[id.slice(BASE[id].length + 1)] : 'Completo';
 /** País de un circuito, sea del campeonato o urbano, y todos los de un país. */
-export const landOf = id => URBS[id] ? COUNTRIES.find(c => c.id === URBS[id].country) : homeOf[id], allIn = c => [...c.tracks.map(t => t[0]), ...URBAN.filter(u => u.country === c.id).map(u => u.id)];
-export const PINS = Object.fromEntries([...COUNTRIES.flatMap(c => c.tracks.map(t => t.length > 3 ? [t[0], [t[2], t[3]]] : [t[0], [t[1], t[2]]])), ...URBAN.map(u => [u.id, [u.lon, u.lat]])]);
+export const landOf = id => URBS[id] ? COUNTRIES.find(c => c.id === URBS[id].country) : homeOf[baseOf(id)], allIn = c => [...c.tracks.map(t => t[0]), ...URBAN.filter(u => u.country === c.id).map(u => u.id)];
+export const PINS = Object.fromEntries([...COUNTRIES.flatMap(c => c.tracks.map(t => t.length > 3 ? [t[0], [t[2], t[3]]] : [t[0], [t[1], t[2]]])), ...URBAN.map(u => [u.id, [u.lon, u.lat]])]); for (const v of VARIANTES) PINS[v.id] = PINS[v.base];
 export const homeOf = Object.fromEntries(COUNTRIES.flatMap(c => c.tracks.map(t => [t[0], c])));
 export const countryOf = id => COUNTRIES.find(c => c.id === id);
 /** Proyección de Miller, la del mapa del mundo (tools/recursos/mapa.mjs): se lee bien de lejos y al acercarse a un país no lo deforma. */

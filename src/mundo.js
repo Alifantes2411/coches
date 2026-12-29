@@ -7,7 +7,7 @@ import { gradeOf, topGrade } from './grados.js';
 import { MADE_IDS, REAL_IDS, bodyOf, isReal, realOn } from './catalogo.js';
 import { NATIONS, firstNames, lastNames } from './drivers.js';
 import { LOOK, fitsCar, stockLook } from './aspecto.js';
-import { COUNTRIES, URBAN, homeOf } from './paises.js';
+import { COUNTRIES, URBAN, homeOf, layoutsOf } from './paises.js';
 import * as H from './historia.js';
 import { PLACES, fitOf, moodOf, tasteOf, towMark } from './personalidad.js';
 import { skyOf } from './clima.js';
@@ -112,7 +112,9 @@ export function recast(W) {
 const VENUES = Object.keys(homeOf), STREETS = URBAN.map(u => u.id), EVERY = [...VENUES, ...STREETS]; // STREETS: las calles de ciudad; en Amateur no puntúan
 const some = (L, r) => L[Math.floor(r() * L.length)];
 /** Torneo de una semana absoluta en una categoría, o nada si esa semana no hay: {abs, n, cls, country, name, rounds}. Todas corren en el mismo país, cada una en sus circuitos (temporada.js). */
-export function eventOf(abs, cls = 'P') { const n = eventAt(abs % YEAR); if (n < 0) return null; const c = COUNTRIES[n], r = seq(abs * 40503 + 11 + 'PTX'.indexOf(cls) * 977), [name, the] = TITLES[cls] || TITLES.P; return { abs, n: n + 1, cls, country: c.id, flag: c.flag, name: `${name} ${c.of}`, the: `${the} ${c.of}`, rounds: planOf(n, cls).map((track, i) => ({ track, weather: abs === YEAR && !i ? 'despejado' : skyOf(track, abs, cls, r()) })) }; }
+export function eventOf(abs, cls = 'P') { const n = eventAt(abs % YEAR); if (n < 0) return null; const c = COUNTRIES[n], r = seq(abs * 40503 + 11 + 'PTX'.indexOf(cls) * 977), [name, the] = TITLES[cls] || TITLES.P; return { abs, n: n + 1, cls, country: c.id, flag: c.flag, name: `${name} ${c.of}`, the: `${the} ${c.of}`, rounds: planOf(n, cls).map((t, i) => { const track = layoutFor(t, Math.floor(abs / YEAR) + n, cls); return { track, weather: abs === YEAR && !i ? 'despejado' : skyOf(track, abs, cls, r()) }; }) }; }
+/** El trazado que toca: unos años el completo y otros una variante. En Amateur, la corta; más arriba, al revés o con chicanes. */
+function layoutFor(id, turn, cls) { if (turn % 2 === 0) return id; return layoutsOf(id).slice(1).find(v => v.endsWith('-corta') === (cls === 'P')) || id; }
 /** El primer torneo desde una semana. */
 export const eventFrom = (abs, cls) => { for (let a = abs; ; a++) { const e = eventOf(a, cls); if (e) return e; } };
 /** El próximo torneo de un país desde la semana `abs`; `ran`: el de esta semana ya se ha corrido. */

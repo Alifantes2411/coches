@@ -8,7 +8,7 @@ import { NATIONS, flag, nationName } from './drivers.js';
 import { DRIVES, DRIVE_NOTE, driveName } from './conduccion.js';
 import { stockLook } from './aspecto.js';
 import * as CR from './carrera.js';
-import { COUNTRIES, URBAN, landOf } from './paises.js';
+import { COUNTRIES, URBAN, landOf, baseOf, layoutsOf, layoutName } from './paises.js';
 import { placeRow } from './ui-datos.js';
 import { CUPS, KINDS, cupOf } from './torneos.js';
 import { before, chosen, facts, onward, strip, summary } from './ui-pasos.js';
@@ -17,12 +17,12 @@ import { fmt } from './ui.js';
 const $ = s => document.querySelector(s), eur = v => String(v).replace(/\B(?=(\d{3})+$)/g, '.') + ' €', many = (n, a, b) => `${n} ${n === 1 ? a : b}`, turn = (K, now, d) => K[(K.indexOf(now) + d + K.length) % K.length], tile = (area, q) => ({ kind: 'baldosa', area, ...q }), low = s => s.toLowerCase();
 // ---------- circuitos por zonas, para elegirlos con foto ----------
 const ZONES = [['sur', 'Sur de Europa', ['ES', 'PT', 'IT', 'GR', 'TR', 'FR']], ['norte', 'Norte de Europa', ['GB', 'BE', 'DE', 'AT', 'FI']], ['africa', 'África', ['MA', 'KE', 'ZA']], ['asia', 'Asia y Oceanía', ['AE', 'TH', 'JP', 'AU']], ['america', 'América', ['CA', 'US', 'MX', 'BR', 'AR', 'CL']], ['ciudades', 'Ciudades', []]];
-const tracksIn = z => z === 'ciudades' ? URBAN.map(u => [landOf(u.id), u.id]) : COUNTRIES.filter(c => ZONES.find(q => q[0] === z)[2].includes(c.id)).flatMap(c => c.tracks.map(t => [c, t[0]])), zoneNow = id => (ZONES.find(z => tracksIn(z[0]).some(t => t[1] === id)) || ZONES[0])[0];
+const tracksIn = z => z === 'ciudades' ? URBAN.map(u => [landOf(u.id), u.id]) : COUNTRIES.filter(c => ZONES.find(q => q[0] === z)[2].includes(c.id)).flatMap(c => c.tracks.map(t => [c, t[0]])), zoneNow = id => (ZONES.find(z => tracksIn(z[0]).some(t => t[1] === baseOf(id))) || ZONES[0])[0];
 const ROAD = new Set(['riglos', ...COUNTRIES.flatMap(c => c.tracks.filter(t => t[4] === 'r').map(t => t[0]))]);
 /** Galería de circuitos por zonas. `pick`: qué hacer con el elegido; `more`: lo que cambia en cada baldosa. */
 export function gallery(ui, q) {
-  const o = ui.o, now = ui.zone ||= zoneNow(q.now), L = tracksIn(now); return { title: 'Elige el circuito', back: q.back, hub: true, clase: 'galeria', cols: L.length > 12 ? 6 : L.length > 9 ? 4 : 3, tab: now, tabs: ZONES.map(([k, n]) => [k, n, tracksIn(k).length]), pick: k => { ui.zone = k; ui.seat[ui.page] = null; ui.row = 0; ui.draw(); }, start: Math.max(0, L.findIndex(t => t[1] === q.now)),
-    rows: L.map(([c, t]) => tile('', { P: { track: t }, tag: flag(c.flag) + c.name, name: o.track(t).name, text: `${(o.length(t) / 1000).toFixed(1).replace('.', ',')} km, ${now === 'ciudades' ? 'por las calles' : o.track(t).rally ? 'tramo de tierra' : ROAD.has(t) ? 'carretera cerrada' : 'circuito'}`, plan: t, act: () => q.pick(t), ...q.more?.(t) })) };
+  const o = ui.o, now = ui.zone ||= zoneNow(q.now), L = tracksIn(now); return { title: 'Elige el circuito', back: q.back, hub: true, clase: 'galeria', cols: L.length > 12 ? 6 : L.length > 9 ? 4 : 3, tab: now, tabs: ZONES.map(([k, n]) => [k, n, tracksIn(k).length]), pick: k => { ui.zone = k; ui.seat[ui.page] = null; ui.row = 0; ui.draw(); }, start: Math.max(0, L.findIndex(t => t[1] === baseOf(q.now))),
+    rows: L.map(([c, t]) => tile('', { P: { track: t }, tag: flag(c.flag) + c.name, name: o.track(t).name, text: `${(o.length(t) / 1000).toFixed(1).replace('.', ',')} km, ${layoutsOf(t).length > 1 ? `${layoutsOf(t).length} trazados, ` : ''}${now === 'ciudades' ? 'por las calles' : o.track(t).rally ? 'tramo de tierra' : ROAD.has(t) ? 'carretera cerrada' : 'circuito'}`, plan: t, act: () => q.pick(t), ...q.more?.(t) })) };
 }
 /** Medalla del mejor puesto en un torneo. */
 const medal = n => n ? `<span class="medalla m${Math.min(n, 4)}">${n}.º</span>` : '';
@@ -60,8 +60,9 @@ export function startPages(ui, link, go, K) {
   const cup = on === 'rally' ? cupOf('rally') : cupOf(ui.cupId), dirt = cup.kind === 'tierra', best = wins[cup.id];
   // los pasos de una carrera: circuito o torneo, coche, ajustes y resumen
   const len = () => LENGTHS[cfg.length].name, lev = () => LEVELS.find(l => l[0] === cfg.level)[1], raining = () => o.weather(cfg.weather).name, soil = on.startsWith('trophy') || on === 'rally' ? dirt : o.track(on.startsWith('crono') ? ui.cronoT || cfg.track : cfg.track).rally || on.startsWith('race') && cfg.weather === 'nieve', shoes = () => tyreName(cfg.model, soil ? o.rallyBuild(cfg.model) : cfg.builds[cfg.model]), spec = () => o.spec(cfg.model), mineT = () => strip([['Rendimiento', `${spec().pr} PR`], ['Potencia', `${spec().hp} CV`], ['Peso', `${spec().kg} kg`], ['0-100 km/h', `${num(spec().sprint, 1)} s`], ['Punta', `${spec().top} km/h`], ['Neumáticos', shoes()]]);
-  if (/^(race|trophy|crono)-coche$/.test(on)) P[on] = { title: 'Elige tu coche', back: before(on), rows: [...K.mine, soil ? K.mud : K.tyre, { kind: 'html', html: () => ui.sheet(cfg.model) }, onward(ui, on)] };
-  if (on === 'race-ajustes') P[on] = { title: 'Ajustes de la carrera', back: before(on), rows: [K.level, K.length, K.sky, onward(ui, on)] };
+  const layout = (get, set) => { const L = layoutsOf(get()); return L.length < 2 ? [] : [{ label: 'Trazado', kind: 'pick', text: () => layoutName(get()), extra: () => `<div class="trazado">${ui.map(get())}<p class="note">${num(o.length(get()) / 1000, 1)} km. ${o.track(get()).description}.</p></div>`, move: d => { set(turn(L, get(), d)); ui.draw(); } }]; }, plan = on === 'race-ajustes' ? layout(() => cfg.track, t => o.setTrack(t)) : on.startsWith('crono') ? layout(() => ui.cronoT || cfg.track, t => { ui.cronoT = t; }) : [];
+  if (/^(race|trophy|crono)-coche$/.test(on)) P[on] = { title: 'Elige tu coche', back: before(on), rows: [...plan, ...K.mine, soil ? K.mud : K.tyre, { kind: 'html', html: () => ui.sheet(cfg.model) }, onward(ui, on)] };
+  if (on === 'race-ajustes') P[on] = { title: 'Ajustes de la carrera', back: before(on), rows: [...plan, K.level, K.length, K.sky, onward(ui, on)] };
   if (on === 'trophy-ajustes') P[on] = { title: 'Ajustes del torneo', back: before(on), rows: [K.level, K.length, onward(ui, on)] };
   if (on === 'race') {
     const t = cfg.track, r = o.record(t), g = o.ghost(t), c = landOf(t); P.race = { title: 'Todo listo', back: before(on), pared: true, rows: [...chosen(ui, [['pistas', o.track(t).name, `Circuito, en ${c.name}`], ['race-coche', o.MODELS[cfg.model].name, `Coche. Neumáticos: ${low(shoes())}`], ['race-ajustes', `${lev()}, ${low(len())}, ${low(raining())}`, 'Dificultad, duración y clima']]), ...placeRow(ui, t, 'race'), go('Empezar carrera', () => o.startRace())],

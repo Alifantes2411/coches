@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { TEX } from './assets.js';
 import { rng, canvasTex } from './textures.js';
 import { made, grime } from './ground.js';
-import { NEW } from './paises.js';
+import { NEW, baseOf } from './paises.js';
 import { openFurniture, propMat, picture, bytes } from './ciudad.js';
 import { OBRA, TONE, zoneOf } from './paisaje.js';
 import { KIND, VEG } from './veg.js';
@@ -26,7 +26,7 @@ const FLAGS = {}; const flagTex = id => FLAGS[id] ||= new Promise(ok => { const 
 // los circuitos hechos a mano conservan su arbolado: solo dicen a qué paisaje se parecen
 const HAND = { autodromo: 'verde', sierra: 'sierra', costa: 'mar', roja: 'rojo', bosque: 'norte', puerto: 'sierra' }, SCENE = { ...HAND, ...Object.fromEntries(NEW.map(n => [n.id, n.scene])) };
 /** Reúne lo que necesita un circuito. Devuelve null si no tiene zona o si falta el archivo. */
-export async function loadZone(id, fine = true) { plainGround(); const scene = SCENE[id];
+export async function loadZone(id, fine = true) { plainGround(); id = baseOf(id); const scene = SCENE[id];
   const Z = scene && zoneOf(id, scene), D = Z && await depot(); if (!D) return null; const want = new Set(['plantas', 'plantas_n', 'obra', 'obra_n']), ask = (n, c, r, a) => { want.add(n); return lamina(D, n, c, r, a); };
   models ||= Object.assign(openFurniture(bytes(D['modelos.bin'])), openFurniture(bytes(D['pista.bin']))); const need = new Set([...Z.mix, ...GEAR, ...(Z.ships ? ['barco', 'boya', 'baliza', 'muelle'] : []), ...(Z.marks.includes('fuerte') ? ['muro', 'esquina', 'puerta', 'torre'] : []), ...(Z.quiver ? ['carcaj'] : []), ...(/verde|norte|alpes|sierra/.test(Z.scene) ? ['tronco', 'tocon'] : []), ...(/desierto|rojo/.test(Z.scene) || Z.scene === 'seco' ? ['risco', 'cara'] : []), ...(Z.cypress || /AR|ZA|PT|ES|FR/.test(Z.country) ? ['barril'] : ['cajon'])]);
   const sheets = new Set([...need].flatMap(k => models[k].lods[0].map(q => q[0]))), pair = async n => n ? { c: await ask(n, 1), n: await ask(n + '_n', 0), tone: TONE[n] } : null;

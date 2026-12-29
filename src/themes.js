@@ -3,7 +3,7 @@
 const sol = (az, el) => { const a = az * Math.PI / 180, e = el * Math.PI / 180; return [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)]; };
 // Los de rally llevan además: `soil`, color de la tierra (albedo lineal); `barrier`, lo que cierra el camino; `rocks`, peñascos; `tufts`, parte de las matas de hierba.
 import { trackInfo } from './trackdata.js';
-import { NEW, URBAN } from './paises.js';
+import { NEW, URBAN } from './paises.js'; import { TRACKS } from '../engine/index.ts';
 import { CITIES } from './urbes.js';
 export const THEMES = {
   autodromo: {
@@ -68,7 +68,7 @@ const RED = [.33, .14, .066], T0 = { place: undefined, area: undefined, groves: 
   costatropico: { base: 'costa', sky: 'costa', grass: [.86, 1.10, .66], dry: .2, trees: 2600, wood: [.40, .46], pine: .95, forest: 6500, woodFar: .42, bushes: 1900, hills: [26, 340], broad: [[1, 5, 1.7, 2.8], [0, 2, .7, 1.1], [2, 2, 1.5, 2.3]], conifer: [[1, 2, 2.0, 3.0]], bush: [[1, 3, .5, 1.0], [0, 2, .25, .5], [7, 2, .5, 1.1]] },
 }, SUNS = { autodromo: [[47.88], [3.24, 3.26, 2.96]], sierra: [[12.85], [7.46, 6.66, 4.30]], costa: [[19.09], [5.67, 4.57, 3.24]] }, SOILS = { desierto: [.44, .30, .17], rojo: RED, seco: [.30, .205, .125], sabana: [.34, .20, .11], tropico: [.25, .115, .060], norte: [.20, .165, .125], medit: [.30, .21, .13] };
 const near = (v, k, d) => v * (1 + (k - .5) * d);
-for (const n of NEW) {
+for (const n of [...NEW, ...Object.values(TRACKS).filter(t => t.base).map(t => ({ ...NEW.find(q => q.id === t.base), id: t.id }))]) { // las variantes, con el mismo ambiente que su circuito
   const S = SCENES[n.scene], B = THEMES[S.base], { deco = {}, flip } = trackInfo(n.id), road = n.kind !== 'c', r = [3, 7, 11, 17].map(q => ((n.seed >>> q) % 97) / 96), sky = S.sky || S.base, az = (flip ? -1 : 1) * (40 + 120 * r[0]), g = S.grass || B.grass;
   THEMES[n.id] = { ...B, ...T0, sea: B.sea, ...S, sky, sign: n.name.toUpperCase(), sun: sol(az, SUNS[sky][0][0]), sunE: SUNS[sky][1], grass: S.sand ? [1, 1, 1] : g.map((v, i) => near(v, r[1 + i % 2], .10)), trees: Math.round(near(S.trees || B.trees, r[2], .3)), hills: (S.hills || B.hills).map(v => near(v, r[3], .3)), stands: road ? [] : deco.stands || [], bridge: road ? undefined : deco.bridge, adBridge: deco.ad ?? 0,
     ...(flip ? { area: [-760, 760, -780, 130], sea: undefined } : {}), ...(road ? { barrier: n.kind === 't' ? ['muro', 'madera', 'acero'][n.scene === 'norte' || n.scene === 'tropico' ? 1 : n.scene === 'desierto' ? 2 : 0] : n.seed % 3 ? 'acero' : 'muro', rocks: S.rocks ?? (n.scene === 'alpes' || n.scene === 'sierra' ? 360 : 120), tufts: S.tufts ?? .8 } : { barrier: undefined, rocks: 0, tufts: S.tufts }), soil: n.kind === 't' ? SOILS[n.scene] || SOILS.norte : undefined };
