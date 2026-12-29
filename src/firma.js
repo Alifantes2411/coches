@@ -49,7 +49,7 @@ export class Signing {
   }
   /** En qué plano va: de 0 a 3. */
   get shot() { let t = this.t, i = 0; while (i < 3 && t >= SHOTS[i]) t -= SHOTS[i++]; return i; }
-  skip() { this.t = Math.max(this.t, SHOTS[0] + SHOTS[1] + SHOTS[2] + .6); this.write(1); }
+  skip() { this.t = Math.max(this.t, END - 2.15); this.write(1); /* directo a la bienvenida */ }
   /** Un fotograma: mueve al piloto y coloca la cámara. `at`: sitio en el suelo; `face`: hacia dónde mira el piloto. */
   step(dt, cam, at, face) {
     this.t += dt; const i = this.shot, t = this.t - SHOTS.slice(0, i).reduce((a, b) => a + b, 0), k = Math.min(1, t / SHOTS[i]), G = this.g; G.position.set(at.x, at.y, at.z); G.rotation.y = -face; const start = this.spot(this.dots[0].p);
