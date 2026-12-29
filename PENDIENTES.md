@@ -58,6 +58,7 @@ Estado: ⬜ por hacer · 🔧 en marcha · 🧪 programado y probado, sale en la
 | 51 | Vender coches, asesor de compra, sin límite de empleados, deudas y quiebra | complejo | ✅ 1.19.0 |
 | 52 | Más piezas, topes más altos y rendimiento a la vista | complejo | ✅ 1.19.0 |
 | 53 | Llamadas, noticias, semanas especiales y once pruebas nuevas | complejo | ✅ 1.19.0 |
+| 54 | Carreras cuyo premio es un coche, de serie o tuneado | complejo | ✅ 1.19.0 |
 | 3D-1 | Piloto de 3 coches rehechos en Blender: el doble de polígonos o más, texturas de verdad, puertas, capó y portón que se abren, y deformación según el golpe | modelos 3D | ✅ 1.17.0 |
 | 3D-2 | Los otros 125 coches, en lotes y con registro de errores. Los 128 ocupan 117 MB; el tope eran 400 | modelos 3D | ✅ 1.17.0 |
 | 3D-3 | Meter los coches nuevos y su destrucción en el juego | modelos 3D | ✅ 1.17.0 |

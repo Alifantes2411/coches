@@ -11,6 +11,10 @@
 - Lo que se gana según la dificultad queda más parejo: en Fácil, un 10 % menos; en Normal, igual; en Difícil, un 10 % más, y en Élite, un 30 % más. Vale también para las apuestas.
 - El límite de Turismos sube de 300 a 400 CV. En las partidas de antes, los rivales de Turismos eligen coche de nuevo.
 
+**Carreras con coche de premio**
+- Cada tres semanas hay una carrera en la que el ganador se lleva un coche a su garaje. Unas veces es una sola carrera por un coche de serie; otras, un trofeo de tres por uno tuneado, con sus piezas, su vinilo y sus accesorios.
+- Es siempre un coche de tu categoría que no tienes. Avisa el correo y tiene su pestaña en Carreras por dinero.
+
 **Vender coches y llegar a fin de mes**
 - Vende los coches del garaje al momento, o con un anuncio y ofertas que llegan al correo.
 - Un asesor de coches te recomienda qué comprar y por qué. Sin él, te aconseja tu familia, que sabe menos.
