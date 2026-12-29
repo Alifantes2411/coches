@@ -3,7 +3,8 @@
 
 No hay que marcar nada a mano: dos mallas son la misma si tienen los mismos triángulos y una se obtiene de la otra girándola, moviéndola o estirándola.
 
-uso: python comun.py carpeta_con_pkl id [id…]   → modelos/coches/<id>.glb.gz, <id>.json y comun.glb.gz"""
+uso: python comun.py carpeta_con_pkl id [id…]   → modelos/coches/<id>.glb.gz, <id>.json y comun.glb.gz
+     python comun.py carpeta_con_pkl --sueltos id [id…]   → solo esos coches, cada uno con todas sus piezas dentro: no toca comun.glb.gz ni obliga a exportar los demás (así van los seis de la 1.18.2)"""
 import hashlib, json, os, subprocess, sys
 import numpy as np
 
@@ -211,6 +212,16 @@ def node(ruta):
     return json.loads(o.stdout.strip().split('\n')[-1])
 
 
+def sueltos(tmp, ids):
+    from lote import carga, apunta
+    for i in ids:
+        crudo(carga(os.path.join(tmp, i + '.pkl')), Comunes(), os.path.join(tmp, i))
+        r = node(os.path.join(tmp, i))
+        if 'SALIDA' not in os.environ:
+            apunta(i, paso='exportar', **{a: r[a] for a in ('lod0', 'lod1', 'lod2', 'bytes')})
+        print(i, json.dumps(r), flush=True)
+
+
 def main(tmp, ids):
     from lote import carga, apunta
     C, trae = Comunes(), lambda i: carga(os.path.join(tmp, i + '.pkl'))
@@ -243,4 +254,7 @@ def main(tmp, ids):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2:])
+    if '--sueltos' in sys.argv:
+        sueltos(sys.argv[1], [a for a in sys.argv[2:] if a != '--sueltos'])
+    else:
+        main(sys.argv[1], sys.argv[2:])

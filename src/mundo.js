@@ -5,7 +5,7 @@ import { CARS, TRACKS, buildRating, engineSpec, partIds, partSet } from '../engi
 import * as PARTS from './parts.js';
 import { roce } from './altura.js';
 import { gradeOf, topGrade } from './grados.js';
-import { MADE_IDS, REAL_IDS, bodyOf, isReal, realOn } from './catalogo.js';
+import { MADE_IDS, REAL_IDS, bodyOf, isReal, realOn, topOf } from './catalogo.js';
 import { NATIONS, firstNames, lastNames } from './drivers.js';
 import { LOOK, fitsCar, stockLook } from './aspecto.js';
 import { COUNTRIES, URBAN, homeOf, layoutsOf } from './paises.js';
@@ -24,7 +24,7 @@ export const GRID = 12, FEW = 4; // coches por nivel de un torneo; si en el últ
 /** Tope de Amateur: 100 CV. Con marcas reales es de 110, porque el más flojo de esos diez coches ya tiene 101. */
 const SMALL = [100, 110];
 /** max: CV del coche (en Élite no hay límite); size: rivales que tiene; k: por cuánto se multiplican los puntos. */
-export const CLASSES = [{ id: 'P', name: 'Amateur', get max() { return SMALL[+realOn()]; }, size: 110, k: 1 }, { id: 'T', name: 'Turismos', max: 250, size: 104, k: 2 }, { id: 'X', name: 'Élite', max: Infinity, size: 100, k: 4 }], PEOPLE = CLASSES.reduce((n, c) => n + c.size, 0); // pilotos además de ti: nunca menos de cien por categoría
+export const CLASSES = [{ id: 'P', name: 'Amateur', get max() { return SMALL[+realOn()]; }, size: 110, k: 1 }, { id: 'T', name: 'Turismos', max: 300, size: 104, k: 2 }, { id: 'X', name: 'Élite', max: Infinity, size: 100, k: 4 }], PEOPLE = CLASSES.reduce((n, c) => n + c.size, 0); // pilotos además de ti: nunca menos de cien por categoría
 export const catOf = id => CLASSES.find(c => c.id === id), nextCat = id => CLASSES[CLASSES.findIndex(c => c.id === id) + 1], prevCat = id => CLASSES[CLASSES.findIndex(c => c.id === id) - 1];
 export const classOf = hp => CLASSES.find(c => hp <= c.max) || CLASSES[2], unlimited = c => c.max === Infinity, limitText = c => unlimited(c) ? 'sin límite de CV' : `hasta ${c.max} CV`, classText = c => `${c.name}, ${limitText(c)}`, ofLimit = (hp, c) => unlimited(c) ? `${hp} CV, sin límite` : `${hp} de ${c.max} CV`;
 /** Los que pueden ir a la fase de ascenso y los que suben. Lo mismo vale por abajo: los 25 últimos de Turismos y de Élite se juegan el puesto y los 10 más lentos bajan. */
@@ -55,7 +55,7 @@ const PRICE = [0, 440, 680, 960, 3150, 4100, 7500], ladders = {}; export const T
 let LIMIT = () => 200, WORTH = () => 3000; /** Límite de CV y precio de cada coche: los da la tienda (carrera.js). */ export const setShop = (limit, worth) => { LIMIT = limit; WORTH = worth; };
 const hpOf = (m, b) => Math.round(engineSpec(CARS[m], partSet(partIds(CARS[m], b))).hp);
 /** Montajes de un modelo en una categoría, del de serie al más preparado: [{build, hp, pr}]. Las piezas que pasarían de los CV permitidos o del grado de la categoría se quedan fuera. */
-export function ladder(m, cls = 'X', cv) { return ladders[m + (cv || cls)] ||= (() => { let b; const cap = cv ? cv > 300 ? cv : Math.min(LIMIT(m), cv) : unlimited(catOf(cls)) ? Math.max(700, LIMIT(m)) : Math.min(LIMIT(m), catOf(cls).max); const top = cls ? topGrade(cls) : cv ? topGrade(clubClass(cv)) : 5; return STEPS.map(L => { for (const [s, p] of L) { if (gradeOf(p) > top || !PARTS.choices(m, b, s).list.includes(p)) continue; const n = PARTS.withPart(m, b, s, p); if (hpOf(m, n) <= cap) b = n; } return { build: b, hp: hpOf(m, b), pr: buildRating(CARS[m], b) }; }); })(); }
+export function ladder(m, cls = 'X', cv) { return ladders[m + (cv || cls)] ||= (() => { let b; const cap = topOf(m) < Infinity ? Math.min(topOf(m), cv || catOf(cls).max) : cv ? cv > 300 ? cv : Math.min(LIMIT(m), cv) : unlimited(catOf(cls)) ? Math.max(700, LIMIT(m)) : Math.min(LIMIT(m), catOf(cls).max); const top = cls ? topGrade(cls) : cv ? topGrade(clubClass(cv)) : 5; return STEPS.map(L => { for (const [s, p] of L) { if (gradeOf(p) > top || !PARTS.choices(m, b, s).list.includes(p)) continue; const n = PARTS.withPart(m, b, s, p); if (hpOf(m, n) <= cap) b = n; } return { build: b, hp: hpOf(m, b), pr: buildRating(CARS[m], b) }; }); })(); }
 export const carOf = p => ladder(p.m, p.k)[p.v], tierOf = p => p.k;
 /** Nivel de un piloto medio en cada categoría. */ const ABLE = { P: 45, T: 70, X: 87 };
 /** El montaje que mejora de verdad a otro, o el mismo si ya no hay más. */ const above = (L, v, n) => { for (; n > 0; n--) { const j = L.findIndex((q, i) => i > v && q.pr > L[v].pr + 2); if (j < 0) break; v = j; } return v; };
@@ -65,7 +65,7 @@ export const rigOf = (p, level) => { const L = ladder(p.m, p.k); if (level === '
 const GENUINE = { P: ['c3', 'p206', 'fiesta', 'ibiza', 'clio', 'polo'], T: ['corsa', 'punto', 'mini', 'corsa', 'punto', 'p206', 'c3'], X: ['mini', 'delta', 'mini', 'delta', 'punto'] };
 // de los inventados corren los que tienen planta de correr: ni camionetas, ni monovolúmenes, ni todocaminos grandes. En Amateur, los que caben en un sueldo
 const RACY = ['urbano', 'kei', 'compacto', 'tres', 'berlina', 'familiar', 'coupe', 'muscular', 'central', 'clasico', 'suv', 'camperita']; let made;
-const invented = () => made ||= (() => { const L = MADE_IDS.filter(id => RACY.includes(bodyOf(id))).map(id => [id, hpOf(id), WORTH(id)]), on = f => L.filter(f).map(q => q[0]); return { P: on(([, hp, p]) => hp >= 62 && hp <= 100 && p < 12500), T: on(([, hp, p]) => hp >= 118 && hp <= 250 && p < 44000), X: on(([id, hp]) => hp >= 220 && bodyOf(id) !== 'suv') }; })();
+const invented = () => made ||= (() => { const L = MADE_IDS.filter(id => RACY.includes(bodyOf(id))).map(id => [id, hpOf(id), WORTH(id)]), on = f => L.filter(f).map(q => q[0]); return { P: on(([, hp, p]) => hp >= 62 && hp <= 100 && p < 12500), T: on(([, hp, p]) => hp >= 118 && hp <= 300 && p < 44000), X: on(([id, hp]) => hp >= 220 && bodyOf(id) !== 'suv') }; })();
 /** Los coches de una categoría, del más flojo al más rápido con todas las piezas. */
 const lines = {}, rated = k => lines[k + realOn()] ||= [...new Set(fit(k))].sort((a, b) => ladder(a, k)[2].pr - ladder(b, k)[2].pr);
 const SKILL = { P: [14, 60], T: [42, 78], X: [58, 94] };
@@ -74,7 +74,7 @@ const ride = (p, r) => { const L = rated(p.k), [a, b] = SKILL[p.k], q = (levelOf
 const fit = k => (realOn() ? GENUINE : invented())[k], fits = p => hpOf(p.m) <= catOf(p.k).max;
 // ---------- límites de las carreras que no puntúan ----------
 /** Escalones de potencia con los que se buscan rivales parecidos a tu coche en copas y retos. */
-export const CLUBS = [85, 105, 150, 170, 220, 280, 360, 9999], clubText = RULE.ruleText, clubOf = hp => CLUBS.find(v => hp <= v), clubClass = q => (cv => cv > 250 ? 'X' : cv > Math.max(105, SMALL[+realOn()]) ? 'T' : 'P')(RULE.ruleOf(q).cv);
+export const CLUBS = [85, 105, 150, 170, 220, 300, 360, 9999], clubText = RULE.ruleText, clubOf = hp => CLUBS.find(v => hp <= v), clubClass = q => (cv => cv > 300 ? 'X' : cv > Math.max(105, SMALL[+realOn()]) ? 'T' : 'P')(RULE.ruleOf(q).cv);
 /** Si con alguno de sus montajes un modelo entra en una limitación (limites.js; un número es solo el tope de CV). */
 const entries = (m, q) => RULE.typeFits(q, m) && hpOf(m) <= q.cv && ladder(m, '', q.cv)[TOP].hp >= (q.min || 0);
 /** Los que entran con potencia para pelear, cerca del tope. */
@@ -286,7 +286,7 @@ function sortOut(W, r) { W.ps.map(p => [p, levelOf(p) + r() * 10]).sort((a, b) =
 /** Mundo nuevo con un año ya corrido, para que la clasificación empiece llena. Acaba justo antes de la semana `abs`. */
 export function newWorld(seed = Math.floor(Math.random() * 4e9), abs = YEAR, arc = false) { const W = { arc, lim: LIM, seed: seed >>> 0 || 1, next: 1, ps: [], news: [], done: -1, did: '', asc: -1, rec: {}, h: H.newBook() }, r = dice(W); while (W.ps.length < PEOPLE) W.ps.push(born(W, r, r() < .16)); sortOut(W, r); for (const p of W.ps) p.fa = fameOf(p); W.rec = firstRecords(W); for (let w = abs - YEAR; w < abs; w++) live(W, w, w < abs - 3); align(W, abs, r); return W; }
 /** Los límites de CV de una partida: cambia cuando cambian las reglas. */
-const LIM = '100-250';
+const LIM = '100-300';
 /** Partida de cuando los límites eran 130 y 190 CV: cada uno sigue en su categoría y con sus puntos, y quien lleva un coche que ya no toca lo cambia por otro. */
 function relimit(W) { const r = dice(W); for (const p of W.ps) if (!fit(p.k).includes(p.m)) p.m = ride(p, r); }
 /** Guardado de otra sesión: si algo no cuadra, se empieza un mundo nuevo. A uno de antes de las licencias se le reparten las categorías. */

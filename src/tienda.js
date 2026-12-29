@@ -4,7 +4,7 @@ import * as CR from './carrera.js';
 import { loJusto, tocaSuelo } from './altura.js';
 import * as PARTS from './parts.js';
 import { LOOK, OWN_TONE, TONE, WRAP_PARTS, fitsCar, kitOf, styleOf } from './aspecto.js';
-import { electric } from './catalogo.js';
+import { electric, topOf } from './catalogo.js';
 const PALETTE = [['Rojo', '#b0060d'], ['Negro', '#08090b'], ['Blanco', '#eceded'], ['Plata', '#9ea4aa'], ['Gris', '#3d4248'], ['Azul', '#1a4fa8'], ['Azul claro', '#4f9fd0'], ['Verde', '#0f5a34'], ['Amarillo', '#e0b008'], ['Naranja', '#d9560c'], ['Burdeos', '#4a0a16'], ['Azul noche', '#0b1a3a'], ['Turquesa', '#0c8a8c'], ['Verde lima', '#7fb81a'], ['Verde oliva', '#4a5226'], ['Morado', '#4b1a86'], ['Rosa', '#d8558f'], ['Bronce', '#7a5230'], ['Arena', '#c2ab7c'], ['Crema', '#e6dcc0']];
 const TONES = [['Blanco', '#f4f4f0'], ['Negro', '#111315'], ['Rojo', '#e02d1b'], ['Amarillo', '#ffc73a'], ['Azul', '#1a4fa8'], ['Azul claro', '#4f9fd0'], ['Verde', '#0f7a3c'], ['Naranja', '#e8640c'], ['Rosa', '#e0408a'], ['Plata', '#a8adb2'], ['Turquesa', '#12b5b0'], ['Verde lima', '#a6e022'], ['Morado', '#6a2bc0'], ['Gris', '#4a4f55'], ['Dorado', '#c89a3c'], ['Bronce', '#8a5a34']];
 const NEON = [['Azul', '#1f6bff'], ['Cian', '#00e0ff'], ['Turquesa', '#18ffc0'], ['Verde', '#22ff5a'], ['Lima', '#b4ff1a'], ['Amarillo', '#ffd21a'], ['Naranja', '#ff7a10'], ['Rojo', '#ff1c12'], ['Rosa', '#ff2fa0'], ['Morado', '#a12bff'], ['Blanco', '#dfe9ff']];
@@ -142,7 +142,7 @@ export const alike = (a, b) => JSON.stringify([a.build || 0, a.look, a.color]) =
 /** Situación de una opción: `kept`, está puesta en el borrador; `mine`, es lo que llevas de verdad; si no, lo que añade a la cuenta o por qué no se puede. */
 export function quote(C, D0, D, g) {
   if (g.clash) return { state: 'over', text: g.label || 'No va con lo tuyo', why: g.clash, price: 0 }; if (g.mix) return { state: '', text: '', price: 0 }; const N = g.put(D), kept = alike(N, D), mine = (!g.need || g.need(D0)) && alike(g.put(D0), D0); const suelo = !kept && tocaSuelo(D0, N) && tocaSuelo(D, N); if (suelo) return { state: 'over', text: 'Toca el suelo', why: `${suelo}.`, price: 0 }; if (kept || mine) return { state: kept ? 'on' : 'mine', kept, mine, text: mine || C.free ? 'Lo que llevas' : 'En la cuenta', price: 0 };
-  if (C.free) return { state: '', text: '', price: 0 }; const b = CR.bill(C, D.id, N), was = CR.bill(C, D.id, D).items, fresh = b.items.filter(q => !q.vale && !was.some(o => o.key === q.key && o.name === q.name && o.price === q.price)), price = fresh.reduce((n, q) => n + q.price, 0), hp = CR.powerOf(D.id, N.build), max = CR.roomOf(C, D.id);
+  if (C.free) { const hp = CR.powerOf(D.id, N.build), max = topOf(D.id); return hp > max && hp > CR.powerOf(D.id, D.build) ? { state: 'over', text: 'No se puede', why: `Este motor aguanta ${max} CV y así tendría ${hp}.`, price: 0 } : { state: '', text: '', price: 0 }; } const b = CR.bill(C, D.id, N), was = CR.bill(C, D.id, D).items, fresh = b.items.filter(q => !q.vale && !was.some(o => o.key === q.key && o.name === q.name && o.price === q.price)), price = fresh.reduce((n, q) => n + q.price, 0), hp = CR.powerOf(D.id, N.build), max = CR.roomOf(C, D.id);
   if (b.lock) return { state: 'over', text: 'Más adelante', why: `${b.lock}.`, price }; if (hp > max) return { state: 'over', text: 'No se puede', why: `Este motor aguanta ${max} CV y así tendría ${hp}.`, price };
   return price ? { state: 'sale', text: '', price } : { state: '', text: fresh.some(q => q.own) ? 'Ya es tuyo' : 'Gratis', price };
 }

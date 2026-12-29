@@ -7,7 +7,7 @@ import { CARS, COMPONENTS, TRACKS, engineSpec, partIds, partSet } from '../engin
 import { tocaSuelo } from './altura.js';
 import { LOOK, NUMBER, PAINT, SLOTS, TONES, cleanLook, fitLook, fitsCar, option, stockLook, styleOf } from './aspecto.js';
 import * as PARTS from './parts.js';
-import { SHOP, START, brandOf, brands, carPrice, limitOf, listPrice, realOn } from './catalogo.js';
+import { SHOP, START, brandOf, brands, carPrice, limitOf, listPrice, realOn, topOf } from './catalogo.js';
 import { NATIONS, firstNames, lastNames } from './drivers.js';
 import * as M from './mundo.js'; import { skyOf } from './clima.js';
 import * as DOR from './dorsales.js';
@@ -58,10 +58,10 @@ export const powerOf = (id, build) => Math.round(engineSpec(CARS[id], partSet(pa
 export function fitting(id, build, slot) {
   const c = PARTS.choices(id, build, slot), over = c.list.filter(p => p !== c.now && powerOf(id, PARTS.withPart(id, build, slot, p)) > limitOf(id)); return { ...c, list: c.list.filter(p => !over.includes(p)), over };
 }
-/** CV a los que puede llegar un coche en una partida: en Élite, lo que den las piezas; por debajo, lo que aguanta su motor de serie. */
-export const roomOf = (C, id) => C.cat === 'X' ? Infinity : limitOf(id);
+/** CV a los que puede llegar un coche en una partida: en Élite, lo que den las piezas (o su tope, si lo tiene); por debajo, lo que aguanta su motor de serie. */
+export const roomOf = (C, id) => C.cat === 'X' ? topOf(id) : limitOf(id);
 /** Montaje guardado que se ajusta al límite: si no cabe, vuelve a la serie. */
-const legal = (id, b, cat) => { const q = PARTS.cleanBuild(id, b); return q && cat !== 'X' && powerOf(id, q) > limitOf(id) ? undefined : q; };
+const legal = (id, b, cat) => { const q = PARTS.cleanBuild(id, b); return q && powerOf(id, q) > roomOf({ cat }, id) ? undefined : q; };
 
 // ---------- partida ----------
 export const arcadeIn = C => C.drive === 'arcade';
