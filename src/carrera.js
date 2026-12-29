@@ -290,13 +290,13 @@ const BETS = [100, 250, 500, 1000, 2500, 5000]; export const MOST = { P: 250, T:
 /** Lo que se puede apostar: según la categoría y lo que haya en la cuenta. */
 export const stakes = C => BETS.filter(v => v <= MOST[C.cat] && v <= C.money);
 /** Lo que cobras de una apuesta, con lo tuyo dentro. Contra uno, el doble; contra tres, todo el bote, y el segundo recupera lo suyo. La dificultad cambia la parte que ganas. */
-export const winnings = (cup, stake, place, level) => place === 1 ? stake + Math.round(stake * (cup.n - 1) * { easy: .5, normal: 1, hard: 1.3, elite: 1.6 }[level] / 10) * 10 : cup.n > 2 && place === 2 ? stake : 0;
+export const winnings = (cup, stake, place, level) => place === 1 ? stake + Math.round(stake * (cup.n - 1) * HARD[level] / 10) * 10 : cup.n > 2 && place === 2 ? stake : 0;
 /** Una eliminación, un duelo y una carrera de cuatro cada semana, con la forma de una carrera suelta. */
 export const challenges = C => M.challengesOf(absOf(C)).map(q => { const l = M.placeOf(q.track), base = { id: q.id, loose: true, kind: q.kind, cv: q.cv, lim: q.lim, pay: M.clubClass(q.lim), rounds: [on(q.track, q.weather)], race: [], final: [] }, foe = FOE.foeOf(C), T = { elim: { name: `Eliminación en ${l}`, the: `la eliminación de ${l}`, n: 8, race: [400, 290, 215, 155, 110, 80, 55, 40] }, duelo: { name: foe && foe.k === C.cat ? `Duelo con ${foe.l}` : `Duelo en ${l}`, the: `el duelo de ${l}`, bet: true, n: 2 }, cuatro: { name: `Todo al ganador en ${l}`, the: `el todo al ganador de ${l}`, bet: true, n: 4 } }[q.kind]; return { ...base, ...T }; });
 /** Se ha cambiado entre marcas reales e inventadas: cada piloto pasa al coche que tiene en el otro catálogo. Los tuyos no se tocan. */
 export const switchCars = C => { if (C.world) M.recast(C.world); };
 export { SPON, M as WORLD, NUM, VAL, FOE, FAMA, GRADES, gradeOf };
-export const HARD = { easy: .8, normal: 1, hard: 1.3, elite: 1.7 }, RICH = { P: 1, T: 1.9, X: 3 };
+export const HARD = { easy: .9, normal: 1, hard: 1.1, elite: 1.3 }, RICH = { P: 1, T: 1.9, X: 3 };
 /** Premio de un puesto: sube con la dificultad y con la categoría. */
 export const prize = (table, place, level, cls = 'P') => Math.round((table[place - 1] || 0) * HARD[level] * RICH[cls] / 10) * 10; // no depende de lo que duren las carreras
 /** Lo que paga una prueba. En las que tienen limitación manda lo que corre en ellas (`pay`: con más CV se cobra más) y no tu categoría. */

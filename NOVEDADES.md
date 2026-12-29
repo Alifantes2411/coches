@@ -7,6 +7,10 @@
 - Se ve a tu piloto firmando la licencia de promoción, con su nombre en el contrato, y la bienvenida a las categorías oficiales. Se puede saltar.
 - Tutorial, si lo quieres: cada panel se explica la primera vez que entras y una bolita amarilla marca los que te faltan. Se enciende y se apaga en Opciones, Juego, también en las partidas de antes.
 
+**Ganancias y Turismos**
+- Lo que se gana según la dificultad queda más parejo: en Fácil, un 10 % menos; en Normal, igual; en Difícil, un 10 % más, y en Élite, un 30 % más. Vale también para las apuestas.
+- El límite de Turismos sube de 300 a 400 CV. En las partidas de antes, los rivales de Turismos eligen coche de nuevo.
+
 **Vender coches y llegar a fin de mes**
 - Vende los coches del garaje al momento, o con un anuncio y ofertas que llegan al correo.
 - Un asesor de coches te recomienda qué comprar y por qué. Sin él, te aconseja tu familia, que sabe menos.
