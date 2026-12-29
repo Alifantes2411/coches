@@ -1,6 +1,7 @@
 // Tienda de piezas: qué hay en cada estante, qué se prueba al mirar cada pieza y qué cambia en el coche. Sin dependencias gráficas.
 import { COMPONENTS } from '../engine/index.ts';
 import * as CR from './carrera.js';
+import { loJusto, tocaSuelo } from './altura.js';
 import * as PARTS from './parts.js';
 import { LOOK, OWN_TONE, TONE, WRAP_PARTS, fitsCar, kitOf, styleOf } from './aspecto.js';
 import { electric } from './catalogo.js';
@@ -33,7 +34,7 @@ const GLOW = { fijo: 'Fijo', pulso: 'Late', ritmo: 'Motor', alterno: 'Zonas', gi
 const tip = (a, id) => a === 'neon' && id !== 'serie' ? 'El color de cada zona y cómo se mueve la luz se eligen debajo, en la lista.' : a === 'tint' && !['serie', 'claras'].includes(id) ? 'El color de la lámina se elige debajo, en la lista.' : a === 'wrap' && WRAP_PARTS[id] ? `${WRAP_PARTS[id].length === 1 ? 'Un color' : `${WRAP_PARTS[id].length} colores`}: ${suma(WRAP_PARTS[id])}. Se eligen debajo, en la lista.` : '';
 /** Lo que hay en un estante: {id, name, note, put(borrador)} y, si no lleva foto, el texto grande `big`. */
 export function goods(D, key) {
-  const [a, b] = key.split(':'); if (a === 'part') return PARTS.choices(D.id, D.build, b).list.map(p => ({ id: p, name: COMPONENTS[p].name, note: NOTE[p] || '', put: d => ({ ...d, build: PARTS.withPart(d.id, d.build, b, p) }) }));
+  const [a, b] = key.split(':'); if (a === 'part') return PARTS.choices(D.id, D.build, b).list.map(p => ({ id: p, name: COMPONENTS[p].name, note: NOTE[p] || '', put: d => { const n = { ...d, build: PARTS.withPart(d.id, d.build, b, p) }; return b === 'suspension' && PARTS.choices(d.id, d.build, b).now !== p ? loJusto(n) : n; } }));
   if (a === 'knob') { const q = PARTS.knobs(D.id, D.build)[b]; if (!q) return []; return Array.from({ length: Math.round((q.max - q.min) / q.step) + 1 }, (_, i) => stop(q.min + i * q.step)).map(v => ({ id: v, name: v === stop(q.default) ? 'De serie' : 'Reglaje', big: PARTS.SETTINGS[b][1](v), note: '', need: d => b in PARTS.knobs(d.id, d.build), put: d => { const n = PARTS.knobs(d.id, d.build)[b]; if (!n) return d; return { ...d, build: PARTS.turnKnob(d.id, d.build, b, (v - n.value) / n.step) }; } })); }
   if (a === 'num') return Array.from({ length: 100 }, (_, i) => ({ id: i, name: i ? 'Dorsal' : 'Sin dorsal', big: i ? String(i) : '–', note: '', put: d => look(d, { num: i }) }));
   return LOOK[a].list.filter(q => fitsCar(D.id, a, q.id)).map(q => ({ id: q.id, name: q.name, note: tip(a, q.id), ...(a === 'glow' ? { big: GLOW[q.id] } : {}), put: d => look(d, { [a]: q.id }) }));
@@ -140,7 +141,7 @@ export function bestBuy(C, D0, D, track, arcade, wet) {
 export const alike = (a, b) => JSON.stringify([a.build || 0, a.look, a.color]) === JSON.stringify([b.build || 0, b.look, b.color]);
 /** Situación de una opción: `kept`, está puesta en el borrador; `mine`, es lo que llevas de verdad; si no, lo que añade a la cuenta o por qué no se puede. */
 export function quote(C, D0, D, g) {
-  if (g.clash) return { state: 'over', text: g.label || 'No va con lo tuyo', why: g.clash, price: 0 }; if (g.mix) return { state: '', text: '', price: 0 }; const N = g.put(D), kept = alike(N, D), mine = (!g.need || g.need(D0)) && alike(g.put(D0), D0); if (kept || mine) return { state: kept ? 'on' : 'mine', kept, mine, text: mine || C.free ? 'Lo que llevas' : 'En la cuenta', price: 0 };
+  if (g.clash) return { state: 'over', text: g.label || 'No va con lo tuyo', why: g.clash, price: 0 }; if (g.mix) return { state: '', text: '', price: 0 }; const N = g.put(D), kept = alike(N, D), mine = (!g.need || g.need(D0)) && alike(g.put(D0), D0); const suelo = !kept && tocaSuelo(D0, N) && tocaSuelo(D, N); if (suelo) return { state: 'over', text: 'Toca el suelo', why: `${suelo}.`, price: 0 }; if (kept || mine) return { state: kept ? 'on' : 'mine', kept, mine, text: mine || C.free ? 'Lo que llevas' : 'En la cuenta', price: 0 };
   if (C.free) return { state: '', text: '', price: 0 }; const b = CR.bill(C, D.id, N), was = CR.bill(C, D.id, D).items, fresh = b.items.filter(q => !q.vale && !was.some(o => o.key === q.key && o.name === q.name && o.price === q.price)), price = fresh.reduce((n, q) => n + q.price, 0), hp = CR.powerOf(D.id, N.build), max = CR.roomOf(C, D.id);
   if (b.lock) return { state: 'over', text: 'Más adelante', why: `${b.lock}.`, price }; if (hp > max) return { state: 'over', text: 'No se puede', why: `Este motor aguanta ${max} CV y así tendría ${hp}.`, price };
   return price ? { state: 'sale', text: '', price } : { state: '', text: fresh.some(q => q.own) ? 'Ya es tuyo' : 'Gratis', price };
