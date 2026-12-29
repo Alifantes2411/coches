@@ -1,0 +1,8 @@
+// Fotos desde el coche, con marcador, minimapa y radio, mientras el rival de delante se avería: node tools/ver-radio.mjs <carpeta> <circuito> [aceite,motor,reventon,pieza]
+import { open } from './play.mjs'; const [, , out, id = 'algarve', kinds = 'motor,pieza'] = process.argv, { b, p } = await open(+process.env.W || 960, +process.env.H || 540, '#test', 1);
+await p.evaluate(async id => { const g = __game; g.S.averias = 5; await g.start(id, 'despejado'); const R = g.S.race; R.averias.plan = []; g.tier('medio'); const none = { throttle: 0, brake: 0, steer: 0 }; while (R.state !== 'race') R.step(1 / 120, none); }, id);
+for (const k of kinds.split(',')) {
+  await p.evaluate(k => { const S = __game.S, R = S.race, A = R.averias, me = S.me, none = { throttle: 0, brake: 0, steer: 0 }; me.player = false; for (let i = 0; i < 240 * (R.t < 5 ? 16 : 5); i++) R.step(1 / 240, none); const c = R.order.filter(c => c !== me && !c.averia && !c.done && !c.out).sort((a, b) => { const d = c => { const q = c.total - me.total; return q > 25 ? q : 1e5 - q; }; return d(a) - d(b); })[0]; window.__c = c; A.rompe(c, k); }, k);
+  let visto = ''; for (let n = 0; n < 5; n++) { const t = await p.evaluate(() => { __game.S.me.player = false; const f = () => { __game.frame(1, 1 / 30); }; const t = []; for (let i = 0; i < 45; i++) { __game.S.me.player = false; __game.frame(1, 1 / 22); } const q = document.querySelector('#radio'); return JSON.stringify({ t: __game.S.race.t.toFixed(1), log: __game.S.race.averias.log.slice(-3).map(e => e.tipo || e.k), d: (__c.total - __game.S.me.total).toFixed(0), radio: q?.innerText }); }); console.log(id, k, n, t.slice(0, 400)); await p.screenshot({ path: `${out}/r-${id}-${k}-${n}.png`, timeout: 100000 }); }
+}
+await b.close();
