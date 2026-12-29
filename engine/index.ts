@@ -23,7 +23,7 @@ export { FixedLoop } from './simulation/fixedLoop.ts';
 export { FlatGround } from './simulation/ground/flatGround.ts';
 export { KERB_PROFILE, TrackGround, relief } from './simulation/ground/trackGround.ts';
 export { blur } from './simulation/track/centreline.ts';
-export { Corridor, FEATURE, SURFACE } from './simulation/track/corridor.ts';
+export { Corridor, FEATURE, SURFACE, newProjection } from './simulation/track/corridor.ts';
 export type { PitLane } from './simulation/track/corridor.ts';
 export { speedProfile } from './simulation/track/racingLine.ts';
 export { TransformBuffer, newVisualState } from './simulation/transform.ts';
