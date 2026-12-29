@@ -24,7 +24,7 @@ const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i,
 /** El vinilo de una marca: el dibujo y los colores los pone ella. */
 export function liveryOf(name) { const { bg, ink, ac } = LOGOS[name], light = parseInt(bg.slice(3, 5), 16) > 150; return { wrap: BRANDS[name].wrap, fondo: bg, c1: ac, c2: ink, c3: mix(bg, light ? '#101418' : '#ffffff', light ? .55 : .28), c4: ink }; }
 /** El aspecto de un coche tuyo tal como corre: con las pegatinas de tus patrocinadores y, si lo has elegido, el vinilo de uno. `own`: con tu vinilo, para verlo en el taller. */
-export function dress(C, L, own) { const ads = adsOf(C.deals || []); if (!ads) return L; const out = { ...(L || stockLook()), ads }; if (C.livery && !own) { Object.assign(out, liveryOf(C.livery)); if (out.kit === 'color') { out.kit = 'propio'; out.ck = out.fondo; } } return out; }
+export function dress(C, L, own) { const ads = adsOf(C.deals || []); if (!ads) return L?.ads ? { ...L, ads: undefined } : L; const out = { ...(L || stockLook()), ads }; if (C.livery && !own) { Object.assign(out, liveryOf(C.livery)); if (out.kit === 'color') { out.kit = 'propio'; out.ck = out.fondo; } } return out; }
 
 // ---------- objetivos ----------
 /** Lo que pide cada uno. `text(n)`: cómo se dice; `top`: es un máximo que no hay que pasar; `now`: se mira en el momento en vez de ir sumando. */

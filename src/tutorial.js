@@ -55,6 +55,7 @@ export const TOPICS = {
   'c-carreras': ['Carreras por dinero', 'Dan dinero y no puntos. Cambian cada semana, y también los coches que dejan entrar.', [
     ['moneda', 'Retos con apuesta', 'Pones dinero y, si ganas, te llevas más. Si pierdes, lo pierdes.'],
     ['meta', 'Carreras sueltas', 'Una carrera y a cobrar. Gastan una acción.'],
+    ['estrella', 'Coche de premio', 'Cada tres semanas hay una carrera en la que el ganador se lleva un coche: unas veces de serie y otras tuneado. Si ya lo tienes, cobras.'],
     ['copa', 'Torneos y copas', 'Tres carreras con premio en cada una y otro en la general. Gastan dos.'],
     ['volante', 'Qué coches entran', 'Cada tarjeta lo dice: caballos, tracción o tipo de coche.']], 'Un segundo coche barato que cumpla otra limitación te abre muchas carreras.'],
   'c-copa': ['Antes de apuntarte', 'Los datos de la carrera: circuito, tiempo, coches que entran y lo que gasta.', [

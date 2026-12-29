@@ -1,7 +1,7 @@
 // Lo que se pone por encima del menú y espera respuesta: una pregunta de sí o no, y el resumen de la semana, que se ve como una pantalla de carga. Mientras hay uno abierto (ui.modal), el mando y el teclado son suyos.
 import * as CR from './carrera.js';
 import { flag } from './drivers.js';
-import { carShot, develop, frame } from './ui-hub.js';
+import { carShot, develop, frame, prizeShot } from './ui-hub.js';
 import { fmt } from './ui.js';
 import { icon } from './iconos.js';
 import { mySolo } from './ui-vestir.js';
@@ -23,8 +23,14 @@ export const weekButton = ui => weekly(ui) && ui.page !== 'c-calendario';
 export function endWeek(ui) { const C = ui.o.cfg.career, L = CR.undone(C); ui.o.ping(false); ask(ui, { title: 'Vamos a terminar la semana', text: `Se acaba la ${CR.weekText(C.week)} y empieza la ${CR.weekText(C.week + 1)}. ${L.length ? 'Se queda sin hacer:' : 'Está todo hecho.'}`, list: L.map(q => [q.icon, q.text]), stay: 'Aún no', leave: 'De acuerdo', on: L.length ? 0 : 1, yes: () => passWeek(ui) }); }
 /** Pasa la semana y deja la oficina en Resumen, estés donde estés; encima sale lo que ha pasado. */
 export function passWeek(ui) {
-  const C = ui.o.cfg.career, r = ui.o.career.week(); ui.mes = null; ui.hubTab = 'resumen'; ui.seat['c-hub'] = 0; ui.seat['c-tareas'] = null; ui.open('c-hub');
+  const C = ui.o.cfg.career, r = ui.o.career.week(); ui.mes = null; ui.raceTab = null; /* la semana del coche de premio, su pestaña es la primera */ ui.hubTab = 'resumen'; ui.seat['c-hub'] = 0; ui.seat['c-tareas'] = null; ui.open('c-hub');
   ui.news = [r.season && `Empieza la temporada ${C.season}. ${C.pilot.first} cumple ${C.pilot.age} años y corre en ${clsName(C.cat)}.`, r.pay && `Tus patrocinadores te pagan ${eur(r.pay)}.`, r.deals.length && r.deals.map(d => d.text).join(' '), C.offers.length && 'Tienes una oferta en Patrocinadores.', r.staff && `Pagas ${eur(r.staff)} de sueldos.`, r.gone?.join(' '), (n => n && `Tienes ${n === 1 ? '1 correo' : `${n} correos`} sin leer.`)(CR.MAIL.unread(C)), `Semana nueva: tienes ${CR.ACTS} acciones.`].filter(Boolean).join(' '); ui.draw(); if (r.wk) weekScreen(ui, r, () => callers(ui)); else callers(ui);
+}
+/** La entrega del coche que acabas de ganar: su foto y si quieres correr con él. No hace nada si no hay ninguno. */
+export function delivery(ui, done) {
+  const C = ui.o.cfg.career, q = C.prize; if (!q?.see || ui.modal || !ui.o.career.on()) return false; delete q.see; ui.o.save(); if (q.got !== 1 || !C.owned[q.id]) return false; const c = CR.PRIZE.carOf(C, q), n = ui.o.MODELS[q.id].name, fits = !CR.over(C, q.id); let on = 0;
+  const m = lay(ui, 'pregunta prensa premio', `<div role="alertdialog" aria-labelledby="q-t"><div class="cara-p">${frame({})}</div><p class="medio-p">${icon('copa')}Has ganado un coche</p><h2 id="q-t">Un ${n} ${q.t ? 'tuneado' : 'de serie'}</h2><p>${c.hp} CV y ${CR.PRIZE.ratingOf(q.id, c)} PR. ${q.t ? 'Las piezas, el vinilo y los accesorios que lleva son tuyos.' : 'Está de serie: lo que le pongas ya es cosa tuya.'} Te espera en el garaje.</p><div class="acts"><button>Continuar</button>${fits && C.model !== q.id ? '<button>Correr con él</button>' : ''}</div></div>`, ev => { if (ev.left || ev.right || ev.up || ev.down) { on = (on + 1) % B.length; mark(); ui.o.ping(false); } else if (ev.ok) pick(on); else if (ev.back || ev.pause) pick(0); });
+  const e = $('#capa'), B = [...e.querySelectorAll('button')], mark = () => B.forEach((b, i) => b.classList.toggle('on', i === on)), pick = i => { m.close(); if (i) ui.o.career.use(q.id); ui.o.ping(true); ui.draw(); done?.(); }; B.forEach((b, i) => { b.onclick = () => pick(i); b.onpointerenter = () => { on = i; mark(); }; }); mark(); develop(ui, [[e.querySelector('.cara-p'), { shot: prizeShot(C, q) }]]); ui.o.ping(true); return true;
 }
 /** Lo que te espera al volver a la oficina, de uno en uno: primero la prensa y después el teléfono. */
 export const callers = ui => CR.DEBT.debtOf(ui.o.cfg.career) > 0 ? false : /* sin pagar los sueldos no hay entrevistas ni llamadas: primero, la deuda */ pressRoom(ui, () => ring(ui)) || ring(ui);

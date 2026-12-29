@@ -8,7 +8,7 @@ const hash = (a, b) => { let t = Math.imul(a | 0, 0x9E3779B1) ^ Math.imul((b | 0
 const paidFor = (C, id) => C.paid?.[id] ?? listPrice(id), extra = key => { const [s, i] = key.split(':'); return C0.partPrice(key) || (LOOK[s] ? option(s, i).price : 0); };
 /** De dónde sale lo que dan por un coche: {L: [[texto, euros]], total}. El 60 % de lo que costó y el 35 % de lo que lleva puesto; se descuentan el desgaste y los golpes, y un buen asesor saca algo más. */
 export function valueOf(C, id) {
-  const base = paidFor(C, id) * .6, parts = C.owned[id].reduce((n, k) => n + extra(k), 0) * .35, r = CARE.reliability(C, id), worn = (base + parts) * .2 * (1 - r / 100), hits = Math.min((base + parts) * .3, BOX.repairAllPrice(C, id) * .6), sum = base + parts - worn - hits, more = sum * perk(C, 'coches', 'venta'), L = [['El coche', base]];
+  const base = paidFor(C, id) * .6, parts = C.owned[id].reduce((n, k) => n + (C.gift?.[id]?.includes(k) ? 0 : extra(k)), 0) * .35, r = CARE.reliability(C, id), worn = (base + parts) * .2 * (1 - r / 100), hits = Math.min((base + parts) * .3, BOX.repairAllPrice(C, id) * .6), sum = base + parts - worn - hits, more = sum * perk(C, 'coches', 'venta'), L = [['El coche', base]];
   if (parts >= 5) L.push(['Piezas y accesorios', parts]); if (worn >= 5) L.push([`Desgaste, fiabilidad del ${r} %`, -worn]); if (hits >= 5) L.push(['Golpes sin arreglar', -hits]); if (more >= 5) L.push(['Lo que consigue tu asesor', more]); return { L: L.map(([t, v]) => [t, r10(v)]), total: r10(sum + more) };
 }
 
