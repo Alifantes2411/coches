@@ -126,7 +126,7 @@ function contrata(p, abs, r, cuenta) { const i = p.z.eq.findIndex((m, i) => !m &
 function ficha(p, abs, i, m, cuenta, extra = '') { const { f, l } = gente(m); p.z.eq[i] = m; apunta(p, abs, 'ficha', dato(m)); anima(p, 4); cuenta(p, 'equipo', `${nombre(p)} ficha a ${f} ${l}`, `${ROLES[PUESTOS[i]].name}, nivel ${LEVELS[m[LV]].toLowerCase()}. ${extra || 'Quiere un equipo de verdad a su alrededor.'}`, extra ? 4 : 1); }
 /** Quien se quedó sin firmar contigo este mes busca otro equipo. `L`: los que estaban libres, con `no` si llegaste a hablar con él. */
 export function mercado(W, abs, L, cuenta) {
-  const r = dado(abs, 555), out = []; for (const q of L.filter(q => PUESTOS.includes(q.role)).sort((a, b) => !!b.no - !!a.no)) { if (out.length > 2) break; const c = q.lv > 3 ? 'X' : q.lv > 1 ? 'T' : 'P', K = W.ps.filter(p => p.k === c && p.z && PUESTOS.indexOf(q.role) < HUECOS[c] && (p.z.eq[PUESTOS.indexOf(q.role)]?.[LV] || 0) < q.lv && p.e > q.pay * 5 + nomina(p) * 2 && !out.some(e => e.p === p)); if (!K.length) continue; const p = K[Math.floor(r() * K.length)]; ficha(p, abs, PUESTOS.indexOf(q.role), [q.lv, 6, 70, 0, q.f, q.l, q.n], cuenta, q.no ? 'Estuvo hablando contigo y no os pusisteis de acuerdo.' : 'También buscaba sitio en tu equipo este mes.'); out.push({ p, q }); } return out;
+  const r = dado(abs, 555), out = []; for (const q of L.filter(q => PUESTOS.includes(q.role)).sort((a, b) => !!b.no - !!a.no)) { if (out.length > 2) break; const c = q.lv > 3 ? 'X' : q.lv > 1 ? 'T' : 'P', K = W.ps.filter(p => p.k === c && p.z && PUESTOS.indexOf(q.role) < HUECOS[c] && (p.z.eq[PUESTOS.indexOf(q.role)]?.[LV] || 0) < q.lv && p.e > q.pay * 5 + nomina(p) * 2 && !out.some(e => e.p === p)); if (!K.length) continue; const p = K[Math.floor(r() * K.length)]; ficha(p, abs, PUESTOS.indexOf(q.role), [q.lv, 6, 70, 0, q.f, q.l, q.n], q.no || !out.length ? cuenta : () => { }, q.no ? 'Estuvo hablando contigo y no os pusisteis de acuerdo.' : 'También buscaba sitio en tu equipo este mes.'); out.push({ p, q }); } return out;
 }
 /** Qué hace con el coche roto: depende de su carácter, de su dinero y de quién le eche una mano. */
 function repara(p, abs, r, gente, cuenta) {
@@ -151,9 +151,9 @@ const DIARIO = {
 }, LINEAS = Object.keys(DIARIO);
 export const diario = (W, p) => (p.z?.di || []).map(([w, k, x]) => [w, DIARIO[LINEAS[k]](x, W)]);
 export const animoText = v => v >= 72 ? 'Eufórico' : v >= 58 ? 'Con confianza' : v >= 42 ? 'Tranquilo' : v >= 28 ? 'Bajo de ánimo' : 'Hundido';
-/** Cómo está su coche: [en una frase, 0 mal, 1 regular, 2 bien]. */
+/** Cómo está su coche: [en una frase, que puede llevar detrás lo que ha hecho con la avería, 0 mal, 1 regular, 2 bien]. */
 export function cocheText(p, abs) { const z = p.z, a = z?.av; if (a) { const F = AVERIAS[a.k], n = a.t - abs; return [`${F.name}. ${a.st === 'taller' ? `En el taller, listo ${n <= 1 ? 'la semana que viene' : `dentro de ${n} semanas`}${F.stop ? '' : '. Mientras, corre con un apaño'}` : a.st === 'remiendo' ? 'Corre con un remiendo' : 'Sin arreglar todavía'}`, F.stop && a.st !== 'remiendo' ? 0 : 1]; } const w = z?.w || 0; return [w > .9 ? 'Muy gastado, puede romperse' : w > .55 ? 'Le toca revisión' : 'En buen estado', w > .9 ? 1 : 2]; }
 /** En dos palabras, para las listas de inscritos. '' si no hay nada que contar. */
-export const aviso = (p, abs) => { const z = p.z; return !z ? '' : z.ba && z.ba.t > abs ? 'de baja' : z.av ? `${AVERIAS[z.av.k].name.toLowerCase()}${z.av.st === 'roto' ? '' : ', con apaño'}` : z.an >= 78 ? 'en racha' : z.an <= 22 ? 'hundido' : ''; };
+export const aviso = (p, abs) => { const z = p.z; return !z ? '' : z.ba && z.ba.t > abs ? 'de baja' : z.av ? z.av.st === 'roto' ? AVERIAS[z.av.k].name.toLowerCase() : 'coche tocado' : z.an >= 78 ? 'en racha' : z.an <= 22 ? 'hundido' : ''; };
 /** Lo que un analista te cuenta de él. */
 export const pista = p => { const z = p.z; return !z ? '' : z.av ? ` Llega con el coche tocado: ${averia(TIPO.indexOf(z.av.k))}.` : z.w > .9 ? ' Lleva el coche muy gastado y puede romper.' : z.an >= 72 ? ' Viene con mucha confianza.' : z.an <= 28 ? ' Está bajo de ánimo: apriétale.' : ''; };
