@@ -4,6 +4,7 @@ import { flag } from './drivers.js';
 import { ask } from './ui-avisos.js';
 import { careNote, eur } from './ui-carrera.js';
 import { fmt } from './ui.js';
+import { resetsText } from './reinicios.js';
 import { placeRow } from './ui-datos.js';
 import { peopleRow, wirePeople } from './ui-pilotos.js';
 import { strip, summary } from './ui-pasos.js';
@@ -25,7 +26,7 @@ export function previa(ui) {
     : table(pts ? `Clasificación de ${T.cup.the}`.replace("de el ", "del ") : 'Sus mejores vueltas aquí', ['', 'Piloto', ...(pts ? ['Puntos'] : []), pts ? 'Mejor vuelta aquí' : 'Tiempo'], F.map((e, i) => [e.p || true, `${i + 1}.º`, name(e.p), ...(pts ? [pts.get(e.p)[1]] : []), lap(e.p) ? fmt(lap(e.p)) : 'Sin tiempo']));
   const odds = table('Previsión según los coches', ['', 'Coche', 'Potencia', 'Valoración'], near(L, k).map(([e, i]) => [!e.p, `${i + 1}.º`, e.p ? `${o.MODELS[e.m].name}<small>${W.shortOf(e.p)}</small>` : `${o.MODELS[e.m].name}<small>Tú</small>`, `${e.hp} CV`, `${e.pr} PR`])), goal = T.gp && CR.scouted(C, T.gp.ev.abs) && Math.min(...Q.field.filter(e => e.p).map(e => W.expectLap(Q.round, e.p, o.cfg.level, CR.arcadeIn(C)))), start = grid && table('Parrilla de salida', ['', 'Piloto', 'Tiempo'], grid.map((e, i) => [!e.p, `${i + 1}.º`, name(e.p), e.t ? i ? '+' + (e.t - grid[0].t).toFixed(3) : fmt(e.t) : 'Sin tiempo']));
   const crowd = F.map((e, i) => ({ p: e.p, n: i + 1, x: pts ? pts.get(e.p)[1] : tt ? '' : lap(e.p) ? fmt(lap(e.p)) : '' }));
-  const rows = [{ kind: 'html', html: () => `${careNote(C, false)}<p class="note">${outlook(L, k)}</p>` },
+  const rows = [{ kind: 'html', html: () => `${careNote(C, false)}<p class="note">${outlook(L, k)}</p>${!tt && !T.cup.bet && T.resets ? `<p class="note">${resetsText(T)}</p>` : ''}` },
     { kind: 'link', tarea: true, text: 'Pruebas libres', sub: `Sin límite de vueltas y las veces que quieras. ${T.best ? `Tu mejor vuelta de hoy: ${fmt(T.best)}` : 'No gastan el coche'}`, act: () => S.session('libre') },
     ...(tt ? [] : [{ kind: 'link', tarea: true, text: 'Clasificación', off: !!grid, dim: !!grid, sub: grid ? `Hecha: sales el ${spot}.º` : `Solo una vez: tres vueltas y cuenta la mejor. Si no la haces, sales por la general: el ${spot}.º`, act: () => S.session('clasif') }]),
     ...(ty.length > 1 ? [{ label: 'Neumáticos', kind: 'pick', slim: true, text: () => CR.BOX.tyreText(CR.BOX.mounted(C, C.model)), move: d => { S.turnTyre(d); } }] : []),
