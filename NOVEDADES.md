@@ -13,6 +13,11 @@
 - Exhibición con tu coche: lleva las vueltas con el gatillo del gas donde pide la grada, sin quemar el motor, y suelta el petardazo cuando te lo pidan.
 - Cuanta más fama tienes, más gente va y más difícil es.
 
+**Pilotos con personalidad**
+- Cada rival corre según su carácter, su habilidad y su experiencia, y tiene circuitos que se le dan bien y otros que se le atragantan. Lo ves en su ficha.
+- Siguen a rebufo y salen a pasar al final de la recta. El rebufo tira más, también del tuyo.
+- En carrera sale un aviso cuando uno se pica contigo, te coge el rebufo o comete un fallo.
+
 **Tu dorsal, cada temporada**
 - Al empezar la temporada eliges dorsal, y solo entre los que están libres. Los ocupados salen tachados y te dicen quién los lleva. Va del 1 al 999 y se maneja entero con el mando: la cruceta mueve y L1 y R1 cambian de centena.
 - Cada piloto del campeonato tiene el suyo y no hay dos iguales. Lo ves en la clasificación, en su ficha y pintado en su coche. De un año a otro algunos rivales cambian, y los que se retiran dejan el suyo libre.
