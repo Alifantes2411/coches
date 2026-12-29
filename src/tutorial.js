@@ -16,7 +16,7 @@ export const TOPICS = {
     ['llave', 'Reparar y revisar', 'Los golpes y el desgaste se quedan en el coche hasta que los arreglas.'],
     ['almacen', 'Almacén', 'Recambios y neumáticos que llevas a los torneos.'],
     ['ajustes', 'Taller y tuning', 'En el taller se gana rendimiento. En el tuning solo cambia el aspecto.'],
-    ['moneda', 'Concesionario', 'Para comprar otro coche.']], 'Una admiración junto al nombre del apartado quiere decir que el coche necesita algo.'],
+    ['moneda', 'Comprar y vender', 'El concesionario, la venta de los coches que ya no usas y el consejo de cuál comprar.']], 'Una admiración junto al nombre del apartado quiere decir que el coche necesita algo.'],
   liga: ['Competición', 'Cómo vas tú y cómo van los demás.', [
     ['copa', 'Clasificación', 'Los puntos de los torneos oficiales de las últimas 52 semanas.'],
     ['meta', 'Ascenso y descenso', 'Lo que te falta para subir y si corres peligro de bajar.'],
@@ -30,7 +30,7 @@ export const TOPICS = {
     ['gente', 'Contratar', 'Mecánicos, ingenieros y demás profesionales. Cobran cada mes y cada uno mejora una cosa.'],
     ['lupa', 'Consejos', 'Qué ruedas llevar, cómo coger las curvas y a quién vigilar.'],
     ['almacen', 'Encargos', 'Que reparen y compren recambios sin pedírselo.'],
-    ['moneda', 'Sueldos', 'Lo que se va cada mes. Si no te llega, el ánimo baja y acaban marchándose.']], 'No contrates a nadie hasta tener dinero para dos o tres meses de sueldo.'],
+    ['moneda', 'Sueldos', 'Lo que se va cada mes. Si no te llega, tendrás que vender coches, recambios o licencias para pagar.']], 'No contrates a nadie hasta tener dinero para dos o tres meses de sueldo.'],
   'c-dorsal': ['Tu número', 'El dorsal es tuyo toda la temporada y sale en el coche, en la clasificación y en los resultados.', [
     ['casco', 'Los ocupados', 'Dos pilotos no pueden llevar el mismo. Los que ya tienen dueño salen marcados.'],
     ['estrella', 'Cambiarlo', 'Cada temporada nueva puedes elegir otro.']], ''],
@@ -82,6 +82,15 @@ export const TOPICS = {
     ['volante', 'Correr con él', 'El elegido es el que sale en las carreras. Puedes tener varios para distintas limitaciones.'],
     ['llave', 'Fiabilidad', 'Si baja, el coche puede dejarte tirado en plena carrera.'],
     ['moneda', 'Vender', 'Te dan menos de lo que costó. Las piezas y el buen estado cuentan.']], ''],
+  'c-vender': ['Vender un coche', 'Dos formas de quitarte un coche: rápida o bien pagada.', [
+    ['moneda', 'Ahora mismo', 'Cobras en el acto, pero menos. Se va con sus piezas, sus ruedas y sus recambios.'],
+    ['sobre', 'Con un anuncio', 'Pones precio y las ofertas llegan al correo. Tú decides cuál aceptas.'],
+    ['meta', 'El precio', 'Uno alto da más dinero, pero tarda más en encontrar comprador.'],
+    ['llave', 'Cómo está', 'Un coche golpeado o gastado vale menos. Arréglalo antes si compensa.']], 'Mientras está anunciado puedes seguir corriendo con él.'],
+  'c-asesor': ['Qué coche comprar', 'Tu equipo te dice qué coches te convienen ahora y por qué.', [
+    ['volante', 'La lista', 'Mira tu dinero, tu categoría y las carreras que puedes correr. Pulsa uno para ver su ficha.'],
+    ['gente', 'Un asesor de verdad', 'Tu familia sabe lo justo. Un asesor de coches contratado compara más y se equivoca menos.'],
+    ['moneda', 'El que sobra', 'También te dice cuál de los tuyos conviene vender.']], ''],
   'c-taller': ['El taller', 'Piezas que cambian cómo corre el coche: motor, cambio, frenos, suspensión, peso y ruedas.', [
     ['estrella', 'Qué mejora', 'Al ponerte sobre una pieza ves lo que cambia en potencia, frenada, agarre y peso.'],
     ['meta', 'El límite', 'Las piezas de motor suben los caballos. Si pasas del límite de la categoría, el coche no puede puntuar.'],
@@ -110,9 +119,10 @@ export const TOPICS = {
   'c-equipo': ['Personal y sueldos', 'Los puestos de tu equipo y quién los ocupa.', [
     ['gente', 'Los puestos', 'Cada uno mejora una cosa: reparaciones más baratas, mejores consejos, más patrocinadores…'],
     ['estrella', 'El ánimo', 'Sube si ganáis y si cobran a tiempo. Si se hunde, se van.'],
+    ['gente', 'Cuántos', 'No hay límite: contrata a todos los que quieran venir y puedas pagar.'],
     ['moneda', 'Contratos', 'Duran unos meses. Se pueden renovar o acabar antes, pagando.']], ''],
   'c-puesto': ['Fichar a alguien', 'Los que buscan trabajo este mes para ese puesto.', [
-    ['estrella', 'Nivel', 'Cuanto mejor es, más cobra y más exige. Los buenos miran tu categoría y tu prestigio.'],
+    ['estrella', 'Nivel', 'Cuanto mejor es, más cobra y más exige. Los buenos miran tu categoría y tu prestigio, y pueden decirte que no.'],
     ['moneda', 'Negociar', 'Con los expertos se habla de sueldo y de meses. Si aprietas demasiado, se levantan de la mesa.']], 'Cada mes cambian los candidatos.'],
   'c-auto': ['Encargos automáticos', 'Tu equipo repara y compra por su cuenta.', [
     ['moneda', 'Presupuesto', 'Tú dices cuánto pueden gastar al mes y no pasan de ahí.'],
@@ -154,9 +164,9 @@ export const TOPICS = {
 /** Páginas que se explican con el tema de otra. */
 const SAME = { 'c-carta': 'c-correo', 'c-jovenes': 'c-ranking', 'c-comprar': 'c-modelos', 'c-ficha': 'c-modelos', 'c-pais': 'mapa' };
 /** Pasos sueltos que ya se explican en el paso anterior o antes de crear el piloto. */
-export const PLAIN = ['c-piloto', 'c-duracion', 'c-reinicios', 'c-dificultad', 'c-candado', 'c-tutorial', 'c-gp-coche', 'c-gp-ajustes', 'c-gp-fin', 'c-copa-coche', 'c-copa-ajustes', 'c-copa-fin', 'c-crono-coche', 'c-crono-fin'];
+export const PLAIN = ['c-deuda', 'c-piloto', 'c-duracion', 'c-reinicios', 'c-dificultad', 'c-candado', 'c-tutorial', 'c-gp-coche', 'c-gp-ajustes', 'c-gp-fin', 'c-copa-coche', 'c-copa-ajustes', 'c-copa-fin', 'c-crono-coche', 'c-crono-fin'];
 /** Adónde lleva cada tarjeta de la oficina que no se llama igual que su página. */
-export const TILES = { news: 'c-noticias', rank: 'c-ranking', work: 'c-tareas', spon: 'c-patro', cal: 'c-calendario', up: 'c-ascenso', car: 'c-garaje', races: 'c-carreras', team: 'c-consejos', crew: 'c-equipo', tips: 'c-consejos', jobs: 'c-auto', hire: 'c-puesto', pay: 'c-equipo', mail: 'c-correo', care: 'c-cuidado', box: 'c-almacen', parts: 'c-taller', tune: 'c-tuning', kit: 'c-vestir', buy: 'c-marcas', crono: 'c-crono', rec: 'c-records', stat: 'c-datos', yo: 'c-rival', foe: 'c-rival', map: 'mapa' };
+export const TILES = { news: 'c-noticias', rank: 'c-ranking', work: 'c-tareas', spon: 'c-patro', cal: 'c-calendario', up: 'c-ascenso', car: 'c-garaje', races: 'c-carreras', team: 'c-consejos', crew: 'c-equipo', tips: 'c-consejos', jobs: 'c-auto', hire: 'c-puesto', pay: 'c-equipo', mail: 'c-correo', care: 'c-cuidado', box: 'c-almacen', parts: 'c-taller', tune: 'c-tuning', kit: 'c-vestir', buy: 'c-marcas', sell: 'c-vender', advice: 'c-asesor', crono: 'c-crono', rec: 'c-records', stat: 'c-datos', yo: 'c-rival', foe: 'c-rival', map: 'mapa' };
 /** El tema de una página; en la oficina, el del apartado abierto. */
 export const topicOf = (page, tab) => page === 'c-hub' ? TOPICS[tab] ? tab : 'resumen' : TOPICS[SAME[page] || page] ? SAME[page] || page : '';
 export const newTuto = (on = false) => ({ on: !!on, seen: [] });

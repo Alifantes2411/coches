@@ -31,7 +31,7 @@ let most = 0; function checks() {
   ok('dorsal del jugador perdido', G.world.mine === G.pilot.num);
 }
 for (let i = 0; i < +YEARS * Y; i++) {
-  const W = G.world, was = new Set(W.ps.map(p => p.i)), cat0 = G.cat, before = S.people(G).length; most = Math.max(before, S.SLOTS[G.cat]); if (C.DOR.pending(G)) { let n = G.pilot.num || 7; while (!C.DOR.isFree(G, n)) n++; C.DOR.take(G, n, () => ({})); ok('no se puede elegir dorsal', !C.DOR.pending(G)); }
+  const W = G.world, was = new Set(W.ps.map(p => p.i)), cat0 = G.cat, before = S.people(G).length; most = Math.max(before, S.KEYS.length); if (C.DOR.pending(G)) { let n = G.pilot.num || 7; while (!C.DOR.isFree(G, n)) n++; C.DOR.take(G, n, () => ({})); ok('no se puede elegir dorsal', !C.DOR.pending(G)); }
   if (C.over(G) || !G.model) { const own = C.garage(G).find(m => !C.over(G, m)); if (own) G.model = own; else { const m = shop(G.cat, G.money); if (m) C.buyCar(G, m, '#ffffff'); else fail('sin coche que quepa en la categoría y sin dinero para otro', `${G.cat} ${G.money} €`); } }
   for (const k of ['engine', 'suspension', 'body', 'glass']) if (B.partOf(G, G.model, k)?.level > .03) B.repair(G, G.model, k); C.CARE.serviceAll(G, G.model); if (B.mounted(G, G.model).w > .75) { const t = B.mounted(G, G.model).t; B.buySet(G, G.model, t, C.partPrice(t), true); }
   const next = C.nextCat(G.cat), save = next && !G.lic.includes(next.id) ? C.LICENSE[next.id] : 0; if (save) C.buyLicense(G, next.id); upgrade(G.week > 20 ? save : 0); { const m = shop(G.cat, G.money - save - 5000, G.model); if (m && C.buyCar(G, m, '#ffffff')) { const old = C.garage(G).filter(id => id !== m); G.model = m; for (const o of old) C.sellCar(G, o); } }

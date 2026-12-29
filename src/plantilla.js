@@ -8,16 +8,17 @@ export const ROLES = {
   pista: { name: 'Ingeniero de pista', icon: 'volante', pay: 1.05, what: 'Se estudia el circuito: dónde frenar, a cuánto entrar y cómo coger cada curva. En carrera te lo recuerda por radio.', perk: l => `Te explica ${l === 1 ? 'la curva más difícil' : `las ${l} curvas más difíciles`} de cada circuito` },
   ojeador: { name: 'Analista de rivales', icon: 'lupa', pay: .9, what: 'Estudia a los demás: a quién vigilar, qué punto débil tiene y cómo pasarle.', perk: l => `Estudia a ${l === 1 ? 'un rival' : `${l} rivales`} por carrera${l > 2 ? ' y te trae gratis el informe de cada torneo' : ''}` },
   prensa: { name: 'Jefe de prensa', icon: 'sonido', pay: .9, what: 'Habla con las marcas y con los periodistas. Cuida lo que piden tus patrocinadores.', perk: l => `Los patrocinadores pagan un ${pct(PERK.marca[l])} más y ganas un ${pct(PERK.fama[l])} más de fama${l > 2 ? '. También te busca ofertas' : ''}` },
+  coches: { name: 'Asesor de coches', icon: 'coche', pay: .9, what: 'Mira el mercado y te dice qué coche te conviene comprar y por qué. También consigue más dinero por los que vendes.', perk: l => `Te recomienda ${l === 1 ? 'un coche' : `hasta ${l} coches`} y saca un ${pct(PERK.venta[l])} más al vender los tuyos` },
 };
 export const KEYS = Object.keys(ROLES);
 /** Lo que da cada nivel, del 0 (nadie) al 5. */
-export const PERK = { calma: [0, .02, .04, .07, .1, .14], goma: [0, .04, .07, .11, .15, .2], dura: [0, .03, .06, .1, .14, .18], pieza: [0, .03, .06, .09, .12, .16], taller: [0, .06, .11, .17, .23, .3], horas: [0, 0, 0, 1, 1, 2], marca: [0, .03, .06, .1, .14, .2], fama: [0, .04, .08, .12, .16, .22] };
+export const PERK = { calma: [0, .02, .04, .07, .1, .14], goma: [0, .04, .07, .11, .15, .2], dura: [0, .03, .06, .1, .14, .18], pieza: [0, .03, .06, .09, .12, .16], taller: [0, .06, .11, .17, .23, .3], horas: [0, 0, 0, 1, 1, 2], marca: [0, .03, .06, .1, .14, .2], fama: [0, .04, .08, .12, .16, .22], venta: [0, .02, .04, .07, .1, .14] };
 const pct = v => `${Math.round(v * 100)} %`;
 /** Lo que cobra al mes cada nivel, antes de contar el puesto y el carácter. */
 export const PAY = [0, 80, 170, 360, 680, 1150];
 export const LEVELS = ['', 'Aprendiz', 'Oficial', 'Experto', 'Maestro', 'Leyenda'];
-/** Cuántos contratados caben y hasta qué nivel se aprende en cada categoría. */
-export const SLOTS = { P: 2, T: 4, X: 7 }, CAP = { P: 2, T: 4, X: 5 };
+/** Hasta qué nivel se aprende en cada categoría. Contratar no tiene límite: hay un puesto de cada y viene quien quiera venir. */
+export const CAP = { P: 2, T: 4, X: 5 };
 /** Quien tienes contratado en un puesto, o nada. */
 export const manIn = (C, role) => C?.staff?.hired?.[role] || null;
 /** Nivel con el que trabaja: a disgusto, rinde uno menos. */
