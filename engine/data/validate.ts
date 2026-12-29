@@ -29,5 +29,5 @@ export function validateTyre(t: { name: string; shapeX: number; shapeY: number; 
   });
 }
 export function validateTrack(t: TrackData): void {
-  check(t.id, { 'al menos 3 vértices': (t.path ?? t.corners).length >= 3, 'perfil de alturas de 0 a 1': rising(t.elevation) && t.elevation[0][0] === 0 && t.elevation.at(-1)![0] === 1, 'tramos de tierra dentro de la vuelta': (t.dirt ?? []).every(([a, b]) => a >= 0 && a < b && b <= 1) });
+  check(t.id, { 'al menos 3 vértices': (t.path ?? t.corners).length >= 3, 'perfil de alturas de 0 a 1': rising(t.elevation) && t.elevation[0][0] === 0 && t.elevation.at(-1)![0] === 1, 'tramos de tierra dentro de la vuelta': (t.dirt ?? []).every(([a, b]) => a >= 0 && a < b && b <= 1), 'túneles y puentes dentro de la vuelta y lejos de la meta': [...(t.tunnels ?? []), ...(t.bridges ?? [])].every(([a, b]) => a > 0.02 && a < b && b < 0.97) });
 }

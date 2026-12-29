@@ -10,6 +10,17 @@ export interface Projection {
 export const newProjection = (): Projection => ({ i: 0, s: 0, lat: 0, tx: 1, tz: 0, y: 0, grade: 0, bL: 0, bR: 0 });
 export const SURFACE = { asphalt: 0, kerb: 1, grass: 2, gravel: 3, dirt: 4 } as const;
 const KERB_WIDTH = 1.25; // m
+/** Lo que hay encima o debajo de la pista en cada punto. */
+export const FEATURE = { none: 0, tunnel: 1, bridge: 2, gallery: 3, covered: 4 } as const;
+const PINCH = 1.7, FUNNEL = 34; // m: del asfalto al muro en túneles y puentes, y lo que tarda la barrera en acercarse
+
+/** Calle de boxes. `s` en metros desde meta (negativo, antes) y `lat` en metros desde el eje, hacia el lado `side`. En las calles de ciudad no cabe aparte: es el borde de la calzada (`kerbside`). */
+export interface PitLane {
+  side: 1 | -1; kerbside: boolean;
+  enter: number; wall: number; end: number; leave: number; // entra, empieza el muro, acaba el muro, vuelve a la pista
+  inner: number; fast: number; box: number; outer: number; // muro, carril de paso, carril de parada y borde de fuera
+  first: number; pitch: number; limit: number; // primer box (el más cercano a la salida), metros entre uno y otro, velocidad máxima (m/s)
+}
 
 export class Corridor {
   readonly N: number; readonly len: number; readonly ds: number; readonly half: number;
@@ -20,6 +31,9 @@ export class Corridor {
   readonly kerb: Uint8Array; readonly gravel: Uint8Array; // kerb: bit 1 izq., bit 2 dcha.; gravel: 1 izq., 2 dcha.
   readonly dirt: Uint8Array; // 1 donde la calzada es de tierra
   readonly racing: RacingLine;
+  readonly feature: Uint8Array; // índice de `FEATURE`
+  readonly pit: PitLane;
+  readonly lane: Uint8Array; // calle de boxes: 1 donde se entra, 2 separada por el muro, 3 donde se sale
   private readonly cells = new Map<number, number[]>();
 
   constructor(readonly data: TrackData) {
@@ -42,10 +56,38 @@ export class Corridor {
     this.w = new Float64Array(N).fill(this.half); this.room = this.w;
     [this.bL, this.bR] = data.widths ? this.ownWidths(data.widths) : this.barriers(k);
     this.k = blur(k, 3);
+    this.feature = this.features(); this.lane = new Uint8Array(N); this.pit = this.pits();
     for (let i = 0; i < N; i++) { const c = this.cell(x[i], z[i]); const l = this.cells.get(c); if (l) l.push(i); else this.cells.set(c, [i]); }
     this.racing = racingLine(this, data.widths ? this.w.map(w => w - 1.15) : this.half - 1.15);
     this.kerb = new Uint8Array(N); this.gravel = new Uint8Array(N);
     if (!data.rally && !data.road) this.zones();
+  }
+
+  /** Túneles y puentes: la barrera se arrima al asfalto poco a poco. */
+  private features(): Uint8Array {
+    const { N, ds, data, bL, bR, half } = this, f = new Uint8Array(N), code = { monte: FEATURE.tunnel, galeria: FEATURE.gallery, madera: FEATURE.covered }, near = half + PINCH, n = Math.round(FUNNEL / ds);
+    for (const [a, b, kind] of data.tunnels ?? []) for (let i = Math.round(a * N); i <= b * N; i++) f[i] = code[kind];
+    for (const [a, b] of data.bridges ?? []) for (let i = Math.round(a * N); i <= b * N; i++) f[i] = FEATURE.bridge;
+    if (data.tunnels || data.bridges) for (let i = 0; i < N; i++) {
+      let d = n; for (let j = 0; j < n; j++) if (f[wrap(i + j, N)] || f[wrap(i - j, N)]) { d = j; break; }
+      if (d < n) { const t = d / n, u = t * t * (3 - 2 * t); bL[i] = Math.min(bL[i], near + (bL[i] - near) * u); bR[i] = Math.min(bR[i], near + (bR[i] - near) * u); }
+    }
+    return f;
+  }
+
+  /** Calle de boxes junto a la recta de meta. Los circuitos tienen garajes; en las carreteras y en la tierra es la zona de asistencia, más corta y estrecha. */
+  private pits(): PitLane {
+    const { N, ds, data, lane } = this, side = data.pit ?? 1, B = side > 0 ? this.bR : this.bL, base = B[0], W = (i: number): number => wrap(i, N);
+    if (data.street) { const w = this.w[0]; return { side, kerbside: true, enter: -150, wall: -118, end: 0, leave: 22, inner: 0, fast: w - 1.3, box: w - 1.3, outer: base, first: -10, pitch: 7.2, limit: 16.5 }; }
+    const straight = (d: 1 | -1, max: number): number => { let m = 0; while (m < max && Math.abs(this.k[W(d * Math.round(m / ds))]) < 0.0025) m += ds; return m; };
+    const open = data.rally || data.road, after = straight(1, 260), leave = open ? Math.min(150, after - 6) : Math.min(185, after - 4), end = leave - (open ? 46 : 70), first = open ? Math.min(20, end - 18) : 62.5;
+    const pitch = open ? Math.max(8, Math.min(13, (straight(-1, 330) - 62 + first) / 14)) : 18, wall = open ? first - 14 * pitch - 14 : -215, enter = wall - (open ? 46 : 75);
+    const q: PitLane = open ? { side, kerbside: false, enter, wall, end, leave, inner: base + 0.9, fast: base + 3.1, box: base + 7.6, outer: base + 9.8, first, pitch, limit: 16.5 } : { side, kerbside: false, enter, wall, end, leave, inner: base + 1.3, fast: base + 4.6, box: base + 11.2, outer: base + 15.2, first, pitch, limit: 22 };
+    for (let i = Math.round(enter / ds); i <= Math.round(leave / ds); i++) {
+      const s = i * ds, j = W(i), z = s < wall ? 1 : s <= end ? 2 : 3; lane[j] = z; if (z === 2) continue;
+      const t = Math.min(1, z === 1 ? (s - enter) / (wall - enter) * 1.7 : (leave - s) / (leave - end) * 1.7); B[j] = Math.max(B[j], base + (q.outer - base) * t * t * (3 - 2 * t));
+    }
+    return q;
   }
 
   /** Calles calcadas de un plano: cada tramo con su calzada y sus barreras. */
@@ -80,6 +122,12 @@ export class Corridor {
       }
     }
     return [blur(bL, 8), blur(bR, 8)];
+  }
+
+  /** Hasta dónde llega el asfalto (m del eje) donde se entra o se sale de boxes. */
+  apron(i: number): number {
+    const q = this.pit, s = i * this.ds > this.len / 2 ? i * this.ds - this.len : i * this.ds, t = Math.min(1, (this.lane[i] === 1 ? s - q.enter : q.leave - s) / 24), B = (q.side > 0 ? this.bR : this.bL)[i];
+    return this.half + (B - 0.7 - this.half) * t;
   }
 
   private zones(): void {
@@ -123,6 +171,8 @@ export class Corridor {
     out.i = i; out.s = wrap(i + f, N) * ds; out.lat = -nz * (px - cx) + nx * (pz - cz); out.tx = nx; out.tz = nz;
     out.y = y[i] + (y[o] - y[i]) * t; out.grade = grade[i] + (grade[o] - grade[i]) * t;
     out.bL = bL[i] + (bL[o] - bL[i]) * t; out.bR = bR[i] + (bR[o] - bR[i]) * t;
+    if (this.lane[i] !== this.lane[o]) { out.bL = bL[i]; out.bR = bR[i]; }
+    if (this.lane[i] === 2 && out.lat * this.pit.side > (this.pit.side > 0 ? bR[i] : bL[i]) + 0.4) { const q = this.pit; if (q.side > 0) { out.bL = -q.inner; out.bR = q.outer; } else { out.bR = -q.inner; out.bL = q.outer; } } // en la calle de boxes, entre el muro y los garajes
     return out;
   }
 
@@ -137,6 +187,8 @@ export class Corridor {
   surface(p: { i: number; lat: number; bL: number; bR: number }): number {
     const a = Math.abs(p.lat), side = p.lat < 0 ? 1 : 2;
     if (a <= this.w[p.i] || this.data.street) return this.dirt[p.i] ? SURFACE.dirt : SURFACE.asphalt;
+    if (this.lane[p.i] && side === (this.pit.side > 0 ? 2 : 1)) { if (this.lane[p.i] !== 2 ? a < this.apron(p.i) : a >= this.pit.inner - 1) return SURFACE.asphalt; }
+    if (this.feature[p.i]) return SURFACE.asphalt;
     if (a <= this.half + KERB_WIDTH && this.kerb[p.i] & side) return SURFACE.kerb;
     const b = side === 1 ? p.bL : p.bR;
     return this.gravel[p.i] === side && a > this.half + 4 && a < b - 1.5 ? SURFACE.gravel : SURFACE.grass;

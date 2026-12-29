@@ -36,6 +36,8 @@ export class Vehicle {
   get drag() { return this.sim.draft; } set drag(v) { this.sim.draft = v; } get wake() { return this.sim.wake; } get turb() { return this.sim.turbulence; } set power(v) { this.sim.powerScale = v; } set stopping(v) { this.sim.brakeScale = v; }
   /** Agarre de las gomas ahora mismo respecto al que dan en temperatura y nuevas. */
   get tyreState() { const t = this.sim.tyres; return (t[0].condition() + t[1].condition() + t[2].condition() + t[3].condition()) / 4 / this.warm; }
+  /** Otras gomas, puestas en boxes. `build`: las piezas con el tipo nuevo; sin ella, las mismas. */
+  shoes(build = this.build, worn = 0) { const q = vehicleParams(this.id, build), P = paceOf(q), a = this.arcade ? this.sim.arcade.p : null; this.sim.refit(q, worn); this.build = build; Object.assign(this.p, { grip: P.grip * (a ? a.grip : 1), stop: P.stop * (a ? a.brake : 1), surfaceGrip: q.front.tyre.surfaceGrip, wetGrip: q.front.tyre.wetGrip, tread: q.front.tyre.tread }); this.warm = warm(q.front.tyre); }
   steerLimit() { return this.arcade ? arcadeLimit(this.sim.params, this.vx, this.arcade.accel) : steerLimit(this.sim.params, this.vx); }
   world() { const v = this.sim.body.velocity; return [v.x, v.z]; }
   place(s, lat, speed = 0) { const q = this.T.at(s, lat); this.sim.place(q.x, q.z, Math.atan2(q.tz, q.tx), this.ground, speed); this.pr = this.T.project(q.x, q.z); this.ax = this.ay = this.hit = 0; this.rev = false; this.onPlace?.(); }

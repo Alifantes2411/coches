@@ -28,12 +28,18 @@ export class Tyre {
   surfaceTemp: number; coreTemp: number; wear = 0; // °C, °C, 0..1
   worn = 0; // 0..1, desgaste con el que sale
   private deflX = 0; private deflY = 0; // m, deformación de la carcasa
-  private readonly bx: number; private readonly by: number;
+  private bx: number; private by: number;
 
-  constructor(readonly p: TyreParams) {
+  constructor(public p: TyreParams) {
     this.bx = solveStiffness(p.shapeX, p.curvatureX);
     this.by = solveStiffness(p.shapeY, p.curvatureY);
     this.surfaceTemp = this.coreTemp = p.thermal.start;
+  }
+
+  /** Goma nueva o de otro tipo, en boxes: sale a la temperatura de los calentadores. */
+  swap(p: TyreParams, worn = 0): void {
+    this.p = p; this.bx = solveStiffness(p.shapeX, p.curvatureX); this.by = solveStiffness(p.shapeY, p.curvatureY);
+    this.worn = worn; this.reset();
   }
 
   reset(): void {

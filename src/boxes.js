@@ -1,0 +1,77 @@
+// Boxes: gasolina, desgaste, lo que se hace en una parada y el piloto automático que lleva el coche por la calle de boxes. Vale igual para ti y para los rivales. Sin dependencias gráficas.
+import { Damage, SAVED } from '../engine/index.ts';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+/** Parte de una carrera larga que se corre con un depósito, conduciendo normal: siempre toca parar una vez. */
+export const TANK = .62;
+/** En una carrera larga las gomas se gastan más deprisa que en la vida real: la distancia también es más corta. */
+export const WEAR = 3;
+/** Lo que se tarda, en segundos: gasolina (el depósito entero), gomas, cada arreglo con la pieza destrozada, y lo mínimo que se está parado. */
+export const TIME = { fuel: 12, tyres: 4.2, engine: 10, suspension: 9, body: 7, broken: 6, least: 1.6 };
+export const FIXES = [['no', 'Nada'], ['grave', 'Motor y suspensión'], ['todo', 'Todo, también la chapa']];
+/** Avería grave: el coche ya no anda o no gira como debe. Con esto se puede entrar a boxes en cualquier carrera. */
+export const graveOf = c => { const d = c.v.sim.damage; return !!c.broken || d.partLevel('engine') > .38 || d.partLevel('suspension') > .34; };
+export const hurtOf = c => { const d = c.v.sim.damage; return d.partLevel('engine') > .04 || d.partLevel('suspension') > .04 || d.partLevel('body') > .06 || !!c.broken; };
+
+export class Pits {
+  /** `mode`: «larga», con gasolina y paradas; «grave», solo por avería grave. */
+  constructor(R, mode) {
+    this.R = R; this.mode = mode; this.T = R.T; this.Q = R.T.pit; this.long = mode === 'larga'; this.log = []; this.cap = Math.max(1.7, R.laps * TANK); // vueltas que da un depósito
+    for (const c of R.cars) { c.fuel = 1; c.want = false; c.stops = 0; c.pit = null; c.plan = null; const k = ((c.idx * 7) % 12) / 11; c.when = Math.round(R.laps * (1 - TANK) + .6 + k * (R.laps * (2 * TANK - 1) - 1.6)); } // `when`: vuelta en la que piensa parar cada rival, repartidas para que no entren todos juntos
+  }
+  rel(s) { return s > this.T.len / 2 ? s - this.T.len : s; }
+  /** Vueltas que da lo que queda en el depósito. */
+  lapsOf(c) { return c.fuel * this.cap; }
+  left(c) { return this.R.laps - c.v.prog / this.T.len; }
+  /** Gasolina que hace falta añadir para acabar, en parte del depósito, con un poco de reserva. */
+  need(c) { return clamp((this.left(c) + .35) / this.cap - c.fuel, 0, 1 - c.fuel); }
+  allowed(c) { return this.long || graveOf(c); }
+  /** Lo que el equipo haría: es lo que hacen los rivales y lo que sale elegido para ti. */
+  advice(c) { const w = c.v.sim.tyres.reduce((n, t) => n + t.wear, 0) / 4; return { fuel: this.long ? this.need(c) : 0, tyres: this.long && w > .22 && this.left(c) > 1.2, build: undefined, worn: 0, fix: hurtOf(c) ? graveOf(c) ? 'grave' : this.long && c.v.sim.damage.partLevel('body') > .3 ? 'todo' : 'grave' : 'no' }; }
+  /** Segundos parado con ese plan. */
+  time(c, p) { const d = c.v.sim.damage, L = k => d.partLevel(k) > .02 ? 1.5 + TIME[k] * d.partLevel(k) : 0; return Math.max(TIME.least, p.fuel * TIME.fuel, p.tyres ? TIME.tyres : 0) + (p.fix === 'no' ? 0 : L('engine') + L('suspension') + (p.fix === 'todo' ? L('body') : 0) + (c.broken ? TIME.broken : 0)); }
+  boxAt(c) { return this.Q.first - c.idx * this.Q.pitch; }
+
+  /** Un rival decide si entra en la próxima pasada. */
+  decide(c) {
+    const left = this.left(c), fuel = this.lapsOf(c); if (left < .9 && fuel > left) return false; if (graveOf(c) && left > 1.4) return true;
+    return this.long && (fuel < Math.min(left, 1.3) || !c.stops && c.laps + 1 >= c.when && fuel < left);
+  }
+  /** Mandos del coche mientras lo lleva el equipo, o nada si conduce quien toca. */
+  control(c, dt) {
+    const v = c.v, Q = this.Q, s = this.rel(v.pr.s), R = this.R; if (R.state !== 'race' || c.out || v.hold && !c.pit) return null;
+    if (!c.pit) {
+      if (c.done || s > Q.wall || s < Q.wall - 330) { c.asked = false; return null; }
+      if (!c.player && !c.asked) { c.asked = true; c.want = this.decide(c); }
+      const lat = v.pr.lat * Q.side, into = !Q.kerbside && c.player && this.T.lane[v.pr.i] === 1 && lat > this.T.half + 2.4 && s > Q.enter + 12, brake = Math.max(0, v.vx * v.vx - Q.limit * Q.limit) / 13;
+      if (!into && !(c.want && s > Math.min(Q.enter - 14, Q.wall - 26 - brake))) return null;
+      c.pit = { phase: 'in', from: s, lat: v.pr.lat * Q.side, at: this.boxAt(c), t: 0, need: 0, serve: this.allowed(c) }; if (!c.plan || !c.player) c.plan = this.advice(c); this.log.push({ c, k: c.pit.serve ? 'entra' : 'cerrado' });
+    }
+    const P = c.pit; v.sim.absent = s > Q.wall && s < Q.end && (!Q.kerbside || P.phase === 'stop'); /* ya en la calle nadie choca con nadie: van despacio y en fila */ if (P.phase === 'stop') return this.serve(c, dt);
+    const edge = this.T.half - 1.5, lane = x => { if (P.phase === 'in') { const y = x < Q.wall ? P.lat + (Q.fast - P.lat) * ease((x - Math.max(P.from, Q.enter - 4)) / (Q.wall - Math.max(P.from, Q.enter - 4))) : Q.fast; return P.serve ? y + (Q.box - y) * ease((x - P.at + 27) / 20) : y; } const y = Q.box + (Q.fast - Q.box) * ease((x - P.at - 3) / 17), z = P.serve ? y : Q.fast; return z + (edge - z) * ease((x - Q.end) / (Q.leave - Q.end)); };
+    if (P.phase === 'in' && !P.serve && s > Q.first) P.phase = 'out';
+    const sp = Math.max(2, v.vx), look = 5 + sp * .42, q = this.T.at((v.pr.s + look) % this.T.len, lane(s + look) * Q.side), dx = q.x - v.x, dz = q.z - v.z, ct = Math.cos(v.th), st = Math.sin(v.th), lx = ct * dx + st * dz, ly = -st * dx + ct * dz, lm = v.steerLimit(), delta = clamp(Math.atan(2 * v.p.L * ly / (lx * lx + ly * ly)) * 1.05, -lm, lm);
+    let tv = s > Q.end && P.phase === 'out' ? 99 : s < Q.wall ? Math.sqrt(Q.limit * Q.limit + 13 * (Q.wall - s)) : Q.limit; const d = P.at - s; if (P.phase === 'in' && P.serve) { tv = Math.min(tv, Math.sqrt(2 * 4 * Math.max(0, d - .25)) + .25); if (d < .9 && v.speed < 1.2) { P.phase = 'stop'; P.t = 0; P.need = this.time(c, c.plan); P.fuel0 = c.fuel; v.hold = true; this.log.push({ c, k: 'para' }); return { throttle: 0, brake: 1, delta: 0 }; } }
+    for (const o of R.cars) if (o !== c && !o.out && o.pit?.phase !== 'stop') { const g = this.rel(o.v.pr.s) - s, l = Math.abs(o.v.pr.lat - v.pr.lat); if (g > 0 && g < 16 && l < 2.1) tv = Math.min(tv, Math.max(0, (g - 5.6) * 1.3)); } // no se come al de delante
+    if (P.phase === 'out' && s >= Q.leave - 4 && s < Q.leave + 200) { c.pit = null; c.want = false; c.plan = null; if (c.ai) { c.ai.off = v.pr.lat; c.ai.mp = v.prog; c.ai.mt = R.t; c.ai.stuck = c.ai.rev = 0; } v.sim.absent = false; this.log.push({ c, k: 'sale' }); }
+    const e = tv - v.vx; return { throttle: clamp(.25 + e * .5, 0, 1) * (e > -.2 ? 1 : 0), brake: e < -.4 ? clamp(-e * .35, 0, 1) : 0, delta };
+  }
+  /** Parado en su box. */
+  serve(c, dt) {
+    const P = c.pit, p = c.plan, v = c.v; P.t += dt; if (p.fuel) c.fuel = Math.min(1, P.fuel0 + p.fuel * Math.min(1, P.t / Math.max(.1, p.fuel * TIME.fuel)));
+    if (P.t < P.need) return { throttle: 0, brake: 1, delta: 0 };
+    if (!P.done) { P.done = true; if (p.tyres) { v.shoes(p.build || v.build, p.worn || 0); c.shod = p; } if (p.fix !== 'no') this.mend(c, p.fix); c.stops++; this.log.push({ c, k: 'listo', p }); }
+    if (!this.Q.kerbside && P.t < P.need + 4 && this.R.cars.some(o => { if (o === c || !o.pit || o.pit.phase === 'stop') return false; const g = this.rel(o.v.pr.s) - this.rel(v.pr.s); return g < 3 && g > -17; })) return { throttle: 0, brake: 1, delta: 0 }; // deja pasar al que viene
+    P.phase = 'out'; v.hold = false; return { throttle: .3, brake: 0, delta: 0 };
+  }
+  /** Arreglo de boxes: aguanta la carrera, pero el golpe se paga después en el taller (`scars`). */
+  mend(c, how) { const d = c.v.sim.damage; c.scars = joined(c.scars, d.save()); for (const k of how === 'todo' ? ['engine', 'suspension', 'body', 'glass'] : ['engine', 'suspension']) d.repair(k); if (c.broken) { c.broken = false; this.log.push({ c, k: 'pieza' }); } }
+  /** Gasto de cada paso: gasolina según el gas y, en las largas, las gomas más deprisa. */
+  use(c, dt) {
+    if (!this.long || c.done || c.pit?.phase === 'stop') return; const v = c.v; c.fuel = Math.max(0, c.fuel - Math.abs(v.vx) * dt / (this.cap * this.T.len) * (.66 + .5 * v.thr)); v.sim.fuel = c.fuel > 0 ? 1 : .24;
+    for (const t of v.sim.tyres) { const w = t.wear, was = t.w0 ?? w; if (w > was) t.wear = Math.min(1, w + (w - was) * (WEAR - 1)); t.w0 = t.wear; }
+  }
+}
+/** Junta dos listas de daños quedándose con lo peor de cada zona. */
+function joined(a, b) { if (!a) return b; const L = b.slice(0, SAVED).map((v, i) => Math.max(v, a[i] || 0)); return [...L, ...(a.length > SAVED ? a.slice(SAVED) : b.slice(SAVED))]; }
+/** Los daños con los que acaba un coche: los que se ven y los que en boxes solo se apañaron. */
+export function scarsOf(c) { const now = c.v.sim.damage.save(); if (!c.scars) return now; const d = new Damage(); d.load(joined(c.scars, now)); return d.save(); }

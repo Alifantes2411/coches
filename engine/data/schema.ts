@@ -45,6 +45,10 @@ export interface WeatherSpec {
   fog: number; cloud: number; // solo aspecto, 0..1
   snow?: number; // nieve en el suelo y cayendo, 0..1
 }
+/** `monte`: bajo una colina; `galeria`: abierto por un lado, contra los aludes; `madera`: puente cubierto de tablas. */
+export type TunnelKind = 'monte' | 'galeria' | 'madera';
+/** `piedra`: arcos de piedra; `hormigon`: viaducto; `acero`: celosía; `rojo`: barandas de madera lacada. */
+export type BridgeKind = 'piedra' | 'hormigon' | 'acero' | 'rojo';
 export interface TrackData {
   id: string; name: string; description: string;
   halfWidth: number; // m
@@ -62,6 +66,9 @@ export interface TrackData {
   street?: boolean; // calle de ciudad: asfalto de muro a muro
   widths?: [number, number, number, number][]; // anchos propios por tramo: [parte de la vuelta, media calzada, m a la barrera izq., a la dcha.]; manda sobre `verge`
   paved?: [number, number][]; // tramos peatonales, de losa y sin pintura: de qué parte a qué parte de la vuelta
+  tunnels?: [number, number, TunnelKind][]; // túneles: de qué parte a qué parte de la vuelta, y de qué clase
+  bridges?: [number, number, BridgeKind][]; // puentes por los que pasa la pista, igual
+  base?: string; // si es una variante, el circuito del que sale
   verge?: [number, number]; // m del eje a la barrera en recta, y lo que se ensancha por fuera de las curvas
 }
 export interface SimulationData {

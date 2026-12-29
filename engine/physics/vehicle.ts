@@ -48,7 +48,7 @@ export class Vehicle {
   readonly aero: AeroForces = { drag: 0, downFront: 0, downRear: 0 };
   readonly absLevel = new Float64Array([1, 1, 1, 1]);
   /** Multiplicadores externos: rebufo (aire) y potencia. */
-  draft = 1; powerScale = 1; brakeScale = 1;
+  draft = 1; fuel = 1; /* × potencia: sin gasolina, el motor da tirones */ powerScale = 1; brakeScale = 1;
   /** Aire sucio, 0..1: va pegado a otro coche, el morro se aligera y los frenos respiran peor. */
   wake = 0;
   /** Aire revuelto, 0..1, y el que llega de costado ahora mismo dentro de la estela (m/s, + derecha). */
@@ -83,6 +83,12 @@ export class Vehicle {
   private readonly hub: Vec3[]; private readonly force: Vec3[]; // m desde el CdG, N
   private readonly t0 = vec3(); private readonly t1 = vec3(); private readonly dir = vec3(); private readonly side = vec3();
   private readonly plane = vec3(); private readonly moment = vec3();
+
+  /** Cambia las cuatro gomas por las de otra ficha del mismo coche. */
+  refit(q: VehicleParams, worn = 0): void {
+    (this.params.front as { tyre: typeof q.front.tyre }).tyre = q.front.tyre; (this.params.rear as { tyre: typeof q.rear.tyre }).tyre = q.rear.tyre;
+    this.tyres.forEach((t, i) => t.swap(this.axle(i).tyre, worn));
+  }
 
   constructor(readonly params: VehicleParams, readonly assists: AssistParams, arcade: ArcadeParams | null = null) {
     this.arcade = arcade && new Arcade(arcade); this.crash = arcade ? CRASH.arcade : CRASH.real; this.hull = new Hull(params);
@@ -322,7 +328,7 @@ export class Vehicle {
       throttle = this.assists.autoBlip && engine.speed < Math.min(wanted, p.engine.redline) * 0.98 ? 0.85 : 0;
     }
     engine.update(throttle, true, dt);
-    engine.torque = engine.torque > 0 ? engine.torque * this.powerScale * this.damage.power * (this.arcade ? this.arcade.p.power : 1) : engine.torque;
+    engine.torque = engine.torque > 0 ? engine.torque * this.powerScale * this.fuel * this.damage.power * (this.arcade ? this.arcade.p.power : 1) : engine.torque;
     let engage = box.engagement * (1 - clutchPedal);
     if (this.assists.autoClutch && !p.gearbox.direct) {
       const idle = p.engine.idle, input = Math.abs(driveline.inputSpeed(this.wheelSpin, box.ratio));

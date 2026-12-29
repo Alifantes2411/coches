@@ -2,6 +2,7 @@
 import { gripMap, makeWeather, speedProfile } from './trackdata.js';
 import { GREEN, Vehicle } from './vehicle.js';
 import { PUSH, RIVAL } from './conduccion.js';
+import { Pits } from './boxes.js';
 import { LENGTHS, cleanLength } from './duracion.js';
 import { SIMULATION, TRACKS, TrackGround, VehicleStage, WallStage, World } from '../engine/index.ts';
 /** Vueltas de cada circuito: los tramos de rally son más largos. */
@@ -25,7 +26,7 @@ const TRAIL = 48, STEP = 2, REACH = 72, smooth = (a, b, x) => { const t = Math.m
 const CALM = { near: 1, room: 1, late: 1, err: 0, wet: 1, block: 0, nerve: 0, fold: 0, rage: 0, late2: 0, tow: .7, wait: 0, dive: .03, solo: 0, read: .6 };
 export const LEVELS = [['easy', 'Fácil'], ['normal', 'Normal'], ['hard', 'Difícil']];
 export class Race {
-  constructor(track, entries, laps = lapsOf(track.data.id), level = 'normal', weather, arcade = null, rules = null) { this.notes = []; // rules: {knock: [primera, cada]} en las de eliminación; arcade: ajustes del jugador en esa conducción, o nada en la realista; entries: [{model, player}]; level: dificultad; weather: id del clima
+  constructor(track, entries, laps = lapsOf(track.data.id), level = 'normal', weather, arcade = null, rules = null) { this.notes = []; // rules: {knock: [primera, cada]} en las de eliminación, {pits: 'larga' | 'grave'} si hay boxes; arcade: ajustes del jugador en esa conducción, o nada en la realista; entries: [{model, player}]; level: dificultad; weather: id del clima
     this.T = track; this.laps = laps; this.level = level; this.t = 0; this.state = 'grid'; this.count = -1; this.lights = 0; this.finished = 0; this.weather = weather?.update ? weather : makeWeather(weather); /* o el tiempo de otra carrera, para correr a la vez con el mismo */ this.weatherId = weather || 'despejado'; this.knock = rules?.knock ? { at: rules.knock[0], each: rules.knock[1] } : null; if (this.knock) this.laps = 99; this.endless = !!rules?.endless; if (this.endless) this.laps = 999;
     const ground = new TrackGround(track, this.weather.materials, this.weather); this.world = new World(ground, SIMULATION.substeps, [new VehicleStage(), new WallStage(track)]);
     this.world.onContact = c => { const A = this.cars[c.vehicle].v, B = c.other >= 0 ? this.cars[c.other].v : null, h = Math.min(1, c.impactSpeed / (B ? 7 : 9)); A.hit = Math.max(A.hit, h); A.hitSide = c.side; if (B) { B.hit = Math.max(B.hit, h); if (c.impactSpeed > 1.8) { const a = this.cars[c.vehicle], b = this.cars[c.other]; for (const [p, q] of [[a, b], [b, a]]) if (this.t - (p.touchAt[q.idx] ?? -9) > 1.5) { p.touch[q.idx] = (p.touch[q.idx] || 0) + 1; p.touchAt[q.idx] = this.t; } } } }; // `touch`: golpes de cada uno con cada uno
@@ -34,7 +35,7 @@ export class Race {
       const c = { v, player: !!e.player, idx: i, laps: 0, lapStart: 0, lapT: 0, last: 0, best: 0, total: 0, done: false, pos: i + 1, ai: null, lastS: v.pr.s, times: [], trace: [], touch: [], touchAt: [], trail: new Float64Array(TRAIL * 3).fill(NaN), pull: new Float64Array(entries.length), ram: 0, hole: Math.min(1.08, Math.max(.86, Math.sqrt(v.sim.params.aero.cdA / .68))) }; // `hole`: un coche grande abre más hueco
       if (!e.player) { const k = e.hands?.k ?? skillOf(level, e.rank, entries.length - (entries.some(q => q.player) ? 1 : 0)); c.ai = { off: v.pr.lat, k, mood: e.hands?.temper || CALM, slip: 0, next: 4 + i * 2.3, map: null, prof: null, t: i * 1.7, stuck: 0, rev: 0, press: 0, mad: 0, was: 0, foe: !!e.hands?.foe, start: e.hands?.start ?? .5, clock: 0 }; this.pace(c); }
       return c;
-    });
+    }); this.pits = rules?.pits && !this.knock && !this.endless ? new Pits(this, rules.pits) : null;
   }
   /** Segundos que lleva perdidos `c` respecto al primero, medidos en el mismo punto de la pista. */
   gap(c) { const a = this.order[0]; if (a === c) return 0; if (c.done && a.done) return c.total - a.total; const t = a.trace[Math.floor(c.v.prog / 10)]; return t === undefined ? 0 : Math.max(0, this.t - t); }
@@ -69,7 +70,7 @@ export class Race {
     for (const c of this.cars) {
       if (c.out && !c.player) { c.v.control({ throttle: 0, brake: 1, delta: 0 }); continue; } // eliminado: se queda donde está hasta que se lo llevan
       this.leave(c); this.slipstream(c, dt);
-      c.v.control(!c.player || c.done ? this.drive(c, dt) : input);
+      c.v.control(this.pits?.control(c, dt) || (!c.player || c.done ? this.drive(c, dt) : input)); this.pits?.use(c, dt);
     }
     this.world.tick(dt);
     for (const c of this.cars) {
@@ -112,8 +113,8 @@ export class Race {
     const idx = Math.floor((S + look) / T.ds) % T.N; let line = T.racing.off[idx], cap = 99;
     // tráfico
     let want = line, avoiding = false; const HALF = T.w[v.pr.i], lim = T.room[v.pr.i] - 1.05, turnIn = this.bend(idx, sp), read = M.read ?? .6, run = this.t > 6 && sp > 18 ? this.ahead(c, sp) : 0, last = this.laps - c.laps <= 1 || !!end; let mate = null, mateGap = 60;
-    if (run > 40 && M.tow) for (const o of this.cars) if (o !== c && !o.out) { const g = o.v.prog - v.prog - Math.max(0, p.half + o.v.p.half - 3.9); if (g > 4.8 && g < mateGap && Math.abs(o.v.pr.lat - v.pr.lat) < 5 && o.v.vx > sp - 9) { mate = o; mateGap = g; } } // de quién coger el rebufo
-    for (const o of this.cars) if (o !== c && !o.out) {
+    if (run > 40 && M.tow) for (const o of this.cars) if (o !== c && !o.out && !o.pit) { const g = o.v.prog - v.prog - Math.max(0, p.half + o.v.p.half - 3.9); if (g > 4.8 && g < mateGap && Math.abs(o.v.pr.lat - v.pr.lat) < 5 && o.v.vx > sp - 9) { mate = o; mateGap = g; } } // de quién coger el rebufo
+    for (const o of this.cars) if (o !== c && !o.out && !o.pit) {
       const g = o.v.prog - v.prog, raw = ((g + L * 1.5) % L) - L / 2, long = Math.max(0, p.half + o.v.p.half - 3.9), gap = Math.sign(raw) * Math.max(0, Math.abs(raw) - long) /* entre dos coches largos hay menos sitio */, dl = o.v.pr.lat - v.pr.lat, rel = v.vx - o.v.vx;
       if (Math.abs(gap) < 4.8) { if (Math.abs(dl) < 2.6) { want = clamp(v.pr.lat - Math.sign(dl || 1) * (2.7 - Math.abs(dl)), -lim, lim); avoiding = true; } else if (Math.sign(want - v.pr.lat) === Math.sign(dl) && Math.abs(want - o.v.pr.lat) < 2.4) { want = clamp(o.v.pr.lat - Math.sign(dl) * 2.4, -lim, lim); avoiding = true; } }
       else if (gap < 0 && gap > -Math.max(13, sp * .45) && o.v.vx > v.vx - 3) {
