@@ -13,6 +13,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 | Modo carrera: pantallas | src/ui-hub.js, src/ui-carrera.js, src/ui-semana.js, src/ui-previa.js, src/ui-datos.js |
 | Rivales, clasificación mundial, puntos | src/mundo.js, src/historia.js, src/enemigo.js, src/numeros.js, src/valoracion.js |
 | Fama, prensa y patrocinadores | src/fama.js, src/entrevistas.js, src/patrocinio.js, src/ui-patro.js |
+| Equipo contratado, consejos, radio y correo | src/plantilla.js (puestos y ventajas), src/personal.js, src/consejos.js, src/radio.js, src/correo.js, src/ui-equipo.js, src/ui-correo.js |
 | Piezas, tuning, precios y grados | src/tienda.js, src/ui-taller.js, src/parts.js, src/aspecto.js, src/grados.js, src/escaparate.js |
 | Averías, recambios y neumáticos | src/almacen.js, src/mantenimiento.js, src/workshop.js, src/ui-almacen.js, src/tyres.js |
 | Carrera: parrilla, salida, IA, adelantamientos | src/race.js, src/line.js, src/drivers.js |
@@ -97,7 +98,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `src/ciudades.js` 79 l. Las ciudades calcadas de la realidad: plano de OpenStreetMap (© sus colaboradores, ODbL) y relieve de los Terrain Tiles, que prepara tools/recursos/ciudades.py. Aquí se levantan el terreno,… **Tiene:** cercano, terreno, levantar
 - `src/clima.js` 32 l. El clima de cada circuito según la época del año: temperatura y lluvia de enero y de julio en su sitio de verdad, y de ahí el cielo de cada semana. Con frío, la lluvia cae en forma de… **Tiene:** tempOf, oddsOf, skyOf, seasonOf
 - `src/conduccion.js` 15 l. Los dos tipos de conducción, iguales en todo el juego: con el mismo coche se conduce lo mismo en una carrera suelta que en el modo carrera. En el juego libre se cambia en Opciones; en el… **Tiene:** DRIVES, cleanDrive, DRIVE_NOTE, FAIR, PUSH, PREP, arcadeFrom, RIVAL
-- `src/consejos.js` 69 l. Lo que aconseja el personal contratado antes de correr: el tiempo, las ruedas, los recambios, el coche, las curvas, los rivales y las marcas. Cuanto más nivel, más cosas cuenta y con menos… **Tiene:** ERR, corners, howTo, track, cornerName, cornerText, BEAT, rivals, bestParts, report
+- `src/consejos.js` 71 l. Lo que aconseja el personal contratado antes de correr: el tiempo, las ruedas, los recambios, el coche, las curvas, los rivales y las marcas. Cuanto más nivel, más cosas cuenta y con menos… **Tiene:** ERR, corners, howTo, track, cornerName, cornerText, BEAT, HOLD, rivals, bestParts, report
 - `src/correo.js` 62 l. El correo del modo carrera: una sola bandeja donde entra todo. Patrocinadores, fama, contratos del equipo, compras y sucesos con respuesta, que tienen consecuencias. Sin dependencias… **Tiene:** KINDS, MOST, newMail, post, waiting, find, drop, readAll, EVENTS, answers, answer, happen, welcome, eventDone, season, week, clean
 - `src/dorsales.js` 25 l. Dorsales del campeonato: cada piloto lleva el suyo, del 1 al 999, y no hay dos iguales. Cada temporada se elige entre los que quedan libres. **Tiene:** LAST, owners, deal, shuffle, pending, isFree, take
 - `src/drivers.js` 61 l. Pilotos inventados: nombre y apellido al azar según el país, y su bandera dibujada. Sin dependencias gráficas. **Tiene:** NATIONS, flag, makeDrivers
@@ -350,7 +351,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `tools/eje.mjs` 4 l. node tools/run.mjs eje <pista.json>: el eje que de verdad traza el motor con esa pista, un punto cada dos metros. Lo usa recursos/zaragoza.py para medir los anchos donde caen y no donde los…
 - `tools/encaje-pagina.js` 6 l. La página de tools/encaje.mjs: carga un coche como el juego y prueba en él cada pieza.
 - `tools/encaje.mjs` 12 l. Prueba cada pieza de tuning en cada coche y guarda en src/encaje.js las que no encajan: node tools/encaje.mjs [coche,…: solo enseña] [--comprueba: falla si el archivo no está al día]
-- `tools/equipo.mjs` 52 l. Pruebas del personal contratado y del correo: requisitos por categoría, negociación, sueldos, descuentos, compras automáticas, consejos y sucesos, y que las partidas de antes se abran…
+- `tools/equipo.mjs` 58 l. Pruebas del personal contratado y del correo: requisitos por categoría, negociación, sueldos, descuentos, compras automáticas, consejos y sucesos, y que las partidas de antes se abran…
 - `tools/escritorio.mjs` 28 l. Prepara el programa para Windows: node tools/escritorio.mjs → dist/instalador/The-Last-Tenth-<versión>-Instalador.exe. Necesita makensis (paquete nsis). Con «linux» deja solo la carpeta…
 - `tools/fama.mjs` 27 l. Tu fama: cuánto se tarda en ganarla según cómo corras, los actos con aficionados y las entrevistas.   node tools/run.mjs fama
 - `tools/feel.mjs` 111 l. Pruebas de las sensaciones al volante, sin navegador: npm test, o suelto con
@@ -367,7 +368,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `tools/imagen.mjs` 40 l. Banco de pruebas de la imagen: siempre los mismos puntos, para comparar antes y después. **Tiene:** SCENES
 - `tools/kits.mjs` 7 l. Monta en los 128 coches cada pieza de carrocería (alerones, faldones, capós…) y comprueba que ninguna falla: node tools/kits.mjs [trozo] [de cuántos]
 - `tools/lista.mjs` 4 l. Todos los coches con su color y su aspecto de fábrica, para tools/carteles.mjs
-- `tools/mapa.mjs` 37 l. Hace MAPA.md, el índice del código: qué es cada archivo y qué exporta. Lo rehace `npm run build`; con --comprueba solo avisa si está viejo (lo usa npm test) **Tiene:** mapa
+- `tools/mapa.mjs` 38 l. Hace MAPA.md, el índice del código: qué es cada archivo y qué exporta. Lo rehace `npm run build`; con --comprueba solo avisa si está viejo (lo usa npm test) **Tiene:** mapa
 - `tools/muestra.js` 22 l. Banco de coches ya horneados (solo desarrollo): los carga como el juego y los retrata con el aspecto que se pida. **Tiene:** load, look, driver, shot, CARS, MODELS
 - `tools/muestra.mjs` 10 l. node tools/muestra.mjs <salida.png> <id,…|marca|todos> <vista,…> [ancho] [aspecto JSON o lista de aspectos]: hoja de coches horneados tal como salen en el juego
 - `tools/mundo.mjs` 69 l. Pruebas del mundo de pilotos: clasificación de un año, categorías, torneos por países, fase de ascenso, jóvenes, retiradas y carácter en pista. node tools/run.mjs mundo [reales]

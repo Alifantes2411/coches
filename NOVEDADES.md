@@ -1,5 +1,24 @@
 # Novedades
 
+## 1.17.6
+
+**Tu equipo, con contratos**
+- Hay un apartado nuevo, Equipo, desde el que se lleva todo. Empiezas con la familia y puedes contratar a profesionales para siete puestos: jefe de equipo, neumáticos, compras, mecánicos, pista, rivales y prensa.
+- Cada persona tiene un nivel, de aprendiz a leyenda, un carácter y un ánimo. Cobra cada mes, y su contrato se renueva o se acaba. Puedes subirle el sueldo, pagarle un curso, invitar a cenar al equipo o despedir.
+- No se consigue un gran equipo de golpe. En Amateur caben dos contratados, en Turismo cuatro y en Élite siete, y los mejores solo trabajan en Élite.
+- Antes de hablar contigo miran tu prestigio: tu categoría, tu puesto, tu fama y tu habilidad. A partir de experto hay que negociar sueldo, primas y duración, con argumentos que tienen que ser verdad y sin agotarles la paciencia.
+
+**Consejeros**
+- Antes de cada carrera te dicen qué tiempo hará, qué ruedas y recambios llevar, dónde frenar y a cuánto coger cada curva, y cómo ganar a cada rival. Con poco nivel dicen poco y se equivocan; con mucho, dan más detalle y aciertan.
+- En carrera te hablan por la radio. Se apaga desde Equipo.
+
+**Menos gasto y menos trabajo**
+- Según a quién tengas, reparar, las piezas y los neumáticos salen más baratos, las ruedas duran más, hay más horas de taller y los patrocinadores pagan más.
+- Las reparaciones y las compras se pueden encargar: tú pones el presupuesto de la semana, el dinero que no se toca y cuántos recambios quieres tener siempre.
+
+**Correo**
+- Todo llega a un solo buzón: patrocinadores, fama, contratos, compras, competición y sucesos. Muchos se contestan, y lo que respondas tiene consecuencias. Si no contestas en tres semanas, se pierde.
+
 ## 1.17.5
 
 **Trabajar en el taller**
