@@ -45,14 +45,17 @@ export class Pieza {
 }
 const GLASS = '#0b1218', GL = { r: .06, m: .35 }, CHROME = { r: .16, m: 1 }, DARK = '#1b1d21', LAMP = { r: .15, e: .25 };
 
-/** Material común. Los bajos cogen polvo, las caras altas algo de churrete, y lo metálico pierde brillo por zonas. */
+/** Material común. Los bajos cogen polvo, las caras altas algo de churrete, y lo metálico pierde brillo por zonas. De cerca, lo áspero (madera, lona, pelo, piedra) tiene grano con relieve, la chapa ondula y el metal va cepillado. */
 export function circoMat(map, night) {
   const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 1, metalness: 1, side: THREE.DoubleSide }); m.onBeforeCompile = s => { s.uniforms.uLuz = { value: night ? 5 : 1 };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aS; varying vec3 vS, vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS = aS; vO = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uLuz; varying vec3 vS, vO; float hx(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
       float nx(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(hx(i), hx(i + vec3(1,0,0)), f.x), mix(hx(i + vec3(0,1,0)), hx(i + vec3(1,1,0)), f.x), f.y), mix(mix(hx(i + vec3(0,0,1)), hx(i + vec3(1,0,1)), f.x), mix(hx(i + vec3(0,1,1)), hx(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float su = nx(vO * vec3(1.7, .45, 1.7)) * .6 + nx(vO * vec3(7., 1.1, 7.)) * .4, lo = smoothstep(1.3, .1, vO.y) * (1. - step(12., length(vO.xz))), pv = clamp(lo * (.25 + .5 * su) + .10 * smoothstep(.55, .85, su), 0., .6); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.21, .175, .13), pv * .55);`)
+        float su = nx(vO * vec3(1.7, .45, 1.7)) * .6 + nx(vO * vec3(7., 1.1, 7.)) * .4, lo = smoothstep(1.3, .1, vO.y) * (1. - step(12., length(vO.xz))), pv = clamp(lo * (.25 + .5 * su) + .10 * smoothstep(.55, .85, su), 0., .6); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.21, .175, .13), pv * .55);
+        float gz = 1. - smoothstep(10., 34., length(vViewPosition)), as = smoothstep(.62, .85, vS.x) * (1. - vS.y), gh = 0.; if (gz > 0.) { float g1 = nx(vO * vec3(21., 9., 21.)), g2 = nx(vO * vec3(63., 27., 63.)); gh = as * (g1 * .0075 + g2 * .0035) + (1. - as) * (nx(vO * vec3(2.3, 1.9, 2.3)) * .010 + vS.y * nx(vO * vec3(6., 150., 6.)) * .0008); diffuseColor.rgb *= 1. + gz * (as * ((g1 - .5) * .42 + (g2 - .5) * .30) - (1. - as) * .05 * g2); }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        if (gz > 0.) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), rx = cross(sy, normal), ry = cross(normal, sx); float dt = dot(sx, rx) * faceDirection; vec3 gr = sign(dt) * (dFdx(gh) * rx + dFdy(gh) * ry); normal = normalize(mix(normal, normalize(abs(dt) * normal - gr), gz)); }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vS.x + .22 * pv + .10 * (su - .5), .04, 1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vS.y * (1. - pv);')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * vS.z * uLuz;'); }; m.customProgramCacheKey = () => 'circo'; return m;
 }
