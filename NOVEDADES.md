@@ -1,5 +1,15 @@
 # Novedades
 
+## 1.18.2
+
+**Seis coches nuevos, de 515 a 695 CV**
+- De rally: Ilmari Ukkonen, con batería de faros, y Cierzo Moncayo, para la arena.
+- Deportivos: Kronwerk Zirkel Sturm, Kazeno Ryujin, Wexcombe Goshawk y Aldori Cometa.
+- Hechos por piezas, como los demás: puertas, capó, cristales y ruedas se abren, se rompen y se sueltan. Con mejoras llegan a 825 CV, y de ahí no pasan.
+
+**Categorías**
+- Turismos admite ahora hasta 300 CV. Amateur sigue en 100 y Élite, sin límite.
+
 ## 1.18.1
 
 **Averías en carrera**

@@ -21,6 +21,8 @@
 
 ## Si hay que cambiar un coche
 
+Un coche suelto o nuevo se exporta con `comun.py --sueltos CARPETA id…`, que no toca las piezas comunes (así entraron los seis de la 1.18.2; ya son 134). Para rehacerlos todos:
+
 Se construye con `lote.py`, se exportan **los 128** con `comun.py` (comparten piezas) y se vuelven a subir solo los `.glb.gz` que hayan cambiado.
 
 # Integración: todo lo que el juego hace hoy con un coche
