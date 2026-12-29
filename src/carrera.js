@@ -14,7 +14,7 @@ import * as DOR from './dorsales.js';
 import * as FAMA from './fama.js';
 import * as FOE from './enemigo.js';
 import * as CARE from './mantenimiento.js';
-import * as BOX from './almacen.js'; import * as TEAM from './familia.js'; import { cleanResets } from './reinicios.js'; import * as STAFF from './personal.js'; import * as MAIL from './correo.js'; import * as TIPS from './consejos.js';
+import * as BOX from './almacen.js'; import * as TEAM from './familia.js'; import { cleanResets } from './reinicios.js'; import * as STAFF from './personal.js'; import * as MAIL from './correo.js'; import * as TIPS from './consejos.js'; import * as SELL from './ventas.js'; import * as DEBT from './apuros.js';
 import * as TAR from './tareas.js'; import * as SPON from './patrocinio.js';
 import { GRADES, NEED, RISE, gradeAt, gradeOf, needFor, partNeed } from './grados.js';
 import { YEAR, dateOf, from48 } from './calendario.js'; import * as CAL from './calendario.js';
@@ -22,7 +22,7 @@ import { cleanLength } from './duracion.js';
 import { CLASSES, catOf, classOf, classText, nextCat, prevCat } from './mundo.js';
 export { NOTE as TYRE_NOTE } from './tyres.js';
 export { TASKS, TRADE_OF, act, actGain, aimName, costOf, endJob, jobs, scout, scouted, startJob, taskBlocked, tasksNow, wage } from './tareas.js';
-export { STAFF, MAIL, TIPS, TEAM, BOX, CARE, DOR, CLASSES, YEAR, catOf, classOf, classText, nextCat, prevCat };
+export { SELL, DEBT, STAFF, MAIL, TIPS, TEAM, BOX, CARE, DOR, CLASSES, YEAR, catOf, classOf, classText, nextCat, prevCat };
 export { START }; // € para empezar: da para elegir entre cinco coches
 export { carPrice, limitOf, brandOf, brands };
 M.setShop(limitOf, listPrice); // la economía de los rivales va aparte de la tuya
@@ -65,7 +65,7 @@ const legal = (id, b, cat) => { const q = PARTS.cleanBuild(id, b); return q && p
 
 // ---------- partida ----------
 export const arcadeIn = C => C.drive === 'arcade';
-export const newCareer = () => ({ lim: '100-250', stat: NUM.newStat(), form: VAL.newForm(), yr: YEAR, length: 'corta', resets: 0, money: START, model: null, owned: {}, builds: {}, colors: {}, looks: {}, cups: {}, races: 0, wins: 0, pilot: null, season: 1, week: 0, acts: ACTS, ran: [], prep: TAR.newPrep(), fame: 0, buzz: 0, talk: FAMA.newTalk(), deals: [], offers: [], brands: {}, pts: [], tours: { P: 0, T: 0, X: 0 }, best: 0, cat: 'P', lic: [], end: null, world: null, numAt: 0, drive: 'real', care: {}, box: { lv: 0, p: {} }, sets: {}, dmg: {}, paid: {}, foe: null, rub: {}, laps: {}, tempo: 0, team: TEAM.newTeam(), staff: STAFF.newStaff(), mail: MAIL.newMail() });
+export const newCareer = () => ({ lim: '100-250', stat: NUM.newStat(), form: VAL.newForm(), yr: YEAR, length: 'corta', resets: 0, money: START, model: null, owned: {}, builds: {}, colors: {}, looks: {}, cups: {}, races: 0, wins: 0, pilot: null, season: 1, week: 0, acts: ACTS, ran: [], prep: TAR.newPrep(), fame: 0, buzz: 0, talk: FAMA.newTalk(), deals: [], offers: [], brands: {}, pts: [], tours: { P: 0, T: 0, X: 0 }, best: 0, cat: 'P', lic: [], end: null, world: null, numAt: 0, drive: 'real', care: {}, box: { lv: 0, p: {} }, sets: {}, dmg: {}, paid: {}, foe: null, rub: {}, laps: {}, tempo: 0, team: TEAM.newTeam(), staff: STAFF.newStaff(), mail: MAIL.newMail(), ads: {}, owed: 0 });
 /** Partidas de cuando el año tenía 48 semanas: cada fecha pasa a la que le toca en el de 52. */
 function modern(raw) {
   if (raw.yr === YEAR) return raw; let R; try { R = structuredClone(raw); } catch { return raw; } const L = v => Array.isArray(v) ? v.filter(Array.isArray) : [], go = v => L(v).forEach(q => { q[0] = from48(q[0]); }); if (Number.isFinite(R.week)) R.week = from48(R.week % 48); go(R.pts); if (R.end) R.end.abs = from48(R.end.abs); if (R.foe) R.foe.since = from48(R.foe.since); if (Array.isArray(R.ran)) R.ran = R.ran.map(k => typeof k === 'string' ? k.replace(/^([skdq])(\d+)/, (_, a, w) => a + from48(+w)) : k);
@@ -79,7 +79,7 @@ export function cleanCareer(raw, length) {
   for (const id in SHOP) if (Array.isArray(raw.owned?.[id])) {
     C.owned[id] = [...new Set(raw.owned[id].filter(p => typeof p === 'string' && (COST[p] || SLOTS.some(s => LOOK[s].list.some(q => p === `${s}:${q.id}`)))))]; const b = legal(id, raw.builds?.[id], raw.cat), l = cleanLook(fitLook(id, cleanLook(raw.looks?.[id]))); refund(C, id); if (b) C.builds[id] = b; if (l) C.looks[id] = l; if (/^#[0-9a-f]{6}$/i.test(raw.colors?.[id])) C.colors[id] = raw.colors[id];
   }
-  for (const t in raw.laps || {}) if (TRACKS[t] && raw.laps[t] > 10 && raw.laps[t] < 2000) C.laps[t] = +(+raw.laps[t]).toFixed(3); C.best = n(raw.best); C.care = CARE.cleanCare(raw.care, C.owned); BOX.clean(C, raw); for (const id in C.owned) if (n(raw.paid?.[id])) C.paid[id] = Math.min(n(raw.paid[id]), carPrice(id));
+  for (const t in raw.laps || {}) if (TRACKS[t] && raw.laps[t] > 10 && raw.laps[t] < 2000) C.laps[t] = +(+raw.laps[t]).toFixed(3); C.best = n(raw.best); C.care = CARE.cleanCare(raw.care, C.owned); BOX.clean(C, raw); SELL.clean(C, raw); C.owed = n(raw.owed); for (const id in C.owned) if (n(raw.paid?.[id])) C.paid[id] = Math.min(n(raw.paid[id]), carPrice(id));
   C.model = C.owned[raw.model] ? raw.model : Object.keys(C.owned)[0] || null; const known = !!catOf(raw.cat); C.cat = known ? raw.cat : C.model ? classOf(powerOf(C.model, C.builds[C.model])).id : 'P'; // una partida de antes de las licencias entra en la categoría de su coche
   C.lic = ['T', 'X'].filter(k => raw.lic?.includes?.(k) || C.cat === k || C.cat === 'X'); C.pts = (Array.isArray(raw.pts) ? raw.pts : []).filter(q => Array.isArray(q) && n(q[0]) === q[0] && n(q[1]) === q[1]).slice(-60).map(q => known ? [q[0], q[1], catOf(q[2]) ? q[2] : C.cat, Math.min(15, n(q[3], 8)), Math.min(12, n(q[4])), n(q[5], -1)] : [q[0], Math.round(q[1] * .4), C.cat, 8, 0]); for (const { id } of CLASSES) C.tours[id] = raw.tours ? n(raw.tours[id]) : C.pts.filter(q => q[2] === id).length; /* las de antes de los grados cuentan los torneos de su último año */
   const e = raw.end; C.end = e && catOf(e.cls) && n(e.place) ? { abs: n(e.abs), cls: e.cls, place: Math.min(25, n(e.place)), up: !!e.up, down: !!e.down } : null; if (C.pilot) { C.world = M.cleanWorld(raw.world, absOf(C), arcadeIn(C)); C.world.mine = C.pilot.num; C.numAt = n(raw.numAt); DOR.deal(C.world); C.foe = FOE.cleanFoe(raw.foe, absOf(C)); if (!C.world.ps.some(p => p.i === C.foe?.i)) C.foe = null; C.rub = FOE.cleanRub(raw.rub, C.world); } const old = { E: 'P', D: 'T', C: 'T', B: 'X', A: 'X' };
@@ -106,12 +106,10 @@ export function dropSave(cfg, i) { if (i === cfg.slot) { cfg.career = newCareer(
 /** No deja elegido un hueco libre si hay alguna partida empezada. */
 export function settle(cfg) { if (inUse(cfg.career)) return; const k = cfg.saves.findIndex(inUse); if (k >= 0) pickSave(cfg, k); }
 export function buyCar(C, id, color) { const p = carPrice(id); if (C.owned[id] || p > C.money) return false; C.money -= p; C.paid[id] = p; C.owned[id] = []; C.colors[id] = color; C.model = id; BOX.setsOf(C, id); if (C.pilot?.num) C.looks[id] = { ...stockLook(), num: C.pilot.num }; return true; }
-/** Lo que dan por un coche: el 60 % de su precio y el 35 % de lo que se le ha puesto. */
-/** Lo que costó: al vender se recupera una parte de eso. Los comprados antes de subir los precios costaron el precio de segunda mano. */
-const paidFor = (C, id) => C.paid?.[id] ?? listPrice(id);
-export const resale = (C, id) => Math.round((paidFor(C, id) * .6 + C.owned[id].reduce((n, p) => n + (COST[p] || lookCost(p)), 0) * .35) / 10) * 10;
-export function sellCar(C, id) { if (!C.owned[id] || garage(C).length < 2) return false; C.money += resale(C, id); for (const k of ['owned', 'builds', 'colors', 'looks', 'care', 'paid']) delete C[k][id]; BOX.drop(C, id); if (C.model === id) C.model = garage(C)[0]; return true; }
-const lookCost = key => { const [s, i] = key.split(':'); return LOOK[s] ? option(s, i).price : 0; };
+/** Lo que dan ahora por un coche (ventas.js). */
+export const resale = (C, id) => SELL.valueOf(C, id).total;
+/** Vende un coche. `price`: lo que paga un particular; sin él, lo que da el concesionario. `last`: deja vender el único que queda, para pagar deudas. */
+export function sellCar(C, id, { price, last } = {}) { if (!C.owned[id] || garage(C).length < 2 && !last) return false; C.money += price ?? resale(C, id); for (const k of ['owned', 'builds', 'colors', 'looks', 'care', 'paid', 'ads']) delete C[k][id]; BOX.drop(C, id); if (C.model === id) C.model = garage(C)[0] || null; if (garage(C).length < 2) C.ads = {}; return true; }
 
 // ---------- piloto ----------
 export const ORIGINS = {
@@ -139,7 +137,7 @@ export function nextWeek(C) {
   const mood = Object.fromEntries(C.deals.map(d => [d.name, d.sat])), cat = C.cat, was = C.world ? myRank(C).pos : 0; if (C.world) { const me = { ...meIn(C), pr: level0(C).pr }; M.live(C.world, absOf(C), false, me); if (me.fell) demote(C, me.fell, 0); DOR.deal(C.world, C.season); FOE.week(C, absOf(C), standing(C)); C.pts = C.pts.filter(q => q[0] >= absOf(C) + 1 - YEAR); }
   CARE.age(C); const raced = C.ran.length > 0, S = SPON.week(C, !!C.world && !!event(C) && !C.ran.includes('gp')), out = { pay: S.pay, ended: S.ended, deals: S.log, season: false }; C.money += S.pay; C.ran = []; C.acts = ACTS; C.prep.did = []; FAMA.week(C, raced);
   if (C.world && dateOf(absOf(C)).m !== dateOf(absOf(C) + 1).m) { const abs = absOf(C); M.HUM.mercado(C.world, abs, STAFF.market(C).map(q => ({ ...q, no: (C.staff.no[q.id] || 0) > abs })), (p, k, t, x, v) => M.report(C.world, abs, k, t, x, 'car', p.i)); } // quien no ha firmado contigo se va con otro
-  if (++C.week >= YEAR) { C.week = 0; C.season++; out.season = true; if (C.pilot) C.pilot.age = Math.min(99, C.pilot.age + 1); if (C.world) DOR.shuffle(C.world, C.season); } SPON.renew(C); if (C.world) { const lv = STAFF.skill(C, 'prensa'); if (lv > 2 && !C.offers.length && C.deals.length < 2 && absOf(C) % (6 - lv) === 0) C.offers = SPON.pitch(C).slice(0, lv - 2); const s = STAFF.week(C); out.staff = s.paid; out.gone = s.gone; if (STAFF.skill(C, 'ojeador') > 2) C.prep.scout = nextEvent(C).abs; if (cat !== C.cat) MAIL.season(C, false, catOf(C.cat).name); MAIL.welcome(C); MAIL.week(C, out, mood); STAFF.runAuto(C); out.wk = C.world.wk; out.pos = [was, myRank(C).pos]; NUM.week(C.stat, absOf(C), myRank(C), C.cat); out.moved = cat !== C.cat; FAMA.press(C, absOf(C), cat !== C.cat ? { kinds: ['baja'], odds: .8 } : { odds: absOf(C) - C.talk.at > 2 ? .2 : 0 }); } return out;
+  if (++C.week >= YEAR) { C.week = 0; C.season++; out.season = true; if (C.pilot) C.pilot.age = Math.min(99, C.pilot.age + 1); if (C.world) DOR.shuffle(C.world, C.season); } SPON.renew(C); if (C.world) { const lv = STAFF.skill(C, 'prensa'); if (lv > 2 && !C.offers.length && C.deals.length < 2 && absOf(C) % (6 - lv) === 0) C.offers = SPON.pitch(C).slice(0, lv - 2); const s = STAFF.week(C); out.staff = s.paid; out.gone = s.gone; if (STAFF.skill(C, 'ojeador') > 2) C.prep.scout = nextEvent(C).abs; if (cat !== C.cat) MAIL.season(C, false, catOf(C.cat).name); MAIL.welcome(C); MAIL.week(C, out, mood); SELL.week(C); STAFF.runAuto(C); out.wk = C.world.wk; out.pos = [was, myRank(C).pos]; NUM.week(C.stat, absOf(C), myRank(C), C.cat); out.moved = cat !== C.cat; FAMA.press(C, absOf(C), cat !== C.cat ? { kinds: ['baja'], odds: .8 } : { odds: absOf(C) - C.talk.at > 2 ? .2 : 0 }); } return out;
 }
 
 /** Lo que se queda sin hacer si la semana acaba ahora, de lo más a lo menos importante: [{k, icon, text}]. */
@@ -228,6 +226,10 @@ export const recordOf = (C, track, cls = C.cat) => M.recordOf(C.world?.rec, trac
 /** Apunta las vueltas de una carrera, [{p, t}] con p = 0 para ti, y cuenta en las noticias si cae el récord. */
 export function setLaps(C, track, L, cls = C.cat) { const b = L.filter(q => q.t > 0).sort((x, y) => x.t - y.t)[0]; if (!b || !C.world) return false; const p = b.p || meIn(C); if (!M.setRecord(C.world.rec, track, cls, M.holder(p, b.t), arcadeIn(C))) return false; M.BOOK.logRecord(C.world.h, absOf(C), track, cls, p, b.t); const N = C.world.news, k = N.findIndex(q => q.k === 'rec' && q.w === absOf(C) && q.img === 'pista:' + track); if (k >= 0) N.splice(k, 1); M.report(C.world, absOf(C), 'rec', `${M.nameOf(p)} bate el récord de ${M.placeOf(track)}`, `${M.clock(b.t)} con su ${CARS[p.m].name}, en ${catOf(cls).name}.`, 'pista:' + track, p.i || undefined); return true; }
 // ---------- licencias y fase de ascenso ----------
+/** Lo que dan por devolver una licencia: la mitad. Solo se vende si no hay para pagar, y primero la más alta. */
+export const licenseValue = k => LICENSE[k] / 2, topLicense = C => { const k = ['X', 'T'].find(k => C.lic.includes(k)); return k ? { id: k, v: licenseValue(k), down: C.cat === k } : null; };
+/** Vende la licencia más alta. Si es la de tu categoría, bajas a la anterior. */
+export function sellLicense(C) { const q = topLicense(C); if (!q) return false; C.money += q.v; C.lic = C.lic.filter(k => k !== q.id); if (q.down) { const from = catOf(q.id).name, to = prevCat(q.id); C.cat = to.id; C.best = 0; C.end = null; FAMA.gain(C, FAMA.FAME.down); M.report(C.world, absOf(C), 'tu', `${fullName(C)} vende su licencia de ${from}`, `Necesitaba el dinero para pagar a su equipo. Vuelve a correr en ${to.name}.`, 'tu'); } return true; }
 export function buyLicense(C, k) { const p = LICENSE[k]; if (!p || C.lic.includes(k) || p > C.money || nextCat(C.cat)?.id !== k) return false; C.money -= p; C.lic.push(k); return true; }
 /** Semana en que se corre la próxima fase de ascenso. */
 export const finalWeek = C => absOf(C) - C.week + YEAR - 1;
