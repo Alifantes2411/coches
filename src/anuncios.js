@@ -1,6 +1,6 @@
 // Publicidad de marcas inventadas: cada una con su dibujo, sus letras con volumen y su emblema, pintados aquí mismo en un lienzo; y las pantallas led que van cambiando de anuncio.
 import * as THREE from 'three';
-import { canvasTex } from './textures.js'; import { VEG } from './veg.js';
+import { anuncioDe, discoDe, lasPuestas } from './anuncios-patro.js'; import { canvasTex } from './textures.js'; import { VEG } from './veg.js';
 const PI = Math.PI, TAU = PI * 2;
 /** marca, lo que vende, lema que se entiende en cualquier idioma, fondo claro y oscuro, letra arriba y abajo, canto de la letra */
 export const MARCAS = [
@@ -74,6 +74,9 @@ function emblema(g, i, s) { const B = MARCAS[i], r = s / 2; g.save(); g.translat
 const LISTON = 224, NB = MARCAS.length;
 /** Ocho carteles alargados y, abajo, los ocho emblemas. `voces`: lo que vende cada marca en el idioma del país. */
 export const lamina = voces => canvasTex(2048, 2048, g => MARCAS.forEach((_, i) => { g.save(); g.translate(0, i * LISTON); g.scale(2048 / 1792, 1); anuncio(g, i, 1792, LISTON, voces?.[i]); g.restore(); g.save(); g.translate(i * 256, NB * LISTON); emblema(g, i, 256); g.restore(); }), { aniso: 16 });
+/** Las mismas láminas con los patrocinadores del modo carrera, o null fuera de él. */
+export const laminaPatro = () => (L => L.length ? canvasTex(2048, 2048, g => MARCAS.forEach((_, i) => { g.save(); g.translate(0, i * LISTON); g.scale(2048 / 1792, 1); anuncioDe(g, L[i % L.length], 1792, LISTON); g.restore(); g.save(); g.translate(i * 256, NB * LISTON); discoDe(g, L[i % L.length], 256); g.restore(); }), { aniso: 16 }) : null)(lasPuestas());
+export const carteleraPatro = (asp = 2.67) => (L => L.length ? canvasTex(2048, 2048, g => MARCAS.forEach((_, i) => { g.save(); g.translate(i % 2 * 1024, (i >> 1) * 512); g.scale(1024 / (512 * asp), 1); anuncioDe(g, L[i % L.length], 512 * asp, 512); g.restore(); }), { aniso: 12 }) : null)(lasPuestas());
 /** Recuadros [u0, v0, u1, v1] dentro de esa lámina. */
 export const liston = i => { const y = (i % NB) * LISTON; return [.001, 1 - (y + LISTON - 2) / 2048, .999, 1 - (y + 2) / 2048]; }, redondo = i => { const x = (i % NB) * 256; return [x / 2048, 0, (x + 256) / 2048, .125]; };
 /** Ocho carteles grandes, de dos en dos; `asp`: proporción con la que se van a ver. */

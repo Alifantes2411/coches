@@ -1,21 +1,30 @@
 // Los patrocinadores del modo carrera: marcas con su carácter, la negociación por turnos y el contrato, con su objetivo y lo contentas que están contigo. Sin dependencias gráficas.
-import * as M from './mundo.js'; import * as C0 from './carrera.js'; import { FAME } from './fama.js'; import { styleOf } from './aspecto.js'; import { perk } from './plantilla.js';
+import * as M from './mundo.js'; import * as C0 from './carrera.js'; import { FAME } from './fama.js'; import { stockLook, styleOf } from './aspecto.js'; import { perk } from './plantilla.js'; import { worth } from './personal.js'; import { BRANDS, MAX, NAMES, SPOTS, ZONES, adsOf, freeSpot, plays } from './patros.js'; import { LOGOS } from './logos.js';
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), hash = (a, b) => { let t = Math.imul(a | 0, 0x9E3779B1) ^ Math.imul((b | 0) + 0x6D2B79F5, 0x85EBCA77); t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 2 ** 32; }, r5 = v => Math.max(0, Math.round(v / 5) * 5), many = (n, a, b) => `${n} ${n === 1 ? a : b}`;
-/** Las marcas. `mix`: en qué gasta el dinero (cada semana, por victoria y al cumplir el objetivo); `goals`: lo que puede pedir; `love`: lo que más le importa; `like`: caracteres que le gustan; `mark`: la nota de tu ficha que mira; `calm`: cuánto aguanta negociando; `bluff`: cuántas de sus «últimas ofertas» lo son de mentira; `fame`: la que hace falta para que te reciba. */
-export const BRANDS = {
-  'Talleres Hermanos Gil': { icon: 'llave', color: '#c96a1f', fame: 0, who: 'Tomás Gil, el hermano mayor', what: 'Taller de barrio', note: 'Quiere un coche que acabe las carreras. Paga poco, pero paga siempre.', mix: [1.05, 0, .8], goals: ['mitad', 'actos'], love: 'mitad', like: ['constante', 'calculador'], mark: 'reg', calm: 1.25, bluff: .7 },
-  'Agua del Valle': { icon: 'gota', color: '#2b8fc4', fame: 0, who: 'Inés Robledo, de publicidad', what: 'Agua mineral', note: 'Su imagen es la limpieza: no quiere ver su nombre en un choque.', mix: [1, 0, 1], goals: ['limpio'], love: 'limpio', like: ['fino', 'constante'], mark: 'lim', calm: 1.1, bluff: .5 },
-  'Bujías Chispa': { icon: 'bujia', color: '#d0a312', fame: 0, who: 'Rocío Paz, de competición', what: 'Recambios de motor', note: 'Se aburre con los paseos: quiere verte adelantar.', mix: [.75, .8, 1], goals: ['pasar', 'podio'], love: 'pasar', like: ['agresivo', 'temerario'], mark: 'pel', calm: .85, bluff: .6 },
-  'Frenos Tormes': { icon: 'disco', color: '#a3283a', fame: 0, who: 'Julián Tormes, el dueño', what: 'Frenos de competición', note: 'Entiende de carreras. Mira cómo frenas antes que cuántas fotos te hacen.', mix: [.8, .7, 1], goals: ['podio', 'mitad'], love: 'podio', like: ['calculador', 'fino'], mark: 'fre', calm: 1, bluff: .25 },
-  'Aceites Lubrimar': { icon: 'bidon', color: '#2f8f55', fame: 4, who: 'Marcos Leal, director comercial', what: 'Aceites de motor', note: 'Solo le valen las victorias. Las paga muy bien, y lo demás, nada bien.', mix: [.45, 2, 1.1], goals: ['ganar', 'podio'], love: 'ganar', like: ['agresivo', 'calculador'], mark: 's', calm: .8, bluff: .45 },
-  'Neumáticos Rodal': { icon: 'rueda', color: '#5d6b75', fame: 6, who: 'Berta Rodal, jefa de pruebas', what: 'Neumáticos', note: 'Busca a alguien que sume puntos toda la temporada sin destrozar las ruedas.', mix: [.95, .4, 1], goals: ['puntos', 'subir'], love: 'puntos', like: ['fino', 'defensivo'], mark: 'gom', calm: 1.05, bluff: .35 },
-  'Seguros La Calma': { icon: 'escudo', color: '#4b62b8', fame: 9, who: 'Amparo Sanz, de patrocinios', what: 'Seguros de coche', note: 'Cada golpe tuyo le duele. A cambio, firma contratos largos.', mix: [1.15, 0, .9], goals: ['limpio', 'mitad'], love: 'limpio', like: ['defensivo', 'fino', 'constante'], mark: 'lim', calm: 1.2, bluff: .3 },
-  'Baterías Trueno': { icon: 'rayo', color: '#e0561b', fame: 12, who: 'Iván Cruz, de marketing', what: 'Baterías y cargadores', note: 'Vive de que se hable de ti. Si tu fama no crece, se cansa.', mix: [1, .5, 1.2], goals: ['fama', 'actos'], love: 'fama', like: ['temerario', 'agresivo'], mark: 'pel', calm: .75, bluff: .65 },
-  'Refrescos Zumba': { icon: 'lata', color: '#d1307f', fame: 16, who: 'Lola Ferrer, de eventos', what: 'Refrescos', note: 'Quiere fiesta: actos con la gente, adelantamientos y un coche que se vea de lejos.', mix: [1.1, .5, 1.1], goals: ['actos', 'pasar', 'fama'], love: 'actos', like: ['temerario', 'agresivo', 'nervioso'], mark: 'st', calm: .9, bluff: .75 },
-  'Relojes Péndola': { icon: 'reloj', color: '#b08d3c', fame: 28, who: 'Claudia Riera, consejera', what: 'Relojes de lujo', note: 'Solo se junta con los de arriba. Mucho dinero y muy poca paciencia.', mix: [1.2, 1.2, 1.5], goals: ['subir', 'podio', 'ganar'], love: 'podio', like: ['calculador', 'fino', 'constante'], mark: 's', calm: .6, bluff: .2 },
-};
-export const NAMES = Object.keys(BRANDS), WEEKS = [8, 12, 16];
-const RATE = { P: 1, T: 1.7, X: 3 }; // cuanto más alta la categoría, más pagan
+export { BRANDS, NAMES, SPOTS, ZONES, plays }; export const WEEKS = [8, 12, 16];
+const RATE = { P: 1, T: 1.7, X: 3 }, SHARE = [1, 1, .78, .62, .5, .42, .36, .32]; // cuanto más alta la categoría, más pagan; y cuantas más pegatinas llevas ya, menos paga la siguiente marca
+export const shareOf = n => SHARE[Math.min(n, SHARE.length - 1)];
+
+// ---------- cuántos caben ----------
+/** Lo que hace falta para el tercer hueco, el cuarto…: [prestigio, fama]. Los dos primeros están desde el principio. */
+export const STEPS = [[14, 8], [26, 14], [38, 22], [50, 32], [62, 45], [74, 60]];
+/** Prestigio del equipo, de 0 a 100: el mismo que miran los que buscan trabajo. */
+export const prestige = C => C.world && C.pilot ? worth(C).v : 0;
+/** Cuántos patrocinadores puedes tener a la vez, de 2 a 8. */
+export function capOf(C) { const w = prestige(C); let n = 2; for (const [p, f] of STEPS) { if (w < p || C.fame < f) break; n++; } return n; }
+/** Lo que falta para el siguiente hueco, o null si ya están todos: {prestige, fame, n}. */
+export function nextSlot(C, n = capOf(C)) { const q = STEPS[n - 2]; return q ? { prestige: q[0], fame: q[1], n: n + 1 } : null; }
+
+// ---------- lo que se ve en el coche ----------
+/** Mueve la pegatina de `name` al sitio de al lado (`d`); si ya hay otra allí, se cambian. */
+export function shift(C, name, d) { const q = C.deals.find(e => e.name === name); if (!q) return false; const z = SPOTS[(SPOTS.indexOf(q.zone) + d + SPOTS.length) % SPOTS.length], o = C.deals.find(e => e.zone === z); if (o) o.zone = q.zone; q.zone = z; return true; }
+/** Viste el coche con el vinilo de un patrocinador, o con el tuyo si `name` está vacío. */
+export function wear(C, name) { if (name && !C.deals.some(d => d.name === name)) return false; C.livery = name || ''; return true; }
+const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+/** El vinilo de una marca: el dibujo y los colores los pone ella. */
+export function liveryOf(name) { const { bg, ink, ac } = LOGOS[name], light = parseInt(bg.slice(3, 5), 16) > 150; return { wrap: BRANDS[name].wrap, fondo: bg, c1: ac, c2: ink, c3: mix(bg, light ? '#101418' : '#ffffff', light ? .55 : .28), c4: ink }; }
+/** El aspecto de un coche tuyo tal como corre: con las pegatinas de tus patrocinadores y, si lo has elegido, el vinilo de uno. `own`: con tu vinilo, para verlo en el taller. */
+export function dress(C, L, own) { const ads = adsOf(C.deals || []); if (!ads) return L; const out = { ...(L || stockLook()), ads }; if (C.livery && !own) { Object.assign(out, liveryOf(C.livery)); if (out.kit === 'color') { out.kit = 'propio'; out.ck = out.fondo; } } return out; }
 
 // ---------- objetivos ----------
 /** Lo que pide cada uno. `text(n)`: cómo se dice; `top`: es un máximo que no hay que pasar; `now`: se mira en el momento en vez de ir sumando. */
@@ -36,8 +45,8 @@ export function progress(C, d) { if (!d.goal) return null; const G = GOALS[d.goa
 // ---------- contratos ----------
 const moodOf = s => s >= 80 ? ['Encantados', '#6fdf92'] : s >= 55 ? ['Contentos', '#b9d95a'] : s >= 30 ? ['Con dudas', '#ffc73a'] : ['A punto de irse', '#ff5a3e'];
 export const mood = d => moodOf(d.sat);
-/** Lo que pagan esta semana: un 20 % más si están encantados y la mitad si están a punto de irse. */
-export const wageOf = (d, C) => r5(d.pay * (d.sat >= 80 ? 1.2 : d.sat < 30 ? .5 : 1) * (1 + perk(C, 'prensa', 'marca')));
+/** Lo que pagan esta semana: un 20 % más si están encantados, la mitad si están a punto de irse y un 15 % más si llevas su vinilo. */
+export const wageOf = (d, C) => r5(d.pay * (d.sat >= 80 ? 1.2 : d.sat < 30 ? .5 : 1) * (C?.livery === d.name ? 1.15 : 1) * (1 + perk(C, 'prensa', 'marca')));
 const please = (C, d, v) => { d.sat = Math.round(clamp(d.sat + v, 0, 100)); };
 /** Se acaba una carrera de torneo y, en `eventDone`, el torneo entero: suma para el objetivo y cambia lo contentos que están. */
 export function raced(C, place, eye, hits) { for (const d of C.deals) { const k = d.goal?.k; if (k === 'ganar' && place === 1 || k === 'podio' && place < 4) d.at++; if (k === 'pasar') d.at += eye?.D.won || 0; if (k === 'limpio') d.at += eye?.D.hits ?? hits ?? 0; const B = BRANDS[d.name], won = eye?.D.won || 0, bang = eye?.D.hits ?? hits ?? 0; please(C, d, { ganar: place === 1 ? 5 : place > 3 ? -2 : 0, podio: place < 4 ? 3 : place > 7 ? -2 : 0, pasar: won > 2 ? 3 : won ? 0 : -2, limpio: bang > 4 ? -5 : bang > 1 ? -1 : 3 }[B.love] || 0); } }
@@ -54,10 +63,10 @@ export function week(C, missed) {
     if (d.owe) { B.bad++; please(C, d, -12 * d.owe); out.log.push({ name: d.name, good: false, short: `${d.name}: sin premio`, text: `Se acaba el contrato con ${d.name} y ${d.owe === 1 ? 'faltaba un acto que prometiste' : `faltaban ${d.owe} actos que prometiste`}. Te quedas sin el premio.` }); } else if (q?.ok) { B.ok++; C.money += d.bonus; out.log.push({ name: d.name, good: true, gain: d.bonus, short: `Premio de ${d.name}`, text: `Contrato cumplido con ${d.name}${d.bonus ? `: te pagan el premio, ${d.bonus} €` : ''}.` }); } else if (q) { B.bad++; if (d.sat < 40) B.no = abs + 12; out.log.push({ name: d.name, good: false, short: `${d.name}: sin premio`, text: `Se acaba el contrato con ${d.name} sin llegar al objetivo: ${GOALS[d.goal.k].text(d.goal.n).toLowerCase()}. Te quedas sin el premio.` }); } else out.log.push({ name: d.name, good: true, short: `Fin del contrato con ${d.name}`, text: `Se acaba el contrato con ${d.name}.` });
     if (d.sat >= 45) d.again = true;
   }
-  const back = C.deals.filter(d => d.again).map(d => d.name); C.deals = next; C.offers = []; C.next = back; return out;
+  const back = C.deals.filter(d => d.again).map(d => d.name); C.deals = next; if (!next.some(d => d.name === C.livery)) C.livery = ''; C.offers = []; C.next = back; return out;
 }
 /** Las marcas con las que acabas contento quieren seguir: se llama con la semana ya cambiada. */
-export function renew(C) { C.offers = (C.next || []).map(n => offer(C, n, true)).slice(0, 2 - Math.min(2, C.deals.length)); delete C.next; }
+export function renew(C) { C.offers = (C.next || []).map(n => offer(C, n, true)).slice(0, Math.min(2, MAX - C.deals.length)); delete C.next; }
 
 // ---------- ofertas ----------
 /** Cuánto encajas con una marca, de -1 a 1, y por qué: [{good, text}]. */
@@ -69,14 +78,16 @@ export function fit(C, name) {
 }
 const MARK_NAME = { s: 'habilidad', reg: 'regularidad', lim: 'limpieza', pel: 'pelea', fre: 'frenada', gom: 'cuidado de los neumáticos', st: 'salida' };
 /** Condiciones de partida. `mult`: cuánto de cada cosa respecto a su primera oferta. */
-export function terms(C, name, m = { pay: 1, win: 1, bonus: 1, weeks: 8, lv: 0, acts: 0 }, k) { const B = BRANDS[name], u = (34 + C.fame * 1.05) * RATE[C.cat], goal = k || B.goals[0]; return { ...m, name, pay: r5(u * B.mix[0] * m.pay), win: r5(u * 1.25 * B.mix[1] * m.win), bonus: r5(u * 2.6 * B.mix[2] * m.bonus * m.weeks / 8), goal: { k: goal, n: goalFor(C, goal, m.weeks, m.lv) }, m }; }
+export function terms(C, name, m = { pay: 1, win: 1, bonus: 1, weeks: 8, lv: 0, acts: 0 }, k) { const B = BRANDS[name], u = (34 + C.fame * 1.05) * (RATE[C.cat] + RATE[B.cat]) / 2 * shareOf(C.deals.length), goal = k || B.goals[0]; return { ...m, name, pay: r5(u * B.mix[0] * m.pay), win: r5(u * 1.25 * B.mix[1] * m.win), bonus: r5(u * 2.6 * B.mix[2] * m.bonus * m.weeks / 8), goal: { k: goal, n: goalFor(C, goal, m.weeks, m.lv) }, m }; }
 function offer(C, name, old = false) { const s = C0.absOf(C) * 13 + NAMES.indexOf(name), G = BRANDS[name].goals, k = G[Math.floor(hash(s, 5) * G.length)], w = name === 'Seguros La Calma' || old ? 12 : 8, t = terms(C, name, { pay: old ? 1.1 : 1, win: 1, bonus: 1, weeks: w, lv: 0, acts: 0 }, k); return { name, k, m: t.m, old, sat: 0 }; }
-/** Marcas que te reciben: con fama de sobra, sin contrato contigo y sin enfado. */
-export const open = C => NAMES.filter(n => BRANDS[n].fame <= C.fame && !C.deals.some(d => d.name === n) && !((C.brands[n]?.no || 0) > C0.absOf(C)));
+/** Marcas que te reciben: de tu categoría o de las de abajo, con fama de sobra, sin contrato contigo y sin enfado. */
+export const open = C => NAMES.filter(n => plays(n, C.cat) && BRANDS[n].fame <= C.fame && !C.deals.some(d => d.name === n) && !((C.brands[n]?.no || 0) > C0.absOf(C)));
 /** Sales a llamar puertas: hasta tres marcas distintas quieren hablar. Las mismas para una semana y una fama. */
 export function pitch(C) { const s = C0.absOf(C) * 7 + C.acts, L = open(C); return L.map((n, i) => [n, hash(s, i * 31 + NAMES.indexOf(n)) - fit(C, n).v * .3 - BRANDS[n].fame / 90]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(e => offer(C, e[0])); }
+/** ¿Cabe esta oferta? Quien ya estaba contigo puede renovar aunque hayas perdido huecos. */
+export const roomFor = (C, o) => C.deals.length < (o?.old ? MAX : capOf(C));
 /** Firma: con lo negociado (`t`, de `terms`) o, si no se dice, con la primera oferta. */
-export function sign(C, i, t) { const o = C.offers[i]; if (!o || C.deals.length > 1) return false; const q = t || terms(C, o.name, o.m, o.k); C.deals.push({ name: o.name, weeks: q.weeks, of: q.weeks, pay: q.pay, win: q.win, bonus: q.bonus, goal: { ...q.goal }, at: 0, sat: 62, owe: q.acts || 0 }); C.offers.splice(i, 1); if (C.deals.length > 1) C.offers = []; return true; }
+export function sign(C, i, t) { const o = C.offers[i]; if (!o || !roomFor(C, o)) return false; const q = t || terms(C, o.name, o.m, o.k); C.deals.push({ name: o.name, weeks: q.weeks, of: q.weeks, pay: q.pay, win: q.win, bonus: q.bonus, goal: { ...q.goal }, at: 0, sat: 62, owe: q.acts || 0, zone: freeSpot(C.deals) }); C.offers.splice(i, 1); C.offers = C.offers.filter(q => roomFor(C, q)); return true; }
 
 // ---------- la negociación ----------
 const SAY = {
@@ -132,7 +143,8 @@ export class Deal {
 // ---------- partidas guardadas ----------
 export function clean(C, raw) {
   const n = (v, max, d = 0) => Number.isFinite(v) && v >= 0 ? Math.min(max, Math.round(v)) : d, arr = L => Array.isArray(L) ? L : [], seen = new Set();
-  C.deals = arr(raw.deals).filter(d => BRANDS[d?.name] && n(d.weeks, 16) && !seen.has(d.name) && seen.add(d.name)).slice(0, 2).map(d => { const w = n(d.weeks, 16), g = d.goal, G = GOALS[g?.k] && n(g.n, 9999); return { name: d.name, weeks: w, of: Math.max(w, n(d.of, 16, 8)), pay: n(d.pay, 2000), win: n(d.win, 5000), bonus: G ? n(d.bonus, 9000) : 0, goal: G ? { k: g.k, n: G } : null, at: n(d.at, 9999), sat: n(d.sat, 100, 62), owe: n(d.owe, 3) }; });
+  C.deals = arr(raw.deals).filter(d => BRANDS[d?.name] && n(d.weeks, 16) && !seen.has(d.name) && seen.add(d.name)).slice(0, MAX).map(d => { const w = n(d.weeks, 16), g = d.goal, G = GOALS[g?.k] && n(g.n, 9999); return { name: d.name, weeks: w, of: Math.max(w, n(d.of, 16, 8)), pay: n(d.pay, 2000), win: n(d.win, 5000), bonus: G ? n(d.bonus, 9000) : 0, goal: G ? { k: g.k, n: G } : null, at: n(d.at, 9999), sat: n(d.sat, 100, 62), owe: n(d.owe, 3), zone: ZONES[d.zone] ? d.zone : '' }; });
+  { const used = new Set(); for (const d of C.deals) if (!d.zone || used.has(d.zone)) d.zone = ''; else used.add(d.zone); for (const d of C.deals) d.zone ||= freeSpot(C.deals); } C.livery = C.deals.some(d => d.name === raw.livery) ? raw.livery : ''; // las partidas de antes no tenían pegatinas
   const m = (q, k, a, b, d) => Number.isFinite(q?.[k]) ? clamp(q[k], a, b) : d; C.offers = arr(raw.offers).filter(o => BRANDS[o?.name] && BRANDS[o.name].goals.includes(o.k) && !C.deals.some(d => d.name === o.name)).slice(0, 3).map(o => ({ name: o.name, k: o.k, m: { pay: m(o.m, 'pay', .5, 2.5, 1), win: 1, bonus: 1, weeks: WEEKS.includes(o.m?.weeks) ? o.m.weeks : 8, lv: 0, acts: 0 }, old: !!o.old, sat: n(o.sat, 9) })); // las ofertas de antes no tenían objetivo: se vuelven a pedir
   C.brands = {}; for (const k of NAMES) { const b = raw.brands?.[k]; if (b && typeof b === 'object') { const q = { ok: n(b.ok, 99), bad: n(b.bad, 99), no: n(b.no, 1e6) }; if (q.ok || q.bad || q.no) C.brands[k] = q; } }
 }

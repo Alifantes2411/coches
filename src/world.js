@@ -11,7 +11,7 @@ import { groundMats, grime, seaMat, dryOf } from './ground.js';
 import { KIND, VEG, plant, grow, crowd } from './veg.js';
 import { buildCity } from './ciudad.js';
 import { buildZone, planZone } from './zonas.js'; import { planCirco, gearOf, buildCirco, shut } from './circo.js';
-import { MARCAS, anuncio, conLed, enCelda, lamina, led, liston, redondo } from './anuncios.js';
+import { MARCAS, anuncio, conLed, enCelda, lamina, led, liston, redondo, laminaPatro } from './anuncios.js';
 import { ebro } from './zaragoza.js';
 import { terreno } from './ciudades.js'; import { buildPits } from './pista-boxes.js'; import { planObras, buildObras } from './obras-pista.js'; import { planVida, buildVida } from './costumbres.js'; import { pajaros } from './animado.js';
 import { ashlar, KEEP, RELIEF, carve, field, groves, landmarks, levantaPueblo, senyera } from './aragon.js'; import { OJO, obraMat, sinLamina } from './caserio.js';
@@ -201,7 +201,7 @@ export function buildWorld(T, renderer, skyTex, TH, kit) { const Z = TH.zone;
         let e = i; while (Math.abs(T.k[W(e)]) > .0095 && e < i + 90) e++; for (const f of [.15, .4, .65]) { const j = W(Math.round(i + (e - i) * f + 6)), B = (s < 0 ? T.bL : T.bR)[j], nn = curveN(j), l = s * (B + (STREET ? .16 : .75)), p = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.5), AR[q > 0 ? 1 : 0]); p.position.set(T.x[j] + nn[0] * l, T.y[j] + 1.9, T.z[j] + nn[1] * l); p.lookAt(T.x[j], T.y[j] + 1.9, T.z[j]); p.castShadow = true; if (!F[j]) G.add(p); } } if (Math.abs(q) < .004) run = 0; } }
 
   // ---------- publicidad (marcas inventadas), puente, focos, puestos de comisarios, banderas y casas ----------
-  { const voces = Z ? MARCAS.map((_, i) => Z.t[4 + i]) : undefined, at = lamina(voces), adM = grime(at, { roughness: .3, ...(TH.night && { emissive: '#ffffff', emissiveMap: at, emissiveIntensity: .22 }) }), marco = new THREE.MeshStandardMaterial({ color: '#3a4047', roughness: .35, metalness: .75 }), ledM = led(at, { fuerza: TH.night ? 1 : 2 }), B = [], P = [], F = [], L = [];
+  { const voces = Z ? MARCAS.map((_, i) => Z.t[4 + i]) : undefined, at = laminaPatro() || lamina(voces), adM = grime(at, { roughness: .3, ...(TH.night && { emissive: '#ffffff', emissiveMap: at, emissiveIntensity: .22 }) }), marco = new THREE.MeshStandardMaterial({ color: '#3a4047', roughness: .35, metalness: .75 }), ledM = led(at, { fuerza: TH.night ? 1 : 2 }), B = [], P = [], F = [], L = [];
     /** Un cartel: fijo, con marco de aluminio y a veces el emblema asomando, o pantalla led, que cambia de anuncio. */
     const boards = (i, s, k, run) => { const BB = s < 0 ? T.bL : T.bR, b = BB[i] + (STREET ? .26 : .55), n = curveN(i), l = s * b; let turn = 0; if (STREET && T.data.widths) { let sum = 0; for (let q = -2; q <= 2; q++) sum = Math.max(sum, Math.abs(BB[W(i + q)] - BB[i] - q * (BB[W(i + 2)] - BB[W(i - 2)]) / 4)); if (sum > .12) return; turn = -s * Math.atan2(BB[W(i + 2)] - BB[W(i - 2)], 4 * T.ds); } /* donde la calle se estrecha, el cartel sigue la barrera; si hace esquina, no se pone */
       const pon = (A, ...G) => { for (const g of G) { g.rotateY(Math.atan2(-T.tz[i], T.tx[i]) + (s > 0 ? PI : 0) + turn); g.translate(T.x[i] + n[0] * l, T.y[i] + 1.52, T.z[i] + n[1] * l); A.push(g); } }, caja = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), esLed = !RALLY && hash(run, s * 9.1) < .42, sale = ((i + 2) / 4) % 2;

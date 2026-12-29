@@ -1,4 +1,5 @@
 // Portada, torneos, galería de circuitos y opciones por apartados: los mismos mosaicos con fotos del modo carrera.
+import { dress } from './patrocinio.js';
 import { levelRow, tutoRows } from './ui-empezar.js';
 import { version } from '../package.json'; // la del juego, que sale en la portada
 import { mySolo } from './ui-vestir.js';
@@ -29,7 +30,7 @@ export function gallery(ui, q) {
 const medal = n => n ? `<span class="medalla m${Math.min(n, 4)}">${n}.º</span>` : '';
 /** Entra en una partida del modo carrera. Si el hueco está libre, se empieza creando al piloto. */
 function play(ui, i) { const S = ui.o.career; S.load(i); ui.view = ui.pilot = ui.gp = ui.filters = ui.recCat = ui.stocks = null; ui.seen = undefined; ui.pick = 0; ui.brand = ui.brandCar = 0; ui.news = ui.hubTab = ''; ui.seat['c-hub'] = 0; S.enter(true); ui.show('menu', ui.o.cfg.career.pilot ? 'c-hub' : 'c-piloto'); }
-const nameOf = C => C.pilot ? `${C.pilot.first} ${C.pilot.last}` : 'Sin piloto', faceOf = C => C.model ? { shot: { model: C.model, car: { ...stockLook(), ...C.looks[C.model] }, color: C.colors[C.model], slot: 'cartel', big: true } } : C.pilot ? { shot: { solo: mySolo(C.pilot), big: true } } : { track: 'costa' };
+const nameOf = C => C.pilot ? `${C.pilot.first} ${C.pilot.last}` : 'Sin piloto', faceOf = C => C.model ? { shot: { model: C.model, car: dress(C, { ...stockLook(), ...C.looks[C.model] }), color: C.colors[C.model], slot: 'cartel', big: true } } : C.pilot ? { shot: { solo: mySolo(C.pilot), big: true } } : { track: 'costa' };
 export function startPages(ui, link, go, K) {
   const o = ui.o, cfg = o.cfg, C = cfg.career, U = ui.up, P = {}, on = ui.page, wins = cfg.medals || {}, num = (v, d) => v.toFixed(d).replace('.', ','), mine = big => ({ shot: { model: cfg.model, car: { ...stockLook(), ...cfg.looks[cfg.model] }, color: cfg.colors[cfg.model], slot: 'cartel', big } });
   if (on === 'home') {

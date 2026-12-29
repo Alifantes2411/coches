@@ -1,5 +1,5 @@
 // Vinilos: se dibujan en un lienzo con tres tiras (costado derecho, costado izquierdo y desarrollo de morro a zaga) que la pintura proyecta sobre el coche.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { TEAM, stick } from './vinilos-equipo.js';
 // en metros: el costado va de x = -2.2 a 2.2 y de 0 a 1.5 de alto; el desarrollo, de -2.75 a 2.75 y 1.8 de ancho. Los mismos números están en paint.js
 const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 /** Tira en metros. `s`: 1 costado derecho, -1 izquierdo, 0 desarrollo. En el costado, y va hacia arriba. */
@@ -74,7 +74,8 @@ const PLATE = {
 };
 /** Lienzo del vinilo y del dorsal de un aspecto, o null si no lleva. `n`: lado en puntos. */
 export function wrapTexture(L, n = 2048, black = L.cn, white = L.cd) {
-  const D = DRAW[L.wrap]; if (!D && !L.num) return null; const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); if (D) for (const s of [1, -1, 0]) strip(g, n, s, (g, s) => D(g, s, L.c1, L.c2, L.c3, L.c4));
-  if (L.num) { const P = PLATE[L.plate] || PLATE.placa, num = String(L.num); for (const s of [1, -1]) strip(g, n, s, g => { g.save(); g.translate(.12, .64); P(g, s, num, white, black); g.restore(); }); strip(g, n, 0, g => { g.save(); g.translate(-.35, 0); g.rotate(Math.PI / 2); g.scale(1.2, -1.2); P(g, 1, num, white, black); g.restore(); }); }
+  const D = DRAW[L.wrap] || TEAM[L.wrap]; if (!D && !L.num && !L.ads && !L.fondo) return null; const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); if (L.fondo) { g.fillStyle = L.fondo; g.fillRect(0, 0, n, n); } if (D) for (const s of [1, -1, 0]) strip(g, n, s, (g, s) => D(g, s, L.c1, L.c2, L.c3, L.c4));
+  if (L.num) { const P = PLATE[L.plate] || PLATE.placa, num = String(L.num); for (const s of [1, -1]) strip(g, n, s, g => { g.save(); g.translate(.12, .64); P(g, s, num, white, black); g.restore(); }); strip(g, n, 0, g => { const lleno = (L.ads || '').includes('techo:'), z = lleno ? .84 : 1.2; /* con pegatina en el techo, el número le deja sitio */ g.save(); g.translate(lleno ? -.23 : -.35, 0); g.rotate(Math.PI / 2); g.scale(z, -z); P(g, 1, num, white, black); g.restore(); }); }
+  if (L.ads) for (const s of [1, -1, 0]) strip(g, n, s, (g, s) => stick(g, s, L.ads)); // las pegatinas de los patrocinadores, encima de todo
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.premultiplyAlpha = true; t.anisotropy = 8; return t;
 }

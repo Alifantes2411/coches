@@ -32,7 +32,7 @@ export const wetNote = w => ({ nieve: 'con nieve', niebla: 'con niebla', lluvia:
 export const carShot = (p, big) => ({ model: p.m, car: W.lookFor(p), color: p.c, slot: 'cartel', big });
 /** Las dos fotos de una ficha: el piloto y su coche. */
 export const photoOf = (ui, p, car) => ({ shot: car ? p.i ? carShot(p, true) : myShot(ui, true) : { solo: p.i ? soloOf(p) : mySolo(ui.o.cfg.career.pilot), big: true } });
-export const myShot = (ui, big) => { const C = ui.o.cfg.career, m = C.model; return m && { model: m, car: { ...stockLook(), ...C.looks[m] }, color: C.colors[m], slot: 'cartel', big }; };
+export const myShot = (ui, big) => { const C = ui.o.cfg.career, m = C.model; return m && { model: m, car: CR.SPON.dress(C, { ...stockLook(), ...C.looks[m] }), color: C.colors[m], slot: 'cartel', big }; };
 /** Cómo posa un piloto: siempre igual. */
 const poseOf = p => POSE_IDS[(p.i * 7 + p.l.length) % POSE_IDS.length];
 /** Foto de cuerpo entero, con su casco y su mono. */

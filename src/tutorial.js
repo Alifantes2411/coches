@@ -141,10 +141,14 @@ export const TOPICS = {
   'c-correo': ['El correo', 'Aquí llega todo: patrocinadores, contratos, compras y cosas que pasan.', [
     ['sobre', 'Las que piden respuesta', 'Lo que contestes tiene consecuencias en el dinero, la fama o el ánimo.'],
     ['estrella', 'Caducan', 'Algunas ofertas solo valen unas semanas.']], 'Échale un ojo antes de pasar de semana.'],
-  'c-patro': ['Patrocinadores', 'Marcas que te pagan cada semana por llevarlas en el coche.', [
+  'c-patro': ['Patrocinadores', 'Marcas que te pagan cada semana por llevar su pegatina en el coche.', [
     ['moneda', 'Negociar', 'Se habla de dinero, de semanas y de objetivos. Pedir mucho puede acabar en nada.'],
     ['meta', 'Objetivos', 'Si los cumples pagan un extra. Si no, se enfadan y pueden marcharse.'],
-    ['estrella', 'La fama', 'Con más fama vienen marcas mejores.']], 'Un contrato modesto que cumples vale más que uno grande que pierdes.'],
+    ['estrella', 'De dos a ocho', 'Empiezas con dos huecos. Con más prestigio y más fama se abren hasta ocho, y vienen marcas mejores.']], 'Un contrato modesto que cumples vale más que uno grande que pierdes.'],
+  'c-pegas': ['Pegatinas y vinilo', 'Cómo se ven tus patrocinadores en el coche.', [
+    ['imagen', 'La pegatina es obligatoria', 'La lleva puesta mientras dura el contrato. El logotipo es suyo; tú decides en qué parte del coche va.'],
+    ['otra', 'Cambiar de sitio', 'Si en ese sitio ya hay otra, se cambian entre ellas.'],
+    ['coche', 'El vinilo de la marca', 'Puedes vestir el coche entero con los colores de uno de ellos. Esa marca te paga un 15 % más.']], ''],
   'c-noticias': ['Las noticias', 'Lo último de tu categoría y de las demás.', [
     ['lupa', 'De quién hablan', 'Pulsa una noticia sobre un piloto para abrir su ficha.'],
     ['volante', 'Sirven para correr', 'Si un rival tiene el coche roto o viene en racha, sale aquí.']], ''],

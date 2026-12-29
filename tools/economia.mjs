@@ -24,7 +24,7 @@ export function life(level, seed, years, watch) {
     }
     if (!C.trialBlocked(G)) { const tt = C.enterTrial(G, HARD), k = level === 'mejor' ? .95 : level; tt.mine = tt.ev.rounds.map(q => M.lapOf(q.track, mine(), k) * (1 + (r() - .5) * .01)); const d = C.trialDone(G, tt, HARD); log.push(`fase ${d.place}.º${d.up ? ' ASCIENDE' : d.down ? ' BAJA' : ''}`); }
     for (const q of C.loose(G)) if (G.acts && !C.looseBlocked(G, q) && q.cv < 200) { C.enterCup(G, q); const L = C.rivalsOf(G, q), K = C.buildsOf(G, L, HARD, q), o = race([...L, me], q.rounds[0], L.map((p, i) => [p, K[i].pr])); C.raceDone(G, q, o.indexOf(me) + 1, HARD, G.cat); }
-    if (G.deals.length < 2 && G.acts && !G.offers.length) { C.act(G, 'patro'); if (G.offers.length) { const D = new C.SPON.Deal(G, 0); for (let i = 0; i < 4 && !D.last && !/tope/.test(D.hint); i++) { D.move(i % 2 ? 'bonus' : 'pay', 1); D.propose(); } D.sign(); } } if (G.offers.length && G.deals.length < 2 && !G.acts) C.SPON.sign(G, 0); while (G.acts) if (!C.act(G, 'trabajar')) break;
+    if (G.deals.length < C.SPON.capOf(G) && G.acts && !G.offers.length) { C.act(G, 'patro'); if (G.offers.length) { const D = new C.SPON.Deal(G, 0); for (let i = 0; i < 4 && !D.last && !/tope/.test(D.hint); i++) { D.move(i % 2 ? 'bonus' : 'pay', 1); D.propose(); } D.sign(); } } if (G.offers.length && G.deals.length < C.SPON.capOf(G) && !G.acts) C.SPON.sign(G, 0); while (G.acts) if (!C.act(G, 'trabajar')) break;
     if (G.week === C.YEAR - 1) { const k = me.k; log.push(`T${G.season} ${C.catOf(k).name}: ${C.myRank(G, k)?.pos ?? '-'}.º, gana ${f(places.filter(p => p === 1).length / places.length * 100)} %, ${CARS[G.model].name} ${mine()} PR, ${G.money} €`); places = []; } C.nextWeek(G);
   }
   out.cat = G.cat; return out;
