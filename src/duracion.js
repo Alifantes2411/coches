@@ -3,4 +3,4 @@
 export const LENGTHS = { corta: { name: 'Corta', k: 1, repair: 1 }, media: { name: 'Estándar', k: 2, repair: .7 }, larga: { name: 'Larga', k: 4, repair: .45 } };
 /** Con la que empieza una carrera nueva. Las partidas de antes conservan la suya, y las que no la tenían apuntada son cortas. */
 export const LENGTH_NEW = 'media';
-export const cleanLength = v => LENGTHS[v] ? v : 'corta', LENGTH_NOTE = { corta: 'Dos o tres vueltas, según el circuito.', media: 'El doble de vueltas que la corta.', larga: 'Cuatro veces más vueltas: cuentan las gomas y los nervios.' };
+export const cleanLength = v => LENGTHS[v] ? v : 'corta', LENGTH_NOTE = { corta: 'Dos o tres vueltas, según el circuito.', media: 'El doble de vueltas que la corta.', larga: 'Cuatro veces más vueltas, con gasolina, desgaste y paradas en boxes.' };

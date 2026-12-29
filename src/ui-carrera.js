@@ -24,7 +24,7 @@ import { emblem } from './emblemas.js';
 import { icon } from './iconos.js';
 import { DRIVES, DRIVE_NOTE, driveName } from './conduccion.js';
 import { brandsPage, modelsPage } from './ui-marcas.js';
-const LENGTH_TEXT = { corta: 'Al grano: pocas vueltas y cada error pesa mucho.', media: 'Da tiempo a remontar y a pelear cada puesto.', larga: 'Carreras de fondo: mandan las gomas y los nervios.' }, LENGTH_PHOTO = { corta: 'costa', media: 'autodromo', larga: 'sierra' };
+const LENGTH_TEXT = { corta: 'Al grano: pocas vueltas y cada error pesa mucho.', media: 'Da tiempo a remontar y a pelear cada puesto.', larga: 'Carreras de fondo: hay que cuidar gomas y gasolina, y parar en boxes.' }, LENGTH_PHOTO = { corta: 'costa', media: 'autodromo', larga: 'sierra' };
 /** Lo que se tarda en correr un torneo de Amateur con cada duración, de media entre los 24: {laps, race, all}, en vueltas y minutos. */
 function tourTime(len) { const L = Array.from({ length: CR.WORLD.YEAR }, (_, w) => CR.WORLD.eventOf(w, 'P')).filter(Boolean).flatMap(e => e.rounds.map(q => [lapsFor(q.track, len), CR.WORLD.recordOf(null, q.track, 'P').t * 1.05])), n = L.map(q => q[0]), t = L.reduce((s, q) => s + q[0] * q[1], 0) / L.length / 60, a = Math.min(...n), b = Math.max(...n); return { laps: a === b ? a : `${a} a ${b}`, race: Math.round(t), all: Math.round(t * 3) }; }
 export const eur = v => String(v).replace(/\B(?=(\d{3})+$)/g, '.') + ' €';

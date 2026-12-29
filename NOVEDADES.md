@@ -1,5 +1,24 @@
 # Novedades
 
+## 1.18.0
+
+**Boxes**
+- Las carreras largas llevan gasolina y desgaste. Hay que parar a repostar, cambiar neumáticos o reparar, y los rivales también paran. El coche pesa más con el depósito lleno.
+- En las cortas y medias los boxes están cerrados: solo se abren si tienes una avería grave.
+- L1 (o Q) abre el panel y baja de línea; R1 (o E) cambia lo marcado. El equipo ya te propone un plan. Al llegar a la entrada conduce el equipo, y al salir el coche vuelve a ser tuyo.
+- La calle de boxes está dibujada entera: plazas numeradas, surtidores, gatos, mecánicos, carteles de velocidad y luz de salida.
+
+**Circuitos**
+- 16 trazados nuevos sobre circuitos que ya existían: cinco cortos, siete al revés y cuatro con chicanes. Se eligen en «Trazado» antes de correr y en contrarreloj, tienen sus propios récords y en el modo carrera se van alternando por años.
+- 33 circuitos estrenan túnel o puente: túneles bajo un monte, galerías abiertas, puentes cubiertos de madera, de piedra, de hormigón y de acero. Dentro del túnel hay menos luz.
+- Los árboles, las vallas y los carteles ya no invaden la calle de boxes, los túneles ni los puentes.
+
+**Cada país se nota**
+- Animales de cada sitio: toros y ovejas en España, camellos en Marruecos y Emiratos, elefantes y búfalos en Tailandia, canguros en Australia, renos en Finlandia, alces en Canadá, jirafas y cebras en Kenia, avestruces en Sudáfrica, llamas en Chile…
+- Cultivos en hileras: lavanda, tulipanes, girasoles, viñas, arroz, té, café, maíz, agave, colza y lúpulo.
+- Puestos de mercado, jaimas, tuk-tuks, tótems, cabinas y autobuses rojos, motos, ruinas griegas, ermitas, tractores y barcas.
+- En muchos circuitos algo cruza por encima de la pista: acueductos, viaductos con un tren que pasa, un gran torii, puertas de adobe, pórticos de troncos o banderines.
+
 ## 1.17.6
 
 **Tu equipo, con contratos**

@@ -40,6 +40,9 @@ Estado: ⬜ por hacer · 🔧 en marcha · 🧪 programado y probado, sale en la
 | 34 | Los coches vuelven a verse en el taller y en el concesionario después de un torneo | sencillo | ✅ 1.17.3 |
 | 35 | Cada piloto, con un coche acorde a su clasificación | complejo | ✅ 1.17.3 |
 | 38 | Subir y bajar las pantallas con el stick derecho e ir a los pilotos de la tabla con el mando, con lo elegido bien marcado | complejo | ✅ 1.17.3 |
+| 42 | Boxes: gasolina, desgaste, reparaciones y rivales que paran en las carreras largas; en cortas y medias, solo con avería grave | complejo | ✅ 1.18.0 |
+| 43 | Circuitos: 16 trazados alternativos, túneles y puentes en 33, y repaso de los 72 | complejo | ✅ 1.18.0 |
+| 44 | Que se note en qué país estás: animales, cultivos, puestos y obras que cruzan la pista | complejo | ✅ 1.18.0 |
 | 39 | Retrovisores transparentes al correr | sencillo | ✅ 1.17.3 |
 | 40 | Circuitos en los que el sol de cara no deja ver la pista | sencillo | ✅ 1.17.3 |
 | 41 | La habilidad del piloto, media de sus últimas 24 carreras | sencillo | ✅ 1.17.3 |
