@@ -130,6 +130,11 @@ export class Corridor {
     return this.half + (B - 0.7 - this.half) * t;
   }
 
+  /** Lo último ocupado por la pista a ese lado (m del eje): la barrera o, junto a la calle de boxes, los garajes. */
+  edge(i: number, side: number): number {
+    const B = (side > 0 ? this.bR : this.bL)[i]; return this.lane[i] === 2 && side === this.pit.side ? Math.max(B, this.pit.outer + 1) : B;
+  }
+
   private zones(): void {
     const { N, k, kerb, gravel } = this, W = (i: number): number => wrap(i, N);
     for (let i = 0; i < N; i++) {

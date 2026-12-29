@@ -11,7 +11,7 @@ const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0)
 // ---------- lámina de rótulos: 2048 × 2048; cada fila, [y, alto, ancho] ----------
 const TEAMS = [['TORMES RACING', '#b3161b', '#f4f2ec', '#1a1c20'], ['EQUIPO LUBRIMAR', '#0c2f63', '#ffd21a', '#e9eef5'], ['SCUDERIA VALDORA', '#0d5b3c', '#f1f1ea', '#d9a514'], ['RODAL MOTORSPORT', '#17191d', '#f0511f', '#c8ccd1'], ['CHISPA COMPETICIÓN', '#e9b30c', '#15171b', '#8f1414'], ['NORDVIK RACING', '#e8ebee', '#1b4f9c', '#c4212a']];
 const ROW = 200, SPOT = { ads: 1210, van: 1720, arch: 1900 };
-const sheet = FACE => canvasTex(2048, 2048, g => {
+export const sheet = FACE => canvasTex(2048, 2048, g => {
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, 2048, 2048); const fit = (t, x, y, w, px, f = '900') => { do g.font = `${f} ${px--}px "Arial Black",${FACE}`; while (g.measureText(t).width > w); g.fillText(t, x, y + px * .36); };
   TEAMS.forEach(([n, a, b, c], i) => { const y = i * ROW, w = 1984; g.save(); g.beginPath(); g.rect(0, y, w, ROW - 2); g.clip(); g.fillStyle = a; g.fillRect(0, y, w, ROW); const sl = (x, d, col, al = 1) => { g.globalAlpha = al; g.fillStyle = col; g.beginPath(); g.moveTo(x, y + ROW); g.lineTo(x + 130, y); g.lineTo(x + 130 + d, y); g.lineTo(x + d, y + ROW); g.fill(); g.globalAlpha = 1; };
     sl(1180, 900, c, .95); sl(1130, 34, b); sl(1230, 16, a); if (i % 2) for (let k = 0; k < 9; k++) sl(1420 + k * 62, 20, a, .85 - k * .08); else for (let k = 0; k < 14; k++) for (let j = 0; j < 4; j++) if ((k + j) % 2) { g.fillStyle = a; g.globalAlpha = 1 - k / 15; g.fillRect(1960 - k * 40, y + j * 50, 40, 50); } g.globalAlpha = 1;
@@ -23,7 +23,7 @@ const sheet = FACE => canvasTex(2048, 2048, g => {
 const WHITE = [.985, .5, .985, .5], cell = (x, y, w, h) => [x / 2048, 1 - (y + h) / 2048, (x + w) / 2048, 1 - y / 2048], TEAM = i => cell(4, i * ROW + 2, 1976, ROW - 6), AD = i => cell(i % 2 * 992 + 2, SPOT.ads + (i >> 1) * 250 + 2, 986, 244);
 
 // ---------- montador ----------
-class Pieza {
+export class Pieza {
   constructor(low = 0) { this.low = low; /* 1: versión ligera, para lo que se repite a cientos */ this.L = []; this.M = new THREE.Matrix4(); }
   /** Añade una geometría. c: color; r: aspereza; m: metal; e: luz propia; uv: recuadro de la lámina (solo si la geometría ya trae uv 0..1). */
   add(g, c = '#ffffff', { r = .5, m = 0, e = 0, uv } = {}) { g = g.index ? g.toNonIndexed() : g; const n = g.attributes.position.count, K = new THREE.Color(c), C = new Float32Array(n * 3), S = new Float32Array(n * 3), U = new Float32Array(n * 2), o = g.attributes.uv, q = uv || WHITE; for (let i = 0; i < n; i++) { C.set([K.r, K.g, K.b], i * 3); S.set([r, m, e], i * 3); U[i * 2] = q[0] + (q[2] - q[0]) * (uv ? o.getX(i) : 0); U[i * 2 + 1] = q[1] + (q[3] - q[1]) * (uv ? o.getY(i) : 0); }
@@ -46,7 +46,7 @@ class Pieza {
 const GLASS = '#0b1218', GL = { r: .06, m: .35 }, CHROME = { r: .16, m: 1 }, DARK = '#1b1d21', LAMP = { r: .15, e: .25 };
 
 /** Material común. Los bajos cogen polvo, las caras altas algo de churrete, y lo metálico pierde brillo por zonas. */
-function circoMat(map, night) {
+export function circoMat(map, night) {
   const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 1, metalness: 1, side: THREE.DoubleSide }); m.onBeforeCompile = s => { s.uniforms.uLuz = { value: night ? 5 : 1 };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aS; varying vec3 vS, vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS = aS; vO = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uLuz; varying vec3 vS, vO; float hx(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
@@ -123,7 +123,7 @@ function molinoViento(P, A) { P.turn([[2.3, -8], [2.1, 0], [1.25, 78], [0, 78.2]
 // ---------- reparto ----------
 /** Decide dónde va cada cosa antes de plantar árboles y casas, y reserva su sitio en `kept`. */
 export function planCirco(T, TH, kept, HALF, PIT, STREET) {
-  const N = T.N, W = i => (i % N + N) % N, R = rng(4711 + N), RALLY = !!(T.data.rally || T.data.road), items = [], K = T.k, side = (i, s, l) => { const n = [-T.tz[i], T.tx[i]]; return [T.x[i] + n[0] * s * l, T.z[i] + n[1] * s * l]; }, edge = (i, s) => (s < 0 ? T.bL : T.bR)[i], yaw = (dx, dz) => Math.atan2(dx, dz); // el frente de las piezas (+z) hacia (dx, dz)
+  const N = T.N, W = i => (i % N + N) % N, R = rng(4711 + N), RALLY = !!(T.data.rally || T.data.road), items = [], K = T.k, side = (i, s, l) => { const n = [-T.tz[i], T.tx[i]]; return [T.x[i] + n[0] * s * l, T.z[i] + n[1] * s * l]; }, edge = (i, s) => T.edge(i, s), yaw = (dx, dz) => Math.atan2(dx, dz); // el frente de las piezas (+z) hacia (dx, dz)
   const clear = (x, z, r) => { const p = T.project(x, z), l = Math.abs(p.lat); return Math.hypot(x - T.x[p.i], z - T.z[p.i]) > r + (p.lat < 0 ? p.bL : p.bR) + 1.5 || l > r + (p.lat < 0 ? p.bL : p.bR) + 1.5; }, pit = (x, z) => !RALLY && Math.abs(z) < 95 && x > -330 && x < 240, free = (x, z, r) => clear(x, z, r) && kept.every(([a, b, q]) => Math.hypot(a - x, b - z) > q * .75 + r) && TH.stands.every(q => { const c = T.at(q.s * T.len, q.side * 30); return Math.hypot(c.x - x, c.z - z) > q.len / 2 + r + 4; }) && !(TH.sea && z > TH.sea.z - 55 - r);
   const add = (k, x, z, ry, r, o = {}) => { items.push({ k, x, z, ry, ...o }); kept.push([x, z, r]); }; if (STREET) return items;
   // rectas, de la más larga a la más corta: al fondo de cada una va algo que mirar
@@ -136,9 +136,9 @@ export function planCirco(T, TH, kept, HALF, PIT, STREET) {
     if (tv < 6 && (p = near(5.5, 2.2))) { add('torre', ...p, 2.4); tv++; } if (res < 4) { const j = W(i + 16), [x, z] = side(j, s, edge(j, s) + 6.5); if (!pit(x, z) && free(x, z, 3)) add(['manipulador', 'ambulancia', 'manipulador', 'asistencia'][res++], x, z, yaw(T.x[j] - x, T.z[j] - z) + PI / 2 * (R() < .5 ? 1 : -1) + .15, 3.5, { side: 1 }); }
     if (camps < NCAMP) for (const l of [30, 38, 48, 60]) if ((p = near(l, 17))) { camps++; add('acampada', ...p, 19); break; } }
   // arco hinchable: en una recta, lejos de la salida y del puente
-  for (const r of runs) { const i = W(r[0] + (r[1] >> 1)), s = i / N, far = (a, b) => Math.min(Math.abs(a - b), 1 - Math.abs(a - b)) * T.len; if (r[1] * T.ds < 70 || far(s, 0) < 260 || TH.bridge && far(s, TH.bridge) < 180 || T.dirt?.[i] || TH.stands.some(q => far(s, q.s) < q.len / 2 + 14)) continue; items.push({ k: 'arco', i }); break; }
+  for (const r of runs) { const i = W(r[0] + (r[1] >> 1)), s = i / N, far = (a, b) => Math.min(Math.abs(a - b), 1 - Math.abs(a - b)) * T.len; if (r[1] * T.ds < 70 || far(s, 0) < 260 || TH.bridge && far(s, TH.bridge) < 180 || T.dirt?.[i] || T.feature[i] || T.feature[W(i + 20)] || T.feature[W(i - 20)] || TH.stands.some(q => far(s, q.s) < q.len / 2 + 14)) continue; items.push({ k: 'arco', i }); break; }
   // camiones: tras los boxes, y en la zona de asistencia de los rallies
-  const o = T.at(0); if (RALLY) { const z0 = T.bR[0] + 21; for (let q = 0; q < 5; q++) { const x = o.x - 60 + q * 21, z = o.z + z0; if (clear(x, z, 9) && !kept.some(([a, b, r]) => Math.hypot(a - x, b - z) < r)) add('camion', x, z, PI, 9, { t: q % 6, ax: 1 }); } } else { const z0 = (PIT > 0 ? T.bR : T.bL)[0] + 53; for (let q = 0; q < 9; q++) { const x = o.x - 200 + q * 27, z = o.z + PIT * z0; if (clear(x, z, 9)) { add('camion', x, z, PIT > 0 ? PI : 0, 11, { t: q % 6, ax: 1 }); } } }
+  const o = T.at(0); if (RALLY) { const z0 = T.pit.outer + 20; for (let q = 0; q < 5; q++) { const x = o.x - 60 + q * 21, z = o.z + z0; if (clear(x, z, 9) && !kept.some(([a, b, r]) => Math.hypot(a - x, b - z) < r)) add('camion', x, z, PI, 9, { t: q % 6, ax: 1 }); } } else { const z0 = (PIT > 0 ? T.bR : T.bL)[0] + 53; for (let q = 0; q < 9; q++) { const x = o.x - 200 + q * 27, z = o.z + PIT * z0; if (clear(x, z, 9)) { add('camion', x, z, PIT > 0 ? PI : 0, 11, { t: q % 6, ax: 1 }); } } }
   // aparcamiento del público detrás de la tribuna mayor
   if (!RALLY) for (const st of [...TH.stands].sort((a, b) => b.len - a.len).slice(0, 2)) { const q = T.at(st.s * T.len, 0), n = [-q.tz, q.tx], b = edge(q.i, st.side), d = b + 7 + st.rows * .82 + 26, x = q.x + n[0] * st.side * d, z = q.z + n[1] * st.side * d; if (clear(x, z, 16)) { items.push({ k: 'parking', x, z, ry: Math.atan2(-q.tz, q.tx), w: Math.min(st.len, 96), n: n.map(v => v * st.side) }); for (let e = -st.len / 2; e <= st.len / 2; e += 16) kept.push([x + q.tx * e, z + q.tz * e, 14]); } }
   return items;

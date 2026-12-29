@@ -33,7 +33,9 @@ import zaragoza from './tracks/zaragoza.json' with { type: 'json' };
 import { validateTrack } from './validate.ts';
 
 export const CARS = { c3, p206, fiesta, ibiza, clio, corsa, polo, punto, delta, mini, rwd300, ...inventados } as unknown as Record<string, CarData>;
-export const TRACKS = { autodromo, sierra, costa, roja, bosque, puerto, alcaniz, riglos, zaragoza, ...Object.fromEntries([...mundo, ...urbanos].map(t => [t.id, t])) } as unknown as Record<string, TrackData>;
+import { OBRAS } from './obras.ts';
+const todos = { autodromo, sierra, costa, roja, bosque, puerto, alcaniz, riglos, zaragoza, ...Object.fromEntries([...mundo, ...urbanos].map(t => [t.id, t])) } as unknown as Record<string, TrackData>;
+export const TRACKS: Record<string, TrackData> = Object.fromEntries(Object.entries(todos).map(([id, t]) => [id, OBRAS[id] ? { ...t, ...OBRAS[id] } : t]));
 export const SIMULATION: SimulationData = simulation;
 export const materials = toMaterials(surfaces);
 export const SOAKED: SoakTable = surfaces.soaked;
