@@ -39,6 +39,7 @@ export interface GroundSample {
   normal: Vec3; // unitario
   surface: number; // índice en la tabla de materiales
   water: number; // mm de agua encharcada
+  oil: number; // 0 limpio .. 1 aceite recién derramado
   hint: number; // índice opaco para acelerar la siguiente consulta
 }
 export interface GroundQuery {

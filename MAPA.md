@@ -37,6 +37,9 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `src/aragon.js` 84 l. Paisajes de Aragón: los Mallos de Riglos con su pueblo, el Gállego y los buitres, y Alcañiz con su castillo, los campos y los olivares. **Tiene:** RIVER, RELIEF, carve, KEEP, town, ashlar, landmarks, groves, field, senyera
 - `src/aspecto.js` 83 l. Catálogo del taller de tuning: qué se puede poner en cada hueco, cómo se llama y cuánto cuesta. Sin dependencias gráficas. **Tiene:** LOOK, SLOTS, WRAP_PARTS, OWN_TONE, TONE, TONES, stockLook, cleanLook, fitsCar, fitLook, plain, option, kitOf, styleOf, turnLook, rivalLook
 - `src/assets.js` 32 l. Recursos fotográficos (CC0, de Poly Haven y ambientCG) incrustados en el propio juego. Se preparan con tools/recursos. **Tiene:** TEX, loadSky
+- `src/averias.js` 117 l. Averías de los rivales en plena carrera: coches que pierden aceite, revientan una rueda, rompen el motor o sueltan una pieza. Lleva lo que queda tirado en la pista, lo que le hace a quien… **Tiene:** PIEZAS, Averias
+- `src/averias3d.js` 95 l. Cómo se ven las averías en la pista: manchas de aceite que brillan y luego se cubren de arena absorbente, las piezas que se sueltan (las del propio coche, si las tiene), el humo de cada… **Tiene:** Averias3D
+- `src/avisos.js` 23 l. Lo que te dice tu equipo por la radio cuando pasa algo en la pista: quién se ha averiado y dónde, por qué lado pasar al llegar, si has pisado algo y cuándo está limpio. Sin dependencias… **Tiene:** Avisos
 - `src/boxes.js` 82 l. Boxes: gasolina, desgaste, lo que se hace en una parada y el piloto automático que lleva el coche por la calle de boxes. Vale igual para ti y para los rivales. Sin dependencias gráficas. **Tiene:** TANK, WEAR, TIME, FIXES, graveOf, hurtOf, Pits, scarsOf
 - `src/calendario.js` 16 l. El año del modo carrera: 52 semanas que empiezan en lunes, repartidas en meses de cuatro o cinco como en un calendario de verdad (el de 2026). Sin dependencias. **Tiene:** YEAR, dateOf, monthStart, weekText, daysText, EVENTS, from48
 - `src/cantera.js` 33 l. Herramientas de obra para levantar monumentos sobre las mallas de ciudad.js: prismas, cuerpos de revolución, huecos con jambas, linternas, estatuas y estanques. **Tiene:** PI, inside, grey, obra, verde
@@ -49,7 +52,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `src/cars/c3.js` 74 l. Citroën C3 (1.ª generación, restyling 2005-2009), 5 puertas (medidas calcadas de fotos reales) **Tiene:** C3
 - `src/cars/car.js` 185 l. Monta un coche completo: carrocería, cristales, faros, ruedas, interior y luces. Las mallas llegan hechas (horno.js); aquí se visten. **Tiene:** loadModel, fallos, isLoaded, dropModel, adopt, modelOf, ownParts, createCar, drawCluster, MODELS
 - `src/cars/clio.js` 63 l. Renault Clio II fase 2 (2001), 3 puertas. Contornos leídos sobre fotos reales proyectadas en el volumen (vistas en metros; 'fan' y 'fanR' en ángulo, altura). **Tiene:** CLIO
-- `src/cars/coche-juego.js` 238 l. Los coches de Blender dentro del juego. Da lo mismo que `createCar` de car.js (color, taller, ruedas, luces, daños…) montado sobre Coche3D (nivel 0) y CocheLigero (1 y 2). **Tiene:** modelo3d, sueltaModelo, crearCoche
+- `src/cars/coche-juego.js` 240 l. Los coches de Blender dentro del juego. Da lo mismo que `createCar` de car.js (color, taller, ruedas, luces, daños…) montado sobre Coche3D (nivel 0) y CocheLigero (1 y 2). **Tiene:** modelo3d, sueltaModelo, crearCoche
 - `src/cars/coche3d.js` 114 l. Coches modelados en Blender: monta en Three.js lo que lee `formato3d.js` y da funciones sencillas para abrir puertas, capó y portón, girar ruedas y **Tiene:** geometria, refleja, mediaVuelta, aparta, mallas0, mallasN, variante, sueltaMallas, Coche3D, CocheLigero, cargaCoche, cargaNiveles, abreCoche, abreComun
 - `src/cars/common.js` 46 l. Estilos de acabado compartidos por el atlas (h = relieve en metros) **Tiene:** ST, circle, bump, archPath, widthOf, windowCut, tailLamp, LENS, headLamp, mirrorZ, fan, fanR, Z0, rectP
 - `src/cars/comunes.js` 22 l. Lo que comparten los coches de siempre (car.js) y los de Blender (coche-juego.js): acabados del taller, corona del disco al rojo y fogonazo del escape. **Tiene:** FINISH, CAL, GILT, SHADE, glowRing, flameGeo, flameMaterial
@@ -160,7 +163,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `src/pista-boxes.js` 58 l. Calle de boxes dibujada: asfalto de entrada y salida, rayas, plazas numeradas, surtidores, mecánicos, carteles y protecciones. **Tiene:** buildPits
 - `src/plantilla.js` 25 l. Los puestos del equipo contratado del modo carrera y lo que da cada nivel: descuentos, horas de taller, fama y dinero de las marcas. Son solo tablas y no importa nada, para que lo puedan… **Tiene:** ROLES, KEYS, PERK, LEVELS, SLOTS, manIn, skill, perk
 - `src/post.js` 206 l. Imagen final: dibuja la escena en alto rango con antialias y le aplica lo que haría una cámara de verdad: **Tiene:** MOVERS, QUALITY, EFFECTS, TONES, Post
-- `src/race.js` 156 l. Carrera: parrilla, semáforo, vueltas, posiciones e IA. **Tiene:** lapsOf, lapsFor, KNOCK, FULL, spotOf, SKILL, skillOf, LEVELS, Race, LENGTHS, cleanLength
+- `src/race.js` 157 l. Carrera: parrilla, semáforo, vueltas, posiciones e IA. **Tiene:** lapsOf, lapsFor, KNOCK, FULL, spotOf, SKILL, skillOf, LEVELS, Race, LENGTHS, cleanLength
 - `src/radio.js` 27 l. La radio de la carrera: lo que te dicen los contratados mientras conduces. Las curvas, el ingeniero de pista; los rivales, el analista; el puesto y las vueltas, el jefe; las ruedas y la… **Tiene:** Radio
 - `src/rain.js` 26 l. Lluvia y nieve: gotas o copos estirados alrededor de la cámara. Todo se mueve en la tarjeta gráfica; aquí solo se acumula lo que han caído y hacia dónde van. **Tiene:** Rain
 - `src/sabias.js` 59 l. Aragón en dos líneas: lo que cuentan las pantallas de carga de sus tres circuitos y la guía. Textos propios sobre hechos conocidos, sin copiar de ninguna parte. **Tiene:** TEMAS, FACTS
@@ -199,7 +202,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `src/ui-taller.js` 171 l. Taller y taller de tuning, en el modo carrera y en el garaje libre. Una sola pantalla: a la izquierda, qué parte del coche; abajo, cómo la quieres; a la derecha, qué cambia y la cuenta. El… **Tiene:** shopPages, paintShop, pending, leaving, foot, shopNav
 - `src/ui-valor.js` 20 l. Tu valoración como piloto: la tarjeta de tu ficha, con las mismas notas que las de los rivales, y la pantalla que sale al acabar cada torneo con lo que ha subido, lo que ha bajado y por qué. **Tiene:** rainText, myMarks, temperBox, lastTable, valueScreen
 - `src/ui-vestir.js` 19 l. Vestuario: hombre o mujer, casco, mono y colores del piloto. Se abre al crearlo y, más tarde, desde la central. **Tiene:** wornBy, sexRow, vestir
-- `src/ui.js` 244 l. Menús, marcador y cuentavueltas. **Tiene:** PALETTE, fmt, UI
+- `src/ui.js` 245 l. Menús, marcador y cuentavueltas. **Tiene:** PALETTE, fmt, UI
 - `src/urbes.js` 65 l. Cómo es cada ciudad: recetas de fachada, calle, luz y arbolado. Son inventadas a partir de la arquitectura corriente de cada sitio; ningún edificio copia uno real. **Tiene:** CITIES, recipe
 - `src/valoracion.js` 89 l. Lo que vales como piloto, medido por cómo corres: un ojo que mira cada carrera de los torneos (ritmo, salidas, adelantamientos, golpes, frenadas, lluvia, gomas) y las notas de tu ficha, con… **Tiene:** MARKS, newForm, Eye, temperFrom, RECENT, note, judge, cleanForm
 - `src/veg.js` 59 l. Árboles, matas, hierba y público: figuras fotográficas en láminas que giran con la cámara, dibujadas por tandas. **Tiene:** KIND, VEG, plant, grow, crowd
@@ -242,17 +245,17 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `engine/physics/math/vec3.ts` 13 l. Vectores 3D mutables. Todas las operaciones escriben en `out`: el tick no reserva memoria. **Tiene:** Vec3, vec3, set, copy, dot, addScaled, cross, length, normalize
 - `engine/physics/steering/ackermann.ts` 10 l. Geometría de Ackermann: la rueda interior gira más. `angle` es el ángulo medio (rad, + derecha). **Tiene:** wheelAngles
 - `engine/physics/suspension/axle.ts` 48 l. **Tiene:** CornerState, solveAxle, solveLinks, integrateCorner
-- `engine/physics/types.ts` 128 l. **Tiene:** CORNERS, Drive, DiffType, DriverInput, SurfaceMaterial, GroundSample, GroundQuery, TyreParams, AxleParams, DiffParams, VehicleParams, CrashParams, ArcadeParams, AssistParams
+- `engine/physics/types.ts` 129 l. **Tiene:** CORNERS, Drive, DiffType, DriverInput, SurfaceMaterial, GroundSample, GroundQuery, TyreParams, AxleParams, DiffParams, VehicleParams, CrashParams, ArcadeParams, AssistParams
 - `engine/physics/tyres/magicFormula.ts` 21 l. **Tiene:** magic, solveStiffness
 - `engine/physics/tyres/tyre.ts` 125 l. **Tiene:** biteOn, Tyre
-- `engine/physics/vehicle.ts` 413 l. **Tiene:** Vehicle
+- `engine/physics/vehicle.ts` 417 l. **Tiene:** Vehicle
 - `engine/simulation/bench.ts` 52 l. Banco de prestaciones: mide un montaje con el mismo motor de física que la carrera. **Tiene:** zeroToHundred, topSpeed, brakingDistance, lateralGrip
 - `engine/simulation/collision/types.ts` 13 l. **Tiene:** Contact, CollisionStage
 - `engine/simulation/collision/vehicleStage.ts` 85 l. **Tiene:** outline, VehicleStage
 - `engine/simulation/collision/wallStage.ts` 39 l. Barreras del pasillo contra las cuatro esquinas de la carrocería. Impulso con rebote y rozamiento. **Tiene:** WallStage
 - `engine/simulation/fixedLoop.ts` 22 l. Bucle de paso fijo con acumulador: la física corre siempre a la misma frecuencia, sea cual sea el FPS. **Tiene:** FixedLoop
 - `engine/simulation/ground/flatGround.ts` 11 l. Plano infinito con zonas de firme opcionales. Para pruebas y para medir coches sin circuito. **Tiene:** FlatGround
-- `engine/simulation/ground/trackGround.ts` 38 l. Suelo de un circuito: altura y pendiente del pasillo más el relieve fino de cada firme. **Tiene:** KERB_PROFILE, relief, TrackGround
+- `engine/simulation/ground/trackGround.ts` 42 l. Suelo de un circuito: altura y pendiente del pasillo más el relieve fino de cada firme. **Tiene:** KERB_PROFILE, relief, Litter, TrackGround
 - `engine/simulation/track/centreline.ts` 90 l. Eje del circuito: vértices con radio → rectas y arcos → muestreo uniforme con transiciones suaves. **Tiene:** SAMPLE_STEP, wrap, blur, buildCentreline, buildElevation
 - `engine/simulation/track/corridor.ts` 207 l. Circuito como pasillo: proyección rápida de puntos, zonas de firme (piano, grava, hierba) y límites. **Tiene:** Projection, newProjection, SURFACE, FEATURE, PitLane, Corridor
 - `engine/simulation/track/racingLine.ts` 39 l. Trazada ideal (mínima curvatura dentro del asfalto) y perfil de velocidad para un agarre dado. **Tiene:** RacingLine, racingLine, speedProfile
@@ -293,6 +296,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `tools/actualizar.mjs` 19 l. Prueba la descarga de actualizaciones contra un servidor de mentira: node tools/actualizar.mjs
 - `tools/animales.mjs` 8 l. Hoja con todos los animales del ambiente de los países, para mirarlos de cerca: node tools/animales.mjs salida.png
 - `tools/arcade.mjs` 33 l. Conducción arcade: node tools/run.mjs arcade. Comprueba que se maneja como debe, que es igual para todos y que la realista no la nota.
+- `tools/averias.mjs` 19 l. Averías en carrera: que cada una deja lo suyo en la pista, que el aceite y las piezas se notan al pisarlos, que los demás lo esquivan, que se limpia y que quien abandona acaba el último.…
 - `tools/balance.mjs` 9 l. recuperación: choca contra el muro y sale marcha atrás
 - `tools/blender/acabados.py` 592 l. Texturas propias, generadas por código y compartidas por todos los coches. **Tiene:** rgb, lin, fuente, ruido, celdas, norm, _liso, _grano, _cuero, _tela, _moqueta, _bajos, _cepillado, _fundido, _carbono, _malla, _panal, _radiador, _estrias, _prismas, _disco, _etiqueta, _perf, tesela, recorte, doblar, en_tesela, _u8, _srgb, atlas, _relojes,…
 - `tools/blender/aderezos.py` 458 l. Remates con nombre propio que llevaban los coches del juego: alerones, viseras, tomas, ollares, bacas, rueda de repuesto, parachoques cromados, barras de luz… **Tiene:** cerrado, ala, Aderezos, prepara
@@ -417,6 +421,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `tools/urbanos.mjs` 38 l. node tools/run.mjs urbanos medir <trozo> <de cuántos> <carpeta>: da vueltas de verdad con la IA en los dos tipos de conducción; urbanos unir <carpeta>: las apunta en src/assets/tiempos*.json **Tiene:** trace
 - `tools/valoracion.mjs` 20 l. Pruebas de la valoración de tu piloto: que el ojo mida lo que se corre y que las notas y el carácter se muevan con sentido. node tools/run.mjs valoracion
 - `tools/variantes.mjs` 26 l. Saca las variantes de los circuitos del campeonato (corta, al revés y con chicanes) → engine/data/tracks/variantes.json. Los túneles, puentes y gradas se recolocan solos.
+- `tools/ver-averias.mjs` 13 l. Fotos de cada avería en una carrera de verdad, para mirarlas: node tools/ver-averias.mjs <carpeta> <circuito> [aceite,motor,reventon,pieza,arena,jugador]
 - `tools/version.mjs` 7 l. El número de versión, en un solo sitio: node tools/version.mjs 1.17.0 lo pone en el juego, en el programa y en el instalador. Sin número, comprueba que todos dicen lo mismo y que…
 - `tools/vida.mjs` 6 l. Cuenta en cada circuito lo que cabe del ambiente de su país y lo que cruza la pista: node tools/run.mjs vida [circuito…]
 - `tools/viewer.js` 30 l.
