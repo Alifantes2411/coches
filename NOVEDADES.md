@@ -9,6 +9,15 @@
 
 **Categorías**
 - Turismos admite ahora hasta 300 CV. Amateur sigue en 100 y Élite, sin límite.
+- La trasera de esquinas bajas encaja ahora en veinte coches más.
+
+**Los rivales tienen vida propia**
+- Cada rival tiene su equipo, con contratos y sueldos que paga cada mes: jefe de mecánicos, ingeniero de pista y jefe de equipo, según su categoría y su dinero. Si no cobran, se van. Quien no ficha por ti puede acabar en el equipo de otro.
+- Su coche se gasta y se avería en las carreras que corres tú y en las que no ves. La avería dura de una carrera a otra: hay que pagarla y esperar la pieza, y mientras tanto corren con menos motor, peores frenos o la suspensión tocada. Con el motor roto no corren.
+- Cada uno lo arregla a su manera: el calculador guarda dinero y espera al taller, el temerario lo remienda y sale igual. A quien no le llega, le ayuda un amigo o un patrocinador, o hace horas extra.
+- Tienen ánimo, que sube y baja con sus resultados y se nota al volante. También gripes, lesiones, bodas, mudanzas y piques entre ellos.
+- En su ficha se ve cómo tiene el coche, quién trabaja con él y lo último que le ha pasado. En los inscritos, quién llega tocado. En el taller, entre carreras, qué pasa en los otros boxes. Y lo más sonado sale en las noticias.
+- Las partidas de antes siguen igual: sus pilotos estrenan equipo al abrirlas.
 
 ## 1.18.1
 

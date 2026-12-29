@@ -53,7 +53,7 @@ export class Averias {
   gotea(c, k = 'aceite') { const z = this.zona(k, c); c.averia = { k, zona: z, t: 0, gota: 0, fuga: 6, fuerte: k === 'agua' ? .6 : .85, agua: k === 'agua' ? 1 : 0 }; return z; }
   /** Se aparta y abandona. */
   retira(c) { if (c.adios || c.done || c.player) return; const v = c.v, T = this.T, i = v.pr.i, s = v.pr.lat > .4 ? 1 : v.pr.lat < -.4 ? -1 : T.bR[i] > T.bL[i] ? 1 : -1; c.adios = { s, t: 0 }; this.log.push({ k: 'abandona', c }); }
-  cura(c) { c.limp = 0; c.v.power = 1; c.v.sim.flat.fill(0); c.averia = null; }
+  cura(c) { c.limp = 0; c.v.power = c.fuerza ?? 1; c.v.sim.flat.fill(0); c.averia = null; }
 
   /** Mandos de quien se está retirando: se va a un lado y se para. Nada si sigue en carrera. */
   control(c, dt) {
@@ -70,7 +70,7 @@ export class Averias {
     for (let i = this.piezas.length - 1; i >= 0; i--) this.rueda(this.piezas[i], dt); this.mide = (this.mide || 0) - dt; if (this.mide <= 0) { this.mide = .25; this.comisarios(); }
   }
   /** A quién le toca: mejor alguien que vaya por delante de ti y cerca, para que te lo encuentres. */
-  elige(me) { let best = null, n = 0; for (const c of this.R.cars) { if (c.player || c.done || c.out || c.pit || c.averia || c.adios || c.v.speed < 14) continue; if (Math.abs(this.T.k[c.v.pr.i]) > .02) continue; const g = c.v.prog - me.v.prog, w = (g > 25 && g < 450 ? 3 : g > 0 && g < 1200 ? 1.2 : .3) * (.4 + this.roll()); if (w > n) { n = w; best = c; } } return best; }
+  elige(me) { let best = null, n = 0; for (const c of this.R.cars) { if (c.player || c.done || c.out || c.pit || c.averia || c.adios || c.v.speed < 14) continue; if (Math.abs(this.T.k[c.v.pr.i]) > .02) continue; const g = c.v.prog - me.v.prog, w = (g > 25 && g < 450 ? 3 : g > 0 && g < 1200 ? 1.2 : .3) * (.4 + this.roll()) * (c.riesgo ?? 1); if (w > n) { n = w; best = c; } } return best; }
   sigue(c, A, dt) {
     A.t += dt; if (A.box && !c.broken) return this.cura(c); if (A.deja && A.t > A.deja && !c.adios) this.retira(c); if (A.t > A.fuga || c.pit) return; A.gota -= c.v.speed * dt; if (A.gota > 0) return; // una mancha cada pocos metros, a chorro al principio y goteando al final
     const v = c.v, th = v.th, q = 1 - A.t / A.fuga, r = this.roll(); A.gota = 3.4 + r * 2.2 + (1 - q) * 7; this.mancha(A.zona, v.x - Math.cos(th) * 1.4 - Math.sin(th) * (r - .5) * .7, v.z - Math.sin(th) * 1.4 + Math.cos(th) * (r - .5) * .7, th, 1.5 + this.roll() * 1.5 + q, .28 + .42 * q * (.5 + this.roll() * .5), A.fuerte * (.55 + .45 * q), A.agua || 0);
