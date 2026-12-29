@@ -9,7 +9,7 @@ const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; retu
 const seg = (x, y, z, a, b, r0, r1 = r0) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], t = max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / (dx * dx + dy * dy + dz * dz))); return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t, z - a[2] - dz * t) - r0 - (r1 - r0) * t; };
 const bx = (x, y, z, a, b, c, r) => { const u = abs(x) - a + r, v = abs(y) - b + r, w = abs(z) - c + r; return Math.hypot(max(u, 0), max(v, 0), max(w, 0)) + Math.min(max(u, v, w), 0) - r; };
 const egg = (x, y, z, a, b, c) => (Math.hypot(x / a, y / b, z / c) - 1) * Math.min(a, b, c);
-const geo = (f, b, c, e = .002) => { const m = meshField(f, b, c, false, e), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(m.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(m.N, 3)); g.setIndex(m.T); return g; };
+let fine = 1; /* más pequeño, malla más fina: solo para lo que se ve de muy cerca */ const geo = (f, b, c, e = .002) => { const m = meshField(f, b, c * fine, false, e * fine), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(m.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(m.N, 3)); g.setIndex(m.T); return g; };
 // canales de color: mono, segundo color, ribetes, casco, dibujo, filo, visera, guantes, pelo; lo demás tiene color fijo
 const SUIT = 0, TRIM = 1, MARK = 2, H1 = 3, H2 = 4, H3 = 5, VISOR = 6, GLOVE = 7, HAIR = 8, FIX = 9, CLOTH = { rough: .82 }, GLOSS = { rough: .08 };
 
@@ -50,11 +50,15 @@ function trunk(add, sex, suit) {
     add(GLOVE, geo((x, y, z) => smax(boot(x, y, z), .010 - y, .006), b, .0085), { rough: .5 }); add(MARK, geo((x, y, z) => { const [u] = loc(x, z); return max(boot(x, y, z) - .0022, abs(u - .035 + (y - .05) * .5) - .011, .03 - y, y - .10); }, b, .0075), { rough: .45 }); add(FIX, geo((x, y, z) => max(boot(x, y, z) - .0035, y - .018, .001 - y), b, .0085), { color: '#d4d6d8', rough: .7 }); });
 }
 // ---------- brazos y manos ----------
-const POSES = { // hombro fijo; codo, muñeca y hacia dónde apunta el puño, para el brazo izquierdo (-1) y el derecho (1)
+const PEN = [[.020, 1.160, .300], [.235, 1.050, .170], [.70, -.45, -.35]], POSES = { // hombro fijo; codo, muñeca y hacia dónde apunta el puño, para el brazo izquierdo (-1) y el derecho (1)
   jarras: { '-1': [[-.085, 1.205, -.390], [.045, 1.045, -.225], [.55, -.25, .80]], 1: [[-.085, 1.205, .390], [.045, 1.045, .225], [.55, -.25, -.80]], yaw: .10 },
   cruzados: { '-1': [[.045, 1.190, -.265], [.205, 1.255, -.020], [.10, .16, 1]], 1: [[.040, 1.175, .268], [.172, 1.190, .010], [-.05, .20, -1]], yaw: -.16 },
   gana: { '-1': [[-.085, 1.205, -.390], [.045, 1.045, -.225], [.55, -.25, .80]], 1: [[.050, 1.610, .345], [.075, 1.865, .300], [.05, 1, -.10]], yaw: .16 },
   firme: { '-1': [[-.050, 1.155, -.262], [.045, .905, -.278], [.18, -1, .04]], 1: [[-.050, 1.155, .262], [.045, .905, .278], [.18, -1, -.04]], yaw: 0 },
+  muestra: { '-1': [[-.085, 1.205, -.390], [.045, 1.045, -.225], [.55, -.25, .80]], 1: [[.030, 1.165, .285], [.205, 1.285, .200], [.30, .95, -.10]], yaw: .04 },
+  // firmando: el cuerpo, con la mano izquierda en el papel, va aparte del brazo derecho, que se mueve con el bolígrafo
+  firma: { '-1': [[.030, 1.160, -.295], [.245, 1.030, -.150], [.90, -.30, .25]], yaw: -.05, nod: .52 },
+  brazo: { 1: PEN, alone: true, yaw: 0 },
 };
 function arm(add, s, [E0, W0, D], sex, suit) {
   const q = SHAPE[sex], m = q.arm, S = [-.014, 1.418, s * (q.sh + .010)], E = [E0[0], E0[1], E0[2] * q.wide], W = [W0[0], W0[1], W0[2] * q.wide], arts = { canesu: 1, flecha: 1, mitades: s > 0 ? 2 : 0, bandas: 3, retro: 4 }[suit] || 0, box = (P, r) => [0, 1, 2].map(i => Math.min(...P.map(p => p[i])) - r).concat([0, 1, 2].map(i => max(...P.map(p => p[i])) + r)), len = Math.hypot(...E.map((v, i) => v - S[i])), low = Math.hypot(...W.map((v, i) => v - E[i])), U = E.map((v, i) => (v - S[i]) / len), F = W.map((v, i) => (v - E[i]) / low), on = (p, o, d) => (p[0] - o[0]) * d[0] + (p[1] - o[1]) * d[1] + (p[2] - o[2]) * d[2];
@@ -120,9 +124,9 @@ function mane(kind) {
 }
 // ---------- figura ----------
 const parts = new Map(), once = (k, f) => { let L = parts.get(k); if (!L) { L = []; f((part, g, o) => L.push([g, { color: '#808080', ...o, part }])); parts.set(k, L); } return L; }, made = new Map(), painted = new Map(), flags = {}; let mat = null;
-const place = (L, yaw) => L.map(([g, o]) => [g.clone().rotateY(yaw).translate(...HEAD), { color: '#808080', ...o }]), keep = (M, k, v, n) => { if (M.size >= n) { const o = M.keys().next().value; (M.get(o).geo || M.get(o)).dispose(); M.delete(o); } M.set(k, v); return v; };
+const place = (L, yaw, nod = 0) => L.map(([g, o]) => [g.clone().rotateZ(-nod).rotateY(yaw).translate(...HEAD), { color: '#808080', ...o }]), keep = (M, k, v, n) => { if (M.size >= n) { const o = M.keys().next().value; (M.get(o).geo || M.get(o)).dispose(); M.delete(o); } M.set(k, v); return v; };
 /** Malla de una figura sin pintar: cuerpo y mono, brazos en su postura, casco y pelo. */
-function figure(pose, q) { const key = [pose, q.sex, q.suit, q.helmet, q.art, q.hair].join(); if (made.has(key)) return made.get(key); const P = POSES[pose]; return keep(made, key, pack([...once('t' + q.sex + q.suit, add => trunk(add, q.sex, q.suit)), ...once('b' + q.sex + pose + q.suit, add => { arm(add, -1, P[-1], q.sex, q.suit); arm(add, 1, P[1], q.sex, q.suit); }), ...place(helmet(q.helmet, q.art), P.yaw), ...place(mane(q.hair), P.yaw * .4)]), 16); }
+function figure(pose, q) { const key = [pose, q.sex, q.suit, q.helmet, q.art, q.hair].join(); if (made.has(key)) return made.get(key); const P = POSES[pose]; if (P.alone) return keep(made, key, pack(once('b' + q.sex + pose + q.suit, add => { fine = .5; try { arm(add, 1, P[1], q.sex, q.suit); } finally { fine = 1; } })), 16); return keep(made, key, pack([...once('t' + q.sex + q.suit, add => trunk(add, q.sex, q.suit)), ...once('b' + q.sex + pose + q.suit, add => { arm(add, -1, P[-1], q.sex, q.suit); if (P[1]) arm(add, 1, P[1], q.sex, q.suit); }), ...place(helmet(q.helmet, q.art), P.yaw, P.nod), ...place(mane(q.hair), P.yaw * .4, (P.nod || 0) * .5)]), 16); }
 const bytes = c => { const k = new THREE.Color(c); return [k.r, k.g, k.b].map(v => Math.round(Math.sqrt(v) * 255)); }, TONE = q => [q.c1, q.c2, q.c3, q.h1, q.h2, q.h3, q.visor, q.g1, q.hc].map(bytes);
 const full = g => typeof g === 'string' ? garbOf(g) : garbOf(g.nat, g), keyOf = q => Object.values(q).join();
 /** Malla de la figura con los colores de un piloto; se guarda para no repetirla. */
@@ -139,6 +143,8 @@ export class Pilot extends THREE.Group {
   constructor() { super(); mat ||= packMaterial({ uFlake: { value: 0 }, uDirt: { value: 0 } }); this.m = new THREE.Mesh(undefined, mat); this.m.castShadow = this.m.receiveShadow = true; this.b = new THREE.Mesh(undefined, undefined); this.b.receiveShadow = true; this.add(this.m, this.b); }
   set(garb, pose = 'jarras') { const q = full(garb), key = pose + keyOf(q); if (this.key !== key) { this.key = key; this.m.geometry = painting(pose, q); this.b.geometry = badgeGeo(q.sex); this.b.material = badgeMat(q.nat); this.m.scale.setScalar(SHAPE[q.sex].tall); this.b.scale.setScalar(SHAPE[q.sex].tall); } return this; }
 }
+/** Medidas para firmar: el hombro y la mano del brazo que firma, sin escalar, y lo alto que es. */
+export function penArm(garb) { const q = full(garb), s = SHAPE[q.sex], W = [PEN[1][0], PEN[1][1], PEN[1][2] * s.wide], L = Math.hypot(...PEN[2]); return { tall: s.tall, sex: q.sex, shoulder: [-.014, 1.418, s.sh + .010], hand: W.map((v, i) => v + PEN[2][i] / L * .058) }; }
 /** Se cumple cuando la bandera del pecho está pintada. */
 export const flagReady = nat => flagTex(nat).userData.ready;
 export const POSE_IDS = ['jarras', 'cruzados', 'firme'];

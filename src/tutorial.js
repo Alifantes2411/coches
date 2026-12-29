@@ -1,0 +1,171 @@
+// El tutorial del modo carrera: qué explica cada panel la primera vez que se entra, cuáles faltan por ver y la bolita amarilla que los señala. Se elige al crear el piloto y se puede encender o apagar en Opciones. Sin dependencias.
+/** Cada tema: título, para qué sirve, puntos [icono, qué, explicación] y un consejo. */
+export const TOPICS = {
+  resumen: ['Tu oficina', 'Desde aquí se lleva todo el modo carrera. Eres piloto y mánager a la vez: corres, cuidas el coche, ganas dinero y subes de categoría.', [
+    ['meta', 'La tarjeta grande', 'Siempre es lo siguiente que te conviene hacer: comprar coche, apuntarte al torneo oficial o correr la fase de ascenso.'],
+    ['estrella', 'Las acciones', 'Cada semana tienes tres. Un torneo o una copa gastan dos; una carrera suelta, un trabajo o un acto, una. Cuando se acaban, se pasa de semana.'],
+    ['copa', 'Los apartados', 'Resumen, Correr, Garaje, Competición, Mundo y Equipo. Se cambia con L1 y R1, o con Q y E.'],
+    ['moneda', 'Arriba a la derecha', 'Tu categoría, el límite de potencia de tu coche y el dinero que tienes.']], 'La bolita amarilla marca lo que todavía no has visitado. Al entrar te lo explico y se apaga.'],
+  semana: ['Correr', 'Todo lo que se puede correr y cuándo.', [
+    ['copa', 'Campeonato oficial', 'Los 24 torneos del año. Son los únicos que dan puntos para la clasificación y para subir de categoría.'],
+    ['moneda', 'Carreras por dinero', 'Retos, sueltas, torneos de la semana y copas. No dan puntos, pero pagan las facturas.'],
+    ['meta', 'Ascenso', 'A final de año, los mejores se juegan subir a la categoría siguiente.'],
+    ['estrella', 'Calendario', 'Mira qué viene antes de gastar las acciones: un torneo necesita dos.']], 'Si esta semana hay torneo oficial, guárdate dos acciones para él.'],
+  garaje: ['El garaje', 'Tus coches y todo lo que se les hace.', [
+    ['volante', 'Tu coche', 'La ficha con sus datos. Si tienes varios, ahí eliges con cuál corres.'],
+    ['llave', 'Reparar y revisar', 'Los golpes y el desgaste se quedan en el coche hasta que los arreglas.'],
+    ['almacen', 'Almacén', 'Recambios y neumáticos que llevas a los torneos.'],
+    ['ajustes', 'Taller y tuning', 'En el taller se gana rendimiento. En el tuning solo cambia el aspecto.'],
+    ['moneda', 'Concesionario', 'Para comprar otro coche.']], 'Una admiración junto al nombre del apartado quiere decir que el coche necesita algo.'],
+  liga: ['Competición', 'Cómo vas tú y cómo van los demás.', [
+    ['copa', 'Clasificación', 'Los puntos de los torneos oficiales de las últimas 52 semanas.'],
+    ['meta', 'Ascenso y descenso', 'Lo que te falta para subir y si corres peligro de bajar.'],
+    ['casco', 'Tu ficha', 'Tus notas de piloto: salen de cómo corres de verdad.'],
+    ['volante', 'Tu rival', 'Con el que más te peleas en la pista. Aparece solo, a base de carreras.']], ''],
+  mundo: ['El mundo', 'Lo que pasa fuera de tu garaje.', [
+    ['sobre', 'Noticias', 'Resultados, fichajes, averías y líos de los demás pilotos.'],
+    ['monte', 'Mapamundi', 'Los países y sus circuitos.'],
+    ['estrella', 'Estadísticas y récords', 'Tu evolución, los mejores de cada categoría y la vuelta rápida de cada circuito.']], ''],
+  equipo: ['Tu equipo', 'La gente que trabaja contigo. Empiezas con alguien de tu familia, que no cobra.', [
+    ['gente', 'Contratar', 'Mecánicos, ingenieros y demás profesionales. Cobran cada mes y cada uno mejora una cosa.'],
+    ['lupa', 'Consejos', 'Qué ruedas llevar, cómo coger las curvas y a quién vigilar.'],
+    ['almacen', 'Encargos', 'Que reparen y compren recambios sin pedírselo.'],
+    ['moneda', 'Sueldos', 'Lo que se va cada mes. Si no te llega, el ánimo baja y acaban marchándose.']], 'No contrates a nadie hasta tener dinero para dos o tres meses de sueldo.'],
+  'c-dorsal': ['Tu número', 'El dorsal es tuyo toda la temporada y sale en el coche, en la clasificación y en los resultados.', [
+    ['casco', 'Los ocupados', 'Dos pilotos no pueden llevar el mismo. Los que ya tienen dueño salen marcados.'],
+    ['estrella', 'Cambiarlo', 'Cada temporada nueva puedes elegir otro.']], ''],
+  'c-tareas': ['Qué hacer esta semana', 'Aquí se gastan las acciones. Arriba están las carreras; abajo, lo que se hace fuera de la pista.', [
+    ['estrella', 'Lo que cuesta', 'Cada tarjeta dice arriba cuántas acciones gasta. Las que ponen «Gratis» no gastan ninguna.'],
+    ['llave', 'Trabajar en el taller', 'Dinero seguro. Cuanto mejor lo hagas, más cobras y mejores encargos te dan.'],
+    ['casco', 'Actos y aficionados', 'Suben la fama. Con más fama llegan mejores patrocinadores.'],
+    ['meta', 'Estudiar y clases', 'Preparan el próximo torneo: a quién vigilar y un reto que da premio.']], 'Si algo sale apagado, la propia tarjeta dice por qué no se puede.'],
+  'c-calendario': ['El calendario', 'El año tiene 52 semanas y aquí se ve mes a mes.', [
+    ['copa', 'Torneos oficiales', 'Hay 24 en el año, más o menos uno cada dos semanas.'],
+    ['estrella', 'Pasar de semana', 'Las acciones que no gastes se pierden. Al pasar llegan ofertas, noticias, cobros y pagos.'],
+    ['moneda', 'Los sueldos', 'Se pagan una vez al mes.']], 'Mirando dos o tres semanas por delante sabes cuándo toca ahorrar y cuándo preparar el coche.'],
+  'c-temporada': ['Los 24 torneos', 'La temporada entera, con sus fechas, sus circuitos y tus resultados.', [
+    ['copa', 'Los puntos caducan', 'Cada resultado cuenta 52 semanas. Al volver al mismo torneo un año después, el nuevo sustituye al viejo.'],
+    ['meta', 'Lo que defiendes', 'Si pone «Defiendes», son los puntos que perderás esa semana si no los repites.']], ''],
+  'c-gp': ['Un torneo oficial', 'Tres carreras y una clasificación general. Es lo que da puntos.', [
+    ['gente', 'Tu nivel', 'Corres con los once pilotos más cercanos a ti en la clasificación. Cuanto más alto es el nivel, más puntos se reparten.'],
+    ['llave', 'Los daños siguen', 'Lo que se rompa en una carrera pasa a la siguiente. Entre ellas solo se arregla con los recambios que lleves.'],
+    ['volante', 'El límite de potencia', 'Tu coche no puede pasar de los caballos de tu categoría.'],
+    ['estrella', 'Abandonar', 'En las carreras que dejes sin correr sumas cero puntos.']], 'Antes de apuntarte, mira los consejos de tu equipo: dicen qué ruedas llevar para el tiempo que va a hacer.'],
+  'c-carreras': ['Carreras por dinero', 'Dan dinero y no puntos. Cambian cada semana, y también los coches que dejan entrar.', [
+    ['moneda', 'Retos con apuesta', 'Pones dinero y, si ganas, te llevas más. Si pierdes, lo pierdes.'],
+    ['meta', 'Carreras sueltas', 'Una carrera y a cobrar. Gastan una acción.'],
+    ['copa', 'Torneos y copas', 'Tres carreras con premio en cada una y otro en la general. Gastan dos.'],
+    ['volante', 'Qué coches entran', 'Cada tarjeta lo dice: caballos, tracción o tipo de coche.']], 'Un segundo coche barato que cumpla otra limitación te abre muchas carreras.'],
+  'c-copa': ['Antes de apuntarte', 'Los datos de la carrera: circuito, tiempo, coches que entran y lo que gasta.', [
+    ['volante', 'Tu coche', 'En el siguiente paso eliges con cuál corres. Si ninguno cumple, te enseña los que se pueden comprar.'],
+    ['ajustes', 'Dificultad', 'Con rivales más duros, los premios suben. Si la dejaste fija al empezar, aquí no se cambia.'],
+    ['moneda', 'Los premios', 'El último paso los enseña puesto a puesto, junto a los rivales.']], ''],
+  'c-previa': ['Entre carreras', 'La central del torneo: aquí decides qué hacer antes de cada carrera.', [
+    ['volante', 'Pruebas libres', 'Para aprender el circuito sin nada en juego.'],
+    ['meta', 'Clasificación', 'Tu mejor vuelta decide desde dónde sales. Si no la corres, la parrilla se calcula con tu coche y tu ritmo.'],
+    ['rueda', 'Neumáticos', 'Mira el tiempo y monta los que tocan. Con lluvia, unos de seco no agarran.'],
+    ['llave', 'El coche', 'Repásalo aquí: en la pista solo se para en boxes en las carreras largas.']], ''],
+  'c-ascenso': ['Subir y bajar', 'Hay tres categorías: Amateur, Turismos y Élite. En cada una se corre con más potencia y se cobra más.', [
+    ['copa', 'Clasificarte', 'Al acabar la temporada, los primeros de la tabla van a la fase de ascenso.'],
+    ['moneda', 'La licencia', 'Para subir hay que comprar la licencia de la categoría siguiente. Vale para siempre.'],
+    ['meta', 'La fase final', 'Tres contrarrelojes. Se suma tu mejor vuelta de cada circuito y suben los más rápidos.'],
+    ['bajar', 'El descenso', 'Los últimos de Turismos y de Élite se juegan la permanencia igual.']], 'Empieza a ahorrar para la licencia a mitad de temporada.'],
+  'c-marcas': ['El concesionario', 'Primero se elige la marca y después el coche.', [
+    ['moneda', 'El precio', 'Con el dinero del principio llegan unos pocos coches. No hace falta gastarlo todo.'],
+    ['volante', 'La potencia', 'Mira los caballos y hasta dónde llega con piezas: tiene que caber en tu categoría.'],
+    ['rueda', 'La tracción', 'Delantera, fácil y segura. Trasera, más viva. Total, la mejor en mojado y al salir de las curvas.']], 'Guarda algo de dinero para neumáticos, recambios y la primera reparación.'],
+  'c-modelos': ['Elegir un coche', 'Sus datos, comparados con los demás.', [
+    ['estrella', 'Rendimiento (PR)', 'Una sola nota que junta motor, peso, frenos y agarre. Cuanto más alta, más rápido en un circuito.'],
+    ['volante', 'La barra de potencia', 'Enseña dónde está el coche y hasta dónde puede llegar, con los límites de cada categoría.'],
+    ['ajustes', 'El color', 'Se elige antes de pagar. Después se cambia en el taller de tuning.']], 'Un coche ligero y con buenos frenos gana a menudo a otro con más caballos.'],
+  'c-garaje': ['Tus coches', 'La ficha completa de cada coche tuyo.', [
+    ['volante', 'Correr con él', 'El elegido es el que sale en las carreras. Puedes tener varios para distintas limitaciones.'],
+    ['llave', 'Fiabilidad', 'Si baja, el coche puede dejarte tirado en plena carrera.'],
+    ['moneda', 'Vender', 'Te dan menos de lo que costó. Las piezas y el buen estado cuentan.']], ''],
+  'c-taller': ['El taller', 'Piezas que cambian cómo corre el coche: motor, cambio, frenos, suspensión, peso y ruedas.', [
+    ['estrella', 'Qué mejora', 'Al ponerte sobre una pieza ves lo que cambia en potencia, frenada, agarre y peso.'],
+    ['meta', 'El límite', 'Las piezas de motor suben los caballos. Si pasas del límite de la categoría, el coche no puede puntuar.'],
+    ['copa', 'Las piezas mejores', 'Se abren al ir subiendo y ganando.'],
+    ['moneda', 'Pagar', 'Puedes probar varias y pagarlas juntas al salir.']], 'Con la potencia al límite se sigue ganando tiempo con frenos, suspensión, neumáticos y menos peso.'],
+  'c-tuning': ['El taller de tuning', 'Aquí solo cambia el aspecto. Nada de lo que hagas lo vuelve más rápido.', [
+    ['ajustes', 'Qué hay', 'Pintura, vinilos, llantas, faldones, alerones, capós, cristales, luces y dorsales.'],
+    ['lupa', 'Lo que no encaja', 'Si una pieza no vale para tu coche, lo dice.'],
+    ['moneda', 'Pagar', 'Se ve todo puesto antes de pagar.']], ''],
+  'c-cuidado': ['Reparar y revisar', 'Los golpes, las averías y el desgaste de cada parte del coche.', [
+    ['llave', 'Golpes', 'Un coche golpeado corre, frena o gira peor. Aquí se ve qué parte es y cuánto cuesta.'],
+    ['gota', 'Revisiones', 'Aceite, frenos y demás se gastan con las carreras. Dejarlo sale más caro.'],
+    ['meta', 'Fiabilidad', 'Es la probabilidad de acabar sin sustos. Antes de un torneo, mejor alta.']], 'Arreglarlo con tus manos, en las tareas de la semana, sale más barato que pagar al taller.'],
+  'c-almacen': ['El almacén', 'Los recambios y neumáticos que tienes guardados.', [
+    ['almacen', 'Recambios', 'En un torneo solo se arregla con lo que lleves de aquí.'],
+    ['rueda', 'Neumáticos', 'Cada juego se gasta y tiene su tiempo: seco, lluvia o nieve.'],
+    ['moneda', 'El espacio', 'Al principio cabe poco. Se puede ampliar.']], 'Para un torneo, lleva al menos algo de carrocería y un juego de lluvia si el cielo no está claro.'],
+  'c-gomas': ['Tus neumáticos', 'Los juegos que tienes y cuál va montado.', [
+    ['rueda', 'Desgaste', 'Un juego gastado agarra menos y se calienta antes.'],
+    ['gota', 'Temperatura', 'Cada compuesto trabaja bien entre unos grados. Muy blando en un día de calor se deshace.']], ''],
+  'c-vestir': ['La equipación', 'Casco, mono, pelo y colores de tu piloto. Es gratis y no cambia nada en la pista.', [
+    ['casco', 'Se ve en todas partes', 'En el podio, dentro del coche y en tu ficha.']], ''],
+  'c-crono': ['Contra tu fantasma', 'Tú solo en el circuito, contra tu mejor vuelta.', [
+    ['volante', 'Para entrenar', 'No gasta acciones ni estropea el coche.'],
+    ['copa', 'Medallas', 'Cada circuito da una nota y medallas de bronce, plata y oro.']], 'Es la mejor forma de aprender un circuito antes de un torneo.'],
+  'c-equipo': ['Personal y sueldos', 'Los puestos de tu equipo y quién los ocupa.', [
+    ['gente', 'Los puestos', 'Cada uno mejora una cosa: reparaciones más baratas, mejores consejos, más patrocinadores…'],
+    ['estrella', 'El ánimo', 'Sube si ganáis y si cobran a tiempo. Si se hunde, se van.'],
+    ['moneda', 'Contratos', 'Duran unos meses. Se pueden renovar o acabar antes, pagando.']], ''],
+  'c-puesto': ['Fichar a alguien', 'Los que buscan trabajo este mes para ese puesto.', [
+    ['estrella', 'Nivel', 'Cuanto mejor es, más cobra y más exige. Los buenos miran tu categoría y tu prestigio.'],
+    ['moneda', 'Negociar', 'Con los expertos se habla de sueldo y de meses. Si aprietas demasiado, se levantan de la mesa.']], 'Cada mes cambian los candidatos.'],
+  'c-auto': ['Encargos automáticos', 'Tu equipo repara y compra por su cuenta.', [
+    ['moneda', 'Presupuesto', 'Tú dices cuánto pueden gastar al mes y no pasan de ahí.'],
+    ['almacen', 'Mínimos', 'Cuántos recambios y juegos de ruedas quieres tener siempre.']], ''],
+  'c-consejos': ['Los consejos', 'Lo que ve cada uno de tu equipo en la próxima carrera.', [
+    ['rueda', 'Ruedas y tiempo', 'Qué montar según lo que vaya a llover.'],
+    ['volante', 'Curvas y rivales', 'Dónde se gana tiempo y a quién hay que vigilar.'],
+    ['estrella', 'Se equivocan', 'Cuanto más nivel tienen, más cuentan y menos fallan.']], ''],
+  'c-correo': ['El correo', 'Aquí llega todo: patrocinadores, contratos, compras y cosas que pasan.', [
+    ['sobre', 'Las que piden respuesta', 'Lo que contestes tiene consecuencias en el dinero, la fama o el ánimo.'],
+    ['estrella', 'Caducan', 'Algunas ofertas solo valen unas semanas.']], 'Échale un ojo antes de pasar de semana.'],
+  'c-patro': ['Patrocinadores', 'Marcas que te pagan cada semana por llevarlas en el coche.', [
+    ['moneda', 'Negociar', 'Se habla de dinero, de semanas y de objetivos. Pedir mucho puede acabar en nada.'],
+    ['meta', 'Objetivos', 'Si los cumples pagan un extra. Si no, se enfadan y pueden marcharse.'],
+    ['estrella', 'La fama', 'Con más fama vienen marcas mejores.']], 'Un contrato modesto que cumples vale más que uno grande que pierdes.'],
+  'c-noticias': ['Las noticias', 'Lo último de tu categoría y de las demás.', [
+    ['lupa', 'De quién hablan', 'Pulsa una noticia sobre un piloto para abrir su ficha.'],
+    ['volante', 'Sirven para correr', 'Si un rival tiene el coche roto o viene en racha, sale aquí.']], ''],
+  'c-ranking': ['La clasificación', 'Todos los pilotos de cada categoría, por puntos.', [
+    ['copa', 'La raya', 'Los que están por encima van a la fase de ascenso. Por debajo de la otra, a la de descenso.'],
+    ['casco', 'Las fichas', 'Pulsa un piloto para ver su carácter, su coche y su historia.']], ''],
+  'c-rival': ['La ficha de un piloto', 'Cómo es, qué coche lleva y qué ha ganado.', [
+    ['estrella', 'Las notas', 'Habilidad, experiencia, salida, rebufo y cómo va con lluvia.'],
+    ['volante', 'El carácter', 'Un temerario se tira a todo y falla más. Un calculador espera su momento.'],
+    ['meta', 'La tuya', 'Tus notas cambian poco a poco con cada torneo.']], ''],
+  'c-records': ['Los récords', 'La vuelta más rápida de cada circuito en cada categoría.', [
+    ['meta', 'Batirlos', 'Vale cualquier carrera del modo carrera. Las vueltas contra tu fantasma no cuentan.']], ''],
+  'c-datos': ['Estadísticas', 'Los números de tu carrera y los del resto.', [
+    ['estrella', 'Qué ver', 'Cambia arriba entre tu evolución, los pilotos, los tiempos, los circuitos y el palmarés.']], ''],
+  'c-informe': ['El informe', 'Lo que has averiguado del próximo torneo.', [
+    ['meta', 'La vuelta para ganar', 'Compárala con la tuya en las pruebas libres para saber si hay que apretar.']], ''],
+  mapa: ['El mapamundi', 'Los países del campeonato, con sus circuitos.', [
+    ['monte', 'Moverse', 'Elige un continente y luego un país.'],
+    ['copa', 'En cada país', 'Su torneo, cuándo se corre, sus copas y la historia de sus circuitos.']], ''],
+  workshop: ['El box del torneo', 'Entre una carrera y la siguiente se arregla el coche aquí.', [
+    ['llave', 'Con lo que llevas', 'Solo sirven los recambios que trajiste. Elige lo que más se note.'],
+    ['meta', 'El orden', 'Primero ruedas, dirección y frenos. La chapa puede esperar.']], ''],
+};
+/** Páginas que se explican con el tema de otra. */
+const SAME = { 'c-carta': 'c-correo', 'c-jovenes': 'c-ranking', 'c-comprar': 'c-modelos', 'c-ficha': 'c-modelos', 'c-pais': 'mapa' };
+/** Pasos sueltos que ya se explican en el paso anterior o antes de crear el piloto. */
+export const PLAIN = ['c-piloto', 'c-duracion', 'c-reinicios', 'c-dificultad', 'c-candado', 'c-tutorial', 'c-gp-coche', 'c-gp-ajustes', 'c-gp-fin', 'c-copa-coche', 'c-copa-ajustes', 'c-copa-fin', 'c-crono-coche', 'c-crono-fin'];
+/** Adónde lleva cada tarjeta de la oficina que no se llama igual que su página. */
+export const TILES = { news: 'c-noticias', rank: 'c-ranking', work: 'c-tareas', spon: 'c-patro', cal: 'c-calendario', up: 'c-ascenso', car: 'c-garaje', races: 'c-carreras', team: 'c-consejos', crew: 'c-equipo', tips: 'c-consejos', jobs: 'c-auto', hire: 'c-puesto', pay: 'c-equipo', mail: 'c-correo', care: 'c-cuidado', box: 'c-almacen', parts: 'c-taller', tune: 'c-tuning', kit: 'c-vestir', buy: 'c-marcas', crono: 'c-crono', rec: 'c-records', stat: 'c-datos', yo: 'c-rival', foe: 'c-rival', map: 'mapa' };
+/** El tema de una página; en la oficina, el del apartado abierto. */
+export const topicOf = (page, tab) => page === 'c-hub' ? TOPICS[tab] ? tab : 'resumen' : TOPICS[SAME[page] || page] ? SAME[page] || page : '';
+export const newTuto = (on = false) => ({ on: !!on, seen: [] });
+/** Las partidas de antes no tienen tutorial: siguen como siempre. */
+export const cleanTuto = raw => ({ on: raw?.on === true, seen: [...new Set((Array.isArray(raw?.seen) ? raw.seen : []).filter(k => TOPICS[k]))] });
+/** ¿Falta por visitar? `k`: un tema o una página. */
+export const unseen = (C, k) => { const t = topicOf(k) && k !== 'c-hub' ? topicOf(k) : k; return !!C.tuto?.on && !!C.pilot && !!TOPICS[t] && !C.tuto.seen.includes(t); };
+export const see = (C, k) => { if (!unseen(C, k)) return false; C.tuto.seen.push(topicOf(k) || k); return true; };
+/** Cuántos temas se han visto y cuántos hay. */
+export const progress = C => [C.tuto.seen.length, Object.keys(TOPICS).length];
+/** Encender, apagar o volver a empezar. */
+export function setTuto(C, what) { if (what === 'otra') C.tuto = newTuto(true); else C.tuto.on = !!what; return true; }
