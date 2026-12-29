@@ -1,10 +1,10 @@
 // El personal contratado del modo carrera: quién busca trabajo cada mes, si quiere venir contigo, la negociación, los contratos, los sueldos, el ánimo, los cursos y las compras y reparaciones automáticas. Sin dependencias gráficas.
 import * as C0 from './carrera.js'; import * as M from './mundo.js'; import * as BOX from './almacen.js'; import * as CARE from './mantenimiento.js'; import * as MAIL from './correo.js'; import { bestFor } from './familia.js';
-import { CAP, KEYS, LEVELS, PERK, ROLES, SLOTS, manIn, perk, skill } from './plantilla.js'; import { NATIONS, firstNames, lastNames } from './drivers.js'; import { dateOf } from './calendario.js'; import { hardOf } from './temporada.js'; import { fitting } from './carrera.js'; import { trackInfo } from './trackdata.js';
+import { CAP, KEYS, LEVELS, PAY, PERK, ROLES, SLOTS, manIn, perk, skill } from './plantilla.js'; import { NATIONS, firstNames, lastNames } from './drivers.js'; import { dateOf } from './calendario.js'; import { hardOf } from './temporada.js'; import { fitting } from './carrera.js'; import { trackInfo } from './trackdata.js';
 export { CAP, KEYS, LEVELS, PERK, ROLES, SLOTS, manIn, perk, skill };
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), r5 = v => Math.max(0, Math.round(v / 5) * 5), r10 = v => Math.max(0, Math.round(v / 10) * 10), hash = (a, b) => { let t = Math.imul(a | 0, 0x9E3779B1) ^ Math.imul((b | 0) + 0x6D2B79F5, 0x85EBCA77); t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 2 ** 32; };
 /** Lo que cobra al mes cada nivel, antes de contar el puesto y el carácter. */
-export const PAY = [0, 80, 170, 360, 680, 1150];
+export { PAY };
 /** Lo que hay que valer para que le interese (ver `worth`): por debajo se hace de rogar, y muy por debajo ni contesta. */
 const NEED = [0, 0, 14, 40, 58, 78], SHY = 12;
 export const needOf = l => NEED[l];
