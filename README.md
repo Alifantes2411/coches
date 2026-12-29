@@ -142,6 +142,8 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 128 coches de 16 marcas
 - **Línea de ayuda** (en Opciones → Juego y en Pausa): «No», «Solo frenadas» o «Completa». Verde, acelera; ámbar, levanta; rojo, frena. Depende de la velocidad a la que llegas.
 - **Calidad de imagen** (en Opciones → Imagen): «Automática», «Ultra», «Alta», «Media» o «Baja». La automática empieza en Ultra y baja sola si el equipo no mantiene la fluidez.
 - **Efectos de imagen** (en Opciones → Imagen): color natural, de cine o vivo, luz en el aire hacia el sol, aire caliente, bordes estables, desenfoque de movimiento, sombras de contacto, reflejos en el suelo mojado, resplandor, rayos de sol, destello, exposición automática y grano. Cada uno se quita o se pone suelto. Qué hace cada uno, sus valores y lo que cuesta, en [`src/INFORME-IMAGEN.md`](src/INFORME-IMAGEN.md).
+- **Calle de boxes:** en las carreras largas se para a repostar, cambiar neumáticos y reparar, y los rivales también; en las cortas y medias solo se abre con una avería grave.
+- **Trazados y países:** 72 circuitos y 16 variantes (cortas, al revés o con chicanes), con túneles y puentes en 33, y animales, cultivos, puestos y obras propias de cada país.
 - **El circo de las carreras:** alrededor de la pista hay camiones de equipo con su carpa, garajes de boxes por dentro, pantallas gigantes con la clasificación en directo, noria, torres de televisión, puestos de comisarios, ambulancias, grúas, acampadas, aparcamientos, globos, un dirigible y un helicóptero que sigue la carrera. Las marcas y los equipos son inventados.
 
 ![Garajes de boxes](capturas/boxes.jpg)

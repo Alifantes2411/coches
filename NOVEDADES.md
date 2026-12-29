@@ -3,7 +3,7 @@
 ## 1.18.0
 
 **Boxes**
-- Las carreras largas llevan gasolina y desgaste. Hay que parar a repostar, cambiar neumáticos o reparar, y los rivales también paran. El coche pesa más con el depósito lleno.
+- Las carreras largas llevan gasolina y desgaste. Hay que parar a repostar, cambiar neumáticos o reparar, y los rivales también paran.
 - En las cortas y medias los boxes están cerrados: solo se abren si tienes una avería grave.
 - L1 (o Q) abre el panel y baja de línea; R1 (o E) cambia lo marcado. El equipo ya te propone un plan. Al llegar a la entrada conduce el equipo, y al salir el coche vuelve a ser tuyo.
 - La calle de boxes está dibujada entera: plazas numeradas, surtidores, gatos, mecánicos, carteles de velocidad y luz de salida.
