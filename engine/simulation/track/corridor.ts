@@ -82,10 +82,10 @@ export class Corridor {
     if (data.street) { const w = this.w[0]; return { side, kerbside: true, enter: -150, wall: -118, end: 0, leave: 22, inner: 0, fast: w - 1.3, box: w - 1.3, outer: base, first: -10, pitch: 7.2, limit: 16.5 }; }
     const straight = (d: 1 | -1, max: number): number => { let m = 0; while (m < max && Math.abs(this.k[W(d * Math.round(m / ds))]) < 0.0025) m += ds; return m; };
     const open = data.rally || data.road, after = straight(1, 260), leave = open ? Math.min(150, after - 6) : Math.min(185, after - 4), end = leave - (open ? 46 : 70), first = open ? Math.min(20, end - 18) : 62.5;
-    const pitch = open ? Math.max(8, Math.min(13, (straight(-1, 330) - 62 + first) / 14)) : 18, wall = open ? first - 14 * pitch - 14 : -215, enter = wall - (open ? 46 : 75);
+    const pitch = open ? Math.max(8, Math.min(13, (straight(-1, 330) - 84 + first) / 14)) : 18, wall = open ? first - 14 * pitch - 14 : -215, enter = wall - (open ? 46 : 75);
     const q: PitLane = open ? { side, kerbside: false, enter, wall, end, leave, inner: base + 0.9, fast: base + 3.1, box: base + 7.6, outer: base + 9.8, first, pitch, limit: 16.5 } : { side, kerbside: false, enter, wall, end, leave, inner: base + 1.3, fast: base + 4.6, box: base + 11.2, outer: base + 15.2, first, pitch, limit: 22 };
     for (let i = Math.round(enter / ds); i <= Math.round(leave / ds); i++) {
-      const s = i * ds, j = W(i), z = s < wall ? 1 : s <= end ? 2 : 3; lane[j] = z; if (z === 2) continue;
+      const s = i * ds, j = W(i), z = s < wall ? 1 : s <= end ? 2 : 3; lane[j] = z; if (z === 2) { B[j] = Math.min(B[j], base); continue; } // junto al muro la barrera no puede estar más allá del muro
       const t = Math.min(1, z === 1 ? (s - enter) / (wall - enter) * 1.7 : (leave - s) / (leave - end) * 1.7); B[j] = Math.max(B[j], base + (q.outer - base) * t * t * (3 - 2 * t));
     }
     return q;

@@ -15,7 +15,7 @@ export const hurtOf = c => { const d = c.v.sim.damage; return d.partLevel('engin
 export class Pits {
   /** `mode`: «larga», con gasolina y paradas; «grave», solo por avería grave. */
   constructor(R, mode) {
-    this.R = R; this.mode = mode; this.T = R.T; this.Q = R.T.pit; this.long = mode === 'larga'; this.log = []; this.cap = Math.max(1.7, R.laps * TANK); // vueltas que da un depósito
+    this.R = R; this.mode = mode; this.T = R.T; this.Q = R.T.pit; this.long = mode === 'larga'; this.log = []; const corta = !this.Q.kerbside && this.Q.limit < 20; this.dec = corta ? 8.5 : 13; this.antes = corta ? 36 : 14; /* en carretera y tierra la entrada es corta: se frena antes y más suave, y se busca el carril con tiempo */ this.cap = Math.max(1.7, R.laps * TANK); // vueltas que da un depósito
     for (const c of R.cars) { c.fuel = 1; c.want = false; c.stops = 0; c.pit = null; c.plan = null; const k = ((c.idx * 7) % 12) / 11; c.when = Math.round(R.laps * (1 - TANK) + .6 + k * (R.laps * (2 * TANK - 1) - 1.6)); } // `when`: vuelta en la que piensa parar cada rival, repartidas para que no entren todos juntos
   }
   rel(s) { return s > this.T.len / 2 ? s - this.T.len : s; }
@@ -31,6 +31,8 @@ export class Pits {
   time(c, p) { const d = c.v.sim.damage, L = k => d.partLevel(k) > .02 ? 1.5 + TIME[k] * d.partLevel(k) : 0; return Math.max(TIME.least, p.fuel * TIME.fuel, p.tyres ? TIME.tyres : 0) + (p.fix === 'no' ? 0 : L('engine') + L('suspension') + (p.fix === 'todo' ? L('body') : 0) + (c.broken ? TIME.broken : 0)); }
   boxAt(c) { return this.Q.first - c.idx * this.Q.pitch; }
 
+  /** ¿Hay curva en los próximos metros? */
+  curva(s) { for (let x = 0; x < 45; x += 9) if (Math.abs(this.T.k[Math.round((s + x) / this.T.ds) % this.T.N]) > .003) return true; return false; }
   /** Un rival decide si entra en la próxima pasada. */
   decide(c) {
     const left = this.left(c), fuel = this.lapsOf(c); if (left < .9 && fuel > left) return false; if (graveOf(c) && left > 1.4) return true;
@@ -42,17 +44,19 @@ export class Pits {
     if (!c.pit) {
       if (c.done || s > Q.wall || s < Q.wall - 330) { c.asked = false; return null; }
       if (!c.player && !c.asked) { c.asked = true; c.want = this.decide(c); }
-      const lat = v.pr.lat * Q.side, into = !Q.kerbside && c.player && this.T.lane[v.pr.i] === 1 && lat > this.T.half + 2.4 && s > Q.enter + 12, brake = Math.max(0, v.vx * v.vx - Q.limit * Q.limit) / 13;
-      if (!into && !(c.want && s > Math.min(Q.enter - 14, Q.wall - 26 - brake))) return null;
+      const lat = v.pr.lat * Q.side, into = !Q.kerbside && c.player && this.T.lane[v.pr.i] === 1 && lat > this.T.half + 2.4 && s > Q.enter + 12, brake = Math.max(0, v.vx * v.vx - Q.limit * Q.limit) / this.dec;
+      if (!into && !(c.want && s > Math.min(Q.enter - this.antes, Q.wall - 26 - brake) && !(this.dec < 10 && s < Math.min(Q.enter - this.antes, Q.wall - 30 - brake * .8) && this.curva(v.pr.s)))) return null; // en plena curva sigue conduciendo quien sabe trazarla
       c.pit = { phase: 'in', from: s, lat: v.pr.lat * Q.side, at: this.boxAt(c), t: 0, need: 0, serve: this.allowed(c) }; if (!c.plan || !c.player) c.plan = this.advice(c); this.log.push({ c, k: c.pit.serve ? 'entra' : 'cerrado' });
     }
     const P = c.pit; v.sim.absent = s > Q.wall && s < Q.end && (!Q.kerbside || P.phase === 'stop'); /* ya en la calle nadie choca con nadie: van despacio y en fila */ if (P.phase === 'stop') return this.serve(c, dt);
-    const edge = this.T.half - 1.5, lane = x => { if (P.phase === 'in') { const y = x < Q.wall ? P.lat + (Q.fast - P.lat) * ease((x - Math.max(P.from, Q.enter - 4)) / (Q.wall - Math.max(P.from, Q.enter - 4))) : Q.fast; return P.serve ? y + (Q.box - y) * ease((x - P.at + 27) / 20) : y; } const y = Q.box + (Q.fast - Q.box) * ease((x - P.at - 3) / 17), z = P.serve ? y : Q.fast; return z + (edge - z) * ease((x - Q.end) / (Q.leave - Q.end)); };
+    const edge = this.T.half - 1.5, lane = x => { if (P.phase === 'in') { const y = x < Q.wall ? Math.min(x < Q.enter ? Math.max(this.T.half - 1, P.lat) : 99, P.lat + (Q.fast - P.lat) * ease((x - Math.max(P.from, Q.enter + 10 - this.antes)) / (Q.wall - (this.dec < 10 ? 12 : 0) - Math.max(P.from, Q.enter + 10 - this.antes)))) : Q.fast; return P.serve ? y + (Q.box - y) * ease((x - P.at + 27) / 20) : y; } const y = Q.box + (Q.fast - Q.box) * ease((x - P.at - 3) / 17), z = P.serve ? y : Q.fast; return z + (edge - z) * ease((x - Q.end) / (Q.leave - Q.end)); };
     if (P.phase === 'in' && !P.serve && s > Q.first) P.phase = 'out';
-    const sp = Math.max(2, v.vx), look = 5 + sp * .42, q = this.T.at((v.pr.s + look) % this.T.len, lane(s + look) * Q.side), dx = q.x - v.x, dz = q.z - v.z, ct = Math.cos(v.th), st = Math.sin(v.th), lx = ct * dx + st * dz, ly = -st * dx + ct * dz, lm = v.steerLimit(), delta = clamp(Math.atan(2 * v.p.L * ly / (lx * lx + ly * ly)) * 1.05, -lm, lm);
-    let tv = s > Q.end && P.phase === 'out' ? 99 : s < Q.wall ? Math.sqrt(Q.limit * Q.limit + 13 * (Q.wall - s)) : Q.limit; const d = P.at - s; if (P.phase === 'in' && P.serve) { tv = Math.min(tv, Math.sqrt(2 * 4 * Math.max(0, d - .25)) + .25); if (d < .9 && v.speed < 1.2) { P.phase = 'stop'; P.t = 0; P.need = this.time(c, c.plan); P.fuel0 = c.fuel; v.hold = true; this.log.push({ c, k: 'para' }); return { throttle: 0, brake: 1, delta: 0 }; } }
+    const sp = Math.max(2, v.vx), look = 5 + sp * .42, q = this.T.at((v.pr.s + look) % this.T.len, (lane(s + look) + (this.dec < 10 && s < Q.wall - 20 ? clamp((lane(s) - v.pr.lat * Q.side) * 1.2, -4, 4) : 0)) * Q.side), dx = q.x - v.x, dz = q.z - v.z, ct = Math.cos(v.th), st = Math.sin(v.th), lx = ct * dx + st * dz, ly = -st * dx + ct * dz, lm = v.steerLimit(), delta = clamp(Math.atan(2 * v.p.L * ly / (lx * lx + ly * ly)) * 1.05, -lm, lm);
+    let tv = s > Q.end && P.phase === 'out' ? 99 : s < Q.wall ? Math.sqrt(Q.limit * Q.limit + this.dec * Math.max(0, Q.wall - (this.dec < 10 ? 10 : 0) - s)) : Q.limit; if (this.dec < 10 && s < Q.wall) for (let x = 0; x < 45; x += 9) { const k = Math.abs(this.T.k[Math.round((v.pr.s + x) / this.T.ds) % this.T.N]); if (k > .003) tv = Math.min(tv, Math.sqrt(5.5 / k + 10 * x)); } /* la curva de antes, sin abrirse */ const d = P.at - s; if (P.phase === 'in' && P.serve) { tv = Math.min(tv, Math.sqrt(2 * 4 * Math.max(0, d - .25)) + .25); if (d < .9 && v.speed < 1.2) { P.phase = 'stop'; P.t = 0; P.need = this.time(c, c.plan); P.fuel0 = c.fuel; v.hold = true; this.log.push({ c, k: 'para' }); return { throttle: 0, brake: 1, delta: 0 }; } }
     for (const o of R.cars) if (o !== c && !o.out && o.pit?.phase !== 'stop') { const g = this.rel(o.v.pr.s) - s, l = Math.abs(o.v.pr.lat - v.pr.lat); if (g > 0 && g < 16 && l < 2.1) tv = Math.min(tv, Math.max(0, (g - 5.6) * 1.3)); } // no se come al de delante
     const fuera = !Q.kerbside && P.phase === 'out' && s > Q.wall + 4 && s < Q.end && v.pr.lat * Q.side < Q.inner - 1.2; /* lo han recolocado en la pista: ya no está en boxes */ if (fuera || P.phase === 'out' && s >= Q.leave - 4 && s < Q.leave + 200) { c.pit = null; c.want = false; c.plan = null; if (c.ai) { c.ai.off = v.pr.lat; c.ai.mp = v.prog; c.ai.mt = R.t; c.ai.stuck = c.ai.rev = 0; } v.sim.absent = false; this.log.push({ c, k: 'sale' }); }
+    if (!Q.kerbside && P.phase === 'in' && s > Q.wall + 5 && s < Q.end && v.pr.lat * Q.side < Q.inner - 1.2) { c.pit = null; v.sim.absent = false; return null; } // se ha pasado la entrada: sigue en la pista y lo intenta en la vuelta siguiente
+    P.still = v.speed < .8 && tv > 1.5 ? (P.still || 0) + dt : 0; if (P.still > 2.5) { P.still = 0; const x = s + (s < Q.wall ? Q.wall + 4 - s : 5); v.place((v.pr.s + x - s) % this.T.len, lane(x) * Q.side, 6); } // clavado contra el muro: los mecánicos lo empujan hasta el carril
     const e = tv - v.vx; return { throttle: clamp(.25 + e * .5, 0, 1) * (e > -.2 ? 1 : 0), brake: e < -.4 ? clamp(-e * .35, 0, 1) : 0, delta };
   }
   /** Parado en su box. */
