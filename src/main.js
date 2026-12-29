@@ -42,7 +42,7 @@ import { FX } from './fx.js';
 import { UI, PALETTE, fmt } from './ui.js';
 import { scroll as slideBy } from './ui-mando.js';
 import { shotsOf } from './ui-pilotos.js';
-import { ask, callers, pressRoom } from './ui-avisos.js';
+import { ask, callers, delivery, pressRoom } from './ui-avisos.js';
 import { ring } from './ui-llamadas.js';
 import { tryDoor } from './ui-pruebas.js';
 import { valueScreen } from './ui-valor.js';
@@ -204,7 +204,7 @@ function career() {
 }
 /** Se acabó conducir: silencio, mando quieto y lente limpia. */
 function quiet() { sound.setMaster(0); haptics.stop(performance.now()); lens.off(); tow.off(); }
-function toMenu() { restos?.para(); const solo = S.solo, note = S.trophy?.gp?.out?.form; if (S.career && S.trophy?.cup && S.race && S.me && !solo && !S.trophy.ses && !S.scored) { S.trophy.entry(0).damage = scarsOf(S.me); save(); } /* dejar una carrera a medias no arregla el coche */ ui.hubTab = ''; S.trophy = null; offTrack(); tidy(); ui.show('menu', solo ? S.career ? 'c-crono-fin' : 'crono-fin' : S.career ? 'c-hub' : 'home'); if (S.career && !solo) valueScreen(ui, note, () => callers(ui)); }
+function toMenu() { restos?.para(); const solo = S.solo, note = S.trophy?.gp?.out?.form; if (S.career && S.trophy?.cup && S.race && S.me && !solo && !S.trophy.ses && !S.scored) { S.trophy.entry(0).damage = scarsOf(S.me); save(); } /* dejar una carrera a medias no arregla el coche */ ui.hubTab = ''; S.trophy = null; offTrack(); tidy(); ui.show('menu', solo ? S.career ? 'c-crono-fin' : 'crono-fin' : S.career ? 'c-hub' : 'home'); if (S.career && !solo) valueScreen(ui, note, () => delivery(ui, () => callers(ui)) || callers(ui)); }
 /** Recoge la pista y vuelve a los menús, sin tocar la prueba que se esté corriendo. */
 function offTrack() { S.guest = null; S.mode = 'menu'; if (S.race) unghost(); S.race = S.solo = null; S.ended = 0; S.podium = null; fx.clear(); line.hide(); rain.off(); refreshCars(); look(V().model); Object.values(pool).forEach(c => { c.setCockpit(false); c.setMirrors(null); c.setDamage(null); c.setLights(0); c.setDirt(0); c.setWet(0); c.setDriver(false); calm(c); }); world.lights.forEach(l => l.emissiveIntensity = 0); for (const k in pool) wound(k); quiet(); }
 // ---------- antes de cada carrera del modo carrera: pruebas libres y clasificación ----------

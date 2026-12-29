@@ -17,7 +17,7 @@ import { TITLES, hardOf, hardText, homeId, planOf } from './temporada.js';
 export { TITLES, hardOf, hardText };
 import * as RULE from './limites.js';
 import { YEAR, eventAt, eventWeek } from './calendario.js';
-export { YEAR, eventWeek };
+export { YEAR, eventWeek, PAINTS, VENUES };
 import REAL from './assets/tiempos.json';
 import ARCADE from './assets/tiempos-arcade.json';
 export const GRID = 12, FEW = 4; // coches por nivel de un torneo; si en el último quedan menos de FEW, se suman al anterior, que llega así hasta quince
