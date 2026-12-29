@@ -17,7 +17,7 @@ export function fitOf(T, p, track, xp) { if (!p.i || !track) return 1; const { g
  */
 export function moodOf(T, p, xp) {
   const s = clamp((p.s ?? 50) / 100, 0, 1), v = n => p.i ? own(p.i, n) * 2 - 1 : 0, read = clamp(.12 + .48 * xp + .42 * s + .06 * v(5), .05, 1);
-  return { ...T, read, tow: clamp(T.tow * (.35 + read), 0, 1), err: T.err * clamp(1.54 - .6 * xp - .35 * s, .5, 1.5), fold: T.fold * clamp(1.43 - .7 * xp, .7, 1.4), nerve: T.nerve * clamp(1.3 - .5 * xp, .8, 1.3), block: clamp(T.block * (.7 + .5 * xp) + .08 * v(6), 0, 1), near: T.near * (1 + .06 * v(7)), late: T.late * (1 + .012 * v(8)), rage: clamp(T.rage + .15 * v(9), 0, 1) };
+  return { ...T, read, skill: s, tow: clamp(T.tow * (.35 + read), 0, 1), err: T.err * clamp(1.9 - .9 * xp - .7 * s, .35, 1.7), fold: T.fold * clamp(1.43 - .7 * xp, .7, 1.4), nerve: T.nerve * clamp(1.3 - .5 * xp, .8, 1.3), block: clamp(T.block * (.7 + .5 * xp) + .08 * v(6), 0, 1), near: T.near * (1 + .06 * v(7)), late: T.late * (1 + .012 * v(8)), rage: clamp(T.rage + .15 * v(9), 0, 1) };
 }
 /** Una nota de 0 a 100 de lo bien que usa el rebufo, para la ficha. */
 export const towMark = (T, p, xp) => Math.round(clamp(moodOf(T, p, xp).tow * 100, 5, 99));

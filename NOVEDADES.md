@@ -12,6 +12,12 @@
 
 ## 1.18.1
 
+**Rivales que compiten**
+- Los rivales compiten toda la carrera, no solo en la salida. Se tiran por dentro en las frenadas, y el que se defiende unas veces deja hueco y otras cierra la puerta.
+- Cuanto más tiempo llevan detrás de otro, más arriesgan, y más todavía en la última vuelta.
+- Cometen fallos según su habilidad y experiencia: calculan mal una frenada, se abren o se ponen nerviosos.
+- La nota de habilidad en difícil se ha vuelto a medir con ellos.
+
 **Averías en carrera**
 - A los rivales se les rompe el coche: pierden aceite, revientan una rueda, rompen el motor o se les cae el capó, el paragolpes o el escape en mitad de la pista.
 - El aceite quita agarre y se queda un rato en las ruedas; las piezas dan un golpe al pisarlas. Los rivales intentan esquivarlo todo.

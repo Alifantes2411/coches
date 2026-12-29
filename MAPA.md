@@ -168,7 +168,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `src/pista-boxes.js` 58 l. Calle de boxes dibujada: asfalto de entrada y salida, rayas, plazas numeradas, surtidores, mecánicos, carteles y protecciones. **Tiene:** buildPits
 - `src/plantilla.js` 25 l. Los puestos del equipo contratado del modo carrera y lo que da cada nivel: descuentos, horas de taller, fama y dinero de las marcas. Son solo tablas y no importa nada, para que lo puedan… **Tiene:** ROLES, KEYS, PERK, LEVELS, SLOTS, manIn, skill, perk
 - `src/post.js` 206 l. Imagen final: dibuja la escena en alto rango con antialias y le aplica lo que haría una cámara de verdad: **Tiene:** MOVERS, QUALITY, EFFECTS, TONES, Post
-- `src/race.js` 157 l. Carrera: parrilla, semáforo, vueltas, posiciones e IA. **Tiene:** lapsOf, lapsFor, KNOCK, FULL, spotOf, SKILL, skillOf, LEVELS, Race, LENGTHS, cleanLength
+- `src/race.js` 183 l. Carrera: parrilla, semáforo, vueltas, posiciones e IA. **Tiene:** lapsOf, lapsFor, KNOCK, FULL, spotOf, SKILL, skillOf, LEVELS, Race, LENGTHS, cleanLength
 - `src/radio.js` 27 l. La radio de la carrera: lo que te dicen los contratados mientras conduces. Las curvas, el ingeniero de pista; los rivales, el analista; el puesto y las vueltas, el jefe; las ruedas y la… **Tiene:** Radio
 - `src/rain.js` 26 l. Lluvia y nieve: gotas o copos estirados alrededor de la cámara. Todo se mueve en la tarjeta gráfica; aquí solo se acumula lo que han caído y hacia dónde van. **Tiene:** Rain
 - `src/reinicios.js` 12 l. Reinicios de carrera permitidos por torneo en el modo carrera: se eligen al crear el piloto, para siempre, y la cuenta vale para todo el torneo empezado. Sin dependencias. **Tiene:** RESETS, cleanResets, resetsLeft, spendReset, resetsText
@@ -393,6 +393,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `tools/kits.mjs` 7 l. Monta en los 134 coches cada pieza de carrocería (alerones, faldones, capós…) y comprueba que ninguna falla: node tools/kits.mjs [trozo] [de cuántos]
 - `tools/lista.mjs` 4 l. Todos los coches con su color y su aspecto de fábrica, para tools/carteles.mjs
 - `tools/mapa.mjs` 38 l. Hace MAPA.md, el índice del código: qué es cada archivo y qué exporta. Lo rehace `npm run build`; con --comprueba solo avisa si está viejo (lo usa npm test) **Tiene:** mapa
+- `tools/medir-ataques.mjs` 14 l. Mide si la carrera sigue viva después de la salida, vuelta a vuelta: adelantamientos consumados (con cinco metros de ventaja), segundos en paralelo, intentos por dentro, fallos, golpes,…
 - `tools/medir-parrilla.mjs` 10 l. Mide una parrilla de verdad del modo carrera (doce pilotos inventados, siempre los mismos, con el mismo coche, los rápidos detrás): adelantamientos, golpes, salidas de pista y si ganan los…
 - `tools/medir-personalidad.mjs` 14 l. Mide cómo corre cada carácter en carreras de verdad: rebufo, adelantamientos, fallos, golpes y puesto. node tools/run.mjs medir-personalidad [circuitos] [nivel] [modelo]
 - `tools/medir-vida.mjs` 11 l. Lo que cuesta dibujar y mover lo de alrededor de la pista: llamadas de dibujo, triángulos y milisegundos de procesador por imagen. node tools/medir-vida.mjs <circuito> …
