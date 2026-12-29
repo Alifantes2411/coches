@@ -1,5 +1,5 @@
 // Lo que vales como piloto, medido por cómo corres: un ojo que mira cada carrera de los torneos (ritmo, salidas, adelantamientos, golpes, frenadas, lluvia, gomas) y las notas de tu ficha, con el mismo carácter que tienen los rivales. La habilidad es la media de tus últimas 24 carreras de torneo; las demás notas las pone el primer torneo, los dos siguientes las afinan y los otros las van moviendo poco a poco. Sin dependencias gráficas.
-import { HANDS, TEMPERS, handsOf, levelFor, levelOf, timed } from './mundo.js';
+import { hardish } from './conduccion.js'; import { HANDS, TEMPERS, handsOf, levelFor, levelOf, timed } from './mundo.js';
 import { Race } from './race.js';
 const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v)), mean = L => L.reduce((a, b) => a + b, 0) / L.length, median = L => { const s = [...L].sort((a, b) => a - b), n = s.length; return n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2; }, num = (v, d = 1) => v.toFixed(d).replace('.', ','), many = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 /** Las notas, de 0 a 100: las que se ven, con su nombre, y otras tres que solo sirven para el carácter (def: aguantar a quien te persigue; ner: fallar con alguien detrás; cal: guardarse para el final). */
@@ -21,7 +21,7 @@ const SCALE = { real: [.06, .034], arcade: [.26, .034] };
 const PACER = { i: 0, s: 50, g: 50, q: 200, a: 25, t: 'constante', fa: 12 };
 export class Eye {
   /** `entry`: con qué sale el jugador, {model, build}. */
-  constructor(R, me, entry) { const hands = handsOf(PACER, R.level, () => .5); this.ref = timed(hands.k, R.level); this.hurt = ''; this.G = new Race(R.T, [{ model: entry.model, build: entry.build, hands }], R.laps, R.level, Object.create(R.weather, { update: { value() { } } }), me.v.arcade); this.mine = new Splits(me.v, R.T.len); this.his = new Splits(this.G.cars[0].v, R.T.len); Object.assign(this, { R, me, off: 0, walls: 0, won: 0, lost: 0, held: 0, near: 0, slips: 0, free: 0, calm: 0, dec: 0, decT: 0, lock: 0, wet: 0, wetT: 0, tick: 0, pos: 0, grid: R.cars.indexOf(me) + 1, first: null, late: null, hit: 0, was: false, chased: false }); this.pos = this.grid; this.worn = R.cars.map(c => c.v.tyreState); }
+  constructor(R, me, entry) { const lv = R.level === 'elite' ? 'hard' : R.level, hands = handsOf(PACER, lv, () => .5); this.ref = timed(hands.k, lv); this.hurt = ''; this.G = new Race(R.T, [{ model: entry.model, build: entry.build, hands }], R.laps, lv, Object.create(R.weather, { update: { value() { } } }), me.v.arcade); this.mine = new Splits(me.v, R.T.len); this.his = new Splits(this.G.cars[0].v, R.T.len); Object.assign(this, { R, me, off: 0, walls: 0, won: 0, lost: 0, held: 0, near: 0, slips: 0, free: 0, calm: 0, dec: 0, decT: 0, lock: 0, wet: 0, wetT: 0, tick: 0, pos: 0, grid: R.cars.indexOf(me) + 1, first: null, late: null, hit: 0, was: false, chased: false }); this.pos = this.grid; this.worn = R.cars.map(c => c.v.tyreState); } // en Élite la referencia es la de Difícil: tu habilidad no baja porque los demás corran más
   shadow(dt) { const G = this.G; if (G.cars[0].done) return false; if (G.state === 'grid') G.begin(); G.step(dt); this.his.step(G.t, dt); return true; }
   step(dt) {
     const { R, me } = this, v = me.v; if (R.state !== 'grid') this.shadow(dt); if (R.state === 'race' && !me.done) this.mine.step(R.t, dt); if (R.state !== 'race' || me.done || me.out) return;
@@ -39,7 +39,7 @@ export class Eye {
   read() {
     const { R, me } = this, wet = this.wetT ? this.wet / this.wetT : 0, km = Math.max(2, me.v.prog / 1000), v = {}, D = { km };
     // ritmo: qué manos hacen falta para dar tu vuelta, sabiendo la que da con las suyas el piloto de referencia
-    for (let i = 0; i < 240 * 400 && this.his.at < this.mine.at && this.shadow(1 / 240); i++); const raw = faster(this.mine, this.his), hard = R.level === 'hard', K = SCALE[me.v.arcade ? 'arcade' : 'real']; if (raw !== undefined) { const dif = D.dif = raw - K[0]; v.pace = clamp(hard ? levelOf(PACER) + dif / K[1] : levelFor(this.ref * (1 + dif / 100) ** (1 / HANDS), R.level), 5, 99); }
+    for (let i = 0; i < 240 * 400 && this.his.at < this.mine.at && this.shadow(1 / 240); i++); const raw = faster(this.mine, this.his), hard = hardish(R.level), K = SCALE[me.v.arcade ? 'arcade' : 'real']; if (raw !== undefined) { const dif = D.dif = raw - K[0]; v.pace = clamp(hard ? levelOf(PACER) + dif / K[1] : levelFor(this.ref * (1 + dif / 100) ** (1 / HANDS), R.level), 5, 99); }
     const F = me.times.slice(1); if (F.length > 1 && !R.knock) { D.reg = (mean(F) / Math.min(...F) - 1) * 100; v.reg = clamp(100 * Math.exp(-D.reg / 2), 5, 99); }
     if (me.go) { D.q = me.go.q; D.gain = this.grid - (this.first ?? me.pos); v.st = clamp(12 + D.q * 55 + D.gain * 7, 5, 99); }
     D.won = this.won; D.lost = this.lost; if (this.won + this.lost || this.held > 8 || this.near > 12) v.pel = clamp(46 + Math.min(6, this.won) * 9 - this.lost * 9 + Math.min(18, this.held / 4), 5, 99);

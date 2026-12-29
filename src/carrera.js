@@ -1,12 +1,12 @@
 // Modo carrera: partida con dinero, coches comprados, precios, límites de cada motor, licencias y torneos. Sin dependencias gráficas.
 import * as NUM from './numeros.js'; import * as VAL from './valoracion.js';
 import { cleanGarb, womanName } from './equipacion.js';
-import { PREP } from './conduccion.js';
+import { prepOf } from './conduccion.js';
 import { cleanDrive } from './conduccion.js';
 import { CARS, COMPONENTS, TRACKS, engineSpec, partIds, partSet } from '../engine/index.ts';
 import { LOOK, NUMBER, PAINT, SLOTS, TONES, cleanLook, fitLook, fitsCar, option, stockLook, styleOf } from './aspecto.js';
 import * as PARTS from './parts.js';
-import { SHOP, brandOf, brands, carPrice, limitOf, listPrice, realOn } from './catalogo.js';
+import { SHOP, START, brandOf, brands, carPrice, limitOf, listPrice, realOn } from './catalogo.js';
 import { NATIONS, firstNames, lastNames } from './drivers.js';
 import * as M from './mundo.js'; import { skyOf } from './clima.js';
 import * as DOR from './dorsales.js';
@@ -22,7 +22,7 @@ import { CLASSES, catOf, classOf, classText, nextCat, prevCat } from './mundo.js
 export { NOTE as TYRE_NOTE } from './tyres.js';
 export { TASKS, TRADE_OF, act, actGain, aimName, costOf, endJob, jobs, scout, scouted, startJob, taskBlocked, tasksNow, wage } from './tareas.js';
 export { STAFF, MAIL, TIPS, TEAM, BOX, CARE, DOR, CLASSES, YEAR, catOf, classOf, classText, nextCat, prevCat };
-export const START = 3000; // € para empezar: da para un utilitario humilde y poco más
+export { START }; // € para empezar: da para elegir entre cinco coches
 export { carPrice, limitOf, brandOf, brands };
 M.setShop(limitOf, listPrice); // la economía de los rivales va aparte de la tuya
 // cada pieza cuesta según los PR que da: unos 25-55 € por punto las primeras y 60-110 las de competición
@@ -256,9 +256,8 @@ function demote(C, cls, place) { const to = prevCat(cls), from = catOf(cls).name
 /** Se acaba la fase: suben los diez primeros o bajan los diez últimos. Devuelve {place, up, down, table}. */
 export function trialDone(C, tt, level) { const T = M.promote(C.world, absOf(C), meIn(C), { cls: tt.cls, times: tt.mine, down: tt.down }, level), place = T.findIndex(e => !e.p) + 1; if (tt.down) { const down = place > lineOf(tt), next = prevCat(tt.cls); if (down) demote(C, tt.cls, place); else { C.end = { abs: absOf(C), cls: tt.cls, place, up: false, down: false }; M.report(C.world, absOf(C), 'tu', `${fullName(C)} se salva y sigue en ${catOf(tt.cls).name}`, `${place}.º en la fase de descenso: bajaban los ${M.UP} más lentos.`, 'tu'); } return { place, up: false, down, table: T, next }; } const up = place <= M.UP, next = nextCat(tt.cls); C.end = { abs: absOf(C), cls: tt.cls, place, up, down: false }; if (up) { C.cat = next.id; C.best = 0; FAMA.gain(C, FAMA.FAME.up); MAIL.season(C, true, next.name); } FAMA.press(C, absOf(C), { kinds: up ? ['sube'] : ['medio'], l: 'la fase de ascenso', p: place, odds: up ? .9 : .3 }); M.report(C.world, absOf(C), 'tu', up ? `¡${fullName(C)} asciende a ${next.name}!` : `${fullName(C)} se queda a las puertas de ${next.name}`, up ? `${place}.º en la fase de ascenso. La temporada que viene corre con coches ${M.limitText(next).replace('hasta', 'de hasta')}.` : `${place}.º en la fase de ascenso: subían los ${M.UP} primeros. Conserva la licencia para el año que viene.`, 'tu'); return { place, up, down: false, table: T, next }; }
 const CITY_PRIZE = [360, 260, 195, 145, 110, 85, 65, 50, 40, 30, 25, 20]; // una carrera urbana paga más: entre muros, cualquier fallo se paga en el taller
-const CLUB_PAY = [.9, 1, 1.4, 1.7, 2.1, 2.5, 2.9, 3.4]; // cuanto más coche hace falta, más se cobra
-/** Carreras sueltas de la semana, una por límite de potencia, con la misma forma que un torneo de una carrera. `cv`: los caballos que se admiten. */
-export const loose = C => M.looseOf(absOf(C)).map(q => ({ id: q.id, loose: true, city: q.city, name: M.looseName(q), the: q.city ? `el ${M.looseName(q)}`.replace('el Vuelta', 'la Vuelta') : `«${M.looseName(q)}»`, rounds: [on(q.track, q.weather)], cv: q.cv, race: (q.city ? CITY_PRIZE : [280, 205, 155, 115, 90, 70, 55, 45, 35, 30, 25, 20]).map(v => Math.round(v * CLUB_PAY[M.CLUBS.indexOf(q.cv)] / 5) * 5), final: [] }));
+/** Carreras sueltas de la semana, con la misma forma que un torneo de una carrera. `cv`: los caballos que se admiten. */
+export const loose = C => M.looseOf(absOf(C)).map(q => ({ id: q.id, loose: true, city: q.city, name: M.looseName(q), the: q.city ? `el ${M.looseName(q)}`.replace('el Vuelta', 'la Vuelta') : `«${M.looseName(q)}»`, rounds: [on(q.track, q.weather)], cv: q.cv, race: (q.city ? CITY_PRIZE : [280, 205, 155, 115, 90, 70, 55, 45, 35, 30, 25, 20]), final: [] }));
 export const looseBlocked = (C, q) => C.ran.includes(q.id) ? 'corrido' : C.acts < SINGLE ? 'acciones' : !C.model ? 'coche' : q.cv && powerOf(C.model, C.builds[C.model]) > q.cv ? 'limite' : q.bet && !stakes(C).length ? 'dinero' : '';
 /** Límite con el que se corre una prueba que no puntúa: el suyo o, en copas y retos, el escalón en el que cae tu coche. */
 export const clubFor = (C, cup) => cup?.cv || M.clubOf(C.model ? powerOf(C.model, C.builds[C.model]) : 0);
@@ -267,19 +266,19 @@ export const clubGarage = (C, cv) => garage(C).filter(m => powerOf(m, C.builds[m
 /** Los rivales de una copa, un reto o una carrera suelta: de la categoría que corresponde a esa potencia y con coches que entran en el límite. */
 export const rivalsOf = (C, cup) => { const q = level0(C), n = (cup?.n || M.GRID) - 1, foe = !cup?.kind || cup.kind !== 'cuatro' ? q.foe : undefined, cv = clubFor(C, cup), cls = cup?.cv ? M.clubClass(cv) : C.cat; return M.opponents(C.world, absOf(C), cls, n, { cv, pos: cls === C.cat ? q.pos : 0, foe, salt: cup?.kind ? cup.kind.length : 0 }); };
 /** Los coches con los que vienen esos rivales: en una carrera con límite, cada uno con lo que ha podido mejorar el suyo; en copas y retos, con lo que más se parece al tuyo. */
-export const buildsOf = (C, L, level, cup) => { const pr = level0(C).pr * (level === 'hard' ? PREP : 1), cv = clubFor(C, cup); return L.map(p => cup?.cv ? M.clubCar(p, cv) : M.matched(p, pr, C.cat, cv)); };
+export const buildsOf = (C, L, level, cup) => { const pr = level0(C).pr * prepOf(level), cv = clubFor(C, cup); return L.map(p => cup?.cv ? M.clubCar(p, cv, level) : M.matched(p, pr, C.cat, cv)); };
 // ---------- retos de la semana ----------
 const BETS = [100, 250, 500, 1000, 2500, 5000]; export const MOST = { P: 250, T: 1000, X: 5000 };
 /** Lo que se puede apostar: según la categoría y lo que haya en la cuenta. */
 export const stakes = C => BETS.filter(v => v <= MOST[C.cat] && v <= C.money);
 /** Lo que cobras de una apuesta, con lo tuyo dentro. Contra uno, el doble; contra tres, todo el bote, y el segundo recupera lo suyo. La dificultad cambia la parte que ganas. */
-export const winnings = (cup, stake, place, level) => place === 1 ? stake + Math.round(stake * (cup.n - 1) * { easy: .5, normal: 1, hard: 1.3 }[level] / 10) * 10 : cup.n > 2 && place === 2 ? stake : 0;
+export const winnings = (cup, stake, place, level) => place === 1 ? stake + Math.round(stake * (cup.n - 1) * { easy: .5, normal: 1, hard: 1.3, elite: 1.6 }[level] / 10) * 10 : cup.n > 2 && place === 2 ? stake : 0;
 /** Una eliminación, un duelo y una carrera de cuatro cada semana, con la forma de una carrera suelta. */
 export const challenges = C => M.challengesOf(absOf(C)).map(q => { const l = M.placeOf(q.track), base = { id: q.id, loose: true, kind: q.kind, rounds: [on(q.track, q.weather)], race: [], final: [] }, foe = FOE.foeOf(C), T = { elim: { name: `Eliminación en ${l}`, the: `la eliminación de ${l}`, n: 8, race: [400, 290, 215, 155, 110, 80, 55, 40] }, duelo: { name: foe && foe.k === C.cat ? `Duelo con ${foe.l}` : `Duelo en ${l}`, the: `el duelo de ${l}`, bet: true, n: 2 }, cuatro: { name: `Todo al ganador en ${l}`, the: `el todo al ganador de ${l}`, bet: true, n: 4 } }[q.kind]; return { ...base, ...T }; });
 /** Se ha cambiado entre marcas reales e inventadas: cada piloto pasa al coche que tiene en el otro catálogo. Los tuyos no se tocan. */
 export const switchCars = C => { if (C.world) M.recast(C.world); };
 export { SPON, M as WORLD, NUM, VAL, FOE, FAMA, GRADES, gradeOf };
-export const HARD = { easy: .8, normal: 1, hard: 1.3 }, RICH = { P: 1, T: 1.9, X: 3 };
+export const HARD = { easy: .8, normal: 1, hard: 1.3, elite: 1.7 }, RICH = { P: 1, T: 1.9, X: 3 };
 /** Premio de un puesto: sube con la dificultad y con la categoría. */
 export const prize = (table, place, level, cls = 'P') => Math.round((table[place - 1] || 0) * HARD[level] * RICH[cls] / 10) * 10; // no depende de lo que duren las carreras
 /** Lo que paga una prueba. Las que tienen límite de CV ya llevan el premio puesto y no dependen de tu categoría. */

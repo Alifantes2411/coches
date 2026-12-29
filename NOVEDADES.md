@@ -19,6 +19,19 @@
 - Puestos de mercado, jaimas, tuk-tuks, tótems, cabinas y autobuses rojos, motos, ruinas griegas, ermitas, tractores y barcas.
 - En muchos circuitos algo cruza por encima de la pista: acueductos, viaductos con un tren que pasa, un gran torii, puertas de adobe, pórticos de troncos o banderines.
 
+**Dificultad Élite**
+- Una dificultad nueva por encima de Difícil. Los rivales dan la vuelta alrededor de un 4,5 % más rápido (unos cinco segundos en una vuelta de 1:48), se pegan más, cierran la puerta y fallan mucho menos.
+- Llevan coches mejor preparados, y además agarran y empujan algo más que el tuyo. Los premios suben un 70 %.
+- Tu nota de habilidad se mide igual que en Difícil: no baja porque los demás corran más.
+
+**Modo carrera**
+- Los coches vuelven a su precio de antes. Empiezas con 3.000 € y te llega para elegir entre cinco; los demás, a ahorrar. Lo que ya tienes en tu partida no cambia.
+- Las carreras sueltas, las que no son de ningún torneo, son para coches pequeños: el tope nunca pasa de 85 CV. Con marcas reales es de 110 CV, porque el más flojo de esos coches tiene 101.
+- En el equipo te ayuda una sola persona de la familia, la que elijas, en vez de tres. En las partidas de antes se queda quien llevaba el equipo.
+
+**Arreglado**
+- En el taller, la primera imagen de las piezas salía cortada y se iba moviendo muy despacio.
+
 ## 1.17.6
 
 **Tu equipo, con contratos**

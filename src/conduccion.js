@@ -8,6 +8,12 @@ export const FAIR = { grip: 1.42, power: 1.22, brake: 1.35, damage: .5 };
 export const PUSH = 1.28;
 /** Y en difícil llevan el coche algo mejor preparado que el tuyo, en PR. */
 export const PREP = 1.08;
+/** Lo mejor preparado que va el coche de un rival según la dificultad. */
+export const prepOf = level => ({ hard: PREP, elite: 1.16 })[level] || 1;
+/** Dificultades en las que los rivales van al límite: Élite es Difícil y algo más. */
+export const hardish = level => level === 'hard' || level === 'elite';
+/** En Élite los rivales ya van al límite, así que para que bajen los tiempos de verdad sus coches agarran y empujan algo más que el tuyo. */
+export const EDGE = { grip: 1.13, power: 1.12 };
 const RAD = Math.PI / 180;
 /** Conducción arcade a partir de los ajustes de Sensaciones. Con `out`, reutiliza el objeto: el coche lo lee en marcha. */
 export const arcadeFrom = (v, out = {}) => Object.assign(out, FAIR, { steer: v.arcSteer, angle: v.arcAngle * RAD, ease: v.arcEase, recover: v.arcRecover });

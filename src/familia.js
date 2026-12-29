@@ -1,4 +1,4 @@
-// Tu equipo del modo carrera: tres de la familia que te aconsejan. Uno mira las ruedas, otro los recambios y otro lleva el equipo. Los consejos salen de las mismas cuentas que hace el juego al correr. Sin dependencias gráficas.
+// Tu equipo del modo carrera al empezar: una persona de la familia, la que elijas, que te aconseja sobre las ruedas, los recambios y cómo tomarte la carrera. Los consejos salen de las mismas cuentas que hace el juego al correr. Sin dependencias gráficas.
 import { CARS, SOAKED, WEATHER, Weather, gripOn, materials, vehicleParams } from '../engine/index.ts';
 import * as BOX from './almacen.js';
 import { tempOf } from './clima.js';
@@ -10,15 +10,15 @@ export const FAMILY = {
   padre: ['Tu padre', 'Te llevaba a los karts todos los sábados.'], madre: ['Tu madre', 'Lleva las cuentas de casa y no se le escapa nada.', 1], hermano: ['Tu hermano', 'Lleva desarmando motos desde los doce años.'], hermana: ['Tu hermana', 'Se sabe los tiempos de todos de memoria.', 1],
   tio: ['Tu tío', 'Tuvo un taller en el pueblo media vida.'], tia: ['Tu tía', 'Corrió rallies antes de que nacieras.', 1], abuelo: ['Tu abuelo', 'Ha visto más carreras que nadie.'], abuela: ['Tu abuela', 'Dice que corres poco. Y no va de broma.', 1], primo: ['Tu primo', 'Se apunta a todo si hay bocadillo.'], prima: ['Tu prima', 'Estudia mecánica y lo quiere medir todo.', 1],
 };
-/** De qué se encarga cada uno: [puesto, qué hace, icono]. */
+/** De qué se encarga, hasta que contratas a un profesional para ese puesto: [puesto, qué hace, icono]. */
 export const JOBS = { jefe: ['Jefe de equipo', 'Te dice qué tiempo va a hacer y cómo tomarte la carrera.', 'casco'], ruedas: ['Ruedas', 'Te dice qué neumáticos llevar a cada circuito.', 'rueda'], piezas: ['Recambios', 'Te dice qué recambios meter en el almacén.', 'llave'] };
-const KEYS = Object.keys(FAMILY), STOCK = { jefe: 'padre', ruedas: 'hermano', piezas: 'tio' };
-export const newTeam = () => ({ ...STOCK });
-/** Deja un equipo guardado con tres personas distintas. */
-export function cleanTeam(raw) { const out = {}; for (const k in JOBS) { const v = raw?.[k]; out[k] = FAMILY[v] && !Object.values(out).includes(v) ? v : [STOCK[k], ...KEYS].find(q => !Object.values(out).includes(q) && !Object.values(raw || {}).includes(q)); } return out; }
-/** Cambia a quien hace un trabajo por el siguiente de la familia que esté libre. */
-export function turnTeam(T, job, d) { let i = KEYS.indexOf(T[job]); do i = (i + d + KEYS.length) % KEYS.length; while (Object.entries(T).some(([k, v]) => k !== job && v === KEYS[i])); T[job] = KEYS[i]; }
-export const nameOf = (T, job) => FAMILY[T[job]][0];
+const KEYS = Object.keys(FAMILY);
+export const newTeam = () => ({ who: 'padre' });
+/** Deja un equipo guardado con una persona. En las partidas de antes de la 1.18 había tres: se queda quien llevaba el equipo. */
+export const cleanTeam = raw => ({ who: [raw?.who, raw?.jefe, raw?.ruedas, raw?.piezas].find(k => typeof k === 'string' && Object.hasOwn(FAMILY, k)) || 'padre' });
+/** Cambia a quien te ayuda por el siguiente de la familia. */
+export function turnTeam(T, d) { T.who = KEYS[(KEYS.indexOf(T.who) + d + KEYS.length) % KEYS.length]; }
+export const nameOf = T => FAMILY[T.who][0];
 
 const low = L => L.join(', ').replace(/, ([^,]*)$/, ' y $1'), some = (n, a, b) => `${n} ${n === 1 ? a : b}`, onAsphalt = L => L.filter(q => !trackInfo(q.track).rally && q.weather !== 'nieve');
 const SAY = { Tire_Eco_Hard: 'las económicas', Tire_AllSeason: 'las de cuatro estaciones', Tire_Comfort_Standard: 'las de calle', Tire_Sport_Street: 'las deportivas', Tire_SemiSlick_Track: 'las semi-slick', Tire_Slick_Race: 'las slick', Tire_Rally_Gravel: 'las de rally' };
@@ -59,5 +59,5 @@ function plan(rounds, week) {
 }
 /** Los tres consejos para unas carreras: [{job, who, text}]. Sin coche, solo habla el jefe. */
 export function advice(C, rounds, week, shop = []) {
-  const T = C.team, id = C.model, out = [{ job: 'jefe', text: plan(rounds, week) }]; if (id && C.owned[id] && CARS[id]) out.push({ job: 'ruedas', text: tyres(C, id, rounds, shop) }, { job: 'piezas', text: spares(C, id, rounds) }); else out[0].text = `Primero hay que comprar un coche. ${out[0].text}`; return out.map(q => ({ ...q, who: nameOf(T, q.job) }));
+  const T = C.team, id = C.model, out = [{ job: 'jefe', text: plan(rounds, week) }]; if (id && C.owned[id] && CARS[id]) out.push({ job: 'ruedas', text: tyres(C, id, rounds, shop) }, { job: 'piezas', text: spares(C, id, rounds) }); else out[0].text = `Primero hay que comprar un coche. ${out[0].text}`; return out.map(q => ({ ...q, who: nameOf(T) }));
 }
