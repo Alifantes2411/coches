@@ -2,6 +2,24 @@
 
 ## 1.18.1
 
+**Pueblos y edificios**
+- Riglos y Alcañiz, rehechos: hileras de casas de piedra y cal vieja, portales de dovelas, balcones, solanas, tejas una a una y chimeneas aragonesas. Con su iglesia, su castillo y su colegiata.
+- Las casas de los 24 países tienen ahora ventanas con hondura y habitación detrás, carpintería, contraventanas, puertas, aleros, canalones y, según el sitio, flores, porches o balcones de hierro.
+- Piedra, teja, pizarra, adobe y paja tienen relieve de verdad de cerca, con humedad al pie, musgo en los tejados y cal desconchada. De noche se encienden ventanas.
+- Iglesias, castillos y demás monumentos llevan arcos, cornisas y remates. Los puestos, camiones, animales y carpas tienen grano y relieve.
+- De lejos, cada casa se dibuja con muy pocas caras para que el juego vaya igual de fluido que antes.
+
+**Carreras con limitaciones**
+- Cada semana salen tres carreras sueltas, tres torneos de tres carreras y tres retos, y en cada uno cambia qué coches entran: hasta 85, 200 o 500 CV, entre 100 y 120 CV con tracción trasera, solo pick-up, todoterrenos, familiares, diésel, clásicos… Hay más de 40 limitaciones.
+- Siempre hay una suelta y un torneo para los coches con los que se empieza.
+- Si no tienes un coche que entre, el juego te enseña los que sirven y, al comprarlo, vuelves a la carrera.
+- Cuantos más CV admite la prueba, más se cobra. Las cuatro copas de siempre siguen igual.
+- Ya no existe el tope de 85 CV para todas las sueltas.
+
+**Reinicios y correo**
+- Al crear el piloto se elige cuántos reinicios hay por torneo: ilimitados, 25, 10, 5 o 1. La cuenta vale para todo el torneo y se ve en la pausa y antes de cada carrera. Las partidas de antes siguen sin límite.
+- Si una carta del correo te lleva a otro panel, atrás vuelve a la carta.
+
 **Taller**
 - 15 piezas nuevas, más bajas y más grandes que las que había: cinco delanteras, cinco faldones y cinco traseras. Como siempre, en el coche donde no encajan no se venden.
 - Si bajas la suspensión y una pieza tocaría el suelo, el taller no te deja bajar más y dice cuál es. Al revés también: si el coche va muy bajo y pones una pieza que tocaría, te dice cuánto hay que subirlo.
