@@ -388,6 +388,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `tools/mapa.mjs` 38 l. Hace MAPA.md, el índice del código: qué es cada archivo y qué exporta. Lo rehace `npm run build`; con --comprueba solo avisa si está viejo (lo usa npm test) **Tiene:** mapa
 - `tools/medir-parrilla.mjs` 10 l. Mide una parrilla de verdad del modo carrera (doce pilotos inventados, siempre los mismos, con el mismo coche, los rápidos detrás): adelantamientos, golpes, salidas de pista y si ganan los…
 - `tools/medir-personalidad.mjs` 14 l. Mide cómo corre cada carácter en carreras de verdad: rebufo, adelantamientos, fallos, golpes y puesto. node tools/run.mjs medir-personalidad [circuitos] [nivel] [modelo]
+- `tools/medir-vida.mjs` 11 l. Lo que cuesta dibujar y mover lo de alrededor de la pista: llamadas de dibujo, triángulos y milisegundos de procesador por imagen. node tools/medir-vida.mjs <circuito> …
 - `tools/mirar-circuito.mjs` 15 l. Fotos de un circuito para revisarlo: cámara libre, sin carrera. node tools/mirar-circuito.mjs <carpeta> <circuito>[:vista,vista…] … Una vista es la parte de la vuelta (0..1) a la altura del…
 - `tools/muestra.js` 22 l. Banco de coches ya horneados (solo desarrollo): los carga como el juego y los retrata con el aspecto que se pida. **Tiene:** load, look, driver, shot, CARS, MODELS
 - `tools/muestra.mjs` 10 l. node tools/muestra.mjs <salida.png> <id,…|marca|todos> <vista,…> [ancho] [aspecto JSON o lista de aspectos]: hoja de coches horneados tal como salen en el juego
@@ -423,6 +424,8 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `tools/valoracion.mjs` 20 l. Pruebas de la valoración de tu piloto: que el ojo mida lo que se corre y que las notas y el carácter se muevan con sentido. node tools/run.mjs valoracion
 - `tools/variantes.mjs` 26 l. Saca las variantes de los circuitos del campeonato (corta, al revés y con chicanes) → engine/data/tracks/variantes.json. Los túneles, puentes y gradas se recolocan solos.
 - `tools/ver-averias.mjs` 13 l. Fotos de cada avería en una carrera de verdad, para mirarlas: node tools/ver-averias.mjs <carpeta> <circuito> [aceite,motor,reventon,pieza,arena,jugador]
+- `tools/ver-radio.mjs` 9 l. Fotos desde el coche, con marcador, minimapa y radio, mientras el rival de delante se avería: node tools/ver-radio.mjs <carpeta> <circuito> [aceite,motor,reventon,pieza]
+- `tools/ver-vida.mjs` 13 l. Fotos de lo que se mueve junto a la pista: por cada circuito, dos rebaños (dos instantes) y el vehículo del camino. node tools/ver-vida.mjs <carpeta> <circuito> …
 - `tools/version.mjs` 7 l. El número de versión, en un solo sitio: node tools/version.mjs 1.17.0 lo pone en el juego, en el programa y en el instalador. Sin número, comprueba que todos dicen lo mismo y que…
 - `tools/vida.mjs` 6 l. Cuenta en cada circuito lo que cabe del ambiente de su país y lo que cruza la pista: node tools/run.mjs vida [circuito…]
 - `tools/viewer.js` 30 l.

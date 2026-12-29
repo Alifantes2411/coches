@@ -66,7 +66,7 @@ export class Averias3D {
   suelta({ c, p }) {
     const u = { p, k: p.k, t: 0, H: null, o: null, y: 0 }; this.usadas.push(u); const coge = k => { const o = this.libres[k].pop(); if (!o) return; u.k = k; u.o = o; o.visible = true; o.scale.setScalar(k === 'goma' ? .8 + Math.random() * .5 : 1); }; u.falta = () => coge('chapa'); if (this.libres[p.k]) return coge(p.k);
     // una pieza de la carrocería: la de verdad, con su pintura. Se deja tumbada como caería
-    c.car.tira?.(p.k, o => { if (u.o) { o.visible = false; return; } const H = u.H = new THREE.Group(); this.scene.add(H); H.add(o); o.position.set(0, 0, 0); o.quaternion.setFromAxisAngle(BZ, p.k === 'Hood' ? 0 : p.k === 'Bumper_Front' ? 1.25 : -1.25).multiply(_q.setFromAxisAngle(UP, PI / 2)); o.visible = true; H.updateMatrixWorld(true); _b.setFromObject(o); _b.getCenter(_p); o.position.set(-_p.x, -_p.y, -_p.z); u.y = (_b.max.y - _b.min.y) / 2; });
+    c.car.tira?.(p.k, o => { if (u.fin || !this.usadas.includes(u)) { o.visible = false; return; } if (u.o) { u.o.visible = false; this.libres[u.k].push(u.o); u.o = null; } /* llegó tarde: se cambia la que hacía de sustituta */ const H = u.H = new THREE.Group(); this.scene.add(H); H.add(o); o.position.set(0, 0, 0); o.quaternion.setFromAxisAngle(BZ, p.k === 'Hood' ? 0 : p.k === 'Bumper_Front' ? 1.25 : -1.25).multiply(_q.setFromAxisAngle(UP, PI / 2)); o.visible = true; H.updateMatrixWorld(true); _b.setFromObject(o); _b.getCenter(_p); o.position.set(-_p.x, -_p.y, -_p.z); u.y = (_b.max.y - _b.min.y) / 2; });
   }
   /** Humo, chispas y pegotes de cada avería mientras dura. */
   humos(dt, eye) {
