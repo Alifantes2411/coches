@@ -34,7 +34,7 @@ export class FX {
     this.parts = [];
     // marcas en el suelo: una tira de cuadros por rueda, todas en la misma malla
     const S = this.S = 6000; this.sg = new THREE.BufferGeometry(); this.sp = new THREE.BufferAttribute(new Float32Array(S * 12), 3); this.sc = new THREE.BufferAttribute(new Float32Array(S * 16), 4); const I = new Uint32Array(S * 6); for (let i = 0; i < S; i++) I.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2], i * 6); this.sg.setAttribute('position', this.sp); this.sg.setAttribute('color', this.sc); this.sg.setIndex(new THREE.BufferAttribute(I, 1)); this.sm = new THREE.Mesh(this.sg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: THREE.DoubleSide })); this.sm.frustumCulled = false; this.sm.renderOrder = 1; scene.add(this.sm);
-    this.si = 0; this.from = -1; this.added = 0; this.full = true; this.sc.onUpload(() => { this.from = -1; this.added = 0; this.full = false; }); this.sp.setUsage(THREE.DynamicDrawUsage); this.sc.setUsage(THREE.DynamicDrawUsage); this.last = new Float32Array(64 * 8); this.rp = [{ start: 0, count: 0 }, { start: 0, count: 0 }]; this.rc = [{ start: 0, count: 0 }, { start: 0, count: 0 }]; // última huella de cada rueda y trozos de la malla por subir
+    this.si = 0; this.sk = new Float64Array(7); this.from = -1; this.added = 0; this.full = true; this.sc.onUpload(() => { this.from = -1; this.added = 0; this.full = false; }); this.sp.setUsage(THREE.DynamicDrawUsage); this.sc.setUsage(THREE.DynamicDrawUsage); this.last = new Float32Array(64 * 8); this.rp = [{ start: 0, count: 0 }, { start: 0, count: 0 }]; this.rc = [{ start: 0, count: 0 }, { start: 0, count: 0 }]; // última huella de cada rueda y trozos de la malla por subir
   }
   /** Luz del circuito: irradiancia del sol y color de la bruma. */
   light(dir, sunE, haze) { this.u.uDir.value.copy(dir); this.u.uSunC.value.setRGB(...sunE.map(v => v / Math.PI), THREE.LinearSRGBColorSpace); this.u.uAmb.value.setRGB(...haze.map(v => .18 + v * .35), THREE.LinearSRGBColorSpace); }
@@ -51,8 +51,10 @@ export class FX {
   /** Un coche que pasa por encima se lleva la pieza por delante. */
   kick(P, vx, vz, r = 1.5) { const s = Math.hypot(vx, vz); if (s < 3) return; for (let i = 0; i < this.parts.length; i++) { const o = this.parts[i]; if ((o.p.x - P.x) ** 2 + (o.p.z - P.z) ** 2 < r * r && o.p.y - P.y < .8 && s > Math.hypot(o.v.x, o.v.z) * 1.05 && o.still > .2) { o.v.set(vx * .8 + rnd(2), 1 + s * .05, vz * .8 + rnd(2)); o.w.set(rnd(7), rnd(5), rnd(7)); o.still = 0; } } }
   /** Marca de la rueda `key`: une este punto con el anterior. `a`: opacidad (0 corta la tira); `kind`: uno de `MARK`. */
-  skid(key, x, y, z, rx, rz, w, a, kind = 0) {
-    const l = this.last, o = key * 8, la = l[o + 5]; if ((la > 0 || a > 0) && l[o + 7] === kind + 1) { // [x, y, z, rx, rz, opacidad, ancho, tipo + 1]
+  skid(key, x, y, z, rx, rz, w, a, kind = 0) { const K = this.sk; K[0] = x; K[1] = y; K[2] = z; K[3] = rx; K[4] = rz; K[5] = w; K[6] = a; this.stamp(key, kind); }
+  /** Lo mismo, con los datos ya puestos en `sk`: [x, y, z, rx, rz, ancho, opacidad]. */
+  stamp(key, kind) {
+    const K = this.sk, x = K[0], y = K[1], z = K[2], rx = K[3], rz = K[4], w = K[5], a = K[6], l = this.last, o = key * 8, la = l[o + 5]; if ((la > 0 || a > 0) && l[o + 7] === kind + 1) { // [x, y, z, rx, rz, opacidad, ancho, tipo + 1]
       const d = (l[o] - x) ** 2 + (l[o + 2] - z) ** 2; if (d < .06) return; if (d < 9) { const tint = TINT[kind], i = this.si = (this.si + 1) % this.S, P = this.sp.array, C = this.sc.array, h = w / 2, H = l[o + 6] / 2; let p = i * 12, q = i * 16; if (this.from < 0) this.from = i; this.added++;
         P[p++] = l[o] - l[o + 3] * H; P[p++] = l[o + 1]; P[p++] = l[o + 2] - l[o + 4] * H; P[p++] = l[o] + l[o + 3] * H; P[p++] = l[o + 1]; P[p++] = l[o + 2] + l[o + 4] * H; P[p++] = x - rx * h; P[p++] = y; P[p++] = z - rz * h; P[p++] = x + rx * h; P[p++] = y; P[p] = z + rz * h;
         for (let k = 0; k < 4; k++) { C[q++] = tint[0]; C[q++] = tint[1]; C[q++] = tint[2]; C[q++] = k < 2 ? la : a; } } }
