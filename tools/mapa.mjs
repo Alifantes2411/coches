@@ -6,7 +6,7 @@ const TEMAS = [
   ['Arranque, bucle del juego, cámaras, partida guardada', 'src/main.js, src/guardado.js, escritorio/guardado.cjs'],
   ['Menús y marcador (qué se pinta y cómo se navega)', 'src/ui.js, src/ui-*.js, src/index.html (estilos), src/input.js (mando y teclado)'],
   ['Portada, opciones, torneos sueltos, galería de circuitos', 'src/ui-inicio.js, src/ui-pasos.js, src/torneos.js'],
-  ['Modo carrera: reglas, dinero, licencias, semana', 'src/carrera.js, src/tareas.js, src/oficio.js, src/calendario.js, src/temporada.js'],
+  ['Modo carrera: reglas, dinero, licencias, semana', 'src/carrera.js, src/limites.js (qué coches entran en sueltas, torneos y retos), src/tareas.js, src/oficio.js, src/calendario.js, src/temporada.js'],
   ['Modo carrera: pantallas', 'src/ui-hub.js, src/ui-carrera.js, src/ui-semana.js, src/ui-previa.js, src/ui-datos.js'],
   ['Rivales, clasificación mundial, puntos', 'src/mundo.js, src/historia.js, src/enemigo.js, src/numeros.js, src/valoracion.js'],
   ['Fama, prensa y patrocinadores', 'src/fama.js, src/entrevistas.js, src/patrocinio.js, src/ui-patro.js'],

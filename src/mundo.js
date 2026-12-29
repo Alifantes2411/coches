@@ -13,6 +13,7 @@ import { PLACES, fitOf, moodOf, tasteOf, towMark } from './personalidad.js';
 import { skyOf } from './clima.js';
 import { TITLES, hardOf, hardText, homeId, planOf } from './temporada.js';
 export { TITLES, hardOf, hardText };
+import * as RULE from './limites.js';
 import { YEAR, eventAt, eventWeek } from './calendario.js';
 export { YEAR, eventWeek };
 import REAL from './assets/tiempos.json';
@@ -72,11 +73,17 @@ const ride = (p, r) => { const L = rated(p.k), [a, b] = SKILL[p.k], q = (levelOf
 const fit = k => (realOn() ? GENUINE : invented())[k], fits = p => hpOf(p.m) <= catOf(p.k).max;
 // ---------- límites de las carreras que no puntúan ----------
 /** Escalones de potencia con los que se buscan rivales parecidos a tu coche en copas y retos. */
-export const CLUBS = [85, 105, 150, 170, 220, 280, 360, 9999], clubText = cv => cv > 999 ? 'sin límite' : `hasta ${cv} CV`, clubOf = hp => CLUBS.find(v => hp <= v), clubClass = cv => cv > 220 ? 'X' : cv > 130 ? 'T' : 'P';
-const clubs = {}, clubCars = cv => clubs[cv + realOn()] ||= (() => { const K = realOn() ? REAL_IDS : MADE_IDS.filter(id => RACY.includes(bodyOf(id))), low = cv > 999 ? 300 : cv * .86, L = K.filter(m => hpOf(m) <= cv && ladder(m, '', cv)[TOP].hp >= low && hpOf(m) > cv * .45); return L.length > 2 ? L : [...K].filter(m => hpOf(m) <= cv).sort((a, b) => ladder(b, '', cv)[TOP].pr - ladder(a, '', cv)[TOP].pr).slice(0, 5); })();
-/** El mismo piloto con el coche que lleva a una carrera de `cv` caballos: el suyo, si da la talla, o uno que siempre alquila para ese límite. */
-export function clubbed(p, cv) { const L = clubCars(cv); return L.includes(p.m) ? p : L.length ? { ...p, m: L[(p.i * 31 + cv) % L.length] } : p; }
-export const clubCar = (p, cv, level) => { const L = ladder(p.m, '', cv); return L[level === 'elite' ? above(L, p.v, 2) : p.v]; };
+export const CLUBS = [85, 105, 150, 170, 220, 280, 360, 9999], clubText = RULE.ruleText, clubOf = hp => CLUBS.find(v => hp <= v), clubClass = q => (cv => cv > 250 ? 'X' : cv > Math.max(105, SMALL[+realOn()]) ? 'T' : 'P')(RULE.ruleOf(q).cv);
+/** Si con alguno de sus montajes un modelo entra en una limitación (limites.js; un número es solo el tope de CV). */
+const entries = (m, q) => RULE.typeFits(q, m) && hpOf(m) <= q.cv && ladder(m, '', q.cv)[TOP].hp >= (q.min || 0);
+/** Los que entran con potencia para pelear, cerca del tope. */
+const strong = q => { const low = q.cv >= RULE.FREE ? 300 : q.cv * .86; return (realOn() ? REAL_IDS : MADE_IDS).filter(m => (realOn() || RULE.special(q) || RACY.includes(bodyOf(m))) && entries(m, q) && ladder(m, '', q.cv)[TOP].hp >= low && hpOf(m) > q.cv * .45); };
+/** Los coches de los rivales en una limitación: los que tienen potencia para pelear y, si son pocos, los cinco mejores de los que entran; en las de un solo tipo de coche, los tres más potentes. */
+const clubs = {}, clubCars = v => { const q = RULE.ruleOf(v); return clubs[RULE.ruleKey(q) + realOn()] ||= (() => { const L = strong(q); return L.length > 2 ? L : (realOn() ? REAL_IDS : MADE_IDS).filter(m => (realOn() || RULE.special(q) || RACY.includes(bodyOf(m))) && entries(m, q)).sort((a, b) => { const A = ladder(a, '', q.cv)[TOP], B = ladder(b, '', q.cv)[TOP]; return q.kind ? B.hp - A.hp : B.pr - A.pr; }).slice(0, q.kind ? 3 : 5); })(); };
+/** El mismo piloto con el coche que lleva a una carrera limitada: el suyo, si da la talla, o uno que siempre alquila para ese límite. */
+export function clubbed(p, v) { const L = clubCars(v); return L.includes(p.m) ? p : L.length ? { ...p, m: L[(p.i * 31 + RULE.ruleOf(v).cv) % L.length] } : p; }
+/** Su montaje: lo que ha podido mejorar el coche, y nunca por debajo de los CV que se piden. */
+export const clubCar = (p, v, level) => { const { cv, min = 0 } = RULE.ruleOf(v), L = ladder(p.m, '', cv); let k = level === 'elite' ? above(L, p.v, 2) : p.v; while (k < TOP && L[k].hp < min) k++; return L[k]; };
 /** Aspecto del coche de un piloto: siempre el suyo, y más vistoso cuanto más ha mejorado. */
 export function lookFor(p) {
   const L = stockLook(), r = seq(p.i * 7919 + 13), pick = (k, a = 0) => { const K = LOOK[k].list.filter((q, i) => !i || fitsCar(p.m, k, q.id)); return K[Math.min(K.length - 1, a + Math.floor(r() * (K.length - a)))].id; }, tone = ['#f4f4f0', '#111315', '#e02d1b', '#ffc73a', '#1a4fa8', '#0f7a3c', '#e8640c']; L.num = p.d || 0; const w = pick('wrap', 1), d = pick('design', 1), c1 = tone[Math.floor(r() * 7)], c2 = tone[Math.floor(r() * 7)], s = pick('spoiler', 1), f = pick('front', 1), k = pick('skirts', 1), h = pick('hood', 1), t = pick('tips', 1);
@@ -122,10 +129,20 @@ export const eventFrom = (abs, cls) => { for (let a = abs; ; a++) { const e = ev
 export function countryEvent(abs, id, ran, cls) { for (let a = abs + (ran ? 1 : 0); ; a++) { const e = eventOf(a, cls); if (e?.country === id) return e; } }
 /** Fase de ascenso: la última semana del año, tres contrarrelojes en seco. Para subir a Turismos, en circuitos sencillos; para subir a Élite, en los difíciles y alguna ciudad. */
 export function trialOf(abs, cls = 'P', down = false) { if (abs % YEAR !== YEAR - 1) return null; const r = seq(abs * 7001 + 3 + (cls === 'P' ? 0 : 501) + (down ? cls === 'X' ? 3307 : 1709 : 0)), L = (cls === 'P' ? VENUES : EVERY).filter(id => !TRACKS[id].rally && hardOf(id) < 50 === (cls === 'P')), out = []; while (out.length < 3) { const t = L.splice(Math.floor(r() * L.length), 1)[0]; if (!out.some(q => homeId(q.track) === homeId(t))) out.push({ track: t, weather: 'despejado' }); } return { abs, down, name: down ? 'Fase de descenso' : 'Fase de ascenso', the: down ? 'la fase de descenso' : 'la fase de ascenso', rounds: out }; }
-/** Límites de las carreras sueltas, las que no son de ningún torneo: nunca más de 85 CV. Con marcas reales no hay coches tan flojos y se corren con el tope de Amateur. */
-export const looseCaps = () => realOn() ? [105, 105, 110, 110, 110, 110, 110, 110] : [60, 65, 70, 75, 80, 85, 85, 85];
-/** Carreras sueltas de una semana, sin puntos: [{id, cv, track, weather, cup}] */
-export function looseOf(abs) { const caps = looseCaps(), r = seq(abs * 2654435761 + 77), T = [...VENUES], names = LOOSE.map((_, i) => i), street = 2 + Math.abs(abs) % (caps.length - 2), take = L => L.splice(Math.floor(r() * L.length), 1)[0]; return caps.map((cv, i) => { const city = i === street, track = city ? some(STREETS, r) : take(T); return { id: `s${abs}-${i}`, cv, track, weather: skyOf(track, abs, 'T', r()), cup: city ? LOOSE.length + Math.floor(r() * STREET_CUPS.length) : take(names), ...(city ? { city } : {}) }; }).filter(q => clubCars(q.cv).length); }
+// ---------- las limitaciones de la semana: tres carreras sueltas, tres torneos y tres retos ----------
+/** Limitaciones que pueden salir en un escalón: P, para los coches con los que se empieza; T, de calle; X, los gordos. */
+const rulesOf = k => RULE.pool(k, q => (k !== 'P' || q.cv <= catOf('P').max) && (q.cv >= RULE.FREE || strong(q).length >= (realOn() && !q.drive && !q.before && !q.min ? 1 : 2)) && clubCars(q).length >= (realOn() ? 2 : 3), hpOf);
+/** La limitación que toca en la semana `abs`: se barajan todas y no se repite ninguna hasta que han salido las demás. `salt`: cada lista lleva su baraja; `used`: las que ya salen esa semana. */
+function drawRule(k, abs, salt, used) { const L = rulesOf(k), n = L.length, turn = Math.floor(abs / n), r = seq(turn * 7349 + salt * 104729 + k.charCodeAt(0)), bag = [...L]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } const at = (abs % n + n) % n, q = [...bag.slice(at), ...bag.slice(0, at)].find(e => !used.has(RULE.ruleKey(e))) || bag[at]; used.add(RULE.ruleKey(q)); return q; }
+/** Las nueve limitaciones de una semana: {loose, tours, dares}. En las sueltas y en los torneos, una para empezar, una de calle y una gorda; en los retos, una que solo pone un tope en el que cabe cualquier coche de Amateur, para que nadie se quede sin nada que correr, y dos al azar. */
+const weeks = {}; export function rulesAt(abs) {
+  return weeks[abs + '' + realOn()] ||= (() => { const used = new Set(), r = seq(abs * 69621 + 5), base = { cv: some(realOn() ? [110, 130, 150] : [100, 120, 130], r) }, draw = (k, salt) => drawRule(k, abs, salt, used); used.add(RULE.ruleKey(base)); const loose = [draw('P', 1), draw('T', 2), draw('X', 3)], tours = [draw('P', 4), draw('T', 5), draw('X', 6)], dares = [draw('T', 7), draw(r() < .5 ? 'T' : 'X', 8)]; dares.splice((abs % 3 + 3) % 3, 0, base); return { loose, tours, dares }; })();
+}
+const paved = L => L.filter(id => !TRACKS[id].rally), DIRT = ['pickup', 'todoterreno'];
+/** Carreras sueltas de una semana, sin puntos: [{id, cv, lim, track, weather, cup}]. Una es por las calles de una ciudad. */
+export function looseOf(abs) { const r = seq(abs * 2654435761 + 77), T = [...VENUES], names = LOOSE.map((_, i) => i), street = Math.abs(abs) % 3, take = (L, ok = () => true) => { const K = L.filter(ok), q = K[Math.floor(r() * K.length)]; L.splice(L.indexOf(q), 1); return q; }; return rulesAt(abs).loose.map((lim, i) => { const city = i === street, track = city ? some(STREETS, r) : take(T, id => i < 2 || !TRACKS[id].rally || DIRT.includes(lim.kind)); return { id: `s${abs}-${i}`, cv: lim.cv, lim, track, weather: skyOf(track, abs, 'T', r()), cup: city ? LOOSE.length + Math.floor(r() * STREET_CUPS.length) : take(names), ...(city ? { city } : {}) }; }); }
+/** Torneos de una semana, de tres carreras y sin puntos: [{id, cv, lim, the, rounds}]. El primero, en circuitos sencillos; los de pick-up y todoterrenos acaban en tierra. */
+export function toursOf(abs) { const r = seq(abs * 1103515245 + 401), free = [...VENUES], out = L => { const id = L[Math.floor(r() * L.length)]; free.splice(free.indexOf(id), 1); return id; }; return rulesAt(abs).tours.map((lim, i) => { const easy = paved(free).filter(id => hardOf(id) < 50), L = [0, 1, 2].map(k => out(k === 2 && DIRT.includes(lim.kind) ? free.filter(id => TRACKS[id].rally) : i ? paved(free) : easy.filter(id => free.includes(id)))); return { id: `t${abs}-${i}`, cv: lim.cv, lim, the: RULE.cupTitle(lim), rounds: L.map(track => ({ track, weather: skyOf(track, abs, 'T', r()) })) }; }); }
 const STREET_CUPS = ['Gran Premio Urbano', 'Vuelta a la Ciudad', 'Premio de la Avenida'];
 export const looseName = q => q.city ? `${STREET_CUPS[q.cup - LOOSE.length]} de ${TRACKS[q.track].name}` : LOOSE[q.cup];
 export const LOOSE = ['Carrera de los Talleres', 'Nocturna del Polígono', 'Premio del Ayuntamiento', 'Carrera de la Vendimia', 'Desafío de Fin de Semana', 'Trofeo de la Peña Motor', 'Carrera Benéfica', 'Memorial Paco Lahoz'];
@@ -257,9 +274,9 @@ function fill(W, r, abs, tell, gone) {
 }
 /** Las carreras sueltas de la semana, que también corren los demás: no puntúan, pero dan dinero, experiencia y algún récord. */
 function sideRaces(W, abs, r, wk) {
-  const free = new Set(W.ps); for (const q of looseOf(abs)) { const cls = clubClass(q.cv), L = [...free].filter(p => p.k === cls), G = Array.from({ length: GRID }, () => L.splice(Math.floor(r() * L.length), 1)[0]).filter(Boolean), of = new Map(G.map(p => [clubbed(p, q.cv), p])), T = [...of.keys()].map(e => [e, pace(W, e, q, r, clubCar(e, q.cv).pr)]).sort((a, b) => a[1] - b[1]), [p, t] = T[0];
+  const free = new Set(W.ps); for (const q of [...looseOf(abs), ...toursOf(abs).map(t => ({ ...t, ...t.rounds[0] }))]) { const cls = clubClass(q.lim), L = [...free].filter(p => p.k === cls), G = Array.from({ length: GRID }, () => L.splice(Math.floor(r() * L.length), 1)[0]).filter(Boolean), of = new Map(G.map(p => [clubbed(p, q.lim), p])), T = [...of.keys()].map(e => [e, pace(W, e, q, r, clubCar(e, q.lim).pr)]).sort((a, b) => a[1] - b[1]), [p, t] = T[0];
     T.forEach(([c], i) => { const e = of.get(c); free.delete(e); e.q = (e.q || 0) + 1; e.e += Math.round(PURSE[cls] * .3 * (SHARE[i] || 0) / 10) * 10; e.s = Math.min(99, e.s + (i < 3 ? .06 : .03)); }); if (!wetOf(q.weather) && r() < .3 && setRecord(W.rec, q.track, cls, holder(p, t), W.arc)) { (W.fell ||= []).push([q.track, p, t, cls]); H.logRecord(W.h, abs, q.track, cls, p, t); }
-    wk.side.push({ cls, i: p.i, m: p.m, cv: q.cv, name: looseName(q), track: q.track, gap: +(T[1][1] - t).toFixed(3) }); }
+    wk.side.push({ cls, i: p.i, m: p.m, lim: q.lim, name: q.the || looseName(q), track: q.track, gap: +(T[1][1] - t).toFixed(3) }); }
 }
 /** Reparte a los pilotos en categorías según lo buenos que son, con coches acordes. */
 function sortOut(W, r) { W.ps.map(p => [p, levelOf(p) + r() * 10]).sort((a, b) => b[1] - a[1]).forEach(([p], i) => { p.k = i < CLASSES[2].size ? 'X' : i < CLASSES[2].size + CLASSES[1].size ? 'T' : 'P'; const m = p.m; p.m = ride(p, r); if (m !== p.m) p.v = Math.max(1, Math.min(TOP, 1 + Math.floor(r() * 5))); }); return W; }
@@ -282,7 +299,7 @@ function grow(W, abs) {
 /** Montaje con el que un piloto se acerca más al nivel `pr`, sin pasar de los CV de la categoría `cls`. */
 export const matched = (p, pr, cls, cv) => ladder(p.m, cls, cv).reduce((a, b) => Math.abs(b.pr - pr) < Math.abs(a.pr - pr) ? b : a);
 /** Rivales para una carrera suelta, una copa o un reto: pilotos de la categoría `cls` que van cerca del puesto `pos`, cada uno con un coche que entra en el límite `cv`. `o`: {cv, pos, foe, salt}. */
-export function opponents(W, abs, cls, n = GRID - 1, o = {}) { const r = seq(abs * 97 + (o.salt || 0) * 7919 + (o.cv || 0)), at = new Map(ranking(W, abs, null, cls).map(q => [q.p, q.pos])); return W.ps.filter(p => p.k === cls || p.i === o.foe).map(p => [p, p.i === o.foe ? -99 : Math.abs((at.get(p) || 60) - (o.pos || 40 + r() * 40)) * .8 + r() * 22 - (clubCars(o.cv).includes(p.m) ? 9 : 0)]).sort((a, b) => a[1] - b[1]).slice(0, n).map(q => clubbed(q[0], o.cv)); }
+export function opponents(W, abs, cls, n = GRID - 1, o = {}) { const r = seq(abs * 97 + (o.salt || 0) * 7919 + (RULE.ruleOf(o.cv || 0).cv)), at = new Map(ranking(W, abs, null, cls).map(q => [q.p, q.pos])); return W.ps.filter(p => p.k === cls || p.i === o.foe).map(p => [p, p.i === o.foe ? -99 : Math.abs((at.get(p) || 60) - (o.pos || 40 + r() * 40)) * .8 + r() * 22 - (clubCars(o.cv).includes(p.m) ? 9 : 0)]).sort((a, b) => a[1] - b[1]).slice(0, n).map(q => clubbed(q[0], o.cv)); }
 /** Experiencia de 0 a 100: sube deprisa los primeros años y luego cada vez menos. `p.q`: carreras que ha corrido en su vida. */
 export const expOf = p => Math.round(100 * (1 - Math.exp(-(p.q || 0) / 210)));
 /** Nivel de un piloto en pista: lo que sabe hacer y lo que ha corrido. */
@@ -307,5 +324,5 @@ export const towOf = p => towMark(TEMPERS[p.t], p, expOf(p) / 100), tasteText = 
 /** Con qué manos sale a la pista: parte del agarre que usa, según lo bueno que es, su día y la dificultad. */
 export function handsOf(p, level, rnd = Math.random, track) { const T = TEMPERS[p.t], day = (rnd() + rnd() - 1) * T.form * .0022; return { k: Math.max(.5, Math.min(hardish(level) ? 1.005 : .955, fitOf(T, p, track, expOf(p) / 100) * (level === 'elite' ? eliteK(keen(p)) : level === 'hard' ? hardK(keen(p)) : { easy: .54, normal: .69 }[level] + levelOf(p) / 100 * { easy: .185, normal: .235 }[level]) + ((p.fa ?? RENOWN.mid) - RENOWN.mid) / 100 * RENOWN.k * (hardish(level) ? .5 : 1) + day)), start: startOf(p) / 100, temper: moodOf(T, p, expOf(p) / 100) }; }
 // ---------- retos de la semana: una eliminación, un duelo y una carrera de cuatro, los dos últimos con dinero encima de la mesa ----------
-export function challengesOf(abs) { const r = seq(abs * 1597334677 + 31), T = VENUES.filter(id => !TRACKS[id].rally), take = () => T.splice(Math.floor(r() * T.length), 1)[0], one = kind => { const track = r() < .22 ? STREETS[Math.floor(r() * STREETS.length)] : take(); return { kind, track, weather: skyOf(track, abs, 'T', r()) }; }; return [{ id: 'k' + abs, ...one('elim') }, { id: 'd' + abs, ...one('duelo') }, { id: 'q' + abs, ...one('cuatro') }]; }
-export { H as BOOK };
+export function challengesOf(abs) { const r = seq(abs * 1597334677 + 31), T = VENUES.filter(id => !TRACKS[id].rally), take = () => T.splice(Math.floor(r() * T.length), 1)[0], one = kind => { const track = r() < .22 ? STREETS[Math.floor(r() * STREETS.length)] : take(); return { kind, track, weather: skyOf(track, abs, 'T', r()) }; }; return [{ id: 'k' + abs, ...one('elim') }, { id: 'd' + abs, ...one('duelo') }, { id: 'q' + abs, ...one('cuatro') }].map((q, i) => { const lim = rulesAt(abs).dares[i]; return { ...q, lim, cv: lim.cv }; }); }
+export { H as BOOK, RULE };
