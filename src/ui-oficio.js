@@ -1,6 +1,7 @@
 // El taller por dentro: cómo se pinta cada oficio y qué hace cada botón (con mando, teclado o ratón). Los juegos están en oficio.js y la pantalla que los rodea, en ui-faena.js.
 import * as CR from './carrera.js';
-import { DIRS, OPENS, SCREWS, TRADES, LEVELS, play, verdict } from './oficio.js';
+import { DIRS, OPENS, SCREWS, TRADES, TWISTS, LEVELS, play, verdict } from './oficio.js';
+import { STAGE as MORE } from './ui-pruebas.js';
 import { ARROW, arc, at, clock, coma, eur, faena, pol, put } from './ui-faena.js';
 const NUTS = [[150, 88], [212, 150], [150, 212], [88, 150]], NAMES = ['Arriba', 'Derecha', 'Abajo', 'Izquierda'], dirOf = ev => ev.rep ? '' : DIRS.find(d => ev[d]) || '';
 /** Las cuatro cajas de «Montar de memoria»: nombre y dibujo de 40×40. */
@@ -69,12 +70,12 @@ const WHY = {
 const NEXT = ['', 'normales', 'difíciles', 'de maestro'], many = n => `${n} ${n === 1 ? 'buen trabajo' : 'buenos trabajos'}`;
 /** Abre el taller para una acción de la semana (`trabajar` o `propio`). `done(texto)`: al volver; sin texto si no se ha empezado nada. */
 export function shopFloor(ui, id, done) {
-  const C = ui.o.cfg.career, own = id === 'propio', next = OPENS.findIndex(n => n > C.prep.good);
+  const C = ui.o.cfg.career, own = id === 'propio', next = OPENS.findIndex(n => n > C.prep.good), soon = Object.values(TRADES).filter(t => (t.from || 0) > C.prep.good).sort((a, b) => a.from - b.from)[0];
   faena(ui, {
-    id, jobs: own ? [CR.TRADE_OF(C)] : CR.jobs(C), kinds: TRADES, stage: STAGE, levels: LEVELS, make: play, verdict, icon: 'llave', kicker: 'El taller del barrio', title: own ? 'Arreglar tu coche' : '¿Qué encargo coges?', go: own ? 'Empezar' : 'Coger el encargo',
+    id, jobs: own ? [CR.TRADE_OF(C)] : CR.jobs(C), kinds: TRADES, stage: { ...STAGE, ...MORE }, twist: j => TWISTS[j.tw], levels: LEVELS, make: play, verdict, icon: 'llave', kicker: 'El taller del barrio', title: own ? 'Arreglar tu coche' : '¿Qué encargo coges?', go: own ? 'Empezar' : 'Coger el encargo',
     card: j => ({ small: `${j.who}. ${own ? 'Cuanto mejor salga, menos piezas gastas' : TRADES[j.k].what}.`, pay: j.pay && `De ${j.pay[0]} a ${eur(j.pay[1])}` }),
-    ley: `Gasta una acción en cuanto empieces.${own ? '' : next > 0 ? ` Con ${many(OPENS[next] - C.prep.good)} más te darán encargos ${NEXT[next]}, que pagan más.` : ' Ya te confían los encargos de maestro.'}`,
-    quit: 'La acción ya está gastada y te irías sin cobrar.', left: 'Dejas el encargo a medias y te vas sin cobrar.', why: (G, k) => WHY[k](G),
+    ley: `Gasta una acción en cuanto empieces.${own ? '' : next > 0 ? ` Con ${many(OPENS[next] - C.prep.good)} más te darán encargos ${NEXT[next]}, que pagan más.` : ' Ya te confían los encargos de maestro.'}${own || !soon ? '' : ` Con ${many(soon.from - C.prep.good)}, un oficio nuevo: ${soon.name.toLowerCase()}.`}`,
+    quit: 'La acción ya está gastada y te irías sin cobrar.', left: 'Dejas el encargo a medias y te vas sin cobrar.', why: (G, k) => (WHY[k] || MORE[k].why)(G),
     end: (job, q, out) => own ? { big: `Te ahorras ${eur(out.pay)}`, small: out.text } : { big: `+${eur(out.pay)}`, small: q >= .7 ? `Llevas ${many(C.prep.good)}: cuantos más, mejores encargos.` : `Bien hecho habrían sido ${eur(job.pay[1])}.` },
   }, done);
 }

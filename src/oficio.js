@@ -1,6 +1,7 @@
-// El trabajo en el taller: encargos de la semana y los seis oficios que hay detrás, cada uno con su reloj y su nota. Aquí solo está el juego, sin pantalla ni sonido; ui-oficio.js lo pinta.
+// El trabajo en el taller: encargos de la semana y los diez oficios que hay detrás (cuatro, en pruebas.js), cada uno con su reloj y su nota. Aquí solo está el juego, sin pantalla ni sonido; ui-oficio.js lo pinta.
+import { Crane, Desk, Paint, Wires } from './pruebas.js';
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), seq = s => () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }, mix = (r, n = 4) => { const L = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
-/** Tipos de encargo. `how`: lo que hay que hacer, en una frase. */
+/** Tipos de encargo. `how`: lo que hay que hacer, en una frase; `from`: buenos trabajos que hacen falta para que te lo confíen. */
 export const TRADES = {
   par: { name: 'Apretar tuercas', icon: 'llave', what: 'Una culata recién montada', how: 'La aguja sube sola. Pulsa cuando esté en la zona verde.' },
   rueda: { name: 'Cambiar ruedas', icon: 'rueda', what: 'Ruedas nuevas y mucha prisa', how: 'Pulsa la dirección de la tuerca encendida. Al apretar se va en cruz: después de una, la de enfrente.' },
@@ -8,13 +9,21 @@ export const TRADES = {
   soldar: { name: 'Soldar el escape', icon: 'rayo', what: 'Un tubo de escape partido en dos', how: 'El soplete avanza solo. Llévalo a izquierda y derecha, como el volante, para no salirte de la junta.' },
   reglar: { name: 'Poner a punto el motor', icon: 'ajustes', what: 'Un motor que gira a trompicones', how: 'Mueve la gasolina, el aire y la chispa hasta que la aguja llegue al verde, y da el trabajo por bueno.' },
   montar: { name: 'Montar de memoria', icon: 'almacen', what: 'Un motor desmontado en cuatro cajas', how: 'Mira en qué orden se encienden las cajas y repítelo. Si pone «al revés», empieza por la última.' },
+  mostrador: { name: 'Atender el mostrador', icon: 'gente', what: 'Una cola que llega hasta la calle', how: 'Lee qué le pasa a cada coche y mándalo a su puerta con la cruceta, antes de que el cliente se canse.', from: 1 },
+  cables: { name: 'Rehacer los cables', icon: 'rayo', what: 'Un faro muerto y un nido de cables', how: 'Gira los trozos de cable hasta que la corriente llegue de la batería al faro.', from: 2 },
+  pintar: { name: 'Pintar un panel', icon: 'pincel', what: 'Una puerta recién enderezada', how: 'La pistola se mueve sola. Aprieta el gatillo más cuando corre y menos cuando va despacio, y suelta en los cristales.', from: 3 },
+  grua: { name: 'Meter el motor con la grúa', icon: 'almacen', what: 'Un motor colgando de una cadena', how: 'Lleva la grúa a los lados y baja con el gas. Pósalo en su sitio cuando deje de balancearse.', from: 5 },
 };
+/** Condiciones que a veces trae un encargo: [cómo se llama, qué cambia, por cuánto se multiplica lo que cobras, lo deprisa que va todo]. */
+export const TWISTS = { prisa: ['Con prisa', 'Todo va un poco más deprisa', 1.3, 1.17], apagon: ['Con apagones', 'La luz del taller va y viene', 1.25, 1], propina: ['Cliente exigente', 'Perfecto deja propina; regular, paga menos', 1, 1], llamada: ['Te lo han pedido a ti', 'Paga más porque te ha llamado en persona', 1.6, 1] };
+/** Lo que cambia el cobro la condición `tw` con una nota `q`. */
+export const twistPay = (tw, q) => !tw ? 1 : tw === 'propina' ? q >= .9 ? 1.5 : q >= .7 ? 1.1 : .75 : TWISTS[tw][2];
 export const LEVELS = ['Sencillo', 'Normal', 'Difícil', 'Maestro'], BASE = [130, 190, 260, 340], OPENS = [0, 3, 8, 15]; // buenos trabajos que hacen falta para que te den cada dificultad
-const CLIENTS = ['Una vecina del barrio', 'Un repartidor con prisa', 'Un taxista', 'Una piloto de rallies', 'Un coleccionista', 'La autoescuela', 'Un músico de gira', 'Una veterinaria rural'];
+const CLIENTS = ['Una panadera que reparte al alba', 'Un pescador', 'Una abuela con un deportivo', 'Un mago de feria', 'La cartera del pueblo', 'Una vecina del barrio', 'Un repartidor con prisa', 'Un taxista', 'Una piloto de rallies', 'Un coleccionista', 'La autoescuela', 'Un músico de gira', 'Una veterinaria rural'];
 /** Lo que se cobra con una nota `q`, de 0 a 1. Hacerlo mal también se paga, pero poco. */
 export const payFor = (lv, q, plus = 1) => Math.round(BASE[lv] * (.25 + .95 * clamp(q)) * plus / 5) * 5;
-/** Los tres encargos que hay ahora: tres oficios distintos de los seis, y uno al menos de lo más difícil que ya te confían. `good`: trabajos bien hechos. */
-export function offers(seed, good) { const r = seq(seed * 7919 + 13), top = OPENS.filter(n => good >= n).length - 1, K = Object.keys(TRADES), L = [top, Math.max(0, top - 1), Math.floor(r() * (top + 1))], turn = Math.floor(r() * 3); return mix(r, K.length).slice(0, 3).map((k, i) => ({ k: K[k], lv: L[(i + turn) % 3], who: CLIENTS[Math.floor(r() * CLIENTS.length)], seed: Math.floor(r() * 1e9) })); }
+/** Los tres encargos que hay ahora: tres oficios distintos entre los que ya te confían, y uno al menos de lo más difícil. `good`: trabajos bien hechos; `skip`: los últimos oficios que has hecho, que no se repiten. Desde el tercer trabajo bueno, algunos traen condición (`tw`). */
+export function offers(seed, good, skip = []) { const r = seq(seed * 7919 + 13), top = OPENS.filter(n => good >= n).length - 1, K = Object.keys(TRADES).filter(k => good >= (TRADES[k].from || 0) && !skip.includes(k)), L = [top, Math.max(0, top - 1), Math.floor(r() * (top + 1))], turn = Math.floor(r() * 3), T = ['prisa', 'apagon', 'propina']; return mix(r, K.length).slice(0, 3).map((k, i) => ({ k: K[k], lv: L[(i + turn) % 3], who: CLIENTS[Math.floor(r() * CLIENTS.length)], seed: Math.floor(r() * 1e9) })).map(j => { const h = seq(j.seed ^ 0x5bd1)(); return good >= 3 && h < .54 ? { ...j, tw: T[Math.floor(h / .18)] } : j; }); }
 /** Cómo ha quedado, en palabras. */
 export const verdict = q => q >= .9 ? 'Trabajo perfecto' : q >= .7 ? 'Buen trabajo' : q >= .45 ? 'Trabajo pasable' : 'Un desastre';
 export const GOOD = .7;
@@ -109,4 +118,4 @@ export class Build {
   press(d) { if (this.done || this.phase !== 'montar') return null; if (d === 'ok') { this.cur.peek++; this.show(); return true; } const i = DIRS.indexOf(d); if (i < 0) return null; if (i !== this.want) { if (++this.cur.miss > 2) this.close(0); return false; } if (++this.at >= this.L.length) this.close(clamp(1 - .25 * this.cur.miss - .25 * this.cur.peek)); return true; }
   get q() { return this.R.reduce((n, e) => n + (e.q || 0), 0) / 3; }
 }
-export const play = job => new ({ par: Torque, rueda: Wheels, averia: Fault, soldar: Weld, reglar: Tune, montar: Build })[job.k](job);
+export const play = job => new ({ par: Torque, rueda: Wheels, averia: Fault, soldar: Weld, reglar: Tune, montar: Build, mostrador: Desk, cables: Wires, pintar: Paint, grua: Crane })[job.k](job);

@@ -42,7 +42,8 @@ export const TOPICS = {
   'c-calendario': ['El calendario', 'El año tiene 52 semanas y aquí se ve mes a mes.', [
     ['copa', 'Torneos oficiales', 'Hay 24 en el año, más o menos uno cada dos semanas.'],
     ['estrella', 'Pasar de semana', 'Las acciones que no gastes se pierden. Al pasar llegan ofertas, noticias, cobros y pagos.'],
-    ['moneda', 'Los sueldos', 'Se pagan una vez al mes.']], 'Mirando dos o tres semanas por delante sabes cuándo toca ahorrar y cuándo preparar el coche.'],
+    ['moneda', 'Los sueldos', 'Se pagan una vez al mes.'],
+    ['sobre', 'Semanas especiales', 'Rebajas, feria, ola de calor o huelga cambian lo que se paga o se gana esa semana.']], 'Mirando dos o tres semanas por delante sabes cuándo toca ahorrar y cuándo preparar el coche.'],
   'c-temporada': ['Los 24 torneos', 'La temporada entera, con sus fechas, sus circuitos y tus resultados.', [
     ['copa', 'Los puntos caducan', 'Cada resultado cuenta 52 semanas. Al volver al mismo torneo un año después, el nuevo sustituye al viejo.'],
     ['meta', 'Lo que defiendes', 'Si pone «Defiendes», son los puntos que perderás esa semana si no los repites.']], ''],
@@ -131,6 +132,9 @@ export const TOPICS = {
     ['rueda', 'Ruedas y tiempo', 'Qué montar según lo que vaya a llover.'],
     ['volante', 'Curvas y rivales', 'Dónde se gana tiempo y a quién hay que vigilar.'],
     ['estrella', 'Se equivocan', 'Cuanto más nivel tienen, más cuentan y menos fallan.']], ''],
+  telefono: ['El teléfono', 'De vez en cuando te llaman: tu club de fans, un rival, una marca o alguien que se equivoca de número.', [
+    ['gente', 'Contestar', 'Eliges qué dices. Puede cambiar el dinero, la fama, el ánimo de tu equipo o tus acciones.'],
+    ['estrella', 'Lo que viene después', 'Algunas llamadas tienen continuación semanas más tarde. Acuérdate de lo que prometes.']], ''],
   'c-correo': ['El correo', 'Aquí llega todo: patrocinadores, contratos, compras y cosas que pasan.', [
     ['sobre', 'Las que piden respuesta', 'Lo que contestes tiene consecuencias en el dinero, la fama o el ánimo.'],
     ['estrella', 'Caducan', 'Algunas ofertas solo valen unas semanas.']], 'Échale un ojo antes de pasar de semana.'],

@@ -4,6 +4,7 @@ import { ACTS, CROWD, SPOTS, WANTS, actJobs, actVerdict, asksOf, playAct } from 
 import { DIRS } from './oficio.js';
 import { ARROW, arc, at, clock, eur, faena, pol, put } from './ui-faena.js';
 import { develop, frame, myShot } from './ui-hub.js';
+import { STAGE as MORE } from './ui-pruebas.js';
 const KEY = ['←', '↑', '→'], SKIN = ['#f1c7a3', '#d9a077', '#a9714b', '#74482f', '#f6d8bf'], CLOTH = ['#c8442f', '#2b8fc4', '#d0a312', '#2f8f55', '#8a55b0', '#d9dfe2', '#5d6b75'], HAIR = ['#2b1d14', '#6b4423', '#c99b4a', '#8f8f8f', '#1a1a1f'];
 const pick = (L, n) => L[Math.floor(n) % L.length];
 /** Una persona de la valla, dibujada: `look` decide la piel, la ropa, el pelo y si lleva gorra. */
@@ -37,12 +38,12 @@ const STAGE = {
     wire(G, e, hit) { const v = e.querySelector('svg'); v.onpointerdown = () => { G.mouse = { throttle: 1 }; }; v.onpointerup = v.onpointerleave = () => { G.mouse = null; }; e.querySelector('.escena-a').onpointerdown = () => hit({ ok: true }); },
   },
 };
-const why = (G, k) => k === 'firmas' ? `Has atendido a ${G.glad} ${G.glad === 1 ? 'persona' : 'personas'}${G.lost ? ` y ${G.lost} ${G.lost === 1 ? 'se ha cansado' : 'se han cansado'} de esperar` : ', y nadie se ha ido sin lo suyo'}.` : `${Math.round(G.part * 100)} % del tiempo con las vueltas donde pedían y ${G.hits} de ${G.asked} petardazos.`;
+const why = (G, k) => MORE[k] ? MORE[k].why(G) : k === 'firmas' ? `Has atendido a ${G.glad} ${G.glad === 1 ? 'persona' : 'personas'}${G.lost ? ` y ${G.lost} ${G.lost === 1 ? 'se ha cansado' : 'se han cansado'} de esperar` : ', y nadie se ha ido sin lo suyo'}.` : `${Math.round(G.part * 100)} % del tiempo con las vueltas donde pedían y ${G.hits} de ${G.asked} petardazos.`;
 /** Abre un acto de la semana (`promo`, con aficionados, o `marca`, con tu patrocinador). `done(texto)`: al volver; sin texto si no se ha empezado nada. */
 export function stageDoor(ui, id, done) {
   const o = ui.o, C = o.cfg.career, brand = id === 'marca', names = { car: m => o.MODELS[m].name, track: t => o.track(t).name, cars: o.IDS, tracks: o.TRACK_IDS }, asks = asksOf(C, names), gain = CR.actGain(C, id);
   faena(ui, {
-    id, cls: 'acto', jobs: actJobs(C, id).map(j => ({ ...j, asks })), kinds: ACTS, stage: STAGE, levels: CROWD, make: playAct, verdict: actVerdict, icon: brand ? 'moneda' : 'casco', kicker: CR.TASKS[id].name, title: '¿Qué vas a hacer?', go: 'Empezar', card: j => ({ small: `${ACTS[j.k].what}.`, pay: gain }),
+    id, cls: 'acto', jobs: actJobs(C, id).map(j => ({ ...j, asks })), kinds: ACTS, stage: { ...STAGE, ...MORE }, levels: CROWD, make: playAct, verdict: actVerdict, icon: brand ? 'moneda' : 'casco', kicker: CR.TASKS[id].name, title: '¿Qué vas a hacer?', go: 'Empezar', card: j => ({ small: `${ACTS[j.k].what}.`, pay: gain }),
     ley: `Gasta una acción en cuanto empieces. Cuanta más fama tengas, más gente vendrá y más difícil será.${brand ? ' Si sale bien, tu patrocinador queda más contento.' : ''}`,
     quit: `La acción ya está gastada y te irías sin ${brand ? 'cobrar' : 'ganar fama'}.`, left: 'Te vas antes de tiempo y la gente se queda con las ganas.', why,
     end: (job, q, out) => ({ big: brand ? `+${eur(out.pay)}` : `+${String(out.fame).replace('.', ',')} de fama`, small: brand ? q >= .7 ? 'Tu patrocinador está encantado contigo.' : 'Con una tarde mejor habrían pagado más.' : `Ahora tienes ${Math.round(C.fame)} de 100.` }),

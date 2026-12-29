@@ -26,8 +26,10 @@ export const dot = (C, k) => [k].flat().some(q => q && TUTO.unseen(C, q)) ? '<i 
 export function tutor(ui) {
   const o = ui.o, C = o.cfg.career; if (!C?.tuto?.on || !o.career.on() || ui.over || ui.modal || ui.tec.open) return false; const s = ui.screen, k = s === 'menu' ? TUTO.topicOf(ui.page, ui.def?.tab) : s === 'mapa' || s === 'workshop' ? s : ''; if (!k || !TUTO.see(C, k)) return false; o.career.keep(); explain(ui, k); return true;
 }
-function explain(ui, k) {
-  const C = ui.o.cfg.career, [title, text, points, tip] = TUTO.TOPICS[k], [n, all] = TUTO.progress(C); let on = 0; const close = i => { m.close(); if (i) { TUTO.setTuto(C, false); ui.o.career.keep(); } ui.o.ping(!!i); if (ui.screen === 'menu') ui.draw(); }, mark = () => B.forEach((b, i) => b.classList.toggle('on', i === on));
+/** Explica algo que no es un panel, como el teléfono, justo antes de que salga por primera vez. `then`: lo que venía después. */
+export const introduce = (ui, k, then) => { const C = ui.o.cfg.career; if (!TUTO.see(C, k)) return false; ui.o.career.keep(); explain(ui, k, then); return true; };
+function explain(ui, k, then) {
+  const C = ui.o.cfg.career, [title, text, points, tip] = TUTO.TOPICS[k], [n, all] = TUTO.progress(C); let on = 0; const close = i => { m.close(); if (i) { TUTO.setTuto(C, false); ui.o.career.keep(); } ui.o.ping(!!i); if (ui.screen === 'menu') ui.draw(); then?.(); }, mark = () => B.forEach((b, i) => b.classList.toggle('on', i === on));
   const m = lay(ui, 'explica', `<div role="dialog" aria-labelledby="x-t"><header><i class="punto"></i>Tutorial<small>${n} de ${all}</small></header><h2 id="x-t">${title}</h2><p>${text}</p><ul>${points.map(([i, b, x]) => `<li>${icon(i)}<span><b>${b}</b>${x}</span></li>`).join('')}</ul>${tip ? `<p class="truco">${tip}</p>` : ''}<div class="acts"><button>Entendido</button><button>Apagar el tutorial</button></div></div>`, ev => { if (ev.left || ev.right || ev.up || ev.down) { on = 1 - on; mark(); ui.o.ping(false); } else if (ev.ok) close(on); else if (ev.back || ev.pause) close(0); }), B = [...document.querySelectorAll('#capa button')];
   B.forEach((b, i) => { b.onclick = () => close(i); b.onpointerenter = () => { on = i; mark(); }; }); mark();
 }
