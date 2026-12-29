@@ -12,6 +12,17 @@
 
 ## 1.18.1
 
+**Averías en carrera**
+- A los rivales se les rompe el coche: pierden aceite, revientan una rueda, rompen el motor o se les cae el capó, el paragolpes o el escape en mitad de la pista.
+- El aceite quita agarre y se queda un rato en las ruedas; las piezas dan un golpe al pisarlas. Los rivales intentan esquivarlo todo.
+- Tu equipo te avisa por radio de quién es y a cuántos metros está. Un comisario agita la bandera amarilla y el mapa marca el sitio. Luego se limpia con arena.
+- Quien rompe el motor abandona y queda último.
+
+**Vida junto a la pista**
+- Los animales pastan, andan y se asustan cuando pasas cerca.
+- Tractores, todoterrenos, autobuses y tuk-tuks van y vienen por caminos de tierra, según el país.
+- Hay bandadas de pájaros: gaviotas en la costa y palomas en la ciudad.
+
 **Pueblos y edificios**
 - Riglos y Alcañiz, rehechos: hileras de casas de piedra y cal vieja, portales de dovelas, balcones, solanas, tejas una a una y chimeneas aragonesas. Con su iglesia, su castillo y su colegiata.
 - Las casas de los 24 países tienen ahora ventanas con hondura y habitación detrás, carpintería, contraventanas, puertas, aleros, canalones y, según el sitio, flores, porches o balcones de hierro.
