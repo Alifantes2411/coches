@@ -11,6 +11,14 @@
 - Lo que se gana según la dificultad queda más parejo: en Fácil, un 10 % menos; en Normal, igual; en Difícil, un 10 % más, y en Élite, un 30 % más. Vale también para las apuestas.
 - El límite de Turismos sube de 300 a 400 CV. En las partidas de antes, los rivales de Turismos eligen coche de nuevo.
 
+**Patrocinadores con pegatinas y vinilos**
+- Puedes tener hasta ocho patrocinadores a la vez. Empiezas con dos huecos y los demás se abren con tu prestigio y tu fama. Cuantos más llevas, menos paga el siguiente.
+- 41 marcas inventadas, de Amateur, de Turismos y de Élite, cada una con su logotipo, su lema y su anuncio.
+- Cada patrocinador exige su pegatina en el coche. En «Pegatinas y vinilo» eliges en cuál de los diez sitios va cada una y lo ves en tu coche.
+- También puedes llevar el vinilo de una de tus marcas. El dibujo y los colores los pone ella, y te paga un 15 % más mientras lo lleves.
+- 15 vinilos nuevos, que también se venden en el taller.
+- Los rivales llevan pegatinas, y los carteles y pantallas de los circuitos anuncian primero a tus patrocinadores.
+
 **Carreras con coche de premio**
 - Cada tres semanas hay una carrera en la que el ganador se lleva un coche a su garaje. Unas veces es una sola carrera por un coche de serie; otras, un trofeo de tres por uno tuneado, con sus piezas, su vinilo y sus accesorios.
 - Es siempre un coche de tu categoría que no tienes. Avisa el correo y tiene su pestaña en Carreras por dinero.
