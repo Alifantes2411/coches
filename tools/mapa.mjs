@@ -10,6 +10,8 @@ const TEMAS = [
   ['Modo carrera: pantallas', 'src/ui-hub.js, src/ui-carrera.js, src/ui-semana.js, src/ui-previa.js, src/ui-datos.js'],
   ['Rivales, clasificación mundial, puntos', 'src/mundo.js, src/historia.js, src/enemigo.js, src/numeros.js, src/valoracion.js'],
   ['Fama, prensa y patrocinadores', 'src/fama.js, src/entrevistas.js, src/patrocinio.js, src/ui-patro.js'],
+  ['Pruebas de fuera de la pista (taller, actos, regateo, radio…)', 'src/oficio.js y src/pruebas.js (reglas), src/tareas.js (cuándo salen y qué pagan), src/ui-faena.js y src/ui-pruebas.js (pantallas), tools/ver-pruebas.mjs (fotos)'],
+  ['Noticias, llamadas y semanas especiales', 'src/prensa.js, src/llamadas.js y src/ui-llamadas.js, src/semanas.js'],
   ['Equipo contratado, consejos, radio y correo', 'src/plantilla.js (puestos y ventajas), src/personal.js, src/consejos.js, src/radio.js, src/correo.js, src/ui-equipo.js, src/ui-correo.js'],
   ['Piezas, tuning, precios y grados', 'src/tienda.js, src/ui-taller.js, src/parts.js, src/aspecto.js, src/grados.js, src/escaparate.js'],
   ['Averías, recambios y neumáticos', 'src/almacen.js, src/mantenimiento.js, src/workshop.js, src/ui-almacen.js, src/tyres.js'],

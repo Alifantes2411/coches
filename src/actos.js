@@ -1,9 +1,11 @@
-// Los actos con público: qué pasa en una tarde de firmas y en una exhibición, con su reloj y su nota, y qué te pregunta la gente. Sin pantalla ni sonido; ui-actos.js lo pinta.
-import * as C0 from './carrera.js'; import * as M from './mundo.js'; import * as FOE from './enemigo.js'; import { BRANDS } from './patrocinio.js'; import { DIRS, clamp, mix, seq } from './oficio.js';
+// Los actos con público: qué pasa en una tarde de firmas, en una exhibición, haciendo trompos y grabando un anuncio (los dos últimos, en pruebas.js), con su reloj y su nota, y qué te pregunta la gente. Sin pantalla ni sonido; ui-actos.js lo pinta.
+import * as C0 from './carrera.js'; import * as M from './mundo.js'; import * as FOE from './enemigo.js'; import { BRANDS } from './patrocinio.js'; import { DIRS, clamp, mix, seq } from './oficio.js'; import { Clap, Spin } from './pruebas.js';
 /** Tipos de acto. `how`: lo que hay que hacer. */
 export const ACTS = {
   firmas: { name: 'Firmas y fotos', icon: 'casco', what: 'Hay cola en la valla, y no todos van a esperar', how: 'Elige a quién atiendes antes de que se vaya. Cada persona quiere una cosa: una firma, una foto o hablar contigo.' },
   exhibe: { name: 'Exhibición con tu coche', icon: 'volante', what: 'La grada quiere ruido y humo', how: 'Gas con el gatillo para llevar las vueltas donde pide la grada, sin quemar el motor. Cuando te lo pidan, petardazo.' },
+  trompos: { name: 'Trompos en la plaza', icon: 'rueda', what: 'Han cortado la plaza para verte girar', how: 'Gas para girar y dirección para que no se te vaya. Más gas gusta más, pero cuesta más sujetarlo.' },
+  anuncio: { name: 'Grabar un anuncio', icon: 'imagen', what: 'Cámara, focos y un director con prisa', how: 'Los gestos van llegando a la claqueta. Pulsa la dirección de cada uno justo cuando llegue.' },
 };
 export const CROWD = ['Poca gente', 'Buen ambiente', 'Lleno', 'A reventar'];
 /** Cuánta gente va: cuanta más fama, más gente y más difícil. */
@@ -11,8 +13,8 @@ export const crowdOf = fame => [0, 12, 30, 55].filter(n => fame >= n).length - 1
 export const actVerdict = q => q >= .9 ? 'Se van encantados' : q >= .7 ? 'Una buena tarde' : q >= .45 ? 'Ha pasado sin más' : 'Ha sido un desastre';
 /** Por cuánto se multiplica lo que ganas según cómo salga: 1 es lo normal. */
 export const actMult = q => .3 + 1.1 * clamp(q);
-/** Los actos que se pueden elegir. Para la exhibición hace falta coche. */
-export const actJobs = (C, id) => (C.model ? ['firmas', 'exhibe'] : ['firmas']).map((k, i) => ({ k, lv: crowdOf(C.fame), who: id === 'marca' ? `Con ${C.deals.map(d => d.name).join(' y ')}` : 'Con tus aficionados', seed: C0.absOf(C) * 53 + C.acts * 7 + i * 3 + (id === 'marca' ? 1000 : 0) + (C.world?.seed || 0) % 997 }));
+/** Los actos que se pueden elegir: tres de los cuatro, que cambian con la semana y con cada acción. Sin coche, solo las firmas. */
+export const actJobs = (C, id) => { const seed = C0.absOf(C) * 53 + C.acts * 7 + (id === 'marca' ? 1000 : 0) + (C.world?.seed || 0) % 997, K = Object.keys(ACTS), out = Math.floor(seq(seed)() * 4); return (C.model ? K.filter((k, i) => i !== out) : ['firmas']).map((k, i) => ({ k, lv: crowdOf(C.fame), who: id === 'marca' ? `Con ${C.deals.map(d => d.name).join(' y ')}` : 'Con tus aficionados', seed: seed + i * 3 })); };
 
 // ---------- lo que pregunta la gente ----------
 /** Preguntas con una respuesta que se ve buena a la primera. La buena es la primera. */
@@ -72,4 +74,4 @@ export class Show {
   get part() { return this.t ? this.in / this.t : 0; }
   get q() { return clamp(.75 * clamp((this.in / this.max - .15) / .67) + .25 * (this.asked ? this.hits / this.asked : 0)); }
 }
-export const playAct = job => new ({ firmas: Fans, exhibe: Show })[job.k](job);
+export const playAct = job => new ({ firmas: Fans, exhibe: Show, trompos: Spin, anuncio: Clap })[job.k](job);
