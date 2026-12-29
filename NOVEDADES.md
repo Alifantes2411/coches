@@ -1,5 +1,35 @@
 # Novedades
 
+## 1.19.0
+
+**El comienzo del modo carrera**
+- Al crear el piloto eliges la dificultad y si se podrá cambiar o se queda fija. Cada partida guarda la suya.
+- Se ve a tu piloto firmando la licencia de promoción, con su nombre en el contrato, y la bienvenida a las categorías oficiales. Se puede saltar.
+- Tutorial, si lo quieres: cada panel se explica la primera vez que entras y una bolita amarilla marca los que te faltan. Se enciende y se apaga en Opciones, Juego, también en las partidas de antes.
+
+**Vender coches y llegar a fin de mes**
+- Vende los coches del garaje al momento, o con un anuncio y ofertas que llegan al correo.
+- Un asesor de coches te recomienda qué comprar y por qué. Sin él, te aconseja tu familia, que sabe menos.
+- Ya no hay límite de contratados por categoría: cada persona acepta o no según tu prestigio y su nivel.
+- Si no te llega para los sueldos, tienes que vender recambios, coches o licencias. Si ni así llega, eliges entre volver a empezar en Amateur con 3.000 € o declararte en quiebra y terminar la partida.
+
+**Más mejoras y el rendimiento a la vista**
+- 23 piezas nuevas y cuatro apartados nuevos en el taller: árbol de levas, interior del motor, intercooler, y embrague y volante.
+- Con el interior reforzado, el motor aguanta un 30 % o un 70 % más de caballos. Los coches eléctricos también se mejoran.
+- Al comprar y en el garaje ves el rendimiento del coche, hasta dónde llega con piezas y la diferencia con el tuyo. En el taller, cada pieza dice cuánto suma.
+- Los rivales buenos de Turismos y Élite también llevan piezas nuevas.
+
+**Más vida en el modo carrera**
+- Te llaman por teléfono: el dueño del taller, tu club de fans, rivales, patrocinadores y quien se equivoca de número. Contestas con el mando, y lo que dices cambia dinero, fama, ánimo del equipo o acciones. Algunas llamadas tienen continuación semanas después.
+- Unas 45 noticias nuevas sobre la competición, los circuitos y la gente de las carreras, y ocho sucesos nuevos en el correo.
+- Semanas especiales: ola de calor, feria del motor, final de fútbol, huelga de grúas… cambian lo que se paga o se gana esa semana.
+
+**Once pruebas nuevas, todas jugadas**
+- En el taller: meter el motor con la grúa, rehacer los cables, pintar un panel y atender el mostrador.
+- Con el público: trompos en la plaza y grabar un anuncio. Los actos van rotando.
+- Sueltas: pasear a clientes, clase de salidas, probar frenos, regatear en el desguace y el concurso de la radio.
+- Con experiencia, algunos encargos traen una complicación, como ir con prisa o un apagón, y pagan más.
+
 ## 1.18.3
 
 **La parrilla de salida**

@@ -4,15 +4,15 @@ import assembly from './components/assembly.json' with { type: 'json' };
 import catalogue from './components/components.json' with { type: 'json' };
 import type { CarData } from './schema.ts';
 
-export const SLOTS = ['engine', 'airFilter', 'exhaust', 'ecu', 'turbo', 'weight', 'gearbox', 'differential', 'suspension', 'tyres', 'brakes'] as const;
+export const SLOTS = ['engine', 'airFilter', 'exhaust', 'ecu', 'turbo', 'weight', 'gearbox', 'differential', 'suspension', 'tyres', 'brakes', 'internals', 'camshaft', 'cooling', 'clutch'] as const;
 export type Slot = typeof SLOTS[number];
-export type Tier = 'Stock' | 'Stage 1' | 'Stage 2' | 'Sport' | 'Semi-Pro';
+export type Tier = 'Stock' | 'Stage 1' | 'Stage 2' | 'Sport' | 'Semi-Pro' | 'Pro';
 export type Aspiration = 'NA' | 'turbo' | 'hybrid' | 'electric';
 export type Points = [number, number][];
 type Gain = Partial<Record<Aspiration, number>>;
 
 export interface Adjustment { min: number; max: number; step: number; default: number }
-interface Part { name: string; tier: Tier; slot: Slot; massKg?: number; massPosition?: number; adjustable?: Partial<Record<Setting, Adjustment>> }
+interface Part { name: string; tier: Tier; slot: Slot; late?: boolean; /* los rivales que igualan tus PR solo la montan si con las demás no llegan */ massKg?: number; massPosition?: number; adjustable?: Partial<Record<Setting, Adjustment>> }
 export type Setting = 'rideHeightMm' | 'frontBias' | 'preloadNm';
 
 export interface EnginePart extends Part {
@@ -23,6 +23,8 @@ export interface EnginePart extends Part {
 }
 export interface PowerPart extends Part { powerGain?: Gain; torqueGain?: Gain; responseFactor?: number; peakShiftRpm?: number; redlineShiftRpm?: number }
 export interface TurboPart extends Part { powerFactor?: number; torqueFactor?: number; torqueCurvePoints?: Points; throttleResponseTime?: number; laggedTorqueShare?: number }
+export interface InternalsPart extends PowerPart { strengthFactor?: number } // × CV que aguanta el motor
+export interface ClutchPart extends Part { shiftFactor?: number; inertiaFactor?: number } // × tiempo de cambio y × inercia del motor
 export interface WeightPart extends Part { massFactor?: number; cgShift?: number }
 export interface GearboxPart extends Part {
   gears: number; shiftTime: number; efficiency: number; factoryRatios?: boolean; direct?: boolean;
@@ -43,6 +45,7 @@ export interface BrakePart extends Part { forceFactor: number; rearForceFactor: 
 export interface PartSet {
   engine: EnginePart; airFilter: PowerPart; exhaust: PowerPart; ecu: PowerPart; turbo: TurboPart; weight: WeightPart;
   gearbox: GearboxPart; differential: DiffPart; suspension: SuspensionPart; tyres: TyrePart; brakes: BrakePart;
+  internals: InternalsPart; camshaft: PowerPart; cooling: PowerPart; clutch: ClutchPart;
 }
 export type PartIds = Record<Slot, string>;
 /** Lo que ha elegido el jugador: solo lo que cambia respecto a la serie, y los reglajes de las piezas ajustables. */
@@ -57,10 +60,10 @@ export const COMPONENTS = {
 } as unknown as Record<string, Part>;
 
 type Allowed = Partial<Record<'aspiration' | 'drive' | 'parts', string[]>>;
-interface Rule { id: string; parts: string[]; requires?: Allowed; forbids?: Allowed; reason: string }
+interface Rule { id: string; parts: string[]; requires?: Allowed; requiresAny?: Allowed; forbids?: Allowed; reason: string }
 export const RULES = assembly.assembly_formulas.compatibility_rules as Rule[];
 
-const NEUTRAL: Partial<PartIds> = { airFilter: 'AirFilter_Stock', exhaust: 'Exhaust_Stock', ecu: 'ECU_Stock', turbo: 'Turbo_None', weight: 'Weight_Stock' };
+const NEUTRAL: Partial<PartIds> = { airFilter: 'AirFilter_Stock', exhaust: 'Exhaust_Stock', ecu: 'ECU_Stock', turbo: 'Turbo_None', weight: 'Weight_Stock', internals: 'Internals_Stock', camshaft: 'Camshaft_Stock', cooling: 'Cooling_Stock', clutch: 'Clutch_Stock' };
 
 /** Piezas montadas: las de serie del coche con los cambios de `build` encima. */
 export function partIds(c: CarData, build: Build = {}): PartIds { return { ...NEUTRAL, ...c.stock, ...build.parts } as PartIds; }
@@ -80,7 +83,7 @@ export function conflicts(c: CarData, ids: PartIds): string[] {
   const fitted = Object.values(ids), facts = { aspiration: [partSet(ids).engine.aspiration as string], drive: [c.drive as string], parts: fitted };
   const has = (want: Allowed): boolean => (Object.keys(want) as (keyof Allowed)[]).some(k => want[k]!.some(v => facts[k].includes(v)));
   const all = (want: Allowed): boolean => (Object.keys(want) as (keyof Allowed)[]).every(k => want[k]!.some(v => facts[k].includes(v)));
-  return RULES.filter(r => r.parts.some(p => fitted.includes(p)) && ((r.requires && !all(r.requires)) || (r.forbids && has(r.forbids)))).map(r => r.reason);
+  return RULES.filter(r => r.parts.some(p => fitted.includes(p)) && ((r.requires && !all(r.requires)) || (r.requiresAny && !has(r.requiresAny)) || (r.forbids && has(r.forbids)))).map(r => r.reason);
 }
 
 /** Piezas que se pueden poner en un hueco con el resto del montaje tal como está. */

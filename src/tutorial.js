@@ -77,8 +77,10 @@ export const TOPICS = {
     ['rueda', 'La tracción', 'Delantera, fácil y segura. Trasera, más viva. Total, la mejor en mojado y al salir de las curvas.']], 'Guarda algo de dinero para neumáticos, recambios y la primera reparación.'],
   'c-modelos': ['Elegir un coche', 'Sus datos, comparados con los demás.', [
     ['estrella', 'Rendimiento (PR)', 'Una sola nota que junta motor, peso, frenos y agarre. Cuanto más alta, más rápido en un circuito.'],
-    ['volante', 'La barra de potencia', 'Enseña dónde está el coche y hasta dónde puede llegar, con los límites de cada categoría.'],
-    ['ajustes', 'El color', 'Se elige antes de pagar. Después se cambia en el taller de tuning.']], 'Un coche ligero y con buenos frenos gana a menudo a otro con más caballos.'],
+    ['ajustes', 'La barra amarilla', 'Hasta dónde puede llegar con piezas sin salirse de tu categoría.'],
+    ['meta', 'Verde y rojo', 'La diferencia con el coche que llevas ahora: verde si mejora, rojo si empeora.'],
+    ['volante', 'La barra de potencia', 'Dónde está el coche y qué categorías alcanza.'],
+    ['casco', 'El color', 'Se elige antes de pagar. Después se cambia en el taller de tuning.']], 'Un coche ligero y con buenos frenos gana a menudo a otro con más caballos.'],
   'c-garaje': ['Tus coches', 'La ficha completa de cada coche tuyo.', [
     ['volante', 'Correr con él', 'El elegido es el que sale en las carreras. Puedes tener varios para distintas limitaciones.'],
     ['llave', 'Fiabilidad', 'Si baja, el coche puede dejarte tirado en plena carrera.'],
@@ -92,8 +94,9 @@ export const TOPICS = {
     ['volante', 'La lista', 'Mira tu dinero, tu categoría y las carreras que puedes correr. Pulsa uno para ver su ficha.'],
     ['gente', 'Un asesor de verdad', 'Tu familia sabe lo justo. Un asesor de coches contratado compara más y se equivoca menos.'],
     ['moneda', 'El que sobra', 'También te dice cuál de los tuyos conviene vender.']], ''],
-  'c-taller': ['El taller', 'Piezas que cambian cómo corre el coche: motor, cambio, frenos, suspensión, peso y ruedas.', [
-    ['estrella', 'Qué mejora', 'Al ponerte sobre una pieza ves lo que cambia en potencia, frenada, agarre y peso.'],
+  'c-taller': ['El taller', 'Piezas que cambian cómo corre el coche: motor, intercooler, embrague, cambio, frenos, suspensión, peso y ruedas.', [
+    ['estrella', 'Qué mejora', 'Cada pieza dice cuántos PR suma, y al ponerte encima ves lo que cambia en potencia, frenada, agarre y peso.'],
+    ['llave', 'Reforzar el motor', 'Cada motor aguanta hasta un tope de caballos. Con el interior reforzado admite más.'],
     ['meta', 'El límite', 'Las piezas de motor suben los caballos. Si pasas del límite de la categoría, el coche no puede puntuar.'],
     ['copa', 'Las piezas mejores', 'Se abren al ir subiendo y ganando.'],
     ['moneda', 'Pagar', 'Puedes probar varias y pagarlas juntas al salir.']], 'Con la potencia al límite se sigue ganando tiempo con frenos, suspensión, neumáticos y menos peso.'],

@@ -7,7 +7,7 @@ import { CARS, COMPONENTS, TRACKS, engineSpec, partIds, partSet } from '../engin
 import { tocaSuelo } from './altura.js';
 import { LOOK, NUMBER, PAINT, SLOTS, TONES, cleanLook, fitLook, fitsCar, option, stockLook, styleOf } from './aspecto.js';
 import * as PARTS from './parts.js';
-import { SHOP, START, brandOf, brands, carPrice, limitOf, listPrice, realOn, topOf } from './catalogo.js';
+import { SHOP, START, brandOf, brands, carPrice, limitOf, listPrice, maxOf, realOn, topOf } from './catalogo.js';
 import { NATIONS, firstNames, lastNames } from './drivers.js';
 import * as M from './mundo.js'; import { skyOf } from './clima.js';
 import * as DOR from './dorsales.js';
@@ -24,11 +24,12 @@ export { NOTE as TYRE_NOTE } from './tyres.js';
 export { TASKS, TRADE_OF, act, actGain, aimName, costOf, endJob, jobs, scout, scouted, startJob, taskBlocked, tasksNow, trialJob, junkWorth, wage } from './tareas.js';
 export { SELL, DEBT, PHONE, special, STAFF, MAIL, TIPS, TEAM, BOX, CARE, DOR, CLASSES, YEAR, catOf, classOf, classText, nextCat, prevCat };
 export { START }; // € para empezar: da para elegir entre cinco coches
-export { carPrice, limitOf, brandOf, brands };
+export { carPrice, limitOf, maxOf, brandOf, brands };
 M.setShop(limitOf, listPrice); // la economía de los rivales va aparte de la tuya
 // cada pieza cuesta según los PR que da: unos 25-55 € por punto las primeras y 60-110 las de competición
 const COST = {
   AirFilter_Sport: 250, Exhaust_Sport: 600, Exhaust_Titanium: 1900, ECU_Remap_Stage1: 750, ECU_Standalone_Stage2: 2200, Turbo_Kit_LowBoost: 4200, Turbo_Kit_HighBoost: 7500,
+  AirFilter_Carbon: 700, Exhaust_Race: 3400, ECU_Race_Stage3: 4600, Inverter_Sport: 1100, Inverter_Race: 4200, Supercharger_Kit: 5600, Turbo_Kit_Race: 13500, Turbo_Hybrid: 3600, Turbo_Hybrid_Race: 9800, Weight_Reduction_Stage4: 9800, Internals_Forged: 3400, Internals_Race: 9500, Battery_Race: 8200, Camshaft_Sport: 650, Camshaft_Race: 2300, Intercooler_Sport: 850, Intercooler_Race: 2400, Clutch_Sport: 420, Clutch_Race: 1500, Gearbox_SEQ_Race: 9200, Diff_Electronic: 3600, Susp_Race_3Way: 3900, Brakes_Carbon_6Piston: 6800,
   Weight_Reduction_Stage1: 800, Weight_Reduction_Stage2: 2400, Weight_Reduction_Stage3: 5200, Gearbox_5MT_Stock: 300, Gearbox_6MT_Stock: 500, Gearbox_6MT_CloseRatio: 1600, Gearbox_DCT_Sport: 5200,
   Diff_Open_Stock: 150, Diff_Helical_Torsen: 750, Diff_Clutch_1_5Way: 1100, Diff_Clutch_2Way: 1500, Diff_Active_AWD_Rally: 3800, Susp_Comfort_Soft: 180, Susp_OEM_Sport: 250, Susp_Street_Lowering: 320, Susp_Coilover_Track: 1300, Susp_Rally_Gravel: 1600,
   Tire_Eco_Hard: 90, Tire_AllSeason: 130, Tire_Comfort_Standard: 110, Tire_Sport_Street: 320, Tire_SemiSlick_Track: 700, Tire_Slick_Race: 1200, Tire_Rally_Gravel: 380, /* las gomas se pagan por juegos, porque se gastan */ Brakes_DrumRear_Stock: 90, Brakes_Disc_OEM: 160, Brakes_Sport_Slotted: 290, Brakes_BigBrake_4Piston: 1350,
@@ -56,12 +57,12 @@ export const LICENSE = { T: 12000, X: 45000 };
 export const powerOf = (id, build) => Math.round(engineSpec(CARS[id], partSet(partIds(CARS[id], build))).hp);
 /** Piezas que admite un hueco sin pasar del límite del motor, y las que se quedan fuera por él. */
 export function fitting(id, build, slot) {
-  const c = PARTS.choices(id, build, slot), over = c.list.filter(p => p !== c.now && powerOf(id, PARTS.withPart(id, build, slot, p)) > limitOf(id)); return { ...c, list: c.list.filter(p => !over.includes(p)), over };
+  const c = PARTS.choices(id, build, slot), over = c.list.filter(p => p !== c.now && (b => powerOf(id, b) > limitOf(id, b))(PARTS.withPart(id, build, slot, p))); return { ...c, list: c.list.filter(p => !over.includes(p)), over };
 }
-/** CV a los que puede llegar un coche en una partida: en Élite, lo que den las piezas (o su tope, si lo tiene); por debajo, lo que aguanta su motor de serie. */
-export const roomOf = (C, id) => C.cat === 'X' ? topOf(id) : limitOf(id);
+/** CV a los que puede llegar un coche en una partida: en Élite, lo que den las piezas (o su tope, si lo tiene); por debajo, lo que aguanta su motor tal como lo lleva ese montaje. */
+export const roomOf = (C, id, build) => C.cat === 'X' ? topOf(id) : limitOf(id, build);
 /** Montaje guardado que se ajusta al límite: si no cabe, vuelve a la serie. */
-const legal = (id, b, cat) => { const q = PARTS.cleanBuild(id, b); return q && powerOf(id, q) > roomOf({ cat }, id) ? undefined : q; };
+const legal = (id, b, cat) => { const q = PARTS.cleanBuild(id, b); return q && powerOf(id, q) > roomOf({ cat }, id, q) ? undefined : q; };
 
 // ---------- partida ----------
 export const arcadeIn = C => C.drive === 'arcade';
@@ -160,7 +161,7 @@ export function bill(C, id, draft) {
   const free = JSON.stringify([C.builds[id]?.settings || {}, L0.num, TONES.map(k => L0[k])]) !== JSON.stringify([draft.build?.settings || {}, L1.num, TONES.map(k => L1[k])]); const off = TAR.valeOff(C, items); if (off) items.push({ key: '', name: 'Vale de la tienda', price: -off, vale: true }); return { items, total: items.reduce((n, q) => n + q.price, 0), changed: items.length > 0 || free, lock: SLOTS.some(s => !fitsCar(id, s, L1[s])) ? 'Lleva una pieza que no encaja en este coche' : tocaSuelo({ look: L0, build: C.builds[id] }, { id, look: L1, build: draft.build }) || items.map(q => q.price > 0 ? lockOf(C, id, q.key) : '').find(Boolean) || '' };
 }
 export function pay(C, id, draft) {
-  const b = bill(C, id, draft); if (!b.changed || b.lock || b.total > C.money || powerOf(id, draft.build) > roomOf(C, id)) return false; C.money -= b.total; if (b.items.some(q => q.vale)) C.prep.vale = 0; for (const q of b.items) if (COMPONENTS[q.key]?.slot === 'tyres') BOX.swapTo(C, id, q.key); else if (q.key && q.price && !C.owned[id].includes(q.key)) C.owned[id].push(q.key);
+  const b = bill(C, id, draft); if (!b.changed || b.lock || b.total > C.money || powerOf(id, draft.build) > roomOf(C, id, draft.build)) return false; C.money -= b.total; if (b.items.some(q => q.vale)) C.prep.vale = 0; for (const q of b.items) if (COMPONENTS[q.key]?.slot === 'tyres') BOX.swapTo(C, id, q.key); else if (q.key && q.price && !C.owned[id].includes(q.key)) C.owned[id].push(q.key);
   const build = PARTS.cleanBuild(id, draft.build), look = cleanLook(draft.look); if (build) C.builds[id] = build; else delete C.builds[id]; if (look) C.looks[id] = look; else delete C.looks[id]; if (draft.color) C.colors[id] = draft.color; return true;
 }
 
@@ -306,7 +307,7 @@ export const bonus = (C, place) => place === 1 ? C.deals.reduce((n, d) => n + d.
 export function raceDone(C, cup, place, level, cls, r = {}) { const e = cup.bet ? winnings(cup, r.stake || 0, place, level) : payOf(cup, 'race', place, level, cls); C.money += e; if (cup.gp) VAL.note(C.form, r.eye); if (r.foe) FOE.met(C, absOf(C), place, r.foe, r.hits || 0, M.placeOf(r.track || cup.rounds[0].track), !!cup.gp); if (r.field && C.world) { FOE.rub(C, place, r.field); if (!cup.gp) FOE.spark(C, absOf(C), standing(C), M.placeOf(r.track || cup.rounds[0].track)); } C.races++; FAMA.earn(C, 'race', place, cup.n || 12, cls || C.cat, cup.gp ? cup.lv : 2); const knocks = (r.field || []).reduce((n, e) => n + (e.hits || 0), 0); if (cup.gp) C.talk.hits += knocks; else if (cup.loose) FAMA.press(C, absOf(C), { kinds: place === 1 ? ['copa'] : FAMA.moods(C, place, cup.n || 12, { foe: r.foe, hits: knocks }), l: M.placeOf(r.track || cup.rounds[0].track), p: place, odds: .16 }); if (cup.gp) { SPON.raced(C, place, r.eye, knocks); STAFF.raced(C, place); } if (place === 1) C.wins++; NUM.race(C.stat, { place, of: r.field ? r.field.length + 1 : cup.n, from: r.from, pole: r.pole, foe: r.foe, id: C.foe?.i, track: r.track || cup.rounds[0].track, abs: absOf(C) }); C.money += bonus(C, place); if (cup.bet && C.world) M.report(C.world, absOf(C), 'copa', place === 1 ? `${fullName(C)} se lleva ${cup.the}` : `${fullName(C)} pierde la apuesta en ${cup.the}`, place === 1 ? `Cobra ${e} €, con los ${r.stake} € que había puesto.` : e ? `Acaba 2.º y recupera sus ${e} €.` : `Se quedan por el camino ${r.stake} €.`, 'tu'); else if (cup.loose && C.world && place < 4) M.report(C.world, absOf(C), 'copa', place === 1 ? `Victoria en ${cup.the}` : `Podio en ${cup.the}`, `${C.pilot.first} ${C.pilot.last} acaba ${place}.º y se lleva ${e} €.`, 'tu'); return e; }
 export function cupDone(C, cup, place, level, cls = 'P') { const e = payOf(cup, 'final', place, level, cls), k = cup.id + cls; C.money += e; FAMA.earn(C, 'cup', place, 12, cls); FAMA.press(C, absOf(C), { kinds: [place === 1 ? 'copa' : place < 4 ? 'podio' : 'medio'], l: M.placeOf(cup.rounds[0].track), p: place, odds: .3 }); if (!cup.weekly) C.cups[k] = Math.min(C.cups[k] || 9, place); if (C.world && place < 4) M.report(C.world, absOf(C), 'copa', place === 1 ? `${C.pilot.first} ${C.pilot.last} gana ${cup.the}` : `Podio final en ${cup.the}`, `${place}.º en la general de ${cup.name}.`, 'tu'); return e; }
 /** Si un coche de la tienda sirve para una limitación: tal como sale o, si le faltan CV, con piezas. */
-export const reaches = (id, lim) => M.RULE.typeFits(lim, id) && powerOf(id) <= lim.cv && Math.max(powerOf(id), limitOf(id)) >= (lim.min || 0);
+export const reaches = (id, lim) => M.RULE.typeFits(lim, id) && powerOf(id) <= lim.cv && Math.max(powerOf(id), maxOf(id)) >= (lim.min || 0);
 /** Coches de la tienda que pasan los filtros. */
 export const FILTERS = { brand: '', cls: '', drive: '', max: 0, order: 'precio', lim: null }, PRICES = [0, 2500, 3500, 5000, 10000, 20000, 40000];
 export function browse(ids, f) { const hp = id => powerOf(id); return ids.filter(id => (!f.brand || brandOf(id) === f.brand) && (!f.cls || classOf(hp(id)).id === f.cls) && (!f.drive || CARS[id].drive === f.drive) && (!f.max || carPrice(id) <= f.max) && (!f.lim || reaches(id, f.lim))).sort((a, b) => f.order === 'cv' ? hp(b) - hp(a) || carPrice(a) - carPrice(b) : carPrice(a) - carPrice(b)); }
