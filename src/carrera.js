@@ -4,6 +4,7 @@ import { cleanGarb, womanName } from './equipacion.js';
 import { prepOf } from './conduccion.js';
 import { cleanDrive } from './conduccion.js';
 import { CARS, COMPONENTS, TRACKS, engineSpec, partIds, partSet } from '../engine/index.ts';
+import { tocaSuelo } from './altura.js';
 import { LOOK, NUMBER, PAINT, SLOTS, TONES, cleanLook, fitLook, fitsCar, option, stockLook, styleOf } from './aspecto.js';
 import * as PARTS from './parts.js';
 import { SHOP, START, brandOf, brands, carPrice, limitOf, listPrice, realOn } from './catalogo.js';
@@ -159,7 +160,7 @@ export function bill(C, id, draft) {
   for (const [slot] of PARTS.ROWS) if (now[slot] !== next[slot]) items.push({ key: next[slot], name: COMPONENTS[next[slot]].name, price: slot === 'tyres' ? BOX.bestSet(C, id, next[slot]) >= 0 ? 0 : priceOf(C, next[slot]) : next[slot] === stock[slot] || own.includes(next[slot]) ? 0 : priceOf(C, next[slot]), own: slot === 'tyres' ? BOX.bestSet(C, id, next[slot]) >= 0 : own.includes(next[slot]) });
   for (const s of SLOTS) if (L0[s] !== L1[s]) { const q = option(s, L1[s]), key = `${s}:${q.id}`; items.push({ key, name: `${LOOK[s].name}: ${q.name[0].toLowerCase() + q.name.slice(1)}`, price: own.includes(key) ? 0 : q.price, own: own.includes(key) }); }
   if (draft.color && draft.color !== C.colors[id]) items.push({ key: '', name: 'Pintura', price: PAINT }); if (L0.num !== L1.num && L1.num) items.push({ key: '', name: `Dorsal ${L1.num}`, price: NUMBER });
-  const free = JSON.stringify([C.builds[id]?.settings || {}, L0.num, TONES.map(k => L0[k])]) !== JSON.stringify([draft.build?.settings || {}, L1.num, TONES.map(k => L1[k])]); const off = TAR.valeOff(C, items); if (off) items.push({ key: '', name: 'Vale de la tienda', price: -off, vale: true }); return { items, total: items.reduce((n, q) => n + q.price, 0), changed: items.length > 0 || free, lock: SLOTS.some(s => !fitsCar(id, s, L1[s])) ? 'Lleva una pieza que no encaja en este coche' : items.map(q => q.price > 0 ? lockOf(C, id, q.key) : '').find(Boolean) || '' };
+  const free = JSON.stringify([C.builds[id]?.settings || {}, L0.num, TONES.map(k => L0[k])]) !== JSON.stringify([draft.build?.settings || {}, L1.num, TONES.map(k => L1[k])]); const off = TAR.valeOff(C, items); if (off) items.push({ key: '', name: 'Vale de la tienda', price: -off, vale: true }); return { items, total: items.reduce((n, q) => n + q.price, 0), changed: items.length > 0 || free, lock: SLOTS.some(s => !fitsCar(id, s, L1[s])) ? 'Lleva una pieza que no encaja en este coche' : tocaSuelo({ look: L0, build: C.builds[id] }, { id, look: L1, build: draft.build }) || items.map(q => q.price > 0 ? lockOf(C, id, q.key) : '').find(Boolean) || '' };
 }
 export function pay(C, id, draft) {
   const b = bill(C, id, draft); if (!b.changed || b.lock || b.total > C.money || powerOf(id, draft.build) > roomOf(C, id)) return false; C.money -= b.total; if (b.items.some(q => q.vale)) C.prep.vale = 0; for (const q of b.items) if (COMPONENTS[q.key]?.slot === 'tyres') BOX.swapTo(C, id, q.key); else if (q.key && q.price && !C.owned[id].includes(q.key)) C.owned[id].push(q.key);

@@ -43,7 +43,7 @@ const PINTURA = `
     if (uPearl > 0.) c = mix(mix(c, c.gbr, .42) * 1.1 + .02, c, smoothstep(.10, .80, nv));
     if (suya + fibra < .5) { float h = uSkin.x > .5 ? step(abs(vCls - 1.), .5) : 0., r = uSkin.y > .5 ? roofAt(vObj, n0) * step(abs(vCls - 2.), .5) : 0., k = max(h, r), s = h > r ? uSkin.x : uSkin.y;
       if (k > 0.) { gCarb = s > 1.5 && s < 2.5 ? k : 0.; c = mix(c, s > 3.5 ? h > r ? uTonoC : uTonoT : s > 2.5 ? vec3(.80) : s > 1.5 ? weave(vObj, n0, gBend) : vec3(.010), k); resto = 1. - k; }
-      #ifdef VINILO
+      #ifdef VINILO // tambien en las franjas y el segundo tono de serie: vinilo y dorsal van pegados encima
       { vec4 w = wrapAt(vObj, n0); c = c * (1. - w.a) + w.rgb; resto *= 1. - w.a; gCarb *= 1. - w.a; }
       #endif
     } else if (fibra > .5) { c = weave(vObj, n0, gBend); gCarb = 1.; resto = 0.; }
@@ -158,5 +158,5 @@ export function material(def, T, U) {
   } else if (n === 'Glass') { m = new THREE.MeshStandardMaterial({ ...o, map: T.cristal, transparent: true, side: THREE.DoubleSide, depthWrite: false }); m.userData.golpe = { value: new THREE.Vector2(0, 1.1) }; return dañable(m, 'cristal', T, U); }
   else if (n === 'Lens') { m = new THREE.MeshStandardMaterial({ ...o, normalMap: T.lente_n, transparent: true, depthWrite: false }); tipo = 'lente'; }
   else { m = new THREE.MeshStandardMaterial({ ...o, normalMap: T.lente_n, emissive: new THREE.Color().setRGB(...(def.extras?.emite ?? [0, 0, 0])), emissiveIntensity: 0 }); tipo = 'luz'; if (n === 'Emissive_Tail') { m.defines = { ...m.defines, PILOTO: 1 }; m.emissiveIntensity = 1; } }
-  if (n === 'Paint') m.defines = { ...m.defines, VINILO: 1 }; const e = def.extras?.normal ?? 1; m.normalScale.set(e, -e); return dañable(m, tipo, T, U);
+  if (n.startsWith('Paint')) m.defines = { ...m.defines, VINILO: 1 }; const e = def.extras?.normal ?? 1; m.normalScale.set(e, -e); return dañable(m, tipo, T, U);
 }
