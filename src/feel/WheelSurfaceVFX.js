@@ -35,7 +35,7 @@ export class WheelSurfaceVFX {
       fx.skid(id, x, y + .012, z, 0, 0, .1, 0, MARK.rubber); kind = PUFF.spray; const k = press < .06 ? 0 : clamp(wet * fast * fast * 1.1 + pool * Math.min(1, fast * 1.8), 0, 1.3); if (k > .05) { rate = (i > 1 ? 34 : 18) * k + 40 * pool * fast; dense = clamp((.07 + .13 * k + .14 * pool) * t.dust, 0, .5); size = .7 + .75 * k + .5 * pool; }
     } else if (sf < 2) {
       // marca: tanto más negra cuanto más desliza y más peso lleva encima
-      const mark = press < .06 ? 0 : clamp((Math.max(0, slip - 1.02) / 2.1) ** 1.15 * .62 + lock * .34 + spin * .20, 0, .74) * Math.min(1.15, .45 + press * .55) * alive * t.skid; const K = fx.sk; K[0] = x; K[1] = y + .012; K[2] = z; K[3] = B.right.x; K[4] = B.right.z; K[5] = .165 + .02 * press; K[6] = Math.min(.85, mark); fx.stamp(id, MARK.rubber); // por la tabla y no en la llamada: así no se reserva memoria
+      const mark = press < .06 ? 0 : clamp((Math.max(0, slip - 1.02) / 2.1) ** 1.15 * .62 + lock * .34 + spin * .20, 0, .74) * Math.min(1.15, .45 + press * .55) * alive * t.skid + (press < .06 ? 0 : .55 * Math.max(0, h.sim.oily[i] - .08) * go); /* con aceite deja rodada aunque no derrape */ const K = fx.sk; K[0] = x; K[1] = y + .012; K[2] = z; K[3] = B.right.x; K[4] = B.right.z; K[5] = .165 + .02 * press; K[6] = Math.min(.85, mark); fx.stamp(id, MARK.rubber); // por la tabla y no en la llamada: así no se reserva memoria
       // humo: hace falta deslizar de verdad; la goma caliente y el bloqueo lo espesan
       const burn = (smooth(1.3, 3.2, slip) * .75 + lock * .45 + spin * .55) * alive * (.55 + .65 * h.heat[i]) * Math.min(1.2, .3 + press * .8); if (burn > .06) { rate = 14 + 62 * burn; dense = clamp(burn * .56 * t.smoke, 0, .70); size = .75 + burn * .75; }
     } else {

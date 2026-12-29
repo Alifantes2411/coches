@@ -29,6 +29,7 @@ const MAX_TILT = Math.cos(35 * Math.PI / 180); // guarda antivuelco: un bache no
 const CRASH: { real: CrashParams; arcade: CrashParams } = { real: { lift: 1, spin: [1, 1], dig: 1 }, arcade: { lift: 0.8, spin: [0.25, 0.7], dig: 0.6 } };
 const DIG = [0, 0.15, 0.55, 1.05, 0]; // fuerza de costado de más, en veces el peso, al clavarse: asfalto, piano, hierba, grava, tierra
 
+const OIL_LOSS = 0.62, FLAT_LOSS = 0.4, FLAT_DRAG = 9; // parte del agarre que se lleva el aceite en la goma y la que pierde una rueda reventada, y cuánto más cuesta hacerla rodar
 const LOOSE = 2, HANDS = 0.3; // desde la hierba, suelo suelto; y lo que se ayuda a quien no lleva ESP
 
 /** Salida: s que dura el tirón, m/s a los que se acaba, m/s² de empuje de más con la salida clavada (realista y arcade), régimen al que patina el embrague, en partes del rojo, y parte del agarre que se usa. */
@@ -37,6 +38,8 @@ const GO = { time: 2.6, speed: 24, push: [2.2, 3], revs: 0.55, grip: 0.98 };
 export class Vehicle {
   /** Fuera de la carrera: sigue en su sitio, pero nadie choca con él. */
   absent = false;
+  /** Por rueda, 0..1: aceite pegado a la goma, que se va limpiando al rodar, y aire perdido por un reventón. */
+  readonly oily = [0, 0, 0, 0]; readonly flat = [0, 0, 0, 0];
   readonly body: RigidBody;
   readonly tyres: Tyre[]; readonly corners: CornerState[]; readonly contacts: GroundSample[];
   readonly engine: Engine; readonly gearbox: Gearbox; readonly driveline: Driveline; readonly brakes: Brakes;
@@ -99,7 +102,7 @@ export class Vehicle {
     this.sprungLoad = [sprung * GRAVITY * b / p.wheelbase / 2, sprung * GRAVITY * p.cgToFront / p.wheelbase / 2];
     this.tyres = [0, 1, 2, 3].map(i => new Tyre(this.axle(i).tyre));
     this.corners = [0, 1, 2, 3].map(() => new CornerState());
-    this.contacts = [0, 1, 2, 3].map(() => ({ height: 0, normal: vec3(0, 1, 0), surface: 0, water: 0, hint: -1 }));
+    this.contacts = [0, 1, 2, 3].map(() => ({ height: 0, normal: vec3(0, 1, 0), surface: 0, water: 0, oil: 0, hint: -1 }));
     this.engine = new Engine(p.engine); this.gearbox = new Gearbox(p.gearbox); this.driveline = new Driveline(p); this.brakes = new Brakes(p.brakes);
     this.hub = [0, 1, 2, 3].map(() => vec3()); this.force = [0, 1, 2, 3].map(() => vec3());
     this.armX = [p.cgToFront, p.cgToFront, -b, -b];
@@ -132,7 +135,7 @@ export class Vehicle {
     const at = (g: number): number => Math.abs(this.driveline.inputSpeed(this.wheelSpin, this.gearbox.ratioOf(g)));
     while (gear < this.gearbox.count && at(gear) > this.params.engine.redline * 0.8) gear++;
     this.gearbox.force(gear); this.engine.speed = Math.max(this.params.engine.idle, at(gear)); this.engine.cutting = false; this.engine.fill = 0; this.brakes.reset();
-    this.go = 0; this.tumbling = false; this.stun = this.tripped = this.settled = 0; this.autoShift.reset(); this.arcade?.reset(); this.steer.angle = 0; this.tcLevel = 1;
+    this.go = 0; this.tumbling = false; this.stun = this.tripped = this.settled = 0; this.oily.fill(0); this.autoShift.reset(); this.arcade?.reset(); this.steer.angle = 0; this.tcLevel = 1;
     this.updateLocalVelocity();
   }
 
@@ -153,7 +156,7 @@ export class Vehicle {
     const d = this.damage;
     d.flush();
     const grip = this.arcade ? this.arcade.p.grip : 1;
-    for (let i = 0; i < 4; i++) { this.corners[i].damperScale = d.damper[i]; this.tyres[i].patch = d.grip[i] * grip; }
+    for (let i = 0; i < 4; i++) { this.corners[i].damperScale = d.damper[i]; this.tyres[i].patch = d.grip[i] * grip * (1 - OIL_LOSS * this.oily[i]) * (1 - FLAT_LOSS * this.flat[i]); }
   }
 
   /** Impulso de un choque (N·s) en el punto `r` relativo al CdG: mueve el coche y apunta el daño. */
@@ -238,6 +241,7 @@ export class Vehicle {
       set(h, 0, 0, 0);
       addScaled(h, body.fwd, this.armX[i]); addScaled(h, body.up, this.armY[i] + c.travel); addScaled(h, body.right, this.armZ[i]);
       ground.sample(body.position.x + h.x, body.position.z + h.z, g.hint, g);
+      if (g.oil > this.oily[i]) this.oily[i] = g.oil; else if (this.oily[i] > 0) this.oily[i] = Math.max(0, this.oily[i] - dt * (0.12 + this.speed * 0.022)); // cuanto más rueda, antes se limpia
       const deflection = a.wheelRadius - (body.position.y + h.y - g.height) * g.normal.y;
       const rate = clamp((deflection - c.tyreDeflection) / dt, -8, 8);
       const stands = this.tumbling ? smoothstep(0.2, 0.5, dot(body.up, g.normal)) : 1; // de lado o boca arriba apoya la chapa, no las ruedas
@@ -268,7 +272,7 @@ export class Vehicle {
       const arc = this.arcade, held = arc ? arc.hold : 0;
       tyre.update(dt, vLong, held ? vLat * (1 - 0.94 * held) : vLat, this.wheelSpin[i], rolling, c.load, lean, surf, g.water);
       const speed = Math.sqrt(vLong * vLong + vLat * vLat);
-      const resist = speed > 1e-3 ? c.load * (a.tyre.rollingResistance * surf.rolling * Math.tanh(speed / 0.6) + (surf.drag + g.water * 0.0011) * speed) / speed : 0; // un charco frena, y si solo lo pisa un lado, tira de él
+      const resist = speed > 1e-3 ? c.load * (a.tyre.rollingResistance * (1 + FLAT_DRAG * this.flat[i]) * surf.rolling * Math.tanh(speed / 0.6) + (surf.drag + g.water * 0.0011) * speed) / speed : 0; // un charco frena, y si solo lo pisa un lado, tira de él
       set(F, 0, 0, 0);
       addScaled(F, dir, tyre.fx - resist * vLong); addScaled(F, side, (held ? tyre.fy * (1 - held) : tyre.fy) - resist * vLat); addScaled(F, n, c.load);
       if (held) { // lo que oyen, ven y vibran los efectos es el deslizamiento de verdad

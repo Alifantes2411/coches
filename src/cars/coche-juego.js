@@ -153,19 +153,19 @@ export function crearCoche(M, color) {
   const reflejos = R => { for (const e of R.espejo) e.malla.material = espejos ? espejos[e.k].mat : e.malla.userData.m; };
   function ve(n) {
     if (n === 0) { const C = COMPLETOS.get(a); if (!a.listo0 || !N[0]) { if (a.listo0) { monta(0); (C ?? COMPLETOS.set(a, new Set()).get(a)).add(car); } else pide0(a, llega0); if (!N[0]) n = 1; } if (N[0]) { COMPLETOS.delete(a); COMPLETOS.set(a, C ?? new Set([car])); COMPLETOS.get(a).add(car); poda(); } }
-    if (!N[n]) monta(n); if (visto === n) return; visto = n; for (const R of N) if (R) luce(R); for (const w of wheels) { w.face.geometry = llanta ? llanta[n > 1 ? 'far' : 'near'] : w.face.geometry; } if (golpes.length || rotos.size) { ponAlDia(N[n]); if (!n) ponAlDia(N[1]); }
+    if (!N[n]) monta(n); if (visto === n) return; visto = n; for (const R of N) if (R) luce(R); for (const w of wheels) { w.face.geometry = llanta ? llanta[n > 1 ? 'far' : 'near'] : w.face.geometry; } if (golpes.length || rotos.size || caidas.size) { ponAlDia(N[n]); if (!n) ponAlDia(N[1]); }
   }
   const llega0 = () => { if (car.far === 0 && !car.fuera) { const v = visto; visto = -1; ve(0); if (v !== visto) car.setCockpit(dentro); } };
   // ---------- golpes ----------
-  let dmg = null, antes = null, nVisto = 0, golpes = [], rotos = new Map(), vel = 0, reloj = 0; const VEL = new THREE.Vector3();
+  let dmg = null, antes = null, nVisto = 0, golpes = [], rotos = new Map(), vel = 0, reloj = 0; const caidas = new Map(); /* piezas que se han soltado por una avería, y a quién hay que dársela */ const VEL = new THREE.Vector3();
   const plano = () => ({ p: root.getWorldPosition(new THREE.Vector3()), n: BY.clone().applyQuaternion(root.getWorldQuaternion(Q)) });
-  const rompedor = R => R.d ||= new Destruccion(R.c, { puerto: M.hilo, ficha, ruedas: false, lunas: false, mundo: () => root.parent, velocidad: () => VEL.set(vel, 0, 0).applyQuaternion(root.quaternion), plano, alSoltar: (p, o) => { cerca(o); o.traverse(q => { if (q.isMesh) { q.material = q.userData.m ?? q.material; q.castShadow = true; q.layers.mask = 1; } }); } });
+  const rompedor = R => R.d ||= new Destruccion(R.c, { puerto: M.hilo, ficha, ruedas: false, lunas: false, mundo: () => root.parent, velocidad: () => VEL.set(vel, 0, 0).applyQuaternion(root.quaternion), plano, alSoltar: (p, o) => { cerca(o); o.traverse(q => { if (q.isMesh) { q.material = q.userData.m ?? q.material; q.castShadow = true; q.layers.mask = 1; } }); const f = caidas.get(p); if (f && R.n === visto) { caidas.set(p, null); const s = R.d.volando.find(s => s.o === o); if (s) s.quieto = true; f(o); } } });
   /** Aplica a un nivel los golpes que le falten. `vivo`: están pasando ahora. */
-  function ponAlDia(R, vivo) { if (!R || !golpes.length && !rotos.size) return; const d = rompedor(R); while (R.k < golpes.length) { const g = golpes[R.k++], mudo = !vivo || R.n !== visto; g.roce ? d.roce({ ...g, mudo }) : d.golpe({ ...g, mudo }); } for (const [p, g] of rotos) d.rompe(p, g); BOMBAS.add(bombea); sigue(); }
+  function ponAlDia(R, vivo) { if (!R || !golpes.length && !rotos.size && !caidas.size) return; const d = rompedor(R); while (R.k < golpes.length) { const g = golpes[R.k++], mudo = !vivo || R.n !== visto; g.roce ? d.roce({ ...g, mudo }) : d.golpe({ ...g, mudo }); } for (const [p, g] of rotos) d.rompe(p, g); for (const [p, f] of caidas) d.suelta(p, { n: [0, 0, 0], dv: 0, mudo: !f || R.n !== visto }); BOMBAS.add(bombea); sigue(); }
   const bombea = () => { let mas = false; for (const R of N) if (R?.d?.ocupado) { R.d.recoge(); mas = true; } return mas; };
   const deGolpe = h => { const W = m.ancho / 2, half = (m.morro - m.zaga) / 2, mid = (m.morro + m.zaga) / 2, dir = [-Math.sin(h.a), 0, Math.cos(h.a)], fr = Math.abs(dir[2]) > .6, p = [clamp(-h.z, -1, 1) * W, m.radio_rueda + .20, mid + clamp(h.x, -1, 1) * half]; if (h.dv <= 1.6) return { roce: 1, punto: p, direccion: dir, largo: fr ? .5 : 1.1, alto: .11, fuerza: clamp(.25 + h.dv * .3, 0, .8) }; return { punto: p, direccion: dir, dv: Math.min(24, h.dv), forma: { tipo: 'coche', a: fr ? .30 + .55 * (1 - Math.min(1, Math.abs(h.z) * 1.15)) : .45 } }; };
-  const limpia = () => { for (const R of N) if (R) { if (R.d && (R.k || rotos.size)) R.d.repara(); R.k = 0; } golpes = []; rotos = new Map(); };
-  const renueva = () => { for (const R of N) if (R?.d) { R.d.suelta_todo(); R.d = null; R.k = 0; } if (golpes.length || rotos.size) { ponAlDia(N[visto]); if (!visto) ponAlDia(N[1]); } };
+  const limpia = () => { for (const R of N) if (R) { if (R.d && (R.k || rotos.size || caidas.size)) R.d.repara(); R.k = 0; } golpes = []; rotos = new Map(); caidas.clear(); };
+  const renueva = () => { for (const R of N) if (R?.d) { R.d.suelta_todo(); R.d = null; R.k = 0; } if (golpes.length || rotos.size || caidas.size) { ponAlDia(N[visto]); if (!visto) ponAlDia(N[1]); } };
 
   // ---------- luces y lunas ----------
   let faros = 0, haz = null, fuera = [-1, 0, -1, 0, 9, 1.9], por = [.04, 0, .04, 0, 9, .15];
@@ -201,6 +201,8 @@ export function crearCoche(M, color) {
     },
     /** Cada fotograma en marcha: lo que cuelga se balancea y lo que se ha soltado rueda por el suelo. */
     shake(t, speed) { const dt = clamp(t - reloj, 0, .1); reloj = t; vel = speed; for (const R of N) R?.d?.paso(dt); if (!car.lista && dt > 0) { const now = performance.now(); if (now - turno > 30) { turno = now; const R = N[visto], S = visto ? null : N[1]; car.lista = !!R && rompedor(R).calienta(1.5) && (!S || rompedor(S).calienta(1.5)); } } },
+    /** Se le cae una pieza sin que haya habido golpe. `listo(objeto)`: cuando ya está suelta; desde ahí la mueve quien llama. */
+    tira(p, listo) { if (caidas.has(p)) return; caidas.set(p, listo); const v = N[visto] ?? (ve(car.far), N[visto]); ponAlDia(v, true); if (!visto) ponAlDia(N[1], true); },
     release() { return null; }, recall() { }, recallAll() { for (const R of N) R?.d?.recoge_restos(); },
     /** Rueda torcida: caída y convergencia. `steered`: la dirección ya lleva la convergencia delantera. */
     bend(i, steered) { const b = this.bent; if (!b) return; const q = wheels[i].pivot.quaternion; if (!steered || i > 1) q.multiply(Q.setFromAxisAngle(BY, -b.toe[i])); q.multiply(Q.setFromAxisAngle(BX, (i % 2 ? -1 : 1) * b.camber[i])); },
