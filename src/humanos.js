@@ -89,7 +89,7 @@ export function contigo(L, abs, n, salt = 0) {
 export function boxes(L, abs, salt = 0) {
   const out = []; for (const p of L) { const z = Z(p), a = z.av; if (!a || a.st !== 'roto') continue; const r = dado(suyo(p), abs, 313 + salt), F = AVERIAS[a.k], lv = nivel(p, 'mecanico'), c = coste(p, a.k), m = z.eq[0], quien = m ? gente(m).f : 'Un amigo suyo', X = F.corto;
     if (!F.stop && p.e >= c && r() < .25 + .15 * lv) { p.e -= c; delete z.av; apunta(p, abs, 'arregla', TIPO.indexOf(a.k)); out.push({ p, bien: 2, text: `${quien} ha arreglado ${X} a tiempo.` }); }
-    else { const s = F.stop ? .62 - .06 * lv : REMIENDO; z.av = { k: a.k, s: r2(s), st: 'remiendo', t: 0 }; p.e = Math.max(0, p.e - r10(c * .25)); out.push({ p, bien: F.stop ? 0 : 1, text: F.stop ? 'Monta un motor viejo prestado. Va a correr menos.' : `Sale con un remiendo: no ha dado tiempo a arreglar ${X}.` }); } }
+    else { const s = F.stop ? .62 - .06 * lv : REMIENDO; z.av = { k: a.k, s: r2(s), st: 'remiendo', t: abs }; p.e = Math.max(0, p.e - r10(c * .25)); out.push({ p, bien: F.stop ? 0 : 1, text: F.stop ? 'Monta un motor viejo prestado. Va a correr menos.' : `Sale con un remiendo: no ha dado tiempo a arreglar ${X}.` }); } }
   return out.sort((a, b) => a.bien - b.bien);
 }
 const PIQUES = [[(a, b) => `${a} y ${b} acaban a gritos`, 'Se tocaron en la última curva y siguieron discutiendo en los boxes. Habrá revancha.'], [(a, b) => `${a} no saluda a ${b}`, 'Dice que le cerró la puerta tres veces en la misma vuelta.'], [(a, b) => `${a} y ${b}, una carrera aparte`, 'Llevan todo el torneo peleando por el mismo puesto y ya no se dirigen la palabra.'], [(a, b) => `${a} señala a ${b}`, '«Hay gente que solo sabe adelantar empujando», ha dicho al bajarse del coche.']];

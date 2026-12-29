@@ -1,5 +1,22 @@
 # Novedades
 
+## 1.18.3
+
+**La parrilla de salida**
+- Si no corres la clasificación ya no sales por los puntos de la temporada, que al empezar te dejaban siempre el último. Ahora cuentan tu coche y tu ritmo en las últimas carreras, contra los tiempos que hacen los rivales en esa misma clasificación.
+- Quien va rápido sale delante aunque acabe de empezar, y el puesto cambia en cada circuito del torneo.
+- Una buena vuelta en las pruebas libres también cuenta. Correr la clasificación sigue teniendo un pequeño premio.
+- El menú de antes de la carrera dice el puesto exacto.
+
+**Arreglos**
+- El asfalto y el campo de las ciudades y los circuitos de Aragón ya no se vuelven negros al volver a ellos después de correr en otro sitio.
+- Un rival ya no corre meses con el mismo remiendo: si no puede pagar la reparación, acaban consiguiéndole las piezas. Tampoco se queda con dinero negativo.
+- La mejor vuelta de las pruebas libres que sale antes de cada carrera es la de ese circuito, no la de la carrera anterior.
+- El helicóptero de televisión ya no despega por delante de la parrilla.
+
+**Revisión de veinte temporadas**
+- Se han simulado veinte temporadas seguidas, en todas las dificultades: categorías llenas, ascensos y descensos, dorsales, edades, retiradas, contratos, sueldos y partida guardada. Desde ahora se repite con cada versión.
+
 ## 1.18.2
 
 **Seis coches nuevos, de 515 a 695 CV**
