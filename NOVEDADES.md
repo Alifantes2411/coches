@@ -5,7 +5,7 @@
 **Pueblos y edificios**
 - Riglos y Alcañiz, rehechos: hileras de casas de piedra y cal vieja, portales de dovelas, balcones, solanas, tejas una a una y chimeneas aragonesas. Con su iglesia, su castillo y su colegiata.
 - Las casas de los 24 países tienen ahora ventanas con hondura y habitación detrás, carpintería, contraventanas, puertas, aleros, canalones y, según el sitio, flores, porches o balcones de hierro.
-- Piedra, teja, pizarra, adobe y paja tienen relieve de verdad de cerca, con humedad al pie, musgo en los tejados y cal desconchada. De noche se encienden ventanas.
+- Piedra, teja, pizarra, adobe y paja tienen relieve de verdad de cerca, con humedad al pie, musgo en los tejados y cal desconchada.
 - Iglesias, castillos y demás monumentos llevan arcos, cornisas y remates. Los puestos, camiones, animales y carpas tienen grano y relieve.
 - De lejos, cada casa se dibuja con muy pocas caras para que el juego vaya igual de fluido que antes.
 
