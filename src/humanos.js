@@ -10,9 +10,9 @@ const nombre = p => `${p.f} ${p.l}`;
 // ---------- tablas ----------
 /** Averías. price: € en un utilitario de Amateur, antes de contar la mano de obra; weeks: semanas que tarda la pieza; power: fuerza que le queda al motor; hands: agarre que pierde; stop: con ella no puede correr; name: qué tiene; tone: cómo se dice en una lista. */
 export const AVERIAS = {
-  motor: { name: 'Motor roto', corto: 'el motor', price: 560, weeks: 2, power: .74, hands: 0, stop: true, odds: .16 }, aceite: { name: 'Fuga de aceite', corto: 'una fuga de aceite', price: 170, weeks: 1, power: .86, hands: 0, odds: .22 },
-  embrague: { name: 'Embrague quemado', corto: 'el embrague', price: 200, weeks: 1, power: .90, hands: .002, odds: .18 }, frenos: { name: 'Frenos en las últimas', corto: 'los frenos', price: 140, weeks: 1, power: 1, hands: .012, odds: .16 },
-  suspension: { name: 'Suspensión doblada', corto: 'la suspensión', price: 240, weeks: 1, power: 1, hands: .014, odds: .16 }, chapa: { name: 'Carrocería rota', corto: 'la carrocería', price: 110, weeks: 1, power: .97, hands: .003, odds: .12 },
+  motor: { name: 'Motor roto', corto: 'el motor', price: 560, weeks: 2, power: .66, hands: 0, stop: true, odds: .16 }, aceite: { name: 'Fuga de aceite', corto: 'una fuga de aceite', price: 170, weeks: 1, power: .78, hands: 0, odds: .22 },
+  embrague: { name: 'Embrague quemado', corto: 'el embrague', price: 200, weeks: 1, power: .80, hands: .004, odds: .18 }, frenos: { name: 'Frenos en las últimas', corto: 'los frenos', price: 140, weeks: 1, power: 1, hands: .030, odds: .16 },
+  suspension: { name: 'Suspensión doblada', corto: 'la suspensión', price: 240, weeks: 1, power: 1, hands: .034, odds: .16 }, chapa: { name: 'Carrocería rota', corto: 'la carrocería', price: 110, weeks: 1, power: .92, hands: .010, odds: .12 },
 };
 /** En lo guardado, las averías, las bajas, los sucesos y las líneas del diario van por su número: lo nuevo se añade siempre al final de cada tabla. */
 const TIPO = Object.keys(AVERIAS), CLASE = { P: 1, T: 2, X: 4 }, REMIENDO = .45;

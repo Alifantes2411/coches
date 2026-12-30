@@ -8,7 +8,12 @@ export const PIEZAS = {
 };
 /** Qué le puede pasar a un coche y cada cuánto, en partes. */
 const TIPOS = [['aceite', .32], ['motor', .22], ['reventon', .22], ['pieza', .24]];
-const SPOTS = 96, SUELTAS = 16;
+/** Lo que frena cada avería. power: fuerza que le queda; curva: parte de su velocidad de antes a la que se atreve a ir, en las curvas y en las rectas; tope: velocidad de la que no pasa (m/s); en lo que va a más, [al romperse, a los EMPEORA segundos]; tras: fuerza que le queda después de arreglarlo en boxes, donde solo se pone un parche. Lo que pierde por vuelta con cada una: node tools/run.mjs medir-averias */
+export const RITMO = {
+  aceite: { power: [.66, .46], curva: [.88, .80], tras: .92 }, /* cuanto menos aceite queda, más tiene que cuidar el motor */ motor: { power: .04, curva: .8 }, reventon: { power: .8, curva: .56, tope: 24 },
+  Bumper_Rear: { power: .82, curva: .95 }, /* sin él, los bajos hacen de paracaídas */ Bumper_Front: { power: .88, curva: .90 }, /* el morro no apoya */ Hood: { power: .74, curva: .92 }, escape: { power: .66, curva: .97 },
+};
+const SPOTS = 96, SUELTAS = 16, EMPEORA = 45;
 /** Segundos que tardan los comisarios en salir, y los que esperan como mucho si no deja de pasar gente. */
 const LIMPIA = [38, 110], GRUA = 28;
 
@@ -40,20 +45,23 @@ export class Averias {
   zona(k, c) { const z = { id: this.zonas.length, k, c, L: [], t: this.R.t, limpia: false, polvo: 0, ve: new Map() }; this.zonas.push(z); return z; }
 
   // ---------- averías ----------
-  /** Rompe algo de un coche. Devuelve la zona de peligro que deja. */
-  rompe(c, k) {
+  /** Deja el coche con el ritmo de su avería, según el tiempo que lleva con ella. */
+  frena(c, A) { const q = RITMO[A.pieza || A.k]; if (!q) return; const u = Math.min(1, A.t / EMPEORA), en = v => Array.isArray(v) ? v[0] + (v[1] - v[0]) * u : v; c.limp = en(q.curva); c.tope = q.tope || 0; c.v.power = (c.fuerza ?? 1) * en(q.power); }
+  /** Rompe algo de un coche; `cual`, la pieza que se le cae, o una al azar. Devuelve la zona de peligro que deja. */
+  rompe(c, k, cual) {
     const v = c.v, r = () => this.roll(), z = this.zona(k, c), A = c.averia = { k, zona: z, t: 0, gota: 0, fuga: 0, box: false }, boxes = !!this.R.pits; this.log.push({ k: 'averia', c, z });
-    if (k === 'aceite') { A.fuga = 7 + r() * 5; A.fuerte = .85; c.limp = .84; v.power = .62; if (boxes) A.box = c.broken = true; else A.deja = r() < .5 ? A.fuga + 2 : 0; }
-    else if (k === 'motor') { A.fuga = 1.1; A.fuerte = 1; v.power = .04; const th = v.th; this.mancha(z, v.x - Math.cos(th), v.z - Math.sin(th), th, 3.4 + r(), 1.25 + r() * .5, 1); for (let i = 0; i < 3; i++) this.suelta(z, c, 'motor', .4 + i * .6, (r() - .5) * 1.2, .35 + r() * .3); this.retira(c); }
-    else if (k === 'reventon') { const i = A.rueda = r() * 4 | 0; A.lado = i % 2 ? 1 : -1; v.sim.flat[i] = 1; c.limp = .60; for (let q = 0; q < 4; q++) this.suelta(z, c, 'goma', (i > 1 ? 1.4 : -1) + q * .4, A.lado * .7, .3 + q * .17); if (boxes) A.box = c.broken = true; else A.deja = 12; }
-    else { const p = ['Bumper_Rear', 'Bumper_Rear', 'Bumper_Front', 'Hood', 'escape'][r() * 5 | 0]; A.pieza = p; c.limp = .97; this.suelta(z, c, p, p === 'Bumper_Front' ? 2.6 : p === 'Hood' ? 1.2 : 2.4, 0, .5); if (p === 'escape' || r() < .4) this.suelta(z, c, 'chapa', 2, (r() - .5) * 1.4, .4); }
-    return z;
+    if (k === 'aceite') { A.fuga = 7 + r() * 5; A.fuerte = .85; if (boxes) A.box = c.broken = true; else A.deja = r() < .5 ? A.fuga + 2 : 0; }
+    else if (k === 'motor') { A.fuga = 1.1; A.fuerte = 1; const th = v.th; this.mancha(z, v.x - Math.cos(th), v.z - Math.sin(th), th, 3.4 + r(), 1.25 + r() * .5, 1); for (let i = 0; i < 3; i++) this.suelta(z, c, 'motor', .4 + i * .6, (r() - .5) * 1.2, .35 + r() * .3); this.retira(c); }
+    else if (k === 'reventon') { const i = A.rueda = r() * 4 | 0; A.lado = i % 2 ? 1 : -1; v.sim.flat[i] = 1; for (let q = 0; q < 4; q++) this.suelta(z, c, 'goma', (i > 1 ? 1.4 : -1) + q * .4, A.lado * .7, .3 + q * .17); if (boxes) A.box = c.broken = true; else A.deja = 12; }
+    else { const p = ['Bumper_Rear', 'Bumper_Rear', 'Bumper_Front', 'Hood', 'escape'][r() * 5 | 0], q = cual || p; A.pieza = q; this.suelta(z, c, q, q === 'Bumper_Front' ? 2.6 : q === 'Hood' ? 1.2 : 2.4, 0, .5); if (q === 'escape' || r() < .4) this.suelta(z, c, 'chapa', 2, (r() - .5) * 1.4, .4); }
+    this.frena(c, A); return z;
   }
   /** Tu propia avería también se nota en la pista: gotea detrás de ti. */
   gotea(c, k = 'aceite') { const z = this.zona(k, c); c.averia = { k, zona: z, t: 0, gota: 0, fuga: 6, fuerte: k === 'agua' ? .6 : .85, agua: k === 'agua' ? 1 : 0 }; return z; }
   /** Se aparta y abandona. */
   retira(c) { if (c.adios || c.done || c.player) return; const v = c.v, T = this.T, i = v.pr.i, s = v.pr.lat > .4 ? 1 : v.pr.lat < -.4 ? -1 : T.bR[i] > T.bL[i] ? 1 : -1; c.adios = { s, t: 0 }; this.log.push({ k: 'abandona', c }); }
-  cura(c) { c.limp = 0; c.v.power = c.fuerza ?? 1; c.v.sim.flat.fill(0); c.averia = null; }
+  /** Arreglado en boxes: vuelve a correr, aunque un parche no lo deja como nuevo. */
+  cura(c) { const q = RITMO[c.averia?.k]; c.limp = c.tope = 0; c.v.power = (c.fuerza ?? 1) * (q?.tras || 1); c.v.sim.flat.fill(0); c.averia = null; }
 
   /** Mandos de quien se está retirando: se va a un lado y se para. Nada si sigue en carrera. */
   control(c, dt) {
@@ -72,7 +80,7 @@ export class Averias {
   /** A quién le toca: mejor alguien que vaya por delante de ti y cerca, para que te lo encuentres. */
   elige(me) { let best = null, n = 0; for (const c of this.R.cars) { if (c.player || c.done || c.out || c.pit || c.averia || c.adios || c.v.speed < 14) continue; if (Math.abs(this.T.k[c.v.pr.i]) > .02) continue; const g = c.v.prog - me.v.prog, w = (g > 25 && g < 450 ? 3 : g > 0 && g < 1200 ? 1.2 : .3) * (.4 + this.roll()) * (c.riesgo ?? 1); if (w > n) { n = w; best = c; } } return best; }
   sigue(c, A, dt) {
-    A.t += dt; if (A.box && !c.broken) return this.cura(c); if (A.deja && A.t > A.deja && !c.adios) this.retira(c); if (A.t > A.fuga || c.pit) return; A.gota -= c.v.speed * dt; if (A.gota > 0) return; // una mancha cada pocos metros, a chorro al principio y goteando al final
+    A.t += dt; if (A.box && !c.broken) return this.cura(c); if (A.deja && A.t > A.deja && !c.adios) this.retira(c); if (A.k === 'aceite' && !c.player && A.t < EMPEORA + 1) this.frena(c, A); if (A.t > A.fuga || c.pit) return; A.gota -= c.v.speed * dt; if (A.gota > 0) return; // una mancha cada pocos metros, a chorro al principio y goteando al final
     const v = c.v, th = v.th, q = 1 - A.t / A.fuga, r = this.roll(); A.gota = 3.4 + r * 2.2 + (1 - q) * 7; this.mancha(A.zona, v.x - Math.cos(th) * 1.4 - Math.sin(th) * (r - .5) * .7, v.z - Math.sin(th) * 1.4 + Math.cos(th) * (r - .5) * .7, th, 1.5 + this.roll() * 1.5 + q, .28 + .42 * q * (.5 + this.roll() * .5), A.fuerte * (.55 + .45 * q), A.agua || 0);
   }
   /** Una pieza suelta: vuela, rebota, resbala, se para, y sale despedida si le da alguien. */
