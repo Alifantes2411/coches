@@ -1,5 +1,28 @@
 # Novedades
 
+## 1.19.3
+
+**Ruedas reventadas**
+- Si a un rival le revienta una rueda, entra a boxes a cambiarla, también en las carreras de dos vueltas, donde antes seguía a rastras hasta la meta.
+- Si el reventón es muy grave y se lleva la suspensión, o si ya no va a pasar por boxes y le queda mucho, abandona. También abandona quien se destroza el coche en un golpe.
+
+**Accidentes por piezas sueltas**
+- Darle deprisa a un paragolpes, un escape o cualquier resto puede provocar un accidente: la pieza se mete debajo, el coche se cruza y a veces pincha. Les pasa a los rivales y a ti. Despacio no pasa nada.
+- Si pinchas tú, el equipo te avisa por la radio y en boxes te cambian la rueda.
+
+**Aceite y arena**
+- El aceite parece aceite: charcos que hacen espejo, salpicaduras y el asfalto manchado alrededor.
+- Quien lo pisa deja sus rodadas, con el dibujo de la goma, y sigue marcando el asfalto hasta que se le limpian las ruedas.
+- La arena cae a paletadas, se empapa donde hay más aceite y se queda con las marcas de los coches, que se la llevan pegada.
+
+**Asistencia**
+- Donde hay una avería o un accidente acuden una ambulancia y una furgoneta de asistencia, con las luces puestas, detrás de la barrera.
+- Sanitarios y mecánicos atienden al coche parado, uno con el extintor si sale humo del motor, y los comisarios echan la arena y la barren. Si viene un coche, se apartan.
+- En boxes, cuatro mecánicos corren a las ruedas cuando para un coche.
+
+**Coches**
+- Dos utilitarios deportivos nuevos: el Zalmora Fandango (95 CV, 4200 €) llega a 280 CV con mejoras y el Cierzo Calanda (89 CV, 4500 €) llega a 365. Para sacarles todo hay que reforzar el motor. Ya son 136 coches.
+
 ## 1.19.2
 
 **Paisajes**
