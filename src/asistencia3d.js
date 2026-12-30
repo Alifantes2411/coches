@@ -32,7 +32,7 @@ function camilla(P) { P.box(-.95, .95, .62, .72, -.27, .27, '#e8642a', { r: .6, 
 
 /** Lo que mira desde arriba para saber dónde cabe una furgoneta: pinta la altura de todo lo que hay. */
 const ALTURA = () => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uY: { value: 0 } }, vertexShader: 'varying float vY; void main(){ vec4 p = vec4(position, 1.);\n#ifdef USE_INSTANCING\np = instanceMatrix * p;\n#endif\np = modelMatrix * p; vY = p.y; gl_Position = projectionMatrix * viewMatrix * p; }', fragmentShader: 'uniform float uY; varying float vY; void main(){ float h = clamp((vY - uY + 40.) / 160., 0., .9999) * 255.; gl_FragColor = vec4(floor(h) / 255., fract(h), 0., 1.); }' });
-const CAPA = 5;
+const CAPA = 5, LEJANA = 24; // nota de un sitio a partir de la cual queda lejos o tapado
 
 export class Asistencia3D {
   constructor(scene, fx, mat, renderer) {
@@ -65,15 +65,15 @@ export class Asistencia3D {
   alto(M, x, z) { const u = Math.floor(((x - M.x) / LADO + .5) * PX), v = Math.floor((.5 - (z - M.z) / LADO) * PX); if (u < 0 || v < 0 || u >= PX || v >= PX) return NaN; const i = (v * PX + u) * 4; return M.buf[i + 3] ? (M.buf[i] + M.buf[i + 1] / 255) / 255 * 160 - 40 + M.y : NaN; }
   /** Un vehículo de cada clase: la furgoneta si cabe y, si no, lo pequeño que hace lo mismo. */
   reparte(q, clases) { const L = [], F = [...clases]; while (F.length) this.busca(q, F, L); return L; }
-  /** Una sola búsqueda por fotograma, que todas de golpe se notarían. */
-  busca(q, F, L) { const k = F.shift(), p = this.sitio(q, L[0], TALLA[k]); if (p) L.push({ ...p, k }); else if (CHICA[k]) F.unshift(CHICA[k]); }
+  /** Una sola búsqueda por fotograma, que todas de golpe se notarían. Si la furgoneta solo cabe lejos o tapada, se mira también lo pequeño, y va lo que quede mejor. */
+  busca(q, F, L) { const k = F.shift(), c = CHICA[k], p = this.sitio(q, L[0], TALLA[k]), P = q.plan; q.plan = null; if (c && (!p || p.n > LEJANA)) { F.unshift(c); q.plan = p && { ...p, k }; } else if (p && !(P && P.n < p.n + 8)) L.push({ ...p, k }); else if (P) L.push(P); }
   /** Busca sitio llano y despejado detrás de la barrera, lo más cerca posible, para algo de la talla `Z`. */
   sitio(q, lejosDe, Z = TALLA.furgon) {
     const T = this.R.T, M = q.mapa, H = []; let best = null, nota = 1e9; for (const ds of [9, 4, 14, -3, 19, -9, 24, -15, 30, -21, 35, -28]) for (const e of Z.e) for (const side of [q.lado, -q.lado]) {
       const s = (q.s + ds + T.len) % T.len, i = T.at(s).i; if (T.feature[i] || T.lane[i] && T.pit.side === side) continue; const n0 = Math.abs(ds - 6) + e * 1.6 + (side === q.lado ? 0 : 8); if (n0 >= nota) continue; const lat = side * (T.edge(i, side) + e), p = T.at(s, lat), X = p.x, Y = p.z, fx = p.tx, fz = p.tz; if (lejosDe && Math.hypot(lejosDe.x - X, lejosDe.z - Y) < Math.max(Z.tras + lejosDe.Z.del, Z.del + lejosDe.Z.tras)) continue; H.length = 0; let ok = true;
       for (let a = -Z.tras; ok && a <= Z.del; a += Math.min(.68, Z.del / 3)) for (let b = -Z.medio; b <= Z.medio + .01; b += Z.medio / Math.ceil(Z.medio / .5)) { const h = this.alto(M, X + fx * a - fz * b, Y + fz * a + fx * b); if (!(Math.abs(h - p.y) < 2.2)) { ok = false; break; } H.push(h); } if (!ok) continue; const S = [...H].sort((a, b) => a - b), mid = S[S.length >> 1]; if (S.at(-1) - mid > Z.bache || mid - S[0] > Z.bache) continue;
       for (let a = .6 - Z.tras; ok && a <= Z.del - .6; a += Math.min(1.75, Z.del / 2)) if (this.tapado(X + fx * a, Y + fz * a, Z.medio + .45)) ok = false; if (!ok) continue; let tapa = 0; for (const u of [-.62, -.31, 0, .31, .62]) for (let a = Z.del * u, l = .25; l < e - Z.medio * .8; l += .22) { const h = this.alto(M, X + fx * a - fz * side * (l - e), Y + fz * a + fx * side * (l - e)); if (h - p.y > 1.15) { tapa += .6; break; } } /* un cartel o un muro delante: desde la pista no se vería */ const n = n0 + tapa * 14; if (n >= nota) continue; const o = T.project(X, Y, -1, this.pr); if (Math.abs(o.lat) < T.edge(o.i, Math.sign(o.lat) || 1) + Math.min(.9, Z.medio + .15)) continue;
-      const eje = Z.del * .44, f = this.alto(M, X + fx * eje, Y + fz * eje), r = this.alto(M, X - fx * eje, Y - fz * eje); nota = n; best = { x: X, z: Y, Z, y: (f + r) / 2, fx, fz, pitch: Math.atan2(f - r, eje * 2), s, lat, side, i, tapa };
+      const eje = Z.del * .44, f = this.alto(M, X + fx * eje, Y + fz * eje), r = this.alto(M, X - fx * eje, Y - fz * eje); nota = n; best = { n, x: X, z: Y, Z, y: (f + r) / 2, fx, fz, pitch: Math.atan2(f - r, eje * 2), s, lat, side, i, tapa };
     } return best;
   }
   /** ¿No se está viendo ese punto? Nadie aparece ni desaparece delante de tus ojos. */
@@ -127,7 +127,7 @@ export class Asistencia3D {
 
   update(dt, cam) {
     const R = this.R, A = R?.averias; if (!A) return; this.eye = cam.position; if (!cam.isCamera) return; _f.setFromProjectionMatrix(_g.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); this.unaFoto = this.unaBusca = false; this.avisos(A); this.t = (this.t || 0) + dt;
-    const ph = this.t * 2.6 % 1; for (const v of this.coches) if (v.de) { const far = v.G.position.distanceToSquared(cam.position) > 700 * 700; v.G.visible = !far; const e = v.k === 'ambulancia' ? 0 : .3, u = (ph + e) % 1; v.L[0].visible = u < .12 || u > .2 && u < .32; v.L[1].visible = u > .5 && u < .62 || u > .7 && u < .82; }
+    const ph = this.t * 2.6 % 1; for (const v of this.coches) if (v.de) { const far = v.G.position.distanceToSquared(cam.position) > 700 * 700; v.G.visible = !far; const e = v.k === 'ambulancia' || v.k === 'moto' ? 0 : .3, u = (ph + e) % 1; const A = u < .12 || u > .2 && u < .32, B = u > .5 && u < .62 || u > .7 && u < .82; v.L.forEach((l, i) => { l.visible = i % 2 ? B : A; }); }
     const cuenta = { medico: 0, mecanico: 0, pista: 0, cepillo: 0, pala: 0, extintor: 0, llave: 0 }; let n = 0; for (const z of A.zonas) z.dentro = 0; for (const p of this.gente) if (p.de && Math.abs(p.lat) < R.T.w[R.T.at(p.s).i] + .2) p.de.z.dentro++; for (const p of this.gente) { if (!p.de) continue; this.manda(p, dt); this.golpe(p); if (!p.de || (p.x - cam.position.x) ** 2 + (p.z - cam.position.z) ** 2 > 260 * 260) continue; this.dibuja(p, n++, cuenta); if (p.pose === 'extintor' && p.de.coche && R.t - p.de.t < 75) { let k = 26 * dt; while (k > 0 && Math.random() < k) { const c = Math.cos(p.th), s = Math.sin(p.th); this.fx.puff(p.x + c * .8, p.y + .85, p.z + s * .8, c * 3.2, s * 3.2, PUFF.steam, .34, .55); k--; } } if (p.pose === 'barre' && Math.random() < dt * 5) this.fx.puff(p.x + Math.cos(p.th) * .8, p.y + .08, p.z + Math.sin(p.th) * .8, 0, 0, PUFF.dirt, .12, .6); }
     for (const [k, o] of [...Object.entries(this.T3), ...Object.entries(this.C3)]) { o.count = cuenta[k]; o.visible = o.count > 0; if (o.visible) o.instanceMatrix.needsUpdate = true; } for (const k in this.H3) { const o = this.H3[k]; o.count = n * 2; o.visible = n > 0; if (n) { o.instanceMatrix.needsUpdate = true; o.instanceColor.needsUpdate = true; } }
   }

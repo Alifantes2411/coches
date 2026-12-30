@@ -7,6 +7,7 @@ export const TALLA = {
   grua: { del: 2.05, tras: 2.0, medio: .8, bache: .4, e: [1.12, 1.5, 2, 2.8, 3.8, 5.2, 7, 9], luz: [[.92, 1.92, .28, .62]] },
   moto: { del: 1.25, tras: 1.25, medio: .5, bache: .3, e: [.78, 1.05, 1.4, 1.9, 2.6, 3.6, 5, 7], luz: [[-.98, 1.42, .13, .34], [.70, .92, .17, .26]] },
 };
+TALLA.ambulancia = TALLA.asistencia = TALLA.furgon;
 /** Qué se manda si no cabe lo de siempre. */
 export const CHICA = { ambulancia: 'moto', asistencia: 'grua' };
 
