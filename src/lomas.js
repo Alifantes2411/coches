@@ -23,9 +23,22 @@ export function planLomas(T, TH) {
     if (o.lado && k > 0) { let g = 1e12, l = 0; for (const p of o.D) { const d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < g) { g = d; l = (x - p[0]) * p[2] + (z - p[1]) * p[3]; } } g = Math.sqrt(g); k *= ss(T.half + 2, T.half + 44, g) * ss(0, .6, o.lado * l / (g + .01)); }
     return k;
   }
-  return { L, pon, claro, peso, mar, boxes,
+  // ---------- el relieve del campo: colinas junto a la pista y sierras más altas detrás; en el desierto, dunas ----------
+  // Se guarda en una rejilla de 8 m que se rellena según se pide: la cuenta mira todo el trazado y todo lo que hay puesto.
+  const ESC = TH.zone?.scene || '', dunas = !!TH.sand && /desierto/.test(ESC), [h0, h1] = TH.hills || [0, 0], cerca = dunas ? 21 : clamp(h0 * .95, 21, 54), lejos = dunas ? 46 : clamp(h1 * .26, 64, 190) * (/sabana/.test(ESC) ? .7 : 1), PASO = 8, celdas = new Map(); let ocupa = null;
+  const suave = (x, z) => vn(x, z) * .62 + vn(x * 2.1 + 7, z * 2.1 + 3) * .27 + vn(x * 4.3 + 1, z * 4.3 + 8) * .11, cresta = n => { const k = 1 - Math.abs(2 * n - 1); return k * k; };
+  function campo(x, z) {
+    const m = mar(z) * boxes(x, z); if (m <= 0) return 0; const d = claro(x, z); if (d < 7) return 0; let k = m; for (const [a, b, r] of ocupa) { const dx = a - x, dz = b - z, R = r + 34; if (dx * dx + dz * dz < R * R) { k *= ss(r + 1, R, Math.sqrt(dx * dx + dz * dz)); if (k <= 0) break; } }
+    const sierra = lejos * ss(80, 440, d) * (dunas ? cresta(suave(x * .0045 + 3, z * .0062 + 1)) : ss(.30, .82, suave(x * .0034 + 11, z * .0034 + 4)) * .75 + .35 * cresta(suave(x * .0052 + 2, z * .0052)));
+    if (k <= 0) return 0; const loma = cerca * ss(6, 74, d) * (dunas ? cresta(suave(x * .0095 + z * .003, z * .013 + 5)) : ss(.31, .70, suave(x * .0088 + 21, z * .0088 + 13)) + .16 * suave(x * .03, z * .03 + 2)); return (loma + sierra) * k;
+  }
+  const nudo = (i, j) => { const q = i * 65536 + j; let v = celdas.get(q); if (v === undefined) celdas.set(q, v = campo(i * PASO, j * PASO)); return v; };
+  const relieve = (x, z) => { if (!ocupa) return 0; const u = x / PASO, v = z / PASO, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j; return (nudo(i, j) * (1 - a) + nudo(i + 1, j) * a) * (1 - b) + (nudo(i, j + 1) * (1 - a) + nudo(i + 1, j + 1) * a) * b; };
+  return { L, pon, claro, peso, mar, boxes, relieve,
+    /** Se llama cuando ya está decidido dónde va todo: a partir de ahí el terreno tiene colinas, menos donde `kept` guarda sitio. */
+    ondula(kept) { ocupa = [...kept, ...gradas]; celdas.clear(); },
     /** La altura del terreno con los montes encima. */
-    alza(x, z, h) { for (const o of L) { const k = peso(o, x, z); if (k <= 0) continue; const n = vn(x * .013 + 5, z * .013) * .6 + vn(x * .031, z * .031 + 9) * .28 + vn(x * .08 + 3, z * .08) * .12, t = o.cota === undefined ? h + o.A * k * (.70 + .62 * n) : h + Math.max(0, o.cota - h) * k * (1 + .22 * n); if (t > h) h = t; } return h; },
+    alza(x, z, h) { h += relieve(x, z); for (const o of L) { const k = peso(o, x, z); if (k <= 0) continue; const n = vn(x * .013 + 5, z * .013) * .6 + vn(x * .031, z * .031 + 9) * .28 + vn(x * .08 + 3, z * .08) * .12, t = o.cota === undefined ? h + o.A * k * (.70 + .62 * n) : h + Math.max(0, o.cota - h) * k * (1 + .22 * n); if (t > h) h = t; } return h; },
     /** Sitios para árboles en las laderas, con la espesura de cada circuito. */
     arboles(R, vale) { const out = []; for (const o of L) { const n = Math.min(260, (TH.trees || 0) * .085 * (o.ra * o.rl) / 24000 + 5) | 0; for (let t = 0, q = 0; q < n && t < n * 5; t++) { const a = R() * 6.283, r = Math.sqrt(R()) * .95, u = Math.cos(a) * r * o.ra, v = Math.sin(a) * r * o.rl, x = o.x + u * o.ux - v * o.uz, z = o.z + u * o.uz + v * o.ux; if (peso(o, x, z) < .06 || vn(x * .03 + 40, z * .03) < .34 || !vale(x, z)) continue; out.push([x, z, 0]); q++; } } return out; } };
 }
