@@ -61,6 +61,8 @@ Estado: ⬜ por hacer · 🔧 en marcha · 🧪 programado y probado, sale en la
 | 54 | Carreras cuyo premio es un coche, de serie o tuneado | complejo | ✅ 1.19.0 |
 | 55 | Hasta ocho patrocinadores con pegatinas, logotipos, anuncios y vinilos | complejo | ✅ 1.19.0 |
 | 56 | Reparar en mitad de un torneo y antes de cada carrera, con un menú más claro | medio | ✅ 1.19.1 |
+| 57 | 20 patrocinadores más, objetivos conseguidos y perdidos a la vista, y final de torneo más vistoso | medio | ✅ 1.19.1 |
+| 58 | Todas las carreras de la semana se disputan, y récords más difíciles según la dificultad | medio | ✅ 1.19.1 |
 | 3D-1 | Piloto de 3 coches rehechos en Blender: el doble de polígonos o más, texturas de verdad, puertas, capó y portón que se abren, y deformación según el golpe | modelos 3D | ✅ 1.17.0 |
 | 3D-2 | Los otros 125 coches, en lotes y con registro de errores. Los 128 ocupan 117 MB; el tope eran 400 | modelos 3D | ✅ 1.17.0 |
 | 3D-3 | Meter los coches nuevos y su destrucción en el juego | modelos 3D | ✅ 1.17.0 |
