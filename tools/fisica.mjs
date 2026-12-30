@@ -1,7 +1,7 @@
 // Fichas de física de los coches inventados, sacadas de su forma y de su motor (inventados/datos.js y cuerpos.js):  node tools/run.mjs fisica
 // Escribe engine/data/cars/inventados.json. El 0-100 y la punta que enseña el juego se miden aquí, conduciendo cada coche en el banco.
 import fs from 'node:fs';
-import { CARS as DB, vehicleAssists } from '../engine/index.ts';
+import { CARS as DB, COMPONENTS, vehicleAssists } from '../engine/index.ts';
 import { rig } from '../engine/tests/rig.ts';
 import { timeBetween } from '../engine/telemetry/metrics.ts';
 import { CARS } from '../src/cars/inventados/datos.js';
@@ -10,6 +10,8 @@ const c = (v, a, b) => Math.max(a, Math.min(b, v)), r = (v, d = 0) => +v.toFixed
 const MASS = { urbano: 935, kei: 850, compacto: 1235, tres: 1175, berlina: 1430, familiar: 1500, coupe: 1290, muscular: 1580, central: 1330, suv: 1410, gransuv: 1930, todoterreno: 1780, pickup: 1880, camperita: 1090, monovolumen: 1440, clasico: 845 };
 const CD = { urbano: .33, kei: .36, compacto: .31, tres: .32, berlina: .28, familiar: .30, coupe: .31, muscular: .37, central: .32, suv: .34, gransuv: .36, todoterreno: .45, pickup: .41, camperita: .39, monovolumen: .32, clasico: .42 };
 const ENGINE = { a: 'NA_Economy_8v_16v', v: 'NA_HighRev_VVL', m: 'NA_Large_V6_V8', t: 'Turbo_Modern_TwinScroll', o: 'Turbo_OldSchool_Lag', d: 'Diesel_Turbo', h: 'Hybrid_HEV_PHEV', e: 'Electric_EV_Single', E: 'Electric_EV_Dual' };
+/** Por cuánto multiplica los CV de un motor sin turbo el juego entero de piezas de carreras: de aquí sale lo que cunden en los que tienen que llegar a unos CV justos (`llega`). */
+const ALL = ['AirFilter_Carbon', 'Exhaust_Race', 'Camshaft_Race', 'ECU_Race_Stage3', 'Internals_Race', 'Intercooler_Race'].reduce((m, id) => m * (1 + (COMPONENTS[id].powerGain?.turbo ?? 0)), COMPONENTS.Turbo_Kit_Race.powerFactor);
 const HIGH = ['suv', 'gransuv', 'todoterreno', 'pickup', 'camperita'], out = {};
 for (const q of CARS) {
   const b = { ...BODY[q.body], ...q.g }, base = BODY[q.body], { k, l, hp, drive } = q.motor, ev = k === 'e' || k === 'E', y = q.year, old = y < 1985, small = q.body === 'clasico', off = HIGH.includes(q.body), sport = ['coupe', 'central', 'muscular'].includes(q.body) || hp / MASS[q.body] > .125;
@@ -23,7 +25,7 @@ for (const q of CARS) {
   const suspension = sport && (!old || hp >= 280) ? 'Susp_OEM_Sport' : 'Susp_Comfort_Soft', tyres = off && b.R > .37 || q.id === 'vinterled' ? 'Tire_AllSeason' : hp >= 150 && !old || hp >= 240 ? 'Tire_Sport_Street' : hp < 62 && !old ? 'Tire_Eco_Hard' : 'Tire_Comfort_Standard', brakes = hp >= 235 && !old ? 'Brakes_Sport_Slotted' : hp < 90 || y < 1996 && hp < 130 ? 'Brakes_DrumRear_Stock' : 'Brakes_Disc_OEM';
   out[q.id] = { id: q.id, name: q.name, version: ev ? `Eléctrico ${hp} CV` : `${l.toFixed(1)} ${{ a: 'gasolina', v: 'de altas vueltas', m: l > 4.2 ? 'V8' : l > 2.9 ? 'V6' : 'gasolina', t: 'turbo', o: 'turbo', d: 'diésel', h: 'híbrido' }[k]}${drive === 'AWD' ? ' 4x4' : ''}`, year: y, sources: [], real: { zeroToHundred: 0, topSpeed: 0 }, mass, frontWeight: front, cgHeight: r(cg, 3), wheelbase: b.wb, dimensions: { length: b.len, width: r(W2, 3), height: r(H, 3) }, front: axle(1), rear: axle(0),
     stock: { engine: ENGINE[k], gearbox: ev ? 'Gearbox_EV_Direct' : n === 5 ? 'Gearbox_5MT_Stock' : 'Gearbox_6MT_Stock', differential: drive === 'AWD' || hp >= 215 ? 'Diff_Helical_Torsen' : 'Diff_Open_Stock', suspension, tyres, brakes },
-    engine: { baseHorsepower: hp, baseTorqueNm: nm, displacementL: ev ? 0 : l, ...(ev ? { peakTorqueRpm: 100, peakPowerRpm: hpRpm } : { peakTorqueRpm: Math.min(nmRpm, hpRpm - 800), peakPowerRpm: hpRpm, limiterRpm: cut, idleRpm: k === 'd' ? 800 : k === 'm' ? 700 : 820, ...(k === 'o' || hp > 180 ? { launchRpm: k === 'm' ? 2000 : 2800 } : {}) }) },
+    engine: { baseHorsepower: hp, baseTorqueNm: nm, displacementL: ev ? 0 : l, ...(q.llega ? { tuningExponent: r(Math.log(q.llega / hp) / Math.log(ALL), 5) } : {}), ...(ev ? { peakTorqueRpm: 100, peakPowerRpm: hpRpm } : { peakTorqueRpm: Math.min(nmRpm, hpRpm - 800), peakPowerRpm: hpRpm, limiterRpm: cut, idleRpm: k === 'd' ? 800 : k === 'm' ? 700 : 820, ...(k === 'o' || hp > 180 ? { launchRpm: k === 'm' ? 2000 : 2800 } : {}) }) },
     gearbox: { kmhPer1000: kmh, reverse: 15 }, drive, ...(drive === 'AWD' ? { frontSplit: off ? .5 : .47 } : {}), aids: { abs: y >= 1998 || hp >= 200 && y >= 1990, tractionControl: y >= 2005, stabilityControl: y >= 2009 }, brakes: { frontBias: q.body === 'central' ? .60 : .67, handbrake: 3000 }, steering: { lockDeg: 35, ackermann: .6 }, aero: { cd, frontalArea: area, clFront: -.04, clRear: sport ? -.09 : -.06, dragHeight: r(.55 + b.cy * .5, 2) } };
 }
 const only = process.argv[2]?.split(','), T0 = Date.now(), bad = []; let i = 0;

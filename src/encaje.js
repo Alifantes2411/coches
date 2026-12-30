@@ -109,6 +109,8 @@ export const NO_ENCAJA = {
   zirkelsturm: { front: 'bhondo bcolmillos bmuro bmandibula bgranturismo', rear: 'tubos', lights: 'dos' },
   cometa: { front: 'bhondo bcolmillos bmuro bmandibula bgranturismo', rear: 'tubos', hood: 'pasadores', lights: 'cuatro seis' },
   goshawk: { front: 'bhondo bcolmillos bmuro bmandibula bgranturismo', rear: 'besquinazos', spoiler: 'cola techo curvo marco tramo gt calado evo cuello cisne chapa' },
+  fandango: { lights: 'cuatro' },
+  calanda: { rear: 'tomas', lights: 'cuatro' },
   c3: { hood: 'nervio toma doble pasadores espina uve naca tomaalta' },
   p206: { hood: 'nervio toma espina uve ventanas tomaalta' },
   clio: { spoiler: 'bajo ranura biplano gigante' },
@@ -216,6 +218,8 @@ export const BAJAS = {
   cometa: { front: { labio: 66, splitter: 59, aletines: 66, carrera: 59, pisos: 62, pala: 97, esquinas: 94, cuchillas: 97, tomas: 88, rejilla: 88, branquias: 88, tierra: 90, resistencia: 94, circuito: 94 }, skirts: { estribo: 99, faldillas: 85, bhondo: 88, bescalon: 88, bcuna: 88, bala: 88, branurado: 88 }, rear: { difusor: 98, competicion: 98, cuchillas: 100, tuneles: 100 } },
   ryujin: { front: { splitter: 104, carrera: 104, pisos: 107, bhondo: 82, bcolmillos: 82, bmuro: 88, bmandibula: 82, bgranturismo: 88 }, skirts: { faldillas: 85, bhondo: 88, bescalon: 88, bcuna: 88, bala: 91, branurado: 88 } },
   goshawk: { front: { labio: 90, splitter: 83, aletines: 90, carrera: 83, pisos: 86 }, skirts: { faldillas: 85, bhondo: 88, bescalon: 88, bcuna: 88, bala: 88, branurado: 88 }, rear: { difusor: 98, competicion: 98, cuchillas: 100, tuneles: 100 } },
+  fandango: { front: { bhondo: 82, bcolmillos: 82, bmuro: 88, bmandibula: 82, bgranturismo: 88 }, skirts: { faldillas: 94, bescalon: 104, bcuna: 94 } },
+  calanda: { front: { bhondo: 105, bcolmillos: 92, bmuro: 104, bmandibula: 100 }, skirts: { faldillas: 99, bescalon: 109, bcuna: 99 } },
   c3: { skirts: { faldillas: 87, bhondo: 107, bescalon: 97, bcuna: 88, branurado: 104 } },
   p206: { front: { bhondo: 93, bcolmillos: 82, bmuro: 92, bmandibula: 88, bgranturismo: 104 }, skirts: { faldillas: 87, bhondo: 107, bescalon: 97, bcuna: 88, branurado: 104 } },
 };

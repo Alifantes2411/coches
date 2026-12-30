@@ -31,15 +31,15 @@ function peaks(shape: Curve): [number, number] {
 export function engineSpec(c: CarData, set: PartSet): EngineSpec {
   const a = set.engine, e = c.engine, kit = set.turbo.torqueCurvePoints, kind = kit ? 'turbo' : a.aspiration;
   const upgrades = [set.airFilter, set.exhaust, set.ecu, set.internals, set.camshaft, set.cooling], electric = a.aspiration === 'electric';
-  const gain = (k: 'powerGain' | 'torqueGain'): number => upgrades.reduce((m, u) => m * (1 + (u[k]?.[kind] ?? 0)), 1);
-  const hp = e.baseHorsepower * gain('powerGain') * (set.turbo.powerFactor ?? 1);
+  const gain = (k: 'powerGain' | 'torqueGain'): number => upgrades.reduce((m, u) => m * (1 + (u[k]?.[kind] ?? 0)), 1), room = e.tuningExponent ?? 1; // lo que cunden las mejoras en este motor
+  const hp = e.baseHorsepower * (gain('powerGain') * (set.turbo.powerFactor ?? 1)) ** room;
   const shape = new Curve(kit ?? a.torqueCurvePoints), [xT, xP] = peaks(shape);
   const baseLimiter = e.limiterRpm ?? a.redlineRPM, shift = (set.exhaust.peakShiftRpm ?? 0) + (set.camshaft.peakShiftRpm ?? 0), extra = (set.ecu.redlineShiftRpm ?? 0) + (set.internals.redlineShiftRpm ?? 0), limiterRpm = baseLimiter + extra;
   const own = kit ? undefined : e; // un kit de turbo impone su propia forma
   const peakPowerRpm = Math.min(limiterRpm * 0.97, (own?.peakPowerRpm ?? (electric ? K.hpPerNmRpm * e.baseHorsepower / e.baseTorqueNm : xP * baseLimiter)) + shift + extra * 0.6);
   const peakTorqueRpm = electric ? peakPowerRpm : Math.min(peakPowerRpm * 0.97, (own?.peakTorqueRpm ?? xT * baseLimiter) + shift);
   const atPower = K.hpPerNmRpm * hp / peakPowerRpm; // N·m en el régimen de potencia máxima
-  const nm = Math.max(e.baseTorqueNm * gain('torqueGain') * (set.turbo.torqueFactor ?? 1), atPower), yP = shape.at(xP);
+  const nm = Math.max(e.baseTorqueNm * (gain('torqueGain') * (set.turbo.torqueFactor ?? 1)) ** room, atPower), yP = shape.at(xP);
   const at = (rpm: number): number => {
     if (rpm <= peakTorqueRpm) return Math.min(nm * shape.at(rpm / peakTorqueRpm * xT), K.hpPerNmRpm * hp / Math.max(1, rpm)); // la meseta acaba donde se llega a la potencia
     if (rpm <= peakPowerRpm) {

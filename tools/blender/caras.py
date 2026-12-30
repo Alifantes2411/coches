@@ -162,3 +162,6 @@ C('bochorno', ('rombo', .52, 1.60, .60, .900, 3, .007), [T(corazon(.34, .08, .36
 # ================================================================ LOS SEIS DE LA 1.18.2 · la cara y la zaga salen de su ficha (`f` en nuevos.js, por identidad.py); aquí solo los pliegues
 for _id, _lado, _capo in (('ukkonen', 'filo', 'musculo'), ('moncayo', 'pala', 'ancho'), ('zirkelsturm', 'cadera', 'ancho'), ('cometa', 'toma', 'afilado'), ('ryujin', 'bisel', 'musculo'), ('goshawk', 'cadera', 'uve')):
     C(_id, None, [], None, _lado, _capo)
+# ================================================================ LOS DOS DE LA 1.19.3 · igual que los seis
+for _id, _lado, _capo in (('fandango', 'filo', 'afilado'), ('calanda', 'cuña', 'uve')):
+    C(_id, None, [], None, _lado, _capo)
