@@ -1,7 +1,8 @@
 // Pruebas de las caras y la ropa de los pilotos: que se guarden bien, que las partidas viejas se abran, que cada rival tenga siempre la suya y que ninguna salga rota. node tools/run.mjs caras
-import { GARB, TINTS, cleanGarb, garbCode, garbFor, garbFrom, garbOf } from '../src/equipacion.js';
+import { GARB, TINTS, caraDeStaff, garbStaff, cleanGarb, garbCode, garbFor, garbFrom, garbOf } from '../src/equipacion.js';
 import * as R from '../src/rasgos.js';
 import { ESTILO } from '../src/pelo.js';
+import { FIJOS, SITIO_DE, cuadrilla } from '../src/equipo-boxes.js';
 import { newWorld } from '../src/mundo.js';
 let bad = 0; const ok = (t, c, x = '') => { if (!c) bad++; console.log(c ? 'ok   ' : 'FALLO', t, x); };
 const N = Object.keys({ es: 1, ke: 1, jp: 1, se: 1, mx: 1, th: 1, br: 1, ae: 1 }), caras = []; for (let i = 0; i < 600; i++) caras.push(R.caraAlAzar({ nat: N[i % 8], sex: i % 3 ? 'h' : 'm', edad: 18 + i % 40, r: R.dados(i), extra: true }));
@@ -17,4 +18,12 @@ const mia = { ...vieja, cara: caras[4], ropa: 'cuero', pantalon: 'cargo', calzad
 const W = newWorld(9), G = W.ps.map(p => garbFor(p)), otra = W.ps.map(p => garbFor({ ...p, a: p.a + 15 })); ok('cada rival tiene su propia cara', new Set(G.map(q => q.cara)).size > W.ps.length * .99, W.ps.length); ok('y siempre la misma', W.ps.every((p, i) => garbCode(garbFor(p)) === garbCode(G[i])));
 ok('envejecen sin dejar de ser ellos', G.every((q, i) => { const a = R.rasgosDe(q.cara), b = R.rasgosDe(otra[i].cara); return a.narAncho === b.narAncho && a.piel === b.piel && a.peinado === b.peinado && b.edad >= a.edad; }) && G.some((q, i) => R.rasgosDe(q.cara).edad < R.rasgosDe(otra[i].cara).edad));
 for (const k of ['ropa', 'suit', 'art', 'helmet', 'pantalon', 'dibujo']) { const n = new Set(G.map(q => q[k])).size; if (n < GARB[k].length * .7) ok('variedad de ' + k, false, n); } ok('visten de todo', true); ok('hay color para cada cosa', G.every(q => TINTS.every(t => /^#[0-9a-f]{6}$/.test(q[t[0]]))));
+// 1.20.1: más rasgos sin tocar las caras de antes, y la gente del equipo con la suya
+{ let h = 5381; for (const nat of ['es', 'ke', 'jp', 'se', 'us', 'br']) for (const sex of 'hm') for (let i = 0; i < 40; i++) for (const x of R.caraAlAzar({ nat, sex, edad: 24, tipica: true, r: R.dados(i) }).slice(0, 71)) h = Math.imul(h, 33) ^ x.charCodeAt(0); ok('la cara de salida es la misma que en la 1.20.0', h >>> 0 === 710274266, h >>> 0); }
+for (const e of R.PEINADOS) { const c = R.pone(caras[4], 'peinado', e[0]), g = garbOf('es', cleanGarb({ ...mia, cara: c })); if (R.rasgosDe(garbFrom('es', garbCode(g)).cara).peinado !== e[0]) ok('el peinado se guarda: ' + e[0], false); } ok('los ' + R.PEINADOS.length + ' peinados se guardan y vuelven', R.PEINADOS.length >= 42);
+{ const firma = {}; for (const g of G) { const q = R.rasgosDe(g.cara), k = [q.peinado, q.pelo, q.barba, q.piel].map(v => typeof v === 'number' ? Math.round(v * 4) : v).join(); firma[k] = (firma[k] || 0) + 1; } const v = Object.values(firma), top = Math.max(...v); ok('nadie se repite mucho: mismo peinado, color, barba y piel', v.length > W.ps.length * .6 && top < W.ps.length * .02, `${v.length} de ${W.ps.length}, la que más ${top}`); }
+{ const P = Object.keys(SITIO_DE).map((role, i) => ({ role, f: ['Ana', 'Luis', 'Sophie', 'Kenji'][i % 4], l: 'Prueba' + i, n: N[i % 8], age: 30 + i, lv: 1 })), una = P.map(m => JSON.stringify(caraDeStaff(m)));
+  ok('cada empleado, siempre la misma cara', P.every((m, i) => JSON.stringify(caraDeStaff(JSON.parse(JSON.stringify({ ...m, lv: 4, mood: 3, pay: 900 })))) === una[i])); ok('y distinta de la de los demás', new Set([...una, ...FIJOS.map(m => JSON.stringify(caraDeStaff(m)))]).size === P.length + FIJOS.length);
+  ok('la foto de la ficha es la de boxes', P.every(m => garbStaff(m, mia, false).cara === caraDeStaff(m).cara && garbStaff(m, mia, true).cara === caraDeStaff(m).cara)); ok('ellas, sin barba en el equipo', [...P, ...FIJOS].map(caraDeStaff).every(q => q.sex !== 'm' || R.rasgosDe(q.cara).barba === 'no'));
+  const D = cuadrilla(P, 3); ok('cada puesto, en su sitio', new Set(Object.values(SITIO_DE)).size === P.length && P.every(m => D[SITIO_DE[m.role]] === m)); ok('sin contratar a nadie, también son diez distintos', [0, 1, 5, 11].every(n => new Set(cuadrilla([], n)).size === 10) && new Set(cuadrilla(null, 2)).size === 10); ok('dos equipos sin nadie no llevan a los mismos', cuadrilla([], 1)[0] !== cuadrilla([], 2)[0]); }
 console.log(bad ? `${bad} FALLOS` : 'TODO OK'); process.exitCode = bad ? 1 : 0;

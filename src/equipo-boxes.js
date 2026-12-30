@@ -1,10 +1,16 @@
 // El equipo en boxes: diez mecánicos en 3D que esperan al coche, lo levantan con los gatos, le quitan las ruedas con la pistola y le ponen otras, llenan el depósito, meten las manos en el motor o enderezan la chapa, y el jefe con el cartel que da la salida. Hacen lo que toque en cada parada y al ritmo de lo que dura (boxes.js). Solo se ve: la carrera no cuenta con ellos.
 import * as THREE from 'three';
-import { Pieza } from './circo.js'; import { canvasTex } from './textures.js'; import { Mecanico, materialMono } from './mecanico.js';
+import { Pieza } from './circo.js'; import { canvasTex } from './textures.js'; import { Mecanico, materialMono } from './mecanico.js'; import { caraDeStaff } from './equipacion.js'; import { preparaLigera } from './cabeza.js';
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), suave = (a, b, x) => { const t = clamp((x - a) / (b - a || 1e-6), 0, 1); return t * t * (3 - 2 * t); }, mez = (a, b, k) => a + (b - a) * k, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), EX = V(1, 0, 0), _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _p = V(), _v = V(), _m = new THREE.Matrix4();
 /** Segundos de cada paso del cambio de una rueda; si la parada es más corta, se encogen todos. Con arreglo de suspensión, lo que sobra se trabaja en el buje. */
 const PASOS = { afloja: .75, saca: 1.0, coge: .45, pone: 1.2, aprieta: .9 }, CAMBIO = Object.values(PASOS).reduce((a, b) => a + b), SUBE = .085, LEJOS = 170, FINA = 20;
 const N_RUEDA = 4, GATO_D = 4, GATO_T = 5, GASOLINA = 6, EXTINTOR = 7, JEFE = 8, CHAPA = 9, GENTE = 10;
+/** Dónde trabaja en la parada cada puesto del equipo contratado. */
+export const SITIO_DE = { jefe: JEFE, mecanico: CHAPA, ruedas: 0, prensa: 3, pista: GATO_D, ojeador: GATO_T, piezas: GASOLINA, coches: EXTINTOR };
+/** El resto de la cuadrilla: gente de toda la vida, siempre la misma. De aquí salen los que faltan en cada equipo. */
+export const FIJOS = [['Tomás', 'Rey', 'es'], ['Luca', 'Ferri', 'it'], ['Joana', 'Prata', 'pt'], ['Kwame', 'Otieno', 'ke'], ['Piet', 'Mulder', 'nl'], ['Mariana', 'Solís', 'mx'], ['Kenji', 'Mori', 'jp'], ['Aled', 'Price', 'gb'], ['Hamid', 'Ziani', 'ma'], ['Stig', 'Dahl', 'no'], ['Bruno', 'Lemos', 'br'], ['Nadia', 'Amrani', 'ma'], ['Otto', 'Kern', 'de'], ['Rhys', 'Cole', 'au'], ['Chai', 'Srisai', 'th'], ['Sipho', 'Dube', 'za'], ['Ingrid', 'Lund', 'se'], ['Mateo', 'Quispe', 'pe'], ['Janek', 'Wilk', 'pl'], ['Dae', 'Han', 'kr'], ['Fernanda', 'Rocha', 'br'], ['Marcus', 'Boyd', 'us'], ['Yannis', 'Petrou', 'gr'], ['Emre', 'Aksoy', 'tr'], ['Gaël', 'Morin', 'fr'], ['Rowan', 'Quinn', 'ie']].map(([f, l, n]) => ({ f, l, n }));
+/** Quién ocupa cada sitio: tus contratados, o los del rival, en el suyo; los demás, de los fijos. `num`: número del equipo, para que no salgan los mismos en todos. */
+export function cuadrilla(gente, num = 0) { const L = Array(GENTE).fill(null); for (const m of gente || []) if (SITIO_DE[m.role || m.k] !== undefined) L[SITIO_DE[m.role || m.k]] = m; let k = num * 7 % FIJOS.length; return L.map(m => m || FIJOS[k = (k + 1) % FIJOS.length]); }
 
 // ---------- herramientas ---------- la mano, en el origen; apuntan a +x
 const HIERRO = { r: .35, m: .85 }, GOMA = { r: .85, m: 0 }, CHISMES = {
@@ -22,6 +28,7 @@ const HIERRO = { r: .35, m: .85 }, GOMA = { r: .85, m: 0 }, CHISMES = {
     const eje = (pr, n, c, o) => { const g = new THREE.LatheGeometry(pr.map(p => new THREE.Vector2(...p)), n); g.rotateX(PI / 2); P.add(g, c, o); }; eje([[.055, -.02], [.142, -.02], [.145, -.016], [.145, -.012], [.055, -.012]], 36, '#8f9499', { r: .30, m: .95 }); eje([[.055, .004], [.145, .004], [.145, .008], [.142, .012], [.055, .012]], 36, '#a4a9ae', { r: .25, m: .95 }); eje([[.0, -.018], [.138, -.012], [.138, .004], [.0, .01]], 24, '#4b4a48', { r: .8, m: .6 }); eje([[.074, .010], [.074, .036], [.030, .042], [.028, .070], [0, .072]], 20, '#6f7478', { r: .4, m: .8 });
     for (let i = 0; i < 5; i++) { const a = i * PI * .4; P.bar([Math.cos(a) * .052, Math.sin(a) * .052, .03], [Math.cos(a) * .052, Math.sin(a) * .052, .078], .007, '#c9cdd2', { ...HIERRO, n: 7, cap: 1 }); } P.box(-.165, -.085, -.075, .075, -.045, .042, '#c3241d', { r: .3, b: .016, s: 2 }); P.bar([0, 0, -.02], [0, 0, -.28], .045, '#1d1e20', { r: .7, m: .5, n: 12 }); P.bar([.02, .04, -.12], [.03, .42, -.16], .034, '#d9a514', { r: .4, m: .3, n: 12 }); for (let i = 0; i < 6; i++) { const g = new THREE.TorusGeometry(.054, .008, 6, 16); g.rotateX(PI / 2); g.translate(.022 + i * .001, .16 + i * .035, -.135 - i * .003); P.add(g, '#b3161a', { r: .4, m: .3 }); } },
 };
+const deQuien = (R, c) => { const q = R.gente?.(c); return [q?.L, q?.num ?? c.idx]; };
 /** Copia de lo que se ve de un grupo del coche, para moverlo aparte: comparte mallas y materiales. */
 function copia(o) { o.updateWorldMatrix(true, true); const inv = new THREE.Matrix4().copy(o.matrixWorld).invert(), G = new THREE.Group(), anda = q => { if (!q.visible) return; if (q.isMesh && !(q.material.transparent && q.material.opacity < .05)) { const m = new THREE.Mesh(q.geometry, q.material); m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(inv, q.matrixWorld); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; G.add(m); } for (const k of q.children) anda(k); }; for (const k of o.children) anda(k); return G; }
 
@@ -38,6 +45,7 @@ class Equipo {
     this.deja(); this.c = c; this.R = R; const P = R.pits, Q = P.Q, k = c.car, s = k.spec, U = this.mono.userData.U, T = R.T, b = T.at((P.boxAt(c) + T.len) % T.len, Q.side * Q.box); this.base = { x: b.x, y: T.project(b.x, b.z, b.i).y + (Q.kerbside ? 0 : .02), z: b.z, th: Math.atan2(b.tz, b.tx) }; this.F = { ...this.base }; this.g = Q.side; this.libre = Math.max(1.5, Q.outer - Q.box - .3); this.rig = rigs?.[c.idx];
     const paint = new THREE.Color(k.tone || k.tinta || (k.paint?.color ? k.paint.color : '#22365c')), h = {}; paint.getHSL(h); if (h.l > .62) paint.setHSL(h.h, h.s, .55); U.uA.value.copy(paint).multiplyScalar(.85); const clara = h.l > .42 || h.h > .08 && h.h < .2 && h.s > .4; U.uB.value.set(clara ? '#15171b' : '#e4e6e2'); U.uC.value.set(h.s > .35 && (h.h < .06 || h.h > .94) ? '#f0b51c' : '#c8231c');
     { const g = this.cv.image.getContext('2d'), t = (c.driver?.short || 'BOXES').replace(/^\S\.\s*/, '').toUpperCase().slice(0, 14); g.clearRect(0, 0, 512, 256); g.fillStyle = clara ? '#15171b' : '#f3f4f0'; g.textAlign = 'center'; g.font = 'italic 900 92px "Arial Black",Arial'; g.fillText(t === 'TÚ' ? 'MI EQUIPO' : t, 256, 120, 490); g.font = '900 62px Arial'; g.fillText('RACING', 256, 208, 420); this.cv.needsUpdate = true; }
+    const tela = [U.uA.value, U.uB.value].map(c => '#' + c.getHexString()); this.gente = cuadrilla(...deQuien(this.R, c)); this.L.forEach((m, i) => m.persona(caraDeStaff(this.gente[i]), i === JEFE, tela));
     this.d = { morro: s.box?.[2] ?? 1.95, zaga: s.box?.[0] ?? -1.95, eje: s.axle, via: s.track, R: s.wheelR, w: s.tyreW || .2, W: c.v.sim.params.halfWidth }; this.aparta(true); this.fase = 'espera'; this.sube = [0, 0]; this.capo = 0; this.t = 0; this.tr = null; this.L.forEach((m, i) => { const q = this.espera(i), w = this.mundo(q[0], 0, q[1]); Object.assign(m, { rol: i, x: w.x, z: w.z, y: this.F.y, v: 0, carga: 0, anda: 0, llega: null, fin: false, th: this.F.th + q[2] }); m.pon(q[3] || 'pie', 1); });
   }
   deja() { this.quita(); this.aparta(false); if (this.c?.car) this.normal(); for (const m of this.L) m.ver(false); for (const k in this.C) for (const o of this.C[k]) o.visible = false; this.cartel.visible = this.tubo.visible = false; this.c = null; }
@@ -54,7 +62,7 @@ class Equipo {
   /** Dónde espera cada uno: a lo largo, a lo ancho, hacia dónde mira y cómo. */
   espera(i) {
     const { g, d } = this, w = g * Math.min(d.W + 1.25, this.libre), w2 = g * Math.min(d.W + 1.9, this.libre), al = -g * PI / 2; if (i < N_RUEDA) { const r = this.c.car.wheels[i], su = Math.sign(r.x), junto = Math.sign(r.z) === g; return junto ? [r.x, w, al, 'lista'] : [r.x + su * 1.05, w2, al, 'lista']; }
-    return { [GATO_D]: [d.morro + 1.9, w, PI + g * .5, 'lista'], [GATO_T]: [d.zaga - 1.5, w, g * -.4, 'lista'], [GASOLINA]: [-d.eje + .70, w2, al, 'pie'], [EXTINTOR]: [d.zaga - .2, w2, al, 'pie'], [JEFE]: [d.morro + .55, g * (d.W + .62), PI - g * .35, 'pie'], [CHAPA]: [.25, w2, al, 'pie'] }[i];
+    return { [GATO_D]: [d.morro + 1.9, w, PI + g * .5, 'lista'], [GATO_T]: [d.zaga - 1.5, w, g * -.4, 'lista'], [GASOLINA]: [-d.eje + .70, w2, al, 'pie'], [EXTINTOR]: [d.zaga - .95, w2, al, 'pie'], [JEFE]: [d.morro + .55, g * (d.W + .62), PI - g * .35, 'pie'], [CHAPA]: [.25, w2, al, 'pie'] }[i];
   }
   /** Lleva a uno hasta un punto del coche, rodeándolo si está al otro lado. Devuelve si ya ha llegado. */
   va(m, u, w, th, dt, corre) {
@@ -129,7 +137,7 @@ class Equipo {
 export class EquipoBoxes {
   constructor(scene, mat) { const geos = {}; for (const k in CHISMES) { const P = new Pieza(0); CHISMES[k](P); geos[k] = P.geo(); } this.E = [new Equipo(scene, mat, geos), new Equipo(scene, mat, geos)]; this.R = null; }
   /** El tuyo está en tu box toda la carrera; el otro va con el rival que pare más cerca. */
-  empieza(R, world, me) { this.para(); if (!R.pits) return; this.R = R; this.rigs = world.group.userData.surtidores; R.cuadrilla = world.group.userData.cuadrilla; this.world = world; if (me) { this.E[0].toma(me, R, this.rigs); this.E[0].mio = true; } }
+  empieza(R, world, me, gente) { this.para(); if (!R.pits) return; R.gente = gente; for (const c of R.cars) cuadrilla(...deQuien(R, c)).forEach((m, i) => { const q = caraDeStaff(m); preparaLigera(q.cara, q.sex, i !== JEFE); }); this.R = R; this.rigs = world.group.userData.surtidores; R.cuadrilla = world.group.userData.cuadrilla; this.world = world; if (me) { this.E[0].toma(me, R, this.rigs); this.E[0].mio = true; } }
   para() { for (const e of this.E) if (e.c) e.deja(); this.R = null; }
   /** ¿Merece la pena mirar tu parada? */
   trabaja(c) { const e = this.E[0]; return this.R && e.c === c && c.pit?.phase === 'stop' && c.pit.serve && c.pit.need > 2.2; }

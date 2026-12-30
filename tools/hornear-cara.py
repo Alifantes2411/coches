@@ -92,8 +92,13 @@ PAIR = {  # nombre: (carpeta/objetivo, menos, más)
   'mentonAncho': ('chin/chin-width', 'decr', 'incr'), 'mentonAlto': ('chin/chin-height', 'decr', 'incr'), 'mentonSale': ('chin/chin-prominent', 'decr', 'incr'), 'hoyuelo': ('chin/chin-cleft', 'decr', 'incr'), 'mandibula': ('chin/chin-bones', 'decr', 'incr'), 'mordida': ('chin/chin-prognathism', 'decr', 'incr'),
   'pomulos': ('cheek/l-cheek-bones', 'decr', 'incr'), 'mejillas': ('cheek/l-cheek-volume', 'decr', 'incr'), 'mejillaAlto': ('cheek/l-cheek-trans', 'down', 'up'), 'mejillaHueco': ('cheek/l-cheek-inner', 'decr', 'incr'),
   'orejaTam': ('ears/l-ear-scale', 'decr', 'incr'), 'orejaSale': ('ears/l-ear-wing', 'decr', 'incr'), 'lobulo': ('ears/l-ear-lobe', 'decr', 'incr'),
+  # las de la 1.20.1
+  'frenteBulto': ('forehead/forehead-nubian', 'decr', 'incr'), 'narGriega': ('nose/nose-greek', 'decr', 'incr'), 'narVuelo': ('nose/nose-flaring', 'decr', 'incr'), 'narMedia': ('nose/nose-width2', 'decr', 'incr'), 'narBase': ('nose/nose-base', 'down', 'up'), 'narTorcida': ('asym/asym-nose-3', 'l', 'r'),
+  'mandBaja': ('chin/chin-jaw-drop', 'decr', 'incr'), 'filtro': ('mouth/mouth-philtrum-volume', 'decr', 'incr'), 'labioInfAncho': ('mouth/mouth-lowerlip-width', 'decr', 'incr'), 'labioSupAncho': ('mouth/mouth-upperlip-width', 'decr', 'incr'),
+  'orejaAlto': ('ears/l-ear-scale-vert', 'decr', 'incr'), 'ojoEntra': ('eyes/l-eye-height1', 'decr', 'incr'), 'ojoSaleAlto': ('eyes/l-eye-height3', 'decr', 'incr'), 'parpadoCurva': ('eyes/l-eye-eyefold', 'concave', 'convex'),
 }
 SHAPE = {f'f_{k}': [f'head/head-{k}'] for k in ('oval', 'round', 'square', 'rectangular', 'triangular', 'invertedtriangular', 'diamond')}
+SHAPE.update({f'o_{k}': two(f'ears/l-ear-shape-{k}') for k in ('pointed', 'round', 'square', 'triangle')}); SHAPE['m_pico'] = ['chin/chin-triangle']
 ASYM = {f'a_{k}': [f'asym/asym-{k}'] for k in ('brown-1-l', 'brown-2-r', 'eye-3-l', 'eye-7-r', 'jaw-1-l', 'jaw-1-r', 'mouth-1-l', 'mouth-2-r', 'nose-1-l', 'nose-1-r', 'cheek-1-r')}
 FACE = {'e_risa': ['face:mouthSmileLeft', 'face:mouthSmileRight', 'face:cheekSquintLeft', 'face:cheekSquintRight'], 'e_parpado': ['face:eyeBlinkLeft', 'face:eyeBlinkRight'], 'e_ceno': ['face:browDownLeft', 'face:browDownRight'], 'e_cejas': ['face:browInnerUp', 'face:browOuterUpLeft', 'face:browOuterUpRight'], 'e_labios': ['face:mouthPressLeft', 'face:mouthPressRight'], 'e_boca': ['face:jawOpen']}
 ALL = dict(MACRO); ALL.update(SHAPE)
@@ -210,6 +215,10 @@ def brow(path, thick, dens, lng, mess):
     return np.asarray(im.filter(ImageFilter.GaussianBlur(1.1)).resize((512, 256), Image.LANCZOS), np.float32) / 255
 A1 = [(1.25, 3.85), (2.3, 4.05), (3.5, 4.25), (4.6, 4.08), (5.5, 3.5)]; ST = [(1.2, 3.9), (2.3, 3.98), (3.5, 4.02), (4.6, 3.88), (5.45, 3.5)]; HI = [(1.35, 3.82), (2.4, 4.08), (3.6, 4.42), (4.5, 4.22), (5.4, 3.5)]
 rows = [[brow(ST, .34, 820, .62, .16), brow(A1, .25, 620, .52, .10), brow(ST, .50, 1500, .74, .24)], [brow(HI, .17, 520, .42, .07), brow(A1, .30, 330, .55, .22), brow([(1.2, 3.75), (2.3, 4.0), (3.6, 4.28), (4.7, 4.15), (5.55, 3.65)], .36, 950, .62, .13)]]
+guarda, rng = rng, np.random.default_rng(1201)  # las seis nuevas, con sus propios dados: lo que viene después no cambia
+rows += [[brow([(1.3, 4.15), (2.4, 4.2), (3.6, 4.05), (4.7, 3.6), (5.5, 3.0)], .30, 700, .58, .14), brow([(1.2, 3.7), (2.6, 4.1), (3.9, 4.55), (4.6, 4.2), (5.3, 3.45)], .30, 900, .52, .08), brow([(1.5, 3.95), (2.3, 4.05), (3.1, 4.1), (3.8, 4.05), (4.5, 3.8)], .40, 760, .60, .20)],
+         [brow([(.62, 3.72), (1.6, 3.85), (3.2, 4.02), (4.6, 3.9), (5.5, 3.45)], .42, 1350, .70, .26), brow(A1, .34, 950, .56, .12), brow(ST, .44, 640, .85, .55)]]
+_g = np.linspace(.6, 6.6, 512); _y = np.linspace(5.4, 2.4, 256)[:, None]; rows[3][1] = rows[3][1] * np.clip(np.abs(_g[None] - 4.45 - (_y - 4.1) * .35) / .10 - .35, 0, 1); rng = guarda  # la del corte
 Image.fromarray((np.concatenate([np.stack(r, -1) for r in rows]) * 255).astype(np.uint8)).save(OUT + '-cejas.webp', quality=86, method=6)
 # mechones: cuatro tiras de pelo (R, cuánto tapa; G, claro u oscuro; B, altura), de la raíz, arriba, a la punta, abajo
 im = [Image.new('L', (1024, 1024)) for _ in range(2)]; dd_ = [ImageDraw.Draw(i) for i in im]
