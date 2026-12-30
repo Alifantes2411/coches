@@ -1,4 +1,5 @@
 // Escenario de un circuito: trazado, barreras, terreno, vegetación, gradas con público, boxes, publicidad y cielo.
+import { pilasDe } from './muro-ruedas.js'; import { Muro3D } from './muro-ruedas3d.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { KERB_PROFILE } from '../engine/index.ts';
@@ -88,7 +89,7 @@ export function buildWorld(T, renderer, skyTex, TH, kit) { const Z = TH.zone;
   }
   const people = [], city = STREET ? buildCity({ T, TH, G, height, ribbon, add, M, curveN, HALF, kit, folk: people, rio: RIO }) : null; if (city) { upd.push(city.update); M.city = city.ground; }
   // muros de neumáticos en el exterior de las frenadas fuertes
-  if (!STREET) { const g = new THREE.TorusGeometry(.24, .115, 8, 16), g2 = new THREE.TorusGeometry(.24, .122, 4, 8); g.rotateX(PI / 2); g2.rotateX(PI / 2); const L = []; for (let i = 0; i < N; i++) if (T.gravel[i] && !F[i]) { const s = T.gravel[i] === 1 ? -1 : 1, B = s < 0 ? T.bL : T.bR; if (B[i] < 20) continue; const n = curveN(i); for (let u = 0; u < 3; u++) { const f = u / 3 * T.ds; const l = s * (B[i] - (TH.barrier === 'muro' ? .92 : TH.barrier === 'madera' ? .60 : .56)); for (let h = 0; h < 4; h++) L.push([T.x[i] + n[0] * l + T.tx[i] * f, T.y[i] + .13 + h * .235, T.z[i] + n[1] * l + T.tz[i] * f, 0, 1.12, Math.floor(i / 3) % 2 ? '#b02020' : '#d8d8d4']); } } const I = inst(g, M.tyre, L, { shadow: false, cell: 45 }); upd.push(cam => { for (const o of I) o.geometry = o.boundingSphere.center.distanceTo(cam.position) - o.boundingSphere.radius < 38 ? g : g2; }); }
+  const pilas = pilasDe(T, TH.barrier === 'muro' ? .92 : TH.barrier === 'madera' ? .60 : .56); /* las dibuja Muro3D al final, con las de boxes */
 
   if (!STREET) Object.assign(gear, gearOf(T, TH, circus, height, PIT, RALLY));
   // ---------- terreno ----------
@@ -188,7 +189,7 @@ export function buildWorld(T, renderer, skyTex, TH, kit) { const Z = TH.zone;
     const cols = ['#a01716', '#123f7d', '#e0b008', '#0e5a37', '#e9eaea'], P = [], W2 = [], who = []; for (let q = 0; q < 12; q++) { if (PITS.pitch < 10.8 && q % 2) continue; const e = T.at(PITS.first - q * PITS.pitch, PIT * (PITS.outer + 6.4)), x = e.x, z = e.z, y = height(x, z), c = new THREE.Color(cols[q % 5]), r = new THREE.ConeGeometry(5.3, 1.5, 4, 1, true); r.rotateY(PI / 4); r.translate(x, y + 3.35, z); const v = new THREE.CylinderGeometry(5.3, 5.3, .45, 4, 1, true); v.rotateY(PI / 4); v.translate(x, y + 2.42, z); for (const g of [r.toNonIndexed(), v.toNonIndexed()]) { const C = []; for (let i = 0; i < g.attributes.position.count; i++) C.push(c.r, c.g, c.b); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); W2.push(g); } for (const a of [-3.7, 3.7]) for (const b of [-3.7, 3.7]) P.push(bar(V3(x + a, y - .4, z + b), V3(x + a, y + 2.3, z + b), .035)); for (let k = 0; k < 4; k++) who.push([x + (R() - .5) * 6, y - .04, z - 1 + (R() - .5) * 5, 1.85 + R() * .15, [0, 5, 21, 29, 47, 51, 55][R() * 7 | 0], PI + (R() - .5) * 2, R(), R()]); } group(W2, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75, side: THREE.DoubleSide })); group(P, M.post); crowd(G, who);
   }
   dest = main;
-  buildPits({ T, TH, G, M, add, inst, height, STREET, RALLY, FACE, people: folk });
+  buildPits({ T, TH, G, M, add, inst, height, STREET, RALLY, FACE, people: folk, pilas });
   // pórtico de salida con semáforo: celosía de tubo y rótulo
   const lights = []; { const gx = bx + 6, zL = -T.bL[0] - .6, zr = zR + .6, w = zr - zL, cz = (zr + zL) / 2, L = []; for (const z of [zL, zr]) { mb(1.6, .7, 1.6, gx, y0 + .15, z, M.concrete); for (const a of [-.32, .32]) for (const b of [-.32, .32]) L.push(bar(V3(gx + a, y0, z + b), V3(gx + a, y0 + 8.1, z + b), .045)); for (let k = 0; k < 11; k++) { const y = y0 + .5 + k * .7, d = k % 2 ? 1 : -1; for (const a of [-.32, .32]) { L.push(bar(V3(gx + a, y, z - .32 * d), V3(gx + a, y + .7, z + .32 * d), .022, 5)); L.push(bar(V3(gx - .32 * d, y, z + a), V3(gx + .32 * d, y + .7, z + a), .022, 5)); } } }
     for (const a of [-.32, .32]) for (const y of [6.0, 8.0]) L.push(bar(V3(gx + a, y0 + y, zL), V3(gx + a, y0 + y, zr), .045)); for (let k = 0, m = Math.round(w / 1.0); k < m; k++) for (const a of [-.32, .32]) L.push(bar(V3(gx + a, y0 + (k % 2 ? 6 : 8), zL + k * w / m), V3(gx + a, y0 + (k % 2 ? 8 : 6), zL + (k + 1) * w / m), .024, 5)); group(L, M.post);
@@ -236,6 +237,7 @@ export function buildWorld(T, renderer, skyTex, TH, kit) { const Z = TH.zone;
   const sky = makeSky(renderer, skyTex, SUN);
   let beam; if (TH.night) { beam = new THREE.SpotLight('#fff0d8', 0, 90, .36, 1, .8); G.add(beam, beam.target); } // faros del coche del jugador
   const casas = (Z?.homes || (pueblo?.list || []).map(q => [q[0], q[1], q[2]])).map(q => [q, Math.abs(T.project(q[0], q[1]).lat)]).sort((a, b) => a[1] - b[1]).map(q => q[0]);
-  return { vida, casas, group: G, sky: sky.cube, skyMat: sky.mat, skyScene: sky.scene, haze, lights, mats: M, tex: X, height, theme: TH, fine, city, beam, circus, board: circo.board, vivos: circo.vivos, update(cam, back) { VEG.uTime.value = performance.now() * .001 % 3600; for (const f of upd) f(cam, back); }, setQuality(q) { circo?.lean(!!q.lean); OJO.cerca = q.lean ? 45 : 60 + 35 * q.grass; city?.quality(q.city ?? 1); VEG.uGrass.value = 40 + 55 * q.grass; G.userData.grass.density(.35 + .65 * q.grass); },
+  const ruedas = new Muro3D(G, pilas, height);
+  return { vida, casas, ruedas, group: G, sky: sky.cube, skyMat: sky.mat, skyScene: sky.scene, haze, lights, mats: M, tex: X, height, theme: TH, fine, city, beam, circus, board: circo.board, vivos: circo.vivos, update(cam, back) { VEG.uTime.value = performance.now() * .001 % 3600; for (const f of upd) f(cam, back); }, setQuality(q) { circo?.lean(!!q.lean); OJO.cerca = q.lean ? 45 : 60 + 35 * q.grass; city?.quality(q.city ?? 1); VEG.uGrass.value = 40 + 55 * q.grass; G.userData.grass.density(.35 + .65 * q.grass); },
     obras, dispose() { G.removeFromParent(); city?.dispose(); const keep = new Set([...Object.values(X), ...Object.values(TEX)]); G.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m) { for (const k of ['map', 'normalMap']) if (m[k] && !keep.has(m[k]) && !m[k].userData.hold) m[k].dispose(); m.dispose(); } if (o.isInstancedMesh) o.dispose(); }); G.userData.boardTex?.dispose(); sky.dispose(); } };
 }

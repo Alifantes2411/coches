@@ -1,5 +1,5 @@
 // Averías de los rivales en plena carrera: coches que pierden aceite, revientan una rueda, rompen el motor o sueltan una pieza. Lleva lo que queda tirado en la pista, lo que le hace a quien lo pisa, cómo lo esquivan los demás y cuándo lo limpian los comisarios. Sin dependencias gráficas.
-import { newProjection } from '../engine/index.ts';
+import { newProjection } from '../engine/index.ts'; import { CIERRE, Cierres } from './cierres.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
 /** Lo que puede quedar tirado. r: radio que ocupa (m); alto: se le da con el morro y sale despedido; h: bulto que nota la rueda al pisarlo (m); dano: cambio de velocidad del golpe por cada m/s; susto: lo fácil que es perder el coche al darle deprisa; name: cómo se dice por la radio. */
 export const PIEZAS = {
@@ -15,7 +15,7 @@ export const RITMO = {
 };
 const SPOTS = 96, SUELTAS = 16, EMPEORA = 45;
 /** Segundos que tardan los comisarios en salir, y los que esperan como mucho si no deja de pasar gente. */
-const LIMPIA = [38, 110], GRUA = 28, GRUA_FUERA = 100; // la grúa corre menos prisa si el coche está del todo fuera de la calzada
+const LIMPIA = [38, 110], RECOGE = 10, /* a por las piezas del asfalto salen mucho antes que a tapar el aceite */ EMPUJE = { v: 1.6, giro: .55, ang: .62, fuera: 1.5 }, /* cómo empujan un coche: m/s, rad/s, cuánto lo cruzan y hasta dónde pasado el borde */ GRUA = 75, GRUA_FUERA = 100; // la grúa: si en ese tiempo no han podido empujarlo fuera de la calzada, se lo lleva de donde esté
 /** Parte de los reventones que se llevan también la llanta y la suspensión: con eso no se llega a boxes. Y daño de motor o de suspensión con el que un rival ya no puede seguir. */
 export const MUY_GRAVE = .3, SINIESTRO = .72;
 
@@ -24,7 +24,7 @@ export class Averias {
   constructor(R, seed = 1, n) {
     this.R = R; this.T = R.T; this.seed = seed >>> 0 || 1; this.manchas = []; this.piezas = []; this.zonas = []; this.log = []; this.celdas = Array.from({ length: Math.ceil(R.T.N / 8) + 1 }, () => []); this.v = 0; this.quien = 0; this.pr = newProjection(); this.j = { x: 0, y: 0, z: 0 }; this.b = { x: 0, y: 0, z: 0 };
     const km = R.laps * R.T.len / 1000, r = () => this.roll(); this.plan = []; const m = n ?? (R.cars.length < 5 ? 0 : (r() < .85 ? 1 : 0) + (km > 7 && r() < .5 ? 1 : 0) + (km > 16 && r() < .5 ? 1 : 0)); for (let i = 0; i < m; i++) this.plan.push(.13 + (i + r() * .8) / m * .62); // parte de la carrera en la que pasa cada una
-    R.world.ground.litter = this;
+    this.cierres = new Cierres(this); R.world.ground.litter = this;
   }
   roll() { this.seed = (this.seed + 0x6d2b79f5) >>> 0; let t = this.seed; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 2 ** 32; }
 
@@ -80,17 +80,17 @@ export class Averias {
 
   /** Mandos de quien se está retirando: se va a un lado y se para. Nada si sigue en carrera. */
   control(c, dt) {
-    const a = c.adios; if (!a || c.out) return null; a.t += dt; const v = c.v, T = this.T, sp = Math.max(2, v.vx), i = v.pr.i, B = (a.s > 0 ? T.bR : T.bL)[i], lat = a.s * Math.min(B - 1.35, T.w[i] + 1.9), q = T.at(v.pr.s + 6 + sp * .55, lat), dx = q.x - v.x, dz = q.z - v.z, ct = Math.cos(v.th), st = Math.sin(v.th), lx = ct * dx + st * dz, ly = -st * dx + ct * dz, lm = v.steerLimit(), delta = clamp(Math.atan(2 * v.p.L * ly / (lx * lx + ly * ly)), -lm, lm);
-    const there = Math.abs(v.pr.lat - lat) < 1, curva = Math.abs(T.k[(i + Math.round(25 / T.ds)) % T.N]) > .006, tv = there && !curva ? 0 : 13, e = tv - v.vx; if (v.speed < .7 && (there || a.t > 9) || a.t > 22) this.fuera(c);
+    const a = c.adios; if (!a || c.out && !(c.player && c.dq)) return null; a.t += dt; const v = c.v, T = this.T, sp = Math.max(2, v.vx), i = v.pr.i, B = (a.s > 0 ? T.bR : T.bL)[i], lat = a.s * Math.min(B - 1.35, T.w[i] + 1.9), q = T.at(v.pr.s + 6 + sp * .55, lat), dx = q.x - v.x, dz = q.z - v.z, ct = Math.cos(v.th), st = Math.sin(v.th), lx = ct * dx + st * dz, ly = -st * dx + ct * dz, lm = v.steerLimit(), delta = clamp(Math.atan(2 * v.p.L * ly / (lx * lx + ly * ly)), -lm, lm);
+    const there = Math.abs(v.pr.lat - lat) < 1, curva = Math.abs(T.k[(i + Math.round(25 / T.ds)) % T.N]) > .006, tv = there && !curva ? 0 : 13, e = tv - v.vx; if (v.speed < .7 && (there || a.t > 9) || a.t > 22) { if (!c.player) this.fuera(c); else a.t = Math.max(a.t, 30); }
     return { throttle: e > .5 && a.t < 16 ? .4 : 0, brake: e < 0 ? there ? .45 : clamp(-e * .03, .06, .3) : 0, delta };
   }
-  fuera(c) { const R = this.R; c.retired = c.out = c.done = true; c.place = R.cars.length - R.cars.filter(o => o !== c && o.retired).length; c.total = R.t; c.outAt = R.t; const z = this.zona('coche', c); z.L.push({ coche: c }); this.log.push({ k: 'fuera', c, z }); }
+  fuera(c) { const R = this.R; c.retired = c.out = c.done = true; c.place = R.cars.length - R.cars.filter(o => o !== c && o.retired).length + (c.dq ? .4 : 0); c.total = R.t; c.outAt = R.t; const z = this.zona('coche', c); z.L.push({ coche: c }); this.log.push({ k: 'fuera', c, z }); }
 
   // ---------- cada paso ----------
   step(dt) {
     const R = this.R; if (R.state !== 'race' && R.state !== 'end') return; const me = R.cars.find(c => c.player) || R.order?.[R.order.length >> 1], run = me ? me.v.prog / (R.laps * this.T.len) : 0; if (this.plan.length && R.state === 'race' && run > this.plan[0]) { const c = this.elige(me); if (c) { this.plan.shift(); let r = this.roll(), k = 0; while (k < TIPOS.length - 1 && (r -= TIPOS[k][1]) > 0) k++; this.rompe(c, TIPOS[k][0]); } }
     for (const c of R.cars) { const A = c.averia; if (A) this.sigue(c, A, dt); if (c.retired && !c.grua && R.t > c.outAt + (Math.abs(c.v.pr.lat) > this.T.w[c.v.pr.i] + .9 ? GRUA_FUERA : GRUA) && this.solos(c.v.pr.s, 130)) { c.grua = true; c.v.sim.absent = true; this.log.push({ k: 'grua', c }); } }
-    for (let i = this.piezas.length - 1; i >= 0; i--) this.rueda(this.piezas[i], dt); this.mide = (this.mide || 0) - dt; if (this.mide <= 0) { this.mide = .25; this.comisarios(); this.siniestros(); }
+    for (let i = this.piezas.length - 1; i >= 0; i--) this.rueda(this.piezas[i], dt); this.cierres.step(dt); for (const z of this.zonas) if (z.empuja) this.empuja(z, dt); this.mide = (this.mide || 0) - dt; if (this.mide <= 0) { this.mide = .25; this.comisarios(); this.siniestros(); }
   }
   /** Un rival que se ha destrozado el coche en un golpe no sigue: se aparta y abandona. */
   siniestros() { for (const c of this.R.cars) { if (c.player || c.done || c.out || c.adios || c.pit) continue; const d = c.v.sim.damage; if (Math.max(d.partLevel('engine'), d.partLevel('suspension')) < SINIESTRO) continue; if (c.averia) { if (!c.averia.grave) { c.averia.grave = true; this.retira(c); } } else this.rompe(c, 'golpe'); } }
@@ -117,21 +117,36 @@ export class Averias {
   }
   /** ¿No hay nadie en `d` metros a la redonda de ese punto de la pista? */
   solos(s, d) { const L = this.T.len; for (const c of this.R.cars) if (!c.out) { const g = Math.abs(((c.v.pr.s - s + L * 1.5) % L) - L / 2); if (g < d) return false; } return true; }
-  /** Salen a limpiar cuando hay hueco: se llevan las piezas y echan arena absorbente en el aceite. */
+  /** Salen a limpiar cuando no viene nadie: cierran medio carril con conos, trabajan dentro y lo abren al acabar. */
   comisarios() {
-    const R = this.R; for (const z of this.zonas) {
-      z.L = z.L.filter(q => !q.fuera && !(q.coche?.grua)); if (z.k === 'coche') { z.limpia = !z.L.length; continue; } const age = R.t - z.t, A = z.c.averia; if (z.limpia || age < LIMPIA[0] || A?.zona === z && A.t < A.fuga) { if (z.polvo && z.polvo < 1) this.empolva(z); continue; }
-      if (z.polvo) { this.empolva(z); continue; } let ok = true; for (const q of z.L) if (!this.solos(q.at, age > LIMPIA[1] ? 35 : 95)) { ok = false; break; } if (!ok) continue;
-      for (const q of z.L) if (q.K) { q.fuera = true; this.piezas.splice(this.piezas.indexOf(q), 1); this.log.push({ k: 'recoge', p: q }); } z.L = z.L.filter(q => !q.K); if (z.L.length) this.empolva(z); else this.acaba(z);
+    const R = this.R, K = this.cierres, W = this.T.w, L0 = this.zonas.filter(z => !z.limpia || z.cierre), orden = z => z.k === 'coche' ? 0 : z.L.some(q => q.K) ? 1 : 2, urge = L0.some(z => !z.limpia && (z.k === 'coche' ? !z.c.grua && Math.abs(z.c.v.pr.lat) < W[z.c.v.pr.i] + EMPUJE.fuera - .2 : z.L.some(q => q.K))); // lo primero, despejar el asfalto: coches, después piezas y al final el aceite
+    for (const z of L0.sort((a, b) => orden(a) - orden(b))) {
+      z.L = z.L.filter(q => !q.fuera && !(q.coche?.grua)); const age = R.t - z.t, q = z.cierre; if (z.k === 'coche' && z.fuera && q) { if (!(z.dentro > 0 && R.t - q.t < 60) && !K.viene(q, 30)) K.quita(q); continue; } if (q && (z.limpia || !z.L.length)) { q.fin ??= R.t; if (!(z.dentro && R.t - q.fin < 25) && !K.viene(q, 30)) K.quita(q); } /* hasta que no sale el último no se abre */
+      if (z.k === 'coche') { z.limpia = !z.L.length; const v = z.c.v; if (!z.limpia && !z.c.grua && age > 3 && !z.fuera) { if (Math.abs(v.pr.lat) > W[v.pr.i] + EMPUJE.fuera - .2 || v.speed > 1.2 && !z.empuja) continue; const o = { at: v.pr.s, lat: v.pr.lat, b: 2.2 }, d = Math.cos(v.th) * v.pr.tx + Math.sin(v.th) * v.pr.tz < 0 ? -1 : 1, en = K.pide(z, z.cierre ? [o] : [o, { ...o, at: (o.at + d * 14 + this.T.len) % this.T.len }], age * 2.5); if (en && !z.empuja && R.t - en.t > 6) z.empuja = { d, side: en.side, t: 0, v: 0 }; } continue; }
+      const A = z.c.averia; if (z.limpia || !z.L.length || age < (orden(z) === 1 ? RECOGE : LIMPIA[0]) || orden(z) === 2 && !q && urge && age < LIMPIA[1] || A?.zona === z && A.t < A.fuga) continue; const tajo = this.tajo(z), T = this.tramo(z, tajo), en = K.pide(z, T.map(m => ({ at: m.at, lat: m.lat, b: (m.K ? m.K.r : m.b) + .9 })), tajo.K ? (age - RECOGE) * 2.5 : age - LIMPIA[0]); z.tajo = en ? tajo : null; if (!en || R.t - en.t < 4) continue; // los primeros segundos, mientras colocan los conos
+      if (tajo.K) { tajo.coge = (tajo.coge || 0) + .25; if (tajo.coge < 2.2) continue; tajo.fuera = true; const n = this.piezas.indexOf(tajo); if (n >= 0) this.piezas.splice(n, 1); this.log.push({ k: 'recoge', p: tajo }); z.L = z.L.filter(q => q !== tajo); if (!z.L.length) this.acaba(z); } else this.empolva(z, T);
     }
   }
-  /** Echan la arena mancha a mancha, de la primera a la última, en unos siete segundos. Si viene alguien, se apartan y esperan. */
-  empolva(z) { const L = z.L.filter(m => m.polvo !== undefined), n = L.length; z.tajo = L[Math.min(n - 1, Math.floor(z.polvo * n))]; if (z.polvo && z.tajo && this.R.t - z.t < LIMPIA[1] + 60 && !this.solos(z.tajo.at, 30)) return; z.polvo = Math.min(1, z.polvo + .036); L.forEach((m, i) => { m.polvo = z.polvo >= 1 ? 1 : clamp((z.polvo * (n + 1) - i) / 2, 0, 1); }); this.v++; if (z.polvo >= 1) { z.tajo = null; this.acaba(z); } }
+  /** Entre todos empujan el coche averiado hasta sacarlo del asfalto, al lado que está cerrado: lo cruzan un poco, lo llevan rodando y lo dejan derecho. */
+  empuja(z, dt) {
+    const E = z.empuja, c = z.c, v = c.v, T = this.T, i = v.pr.i, B = (E.side > 0 ? T.bR : T.bL)[i], fin = Math.min(B - 1.3, T.w[i] + EMPUJE.fuera), falta = fin - v.pr.lat * E.side; E.t += dt; if (c.grua || falta < .06 || E.t > 45) { z.empuja = null; z.fuera = true; return; }
+    const a = EMPUJE.ang * clamp(falta / 2.2, .12, 1), c0 = Math.cos(a) * E.d, s0 = Math.sin(a) * E.side, want = Math.atan2(v.pr.tz * c0 + v.pr.tx * s0, v.pr.tx * c0 - v.pr.tz * s0); let g = want - v.th; g -= Math.round(g / (2 * Math.PI)) * 2 * Math.PI; E.v = Math.min(EMPUJE.v, E.v + dt * .7); const th = v.th + clamp(g, -EMPUJE.giro * dt, EMPUJE.giro * dt), sp = E.v * Math.max(.25, Math.cos(g)); E.x = (E.x ?? v.x) + Math.cos(th) * sp * dt; E.z = (E.z ?? v.z) + Math.sin(th) * sp * dt; v.sim.place(E.x, E.z, th, v.ground, sp); v.pr = T.project(E.x, E.z, i, v.pr);
+  }
+  /** Lo siguiente que hay que recoger o tapar: primero las piezas y después las manchas, por orden. */
+  tajo(z) { return z.L.find(q => q.K) || z.L.find(m => m.polvo < 1) || z.L[0]; }
+  /** Lo que entra en el mismo cierre que `m`: lo que tenga cerca, sin pasar de un tramo. */
+  tramo(z, m) { const K = this.cierres; if (z.cierre) { const q = z.cierre, L = z.L.filter(o => { const g = K.rel(q.s0, o.at); return g > 0 && g < q.largo; }); if (L.includes(m)) return L; } return z.L.filter(o => { const g = K.rel(m.at, o.at); return o === m || g >= 0 && g < CIERRE.tramo; }); }
+  /** Echan la arena mancha a mancha en el tramo cerrado: una cada segundo, más o menos. */
+  empolva(z, T) { let n = .25 * Math.max(1, z.L.length / 26); for (const m of T) if (m.polvo < 1 && n > 0) { const d = Math.min(1 - m.polvo, n); m.polvo += d; n -= d; if (m.polvo > .999) m.polvo = 1; } const L = z.L.filter(m => m.polvo !== undefined); z.polvo = L.reduce((a, m) => a + m.polvo, 0) / L.length; this.v++; if (z.polvo >= .999) { z.polvo = 1; z.tajo = null; this.acaba(z); } }
+  /** Atropella a alguien que trabaja en la pista: descalificado. */
+  atropella(c) { if (!c.dq && !c.done && !c.out && !this.cierres.empujado(c)) { this.log.push({ k: 'atropello', c }); this.cierres.descalifica(c, 'atropello'); } }
+
   acaba(z) { z.limpia = true; this.log.push({ k: 'limpia', z }); }
 
   // ---------- los demás lo esquivan ----------
   /** Sitio por el que quiere ir un rival, contando con lo que hay en el suelo. Diez veces por segundo mira si algo le estorba. */
-  esquiva(c, want, lim, sp) {
+  esquiva(c, want, lim, sp) { return this.cierres.lado(c, this.evita(c, want, lim, sp), sp); }
+  evita(c, want, lim, sp) {
     const ai = c.ai, R = this.R; if (!this.zonas.length || c.pit || c.adios) return want; if ((ai.miraT ?? -1) <= R.t) {
       ai.miraT = R.t + .1; ai.estorba = null; const S = c.v.pr.s, L = this.T.len; let near = 12 + sp * 1.9; for (const z of this.zonas) if (!z.limpia || z.k === 'coche') for (const q of z.L) { const o = q.coche?.v, at = o ? o.pr.s : q.at, g = ((at - S + L * 1.5) % L) - L / 2; if (g < -2 || g > near) continue; const lat = o ? o.pr.lat : q.lat, half = o ? 1.15 : q.K ? q.K.r * .6 : q.b, w = this.ve(z, c) ? 1 : 0; if (!w || q.K && Math.hypot(q.vx, q.vz) > 14 || Math.abs(want - lat) > half + 1.25) continue; near = g; ai.estorba = { lat, half, z }; }
     }
