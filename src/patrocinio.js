@@ -2,7 +2,7 @@
 import * as M from './mundo.js'; import * as C0 from './carrera.js'; import { FAME } from './fama.js'; import { stockLook, styleOf } from './aspecto.js'; import { perk } from './plantilla.js'; import { worth } from './personal.js'; import { BRANDS, MAX, NAMES, SPOTS, ZONES, adsOf, freeSpot, plays } from './patros.js'; import { LOGOS } from './logos.js';
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), hash = (a, b) => { let t = Math.imul(a | 0, 0x9E3779B1) ^ Math.imul((b | 0) + 0x6D2B79F5, 0x85EBCA77); t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 2 ** 32; }, r5 = v => Math.max(0, Math.round(v / 5) * 5), many = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 export { BRANDS, NAMES, SPOTS, ZONES, plays }; export const WEEKS = [8, 12, 16];
-const RATE = { P: 1, T: 1.7, X: 3 }, SHARE = [1, 1, .78, .62, .5, .42, .36, .32]; // cuanto más alta la categoría, más pagan; y cuantas más pegatinas llevas ya, menos paga la siguiente marca
+const RATE = { P: 1, T: 1.55, X: 2.1 }, SHARE = [1, 1, .7, .54, .42, .33, .27, .23]; // cuanto más alta la categoría, más pagan; y cuantas más pegatinas llevas ya, menos paga la siguiente marca
 export const shareOf = n => SHARE[Math.min(n, SHARE.length - 1)];
 
 // ---------- cuántos caben ----------
@@ -47,6 +47,8 @@ const moodOf = s => s >= 80 ? ['Encantados', '#6fdf92'] : s >= 55 ? ['Contentos'
 export const mood = d => moodOf(d.sat);
 /** Lo que pagan esta semana: un 20 % más si están encantados, la mitad si están a punto de irse y un 15 % más si llevas su vinilo. */
 export const wageOf = (d, C) => r5(d.pay * (d.sat >= 80 ? 1.2 : d.sat < 30 ? .5 : 1) * (C?.livery === d.name ? 1.15 : 1) * (1 + perk(C, 'prensa', 'marca')));
+/** Lo que pagan por una victoria: entero si la carrera puntúa y un tercio si no. */
+export const winOf = (d, counts = true) => counts || !d.win ? d.win : Math.max(5, r5(d.win / 3));
 const please = (C, d, v) => { d.sat = Math.round(clamp(d.sat + v, 0, 100)); };
 /** Se acaba una carrera de torneo y, en `eventDone`, el torneo entero: suma para el objetivo y cambia lo contentos que están. */
 export function raced(C, place, eye, hits) { for (const d of C.deals) { const k = d.goal?.k; if (k === 'ganar' && place === 1 || k === 'podio' && place < 4) d.at++; if (k === 'pasar') d.at += eye?.D.won || 0; if (k === 'limpio') d.at += eye?.D.hits ?? hits ?? 0; const B = BRANDS[d.name], won = eye?.D.won || 0, bang = eye?.D.hits ?? hits ?? 0; please(C, d, { ganar: place === 1 ? 5 : place > 3 ? -2 : 0, podio: place < 4 ? 3 : place > 7 ? -2 : 0, pasar: won > 2 ? 3 : won ? 0 : -2, limpio: bang > 4 ? -5 : bang > 1 ? -1 : 3 }[B.love] || 0); } }
@@ -80,7 +82,7 @@ export function fit(C, name) {
 }
 const MARK_NAME = { s: 'habilidad', reg: 'regularidad', lim: 'limpieza', pel: 'pelea', fre: 'frenada', gom: 'cuidado de los neumáticos', st: 'salida' };
 /** Condiciones de partida. `mult`: cuánto de cada cosa respecto a su primera oferta. */
-export function terms(C, name, m = { pay: 1, win: 1, bonus: 1, weeks: 8, lv: 0, acts: 0 }, k) { const B = BRANDS[name], u = (34 + C.fame * 1.05) * (RATE[C.cat] + RATE[B.cat]) / 2 * shareOf(C.deals.length), goal = k || B.goals[0]; return { ...m, name, pay: r5(u * B.mix[0] * m.pay), win: r5(u * 1.25 * B.mix[1] * m.win), bonus: r5(u * 2.6 * B.mix[2] * m.bonus * m.weeks / 8), goal: { k: goal, n: goalFor(C, goal, m.weeks, m.lv) }, m }; }
+export function terms(C, name, m = { pay: 1, win: 1, bonus: 1, weeks: 8, lv: 0, acts: 0 }, k) { const B = BRANDS[name], u = (34 + C.fame * 1.05) * (RATE[C.cat] + RATE[B.cat]) / 2 * shareOf(C.deals.length), goal = k || B.goals[0]; return { ...m, name, pay: r5(u * B.mix[0] * m.pay), win: r5(u * .95 * B.mix[1] * m.win), bonus: r5(u * 2.6 * B.mix[2] * m.bonus * m.weeks / 8), goal: { k: goal, n: goalFor(C, goal, m.weeks, m.lv) }, m }; }
 function offer(C, name, old = false) { const s = C0.absOf(C) * 13 + NAMES.indexOf(name), G = BRANDS[name].goals, k = G[Math.floor(hash(s, 5) * G.length)], w = name === 'Seguros La Calma' || old ? 12 : 8, t = terms(C, name, { pay: old ? 1.1 : 1, win: 1, bonus: 1, weeks: w, lv: 0, acts: 0 }, k); return { name, k, m: t.m, old, sat: 0 }; }
 /** Marcas que te reciben: de tu categoría o de las de abajo, con fama de sobra, sin contrato contigo y sin enfado. */
 export const open = C => NAMES.filter(n => plays(n, C.cat) && BRANDS[n].fame <= C.fame && !C.deals.some(d => d.name === n) && !((C.brands[n]?.no || 0) > C0.absOf(C)));

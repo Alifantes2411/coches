@@ -15,7 +15,7 @@ export const KEYS = Object.keys(ROLES);
 export const PERK = { calma: [0, .02, .04, .07, .1, .14], goma: [0, .04, .07, .11, .15, .2], dura: [0, .03, .06, .1, .14, .18], pieza: [0, .03, .06, .09, .12, .16], taller: [0, .06, .11, .17, .23, .3], horas: [0, 0, 0, 1, 1, 2], marca: [0, .03, .06, .1, .14, .2], fama: [0, .04, .08, .12, .16, .22], venta: [0, .02, .04, .07, .1, .14] };
 const pct = v => `${Math.round(v * 100)} %`;
 /** Lo que cobra al mes cada nivel, antes de contar el puesto y el carácter. */
-export const PAY = [0, 80, 170, 360, 680, 1150];
+export const PAY = [0, 80, 170, 360, 780, 1500];
 export const LEVELS = ['', 'Aprendiz', 'Oficial', 'Experto', 'Maestro', 'Leyenda'];
 /** Hasta qué nivel se aprende en cada categoría. Contratar no tiene límite: hay un puesto de cada y viene quien quiera venir. */
 export const CAP = { P: 2, T: 4, X: 5 };
