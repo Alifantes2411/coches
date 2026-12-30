@@ -2,6 +2,19 @@
 
 ## 1.19.2
 
+**Paisajes**
+- Los circuitos de campo ya no son llanos: hay colinas junto a la pista, sierras detrás y dunas en los desiertos, con árboles que suben por las laderas.
+- Campos de distintos colores y flores silvestres según el país. La hierba de lejos ya no hace dibujos repetidos y la roca de las laderas tiene capas y grietas.
+
+**Túneles**
+- Cada túnel tiene un motivo: o atraviesa un monte de verdad, o es una galería que protege la carretera de una ladera con piedras caídas. Ya no se ve la montaña por dentro.
+- La luz cambia poco a poco al entrar y al salir, y dentro la dan los focos.
+
+**Objetos de los circuitos**
+- Los acueductos y los puentes de tren van de un cerro a otro, enteros. Ya no hay trozos sueltos encima de la pista.
+- Toros, ganado y animales peligrosos están en cercados de verdad, distintos según el animal: talanquera de madera, tablas, malla, valla alta o eléctrica, con su puerta y su aviso de peligro.
+- Fuera lo que no pintaba nada: barcas en mitad del campo, faros sin mar y autobuses aparcados en un prado.
+
 **Rivales averiados**
 - Quien tiene una avería baja el ritmo de verdad, en las curvas y en las rectas, según lo que se le rompa: entre un 5 y un 9 % más lento por vuelta si pierde una pieza, más de un 20 % si pierde aceite (y va a peor mientras gotea) y más de un 60 % con una rueda reventada, que no pasa de 86 km/h.
 - En boxes le ponen un parche: vuelve a correr, pero quien perdía aceite ya no tiene toda su fuerza.
