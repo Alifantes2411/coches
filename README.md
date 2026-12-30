@@ -1,5 +1,7 @@
 <h1><img src="escritorio/icono.png" width="56" alt=""> The Last Tenth</h1>
 
+Antes de cambiar nada, lee las [normas del juego](NORMAS.md).
+
 ## [⬇ Descargar el juego para Windows](https://github.com/Alifantes2411/coches/releases/latest)
 
 Se abre la última versión, con su número y sus novedades. Abajo, en **Assets**, pulsa el archivo que acaba en `Instalador.exe`. Hace falta haber entrado en GitHub con una cuenta que vea este repositorio.

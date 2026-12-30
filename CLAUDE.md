@@ -2,6 +2,13 @@
 
 Juego de carreras en Three.js. El usuario escribe en español: respuestas, textos del juego, comentarios y commits en español corriente.
 
+## Normas de Miguel, obligatorias
+
+Están en `NORMAS.md`: léelo antes de tocar nada. En dos líneas:
+
+1. **Todo lo que se cambie en la conducción o en las carreras lo hacen también los rivales.**
+2. **Todo lo nuevo se prueba a fondo: tiene que funcionar perfectamente y no desequilibrar la conducción ni nada más.**
+
 ## Encontrar las cosas sin gastar
 
 Las líneas del código son muy largas (miles de letras). Leer un archivo entero o hacer `grep` a secas sale carísimo.
