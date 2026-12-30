@@ -141,7 +141,7 @@ async function init() {
   scene = new THREE.Scene(); scene.fog = new THREE.FogExp2('#ffffff', 0); cam = new THREE.PerspectiveCamera(60, 1, 0.12, 6500);
   sun = new Sun(scene, SUN, TEST); comp = new Post(renderer, scene, cam); comp.fx = cfg.fx; live = new LiveCube(renderer, scene); await ready;
   if (isCity(cfg.track)) try { await supply(); } catch { cfg.track = 'autodromo'; } // sin el archivo de las ciudades, el juego arranca igual
-  await setWorld(cfg.track, cfg.weather, 10, 34); fx = new FX(scene, world.tex); comp.haze = fx.m; fx.light(SUN, world.theme.sunE, world.haze); fx.soil(world.theme.soil); rain = new Rain(scene); rain.light(world.haze); tow = new Slipstream(comp); vfx = new WheelSurfaceVFX(fx, tuning.v); restos = new Averias3D(scene, fx); chase = new DynamicChaseCamera(cam, tuning.v, groundNear); lens = new ScreenFeedback(comp, tuning.v); line = new GuideLine(scene); line.setTrack(track);
+  await setWorld(cfg.track, cfg.weather, 10, 34); fx = new FX(scene, world.tex); comp.haze = fx.m; fx.light(SUN, world.theme.sunE, world.haze); fx.soil(world.theme.soil); rain = new Rain(scene); rain.light(world.haze); tow = new Slipstream(comp); vfx = new WheelSurfaceVFX(fx, tuning.v); restos = new Averias3D(scene, fx, renderer); chase = new DynamicChaseCamera(cam, tuning.v, groundNear); lens = new ScreenFeedback(comp, tuning.v); line = new GuideLine(scene); line.setTrack(track);
   await bar(70, 'Montando tu coche: ' + NAMES[mine].name); await loadModel(mine); S.focus = S.want = mine; refreshCars();
   mirrors = new Mirrors(renderer, scene); showcase = new Showcase(renderer, ownParts);
   addEventListener('resize', resize); setGfx(cfg.gfx);

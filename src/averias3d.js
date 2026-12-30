@@ -1,24 +1,40 @@
 // Cómo se ven las averías en la pista: manchas de aceite que brillan y luego se cubren de arena absorbente, las piezas que se sueltan (las del propio coche, si las tiene), el humo de cada avería y los comisarios con la bandera amarilla. Todo sale de reservas hechas antes de empezar.
 import * as THREE from 'three';
-import { Pieza } from './circo.js'; import { PUFF } from './fx.js'; import { newProjection } from '../engine/index.ts';
+import { Asistencia3D } from './asistencia3d.js'; import { Huellas } from './huellas.js'; import { Pieza } from './circo.js'; import { PUFF } from './fx.js'; import { newProjection } from '../engine/index.ts';
 const SPOTS = 96, NU = 9, NV = 5, NQ = NU * NV, PI = Math.PI, UP = new THREE.Vector3(0, 1, 0), BX = new THREE.Vector3(1, 0, 0), BZ = new THREE.Vector3(0, 0, 1), LEJOS = -600, _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _v = new THREE.Vector3(), _b = new THREE.Box3(), rnd = a => (Math.random() - .5) * 2 * a;
 
-/** Aceite: un charco oscuro y liso de borde irregular, con gotas sueltas alrededor y los colores del gasoil en lo más fino. Con `polvo` se va cubriendo de arena clara. */
+/** Aceite: película negra que hace espejo, con ondas, hilos y salpicaduras alargadas, el asfalto manchado alrededor y los colores del gasoil solo donde es más fina. Con `polvo` le va cayendo arena absorbente: montones de paletada, estrías de cepillo, grano suelto en los bordes y zonas oscuras donde ya ha chupado el aceite. */
+const ANCHO = 1.62; // lo que sobresale la malla de la mancha, para las salpicaduras y la arena que se sale
 function aceite() {
   const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .07, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
   m.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aM, aK; varying vec4 vM, vK;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM = aM; vK = aK;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vM, vK; float gPolvo;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vM, vK; float gPolvo, gAlt, gRug;
       float ha(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-      float na(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(ha(i), ha(i + vec2(1,0)), f.x), mix(ha(i + vec2(0,1)), ha(i + vec2(1,1)), f.x), f.y); }`)
-      .replace('#include <color_fragment>', `vec2 p = vM.zw + vK.x * 57.; float n = na(p * 2.1) * .55 + na(p * 5.3) * .3 + na(p * 13.) * .15, r = length(vM.xy) * 1.28 + (n - .5) * .95, charco = smoothstep(1., .90, r);
-        vec2 c = floor(p * 4.), o = vec2(ha(c), ha(c + 7.)) * .6 + .2; float gota = smoothstep(.03, .0, length(fract(p * 4.) - o) - .13 * ha(c + 3.)) * step(.62, ha(c + 19.)) * smoothstep(1.5, .9, length(vM.xy) * 1.2);
-        float a = max(charco, gota * .85), fino = smoothstep(.55, .96, r) * charco, t = n * 3.2 + r * 2.4; vec3 iris = .5 + .5 * cos(6.2831 * (t + vec3(0., .33, .67)));
-        gPolvo = smoothstep(.0, .55, vK.z * 1.5 - na(p * 3.1) * .5) * smoothstep(1.35, .95, length(vM.xy) * 1.2 + (n - .5) * .5);
-        vec3 crudo = mix(mix(vec3(.010, .009, .007), vec3(.05, .055, .05) + iris * .055, fino * .8), vec3(.035, .10, .055), vK.w); float grano = na(p * 42.) * .5 + na(p * 90.) * .5;
-        diffuseColor.rgb = mix(crudo, vec3(.44, .385, .29) * (.62 + .6 * grano), gPolvo); diffuseColor.a = max(a * mix(.93, .60, vK.w) * vK.y, gPolvo * .86);`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.06 + .10 * n, .96, gPolvo);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += iris * fino * .012 * (1. - gPolvo) * (1. - vK.w);');
+      float na(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(ha(i), ha(i + vec2(1,0)), f.x), mix(ha(i + vec2(0,1)), ha(i + vec2(1,1)), f.x), f.y); }
+      float gotas(vec2 p, float k, float raras){ vec2 q = p * vec2(k * .45, k), c = floor(q), o = vec2(ha(c), ha(c + 7.)) * .5 + .25; return smoothstep(.05, .0, length((fract(q) - o) * vec2(1., 1.)) - .26 * ha(c + 3.)) * step(raras, ha(c + 19.)); }`)
+      .replace('#include <color_fragment>', `vec2 p = vM.zw + vK.x * 57.; float px = fwidth(vM.z) + fwidth(vM.w), cerca = 1. - smoothstep(.008, .05, px), medio = 1. - smoothstep(.05, .3, px), L = length(vM.xy);
+        vec2 w = p + .22 * vec2(na(p * 1.7 + 9.), na(p * 1.7 + 31.)); float n = na(w * vec2(1.3, 2.4)) * .5 + na(w * vec2(3.6, 6.)) * .3 + na(p * 14.) * .2, r = L + (n - .5) * .85;
+        float charco = smoothstep(1., .93, r), halo = smoothstep(1.22, .88, r) * (1. - vK.w * .5), salpica = max(gotas(p, 5., .55), gotas(p + 3.7, 13., .70)) * smoothstep(1.62, .95, L + (n - .5) * .5) * (.4 + .6 * medio);
+        float fondo = smoothstep(.98, .50, r), poro = na(p * 60.) * .6 + na(p * 130.) * .4; // lo hondo que es: en el borde asoma el grano del asfalto
+        float fino = smoothstep(.62, .95, r) * charco * smoothstep(.35, .7, na(w * 2.2 + 4.)), t = r * 3.6 + na(w * 3.) * 1.6 + (1. - fondo) * .8; vec3 iris = .5 + .5 * cos(6.2831 * (t + vec3(0., .33, .67)));
+        vec3 crudo = mix(vec3(.0075, .0065, .005), vec3(.022, .021, .019) * (.55 + .9 * mix(.5, poro, cerca)), 1. - fondo) + iris * fino * .030; crudo = mix(crudo, vec3(.035, .10, .055), vK.w);
+        float aOil = max(max(charco * mix(.97, .80, 1. - fondo), salpica * .92), halo * .42); aOil *= mix(1., .62, vK.w) * vK.y;
+        gRug = mix(mix(.62, .045 + .05 * n, max(charco, salpica)), .16 + .3 * poro, (1. - fondo) * charco * .55 * cerca); gAlt = charco * (.0022 * na(w * 5.) + .0009 * na(w * 17.)) - (1. - fondo) * charco * .0011 * poro * cerca + salpica * .0014;
+        // arena
+        float A = vK.z; gPolvo = 0.; if (A > 0.) {
+          vec2 c = p * 1.35, ci = floor(c); float monte = 0.; for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) { vec2 g = ci + vec2(i, j), o = g + vec2(ha(g + 41.), ha(g + 67.)); float R = .45 + .55 * ha(g + 11.); monte = max(monte, smoothstep(R, 0., length((c - o) * vec2(.8, 1.15) + (n - .5) * .5)) * step(ha(g + 5.), A * 1.35)); } // paletadas que van cayendo
+          vec2 cep = vec2(dot(p, vec2(.35, 1.)) + .16 * na(p * 1.1), dot(p, vec2(1., -.35))); float estria = .5 + (na(cep * vec2(26., 1.1)) * .45 + na(cep * vec2(61., 2.3)) * .55 - .5) * smoothstep(.40, .75, na(p * .9 + 13.)), llano = smoothstep(.55, 1., A), g1 = na(p * 55.) , g2 = na(p * 145.), sal = ha(floor(p * 210.));
+          float masa = max(monte * (1. - .35 * llano), llano * (.38 + .34 * na(p * 2.3) + .20 * (estria - .5))) * smoothstep(1.60, .92, L + (n - .5) * .62);
+          float grano = mix(.5, g1 * .45 + g2 * .55, cerca); gPolvo = smoothstep(-.05, .10, masa - .10 - grano * .22 * mix(.4, 1., cerca)); float suelto = step(.93, sal) * cerca * smoothstep(1.62, 1.0, L) * min(1., A * 1.5) * .9; gPolvo = max(gPolvo, suelto);
+          float chupa = charco * smoothstep(.58, .16, masa + (na(p * 3.4 + 8.) - .5) * .42); // donde hay poca, sale el aceite
+          vec3 arena = mix(vec3(.335, .272, .186), vec3(.470, .400, .292), na(p * 1.6 + 5.)) * (.80 + .40 * grano); arena = mix(arena, mix(vec3(.17, .14, .10), vec3(.60, .54, .43), sal), .30 * cerca * step(.55, ha(floor(p * 210.) + 9.))); arena *= mix(1., .93 + .13 * estria, llano * medio); arena = mix(arena, vec3(.062, .050, .036) * (.7 + .6 * grano), chupa * .90);
+          crudo = mix(crudo, arena, gPolvo); aOil = max(aOil, gPolvo * .985); gRug = mix(gRug, mix(.97, .58, chupa), gPolvo); gAlt = mix(gAlt, masa * .034 + estria * .0014 * llano * medio + (g1 * .0035 + g2 * .0022) * cerca, gPolvo); }
+        diffuseColor.rgb = crudo; diffuseColor.a = aOil; if (aOil < .01) discard;`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), rx = cross(sy, normal), ry = cross(normal, sx); float dt = dot(sx, rx) * faceDirection, tope = .9 * px; vec3 gr = sign(dt) * (clamp(dFdx(gAlt), -tope, tope) * rx + clamp(dFdy(gAlt), -tope, tope) * ry); normal = normalize(mix(normal, normalize(abs(dt) * normal - gr), mix(.35, 1., medio))); }`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRug;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += iris * fino * .010 * (1. - gPolvo) * (1. - vK.w);');
   }; m.customProgramCacheKey = () => 'aceite'; return m;
 }
 
@@ -41,7 +57,7 @@ const comisario = P => { const N = '#d8541a', R = { r: .85, m: 0 }, piel = '#c99
 const brazo = P => { P.bar([0, 0, 0], [.16, .24, .06], .05, '#d8541a', { r: .85, m: 0, n: 9 }); P.bar([.16, .24, .06], [.30, .50, .06], .042, '#d8541a', { r: .85, m: 0, n: 9 }); P.bar([.27, .36, .06], [.44, 1.25, .06], .014, '#cfd3d6', { r: .4, m: .5, n: 6 }); };
 
 export class Averias3D {
-  constructor(scene, fx) {
+  constructor(scene, fx, renderer) {
     this.scene = scene; this.fx = fx; const g = this.g = new THREE.BufferGeometry(), n = SPOTS * NQ, I = new Uint16Array(SPOTS * (NU - 1) * (NV - 1) * 6); let k = 0; for (let s = 0; s < SPOTS; s++) for (let i = 0; i < NU - 1; i++) for (let j = 0; j < NV - 1; j++) { const a = s * NQ + i * NV + j; I.set([a, a + 1, a + NV, a + 1, a + NV + 1, a + NV], k); k += 6; }
     for (const [name, z] of [['position', 3], ['normal', 3], ['aM', 4], ['aK', 4]]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(n * z), z).setUsage(THREE.DynamicDrawUsage)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.setDrawRange(0, 6); this.oil = new THREE.Mesh(g, aceite()); this.oil.frustumCulled = false; this.oil.receiveShadow = true; this.oil.renderOrder = 1; scene.add(this.oil);
     const mat = this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, side: THREE.DoubleSide }); mat.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aS; varying vec3 vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS = aS;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vS;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vS.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vS.y;'); }; mat.customProgramCacheKey = () => 'averias';
@@ -50,14 +66,14 @@ export class Averias3D {
     // comisarios
     const T = new Pieza(0), B = new Pieza(0); comisario(T); brazo(B); const gt = T.geo(), gb = B.geo(), F = new THREE.PlaneGeometry(.95, .7, 14, 4); F.translate(.475, 0, 0); this.uT = { value: 0 }; const fm = new THREE.MeshStandardMaterial({ color: '#f5c400', roughness: .7, side: THREE.DoubleSide, emissive: '#f5b800', emissiveIntensity: .12 }); fm.onBeforeCompile = s => { s.uniforms.uT = this.uT; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize(vec3(-cos(uT * 11. - uv.x * 7.) * uv.x * .9, 0., 1.));').replace('#include <begin_vertex>', 'vec3 transformed = position; transformed.z += sin(uT * 11. - uv.x * 7.) * .13 * uv.x; transformed.y += sin(uT * 7. - uv.x * 4.) * .05 * uv.x - .1 * uv.x * uv.x;'); }; fm.customProgramCacheKey = () => 'amarilla';
     this.gente = [0, 1, 2].map(() => { const G = new THREE.Group(), b = new THREE.Group(), o = new THREE.Mesh(gt, mat), q = new THREE.Mesh(gb, mat), f = new THREE.Mesh(F, fm); f.position.set(.385, .92, .06); f.rotation.z = -.19; f.castShadow = o.castShadow = q.castShadow = true; b.add(q, f); b.position.set(0, 1.38, .18); G.add(o, b); G.position.y = LEJOS; scene.add(G); return { G, b, z: null }; });
-    this.pr = newProjection(); this.R = null; this.para();
+    this.huellas = new Huellas(scene); this.ayuda = new Asistencia3D(scene, fx, mat, renderer); this.pr = newProjection(); this.R = null; this.para();
   }
   /** Fuera de carrera: todo guardado bajo el mapa, visible para que sus materiales se preparen con los demás. */
-  para() { for (const u of this.usadas) { if (u.o) { this.libres[u.k].push(u.o); u.o.position.y = LEJOS; } if (u.H) u.H.removeFromParent(); } this.usadas = []; for (const k in this.libres) for (const o of this.libres[k]) o.visible = true; for (const q of this.gente) { q.G.visible = true; q.G.position.y = LEJOS; q.z = null; } this.oil.visible = true; this.g.attributes.position.array.fill(LEJOS); this.g.attributes.position.needsUpdate = true; this.g.setDrawRange(0, 6); this.R = null; }
-  empieza(R, world) { this.para(); this.R = R.averias ? R : null; this.world = world; this.leido = 0; this.v = 0; this.hechas = 0; for (const k in this.libres) for (const o of this.libres[k]) o.visible = false; for (const q of this.gente) q.G.visible = false; this.oil.visible = false; }
+  para() { this.huellas.para(); this.ayuda.para(); for (const u of this.usadas) { if (u.o) { this.libres[u.k].push(u.o); u.o.position.y = LEJOS; } if (u.H) u.H.removeFromParent(); } this.usadas = []; for (const k in this.libres) for (const o of this.libres[k]) o.visible = true; for (const q of this.gente) { q.G.visible = true; q.G.position.y = LEJOS; q.z = null; } this.oil.visible = true; this.g.attributes.position.array.fill(LEJOS); this.g.attributes.position.needsUpdate = true; this.g.setDrawRange(0, 6); this.R = null; }
+  empieza(R, world) { this.para(); this.R = R.averias ? R : null; this.huellas.empieza(R); if (this.R) this.ayuda.empieza(R, world); this.world = world; this.leido = 0; this.v = 0; this.hechas = 0; for (const k in this.libres) for (const o of this.libres[k]) o.visible = false; for (const q of this.gente) q.G.visible = false; this.oil.visible = false; }
 
   mancha(m, i) {
-    const T = this.R.T, P = this.g.attributes.position, N = this.g.attributes.normal, M = this.g.attributes.aM, K = this.g.attributes.aK, a = m.a * 1.3, b = m.b * 1.3; for (let q = 0; q < NQ; q++) { const u = (q / NV | 0) / (NU - 1) * 2 - 1, v = q % NV / (NV - 1) * 2 - 1, du = u * a, dv = v * b, x = m.x + m.c * du - m.s * dv, z = m.z + m.s * du + m.c * dv, p = T.project(x, z, m.i, this.pr), l = 1 / Math.hypot(1, p.grade), k = i * NQ + q; P.setXYZ(k, x, p.y + .013, z); N.setXYZ(k, -p.grade * p.tx * l, l, -p.grade * p.tz * l); M.setXYZW(k, u * 1.3 / 1.28, v * 1.3 / 1.28, du, dv); K.setXYZW(k, m.seed, Math.min(1, .35 + m.k * .7), m.polvo, m.agua); }
+    const T = this.R.T, P = this.g.attributes.position, N = this.g.attributes.normal, M = this.g.attributes.aM, K = this.g.attributes.aK, a = m.a * ANCHO, b = m.b * ANCHO; for (let q = 0; q < NQ; q++) { const u = (q / NV | 0) / (NU - 1) * 2 - 1, v = q % NV / (NV - 1) * 2 - 1, du = u * a, dv = v * b, x = m.x + m.c * du - m.s * dv, z = m.z + m.s * du + m.c * dv, p = T.project(x, z, m.i, this.pr), l = 1 / Math.hypot(1, p.grade), k = i * NQ + q; P.setXYZ(k, x, p.y + .013, z); N.setXYZ(k, -p.grade * p.tx * l, l, -p.grade * p.tz * l); M.setXYZW(k, u * ANCHO, v * ANCHO, du, dv); K.setXYZW(k, m.seed, Math.min(1, .35 + m.k * .7), m.polvo, m.agua); }
   }
   pinta(A) {
     const n = A.manchas.length; for (; this.hechas < n; this.hechas++) this.mancha(A.manchas[this.hechas], this.hechas); const K = this.g.attributes.aK; for (let i = 0; i < n; i++) { const p = A.manchas[i].polvo; if (K.getZ(i * NQ) !== p) for (let q = 0; q < NQ; q++) K.setZ(i * NQ + q, p); }
@@ -84,9 +100,9 @@ export class Averias3D {
     for (; this.leido < A.log.length; this.leido++) { const e = A.log[this.leido], c = e.c, r = c?.car.root.position; if (e.k === 'suelta') this.suelta(e); else if (e.k === 'averia') { const [vx, vz] = c.v.world(), n = c.averia?.k === 'pieza' ? 4 : 16; for (let i = 0; i < n; i++) fx.puff(r.x + rnd(.8), r.y + .5, r.z + rnd(.8), vx * .6, vz * .6, c.averia?.k === 'motor' ? PUFF.engine : PUFF.crash, .3, 1.3); _p.set(r.x, r.y + .4, r.z); fx.chip(_p, _v.set(vx, 0, vz), n, c.averia?.k === 'reventon' ? 'black' : 'metal', .04, null, r.y); }
       else if (e.k === 'golpe') { const p = e.p, y = p.g ?? r.y, [vx, vz] = c.v.world(); _p.set(p.x, y + .15, p.z); fx.chip(_p, _v.set(vx, 0, vz), 3 + e.dv * 4 | 0, p.k === 'goma' ? 'black' : p.K.alto ? 'black' : 'metal', .03, null, y); if (p.k === 'escape' || p.k === 'motor') fx.spark(p.x, y + .05, p.z, y, vx * .8, vz * .8, 12, true); }
       else if (e.k === 'recoge') { const u = this.usadas.find(u => u.p === e.p); if (u) { if (u.o) u.o.visible = false; if (u.H) u.H.visible = false; u.fin = true; } } else if (e.k === 'grua') c.car.root.visible = false; }
-    if (this.v !== A.v) { this.v = A.v; this.pinta(A); }
+    if (this.v !== A.v) { this.v = A.v; this.pinta(A); this.huellas.tapa(A); }
     for (const u of this.usadas) { if (u.fin) continue; u.t += dt; const p = u.p, o = u.o || u.H; if (!o) { if (u.t > .7) u.falta(); continue; } const y = p.g ?? T.project(p.x, p.z, p.i, this.pr).y; o.position.set(p.x, y + p.y + u.y + .012, p.z); o.quaternion.setFromAxisAngle(UP, -p.yaw).multiply(_q.setFromAxisAngle(BX, p.tumba)); if (p.tumba % (2 * PI)) o.position.y += Math.abs(Math.sin(p.tumba)) * .25; }
-    this.humos(dt, cam.position); this.senala(A, T, cam);
+    this.huellas.update(R, A, cam.position, fx, PUFF); this.humos(dt, cam.position); this.ayuda.update(dt, cam); this.senala(A, T, cam);
   }
   /** Un comisario agita la bandera amarilla unos metros antes de cada peligro, detrás de la barrera. */
   senala(A, T, cam) {

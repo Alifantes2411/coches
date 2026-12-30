@@ -33,9 +33,11 @@ export class Pits {
 
   /** ¿Hay curva en los próximos metros? */
   curva(s) { for (let x = 0; x < 45; x += 9) if (Math.abs(this.T.k[Math.round((s + x) / this.T.ds) % this.T.N]) > .003) return true; return false; }
+  /** ¿Pasará por la entrada de boxes con carrera por delante? */
+  llega(c) { const d = (this.Q.wall - 60 - this.rel(c.v.pr.s) + 2 * this.T.len) % this.T.len; return this.left(c) - d / this.T.len > .9; }
   /** Un rival decide si entra en la próxima pasada. */
   decide(c) {
-    const left = this.left(c), fuel = this.lapsOf(c); if (left < .9 && fuel > left) return false; if (graveOf(c) && left > 1.4) return true;
+    const left = this.left(c), fuel = this.lapsOf(c); if (left < .9 && fuel > left) return false; if (c.averia?.k === 'reventon' && c.broken) return left > .9; /* con una rueda reventada se entra siempre, aunque quede una sola vuelta */ if (graveOf(c) && left > 1.4) return true;
     return this.long && (fuel < Math.min(left, 1.3) || !c.stops && c.laps + 1 >= c.when && fuel < left);
   }
   /** Mandos del coche mientras lo lleva el equipo, o nada si conduce quien toca. */
