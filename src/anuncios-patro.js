@@ -40,6 +40,6 @@ export function fotoAnuncio(name) { if (HECHOS[name]) return HECHOS[name]; const
 export const svgLogo = n => { const L = LOGOS[n]; return `<svg class="marca-l" viewBox="0 0 ${L.w} 100" role="img" aria-label="${n}">${L.p.map(([c, d, k, w]) => { const q = k === 2 ? `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>` : `<path d="${d}" fill="${c}"${k ? ' fill-rule="evenodd"' : ''}/>`; return k ? `<g transform="translate(${L.ex} 13) scale(.74)">${q}</g>` : q; }).join('')}</svg>`; };
 // ---------- en los circuitos ----------
 let puestos = [];
-/** Marcas que salen en las pantallas de los circuitos: las tuyas primero y, detrás, las de tu categoría. Vacío fuera del modo carrera. */
-export function enPantalla(mias = [], cat = '') { const L = NAMES.filter(n => BRANDS[n].cat === cat && !mias.includes(n)); puestos = cat ? [...mias, ...L].slice(0, 8) : []; }
+/** Marcas que salen en las pantallas de los circuitos: las tuyas primero y, detrás, las de tu categoría. `id`: el circuito; en cada uno se anuncian otras. Vacío fuera del modo carrera. */
+export function enPantalla(mias = [], cat = '', id = '') { const L = NAMES.filter(n => BRANDS[n].cat === cat && !mias.includes(n)), k = [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % (L.length || 1); puestos = cat ? [...mias, ...L.slice(k), ...L.slice(0, k)].slice(0, 8) : []; }
 export const lasPuestas = () => puestos;
