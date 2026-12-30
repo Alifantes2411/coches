@@ -3,7 +3,7 @@
 ## 1.19.2
 
 **Rivales averiados**
-- Quien tiene una avería baja el ritmo de verdad, en las curvas y en las rectas, según lo que se le rompa: entre un 5 y un 9 % por vuelta si pierde una pieza, más de un 20 % si pierde aceite (y va a peor mientras gotea) y más de un 60 % con una rueda reventada, que no pasa de 86 km/h.
+- Quien tiene una avería baja el ritmo de verdad, en las curvas y en las rectas, según lo que se le rompa: entre un 5 y un 9 % más lento por vuelta si pierde una pieza, más de un 20 % si pierde aceite (y va a peor mientras gotea) y más de un 60 % con una rueda reventada, que no pasa de 86 km/h.
 - En boxes le ponen un parche: vuelve a correr, pero quien perdía aceite ya no tiene toda su fuerza.
 - Los que llegan a la carrera con el coche tocado también lo notan más.
 
