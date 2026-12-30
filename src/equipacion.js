@@ -1,4 +1,5 @@
 // Cómo va vestido un piloto: hombre o mujer, pelo, casco y su dibujo, mono y colores. Datos sueltos, sin gráficos; la figura la hace piloto.js.
+import { bajoCasco, caraAlAzar, cleanCara, conEdad, dados, pone, rasgosDe } from './rasgos.js';
 /** Equipación de cada país: mono, segundo color y detalle. */
 export const KIT = {
   es: ['#a30f16', '#e2a800', '#16181c'], it: ['#0d3f8f', '#e9ebec', '#0a7a3c'], fr: ['#14316e', '#e9ebec', '#c4161f'], pt: ['#0b5a34', '#b0121b', '#e2b100'], de: ['#17181b', '#c2121a', '#e0a400'], be: ['#1a1b1e', '#e0b000', '#c4141d'], nl: ['#e05a08', '#17181b', '#e9ebec'], ie: ['#0c6b3f', '#e9ebec', '#e0700c'], pl: ['#d9dbdd', '#c21030', '#17181b'], se: ['#0b4f8c', '#e6b800', '#e9ebec'], no: ['#a81426', '#13285c', '#e9ebec'], dk: ['#b01027', '#e9ebec', '#17181b'], fi: ['#dfe2e5', '#0b3c8a', '#17181b'], at: ['#c01226', '#e9ebec', '#17181b'], ch: ['#c21018', '#e9ebec', '#2a2d31'], hu: ['#0f5a3c', '#c02a34', '#e9ebec'], ro: ['#0b2f7c', '#e0b400', '#c01226'], cz: ['#123f7a', '#c91a20', '#e9ebec'], ee: ['#17181b', '#1a68c4', '#e9ebec'],
@@ -9,25 +10,37 @@ export const kitOf = nat => KIT[nat] || KIT.es;
 export const GARB = {
   sex: [['h', 'Hombre'], ['m', 'Mujer']],
   hair: [['corto', 'Recogido bajo el casco'], ['coleta', 'Coleta'], ['trenza', 'Trenza'], ['melena', 'Melena']],
-  helmet: [['integral', 'Integral'], ['aero', 'Aerodinámico'], ['clasico', 'Clásico'], ['jet', 'De rally, con gafas']],
-  art: [['franja', 'Franja'], ['liso', 'Liso'], ['mitades', 'Dos mitades'], ['anillos', 'Anillos'], ['rayo', 'Rayo'], ['estrella', 'Estrella'], ['cuadros', 'Bandera a cuadros']],
-  suit: [['canesu', 'Canesú'], ['liso', 'Liso'], ['bandas', 'Banda cruzada'], ['mitades', 'Dos mitades'], ['retro', 'Rayas de carreras'], ['flecha', 'Flecha']],
+  helmet: [['integral', 'Integral'], ['aero', 'Aerodinámico'], ['clasico', 'Clásico'], ['jet', 'De rally, con gafas'], ['cross', 'De tierra, con visera'], ['oval', 'De óvalo']],
+  art: [['franja', 'Franja'], ['liso', 'Liso'], ['mitades', 'Dos mitades'], ['anillos', 'Anillos'], ['rayo', 'Rayo'], ['estrella', 'Estrella'], ['cuadros', 'Bandera a cuadros'], ['llamas', 'Llamas'], ['puntas', 'Puntas'], ['olas', 'Olas'], ['cresta', 'Cresta'], ['manchas', 'Camuflaje'], ['gajos', 'Gajos'], ['garras', 'Zarpazo'], ['pixeles', 'Píxeles'], ['lunares', 'Lunares']],
+  suit: [['canesu', 'Canesú'], ['liso', 'Liso'], ['bandas', 'Banda cruzada'], ['mitades', 'Dos mitades'], ['retro', 'Rayas de carreras'], ['flecha', 'Flecha'], ['costados', 'Costados'], ['rombos', 'Rombos'], ['cuartos', 'A cuartos'], ['aros', 'Aros'], ['puntas', 'Puntas'], ['cuadros', 'Cuadros']],
+  casco: [['no', 'Quitado'], ['mano', 'Bajo el brazo'], ['puesto', 'Puesto']],
+  acabado: [['brillo', 'Brillante'], ['mate', 'Mate'], ['metal', 'Metalizado'], ['cromo', 'Cromado']],
+  ropa: [['mono', 'Mono de carreras'], ['atado', 'Mono atado a la cintura'], ['polo', 'Polo'], ['camiseta', 'Camiseta'], ['sudadera', 'Sudadera con capucha'], ['cazadora', 'Cazadora del equipo'], ['cuero', 'Cazadora de cuero'], ['chaleco', 'Chaleco acolchado'], ['jersey', 'Jersey'], ['abrigo', 'Abrigo largo']],
+  dibujo: [['liso', 'Liso'], ['hombros', 'Hombros'], ['banda', 'Banda en el pecho'], ['rayas', 'Rayas'], ['mitades', 'Dos mitades'], ['diagonal', 'Diagonal']],
+  pantalon: [['largo', 'Recto'], ['vaquero', 'Vaquero'], ['ajustado', 'Ajustado'], ['cargo', 'De trabajo, con bolsillos'], ['chandal', 'De chándal'], ['corto', 'Corto']],
+  calzado: [['zapatillas', 'Zapatillas'], ['botas', 'Botas de piloto'], ['botines', 'Botines']],
 };
 export const HAIRS = [['Negro', '#17120f'], ['Castaño', '#4a2f1d'], ['Rubio', '#b98d4a'], ['Pelirrojo', '#8c3a17'], ['Gris', '#8f8f8d'], ['Azul', '#1f4fa8'], ['Rosa', '#c8407f']], VISORS = [['Ahumada', '#46566f'], ['Dorada', '#a8781c'], ['Roja', '#9a2418'], ['Verde', '#1f7a56'], ['Violeta', '#5a3a9c'], ['Plata', '#aab4bd']];
 /** Colores que se eligen: canal y nombre. */
-export const TINTS = [['c1', 'Mono'], ['c2', 'Segundo color del mono'], ['c3', 'Ribetes'], ['h1', 'Casco'], ['h2', 'Dibujo del casco'], ['h3', 'Filo del dibujo'], ['g1', 'Guantes y botas']];
+export const TINTS = [['c1', 'Mono'], ['c2', 'Segundo color del mono'], ['c3', 'Ribetes'], ['h1', 'Casco'], ['h2', 'Dibujo del casco'], ['h3', 'Filo del dibujo'], ['g1', 'Guantes y botas'], ['r1', 'Prenda de arriba'], ['r2', 'Adornos'], ['p1', 'Pantalón'], ['z1', 'Calzado']];
 const HEX = /^#[0-9a-f]{6}$/i, pick = (K, v) => K.some(q => q[0] === v) ? v : K[0][0], shade = (K, v) => K.some(q => q[1] === v) ? v : K[0][1];
 /** Equipación completa: lo elegido y, en lo que falte, los colores de su país. */
-export function garbOf(nat, g = {}) { const [a, b, c] = kitOf(nat), base = { c1: a, c2: b, c3: c, h1: b, h2: a, h3: c, g1: '#17181b' }, o = { nat: KIT[nat] ? nat : 'es' }; for (const k in GARB) o[k] = pick(GARB[k], g?.[k]); o.hc = shade(HAIRS, g?.hc); o.visor = shade(VISORS, g?.visor); for (const [k] of TINTS) o[k] = HEX.test(g?.[k]) ? g[k].toLowerCase() : base[k]; return o; }
+const nearHair = hex => ({ '#17120f': 'Negro', '#4a2f1d': 'Castaño', '#b98d4a': 'Rubio', '#8c3a17': 'Pelirrojo', '#8f8f8d': 'Canoso', '#1f4fa8': 'Azul', '#c8407f': 'Rosa' })[hex], PEINADO0 = { h: { corto: 'corto', coleta: 'coletaBaja', trenza: 'trenza', melena: 'media' }, m: { corto: 'mono', coleta: 'coleta', trenza: 'trenza', melena: 'lisa' } }, faces = {};
+/** Cara de quien no ha elegido ninguna: siempre la misma para cada país, y con el pelo que ya llevaba. */
+const caraDe = o => faces[o.nat + o.sex + o.hair] ||= pone(caraAlAzar({ nat: o.nat, sex: o.sex, edad: 24, tipica: true, r: dados(o.nat.charCodeAt(0) * 31 + o.nat.charCodeAt(1) * 7 + (o.sex === 'm' ? 5 : 0)) }), 'peinado', PEINADO0[o.sex][o.hair]);
+export function garbOf(nat, g = {}) { const [a, b, c] = kitOf(nat), base = { c1: a, c2: b, c3: c, h1: b, h2: a, h3: c, g1: '#17181b', r1: a, r2: b, p1: '#23272d', z1: '#e6e6e3' }, o = { nat: KIT[nat] ? nat : 'es' }; for (const k in GARB) o[k] = pick(GARB[k], g?.[k]); o.cara = cleanCara(g?.cara) || caraDe(o); if (!g?.cara && g?.hc) o.cara = pone(o.cara, 'pelo', nearHair(shade(HAIRS, g.hc))); if (g?.cara) o.hair = bajoCasco(o.cara); o.hc = g?.cara ? rasgosDe(o.cara).peloHex : shade(HAIRS, g?.hc); o.visor = shade(VISORS, g?.visor); for (const [k] of TINTS) o[k] = HEX.test(g?.[k]) ? g[k].toLowerCase() : base[k]; return o; }
 /** Lo elegido, listo para guardar: solo lo que se ha cambiado, para que lo demás siga al país. */
 export function cleanGarb(g) { const o = {}, ok = garbOf('es', g); if (!g || typeof g !== 'object') return null; for (const k in ok) if (k !== 'nat' && typeof g[k] === 'string' && g[k].toLowerCase() === ok[k]) o[k] = ok[k]; return Object.keys(o).length ? o : null; }
-const ORDER = [...Object.keys(GARB), 'hc', 'visor', ...TINTS.map(t => t[0])];
+const ORDER = [...Object.keys(GARB), 'hc', 'visor', ...TINTS.map(t => t[0]), 'cara'];
 /** La equipación en una palabra corta, para pedir su foto, y de vuelta. */
 export const garbCode = q => ORDER.map(k => q[k].replace('#', '')).join('.'), garbFrom = (nat, code) => garbOf(nat, code ? Object.fromEntries(code.split('.').map((v, i) => [ORDER[i], /^[0-9a-f]{6}$/i.test(v) ? '#' + v : v])) : null);
 const WOMEN = new Set('Nerea Olalla Vega Bianca Giada Silvia Camille Léa Beatriz Inês Matilde Annika Greta Nele Célestine Lotte Femke Lieke Aoife Niamh Hania Maja Ebba Linnea Tove Ingrid Tuva Freja Karla Signe Helmi Venla Elisa Marlene Flurina Nadja Dóra Réka Ioana Adéla Tereza Liis Triin Aoi Kaede Mei Sora Camila Martina Antonia Maite Catalina Juliana Fabiola Micaela Alejandra Mariana Ximena Eleanor Harriet Isla Poppy Dimitra Eleni Defne Selin Zeynep Nadia Salma Fatima Mariam Kanya Malee Suda Bridget Matilda Zoe Brooke Chloé Sophie Savannah Riley Achieng Faith Mercy Njeri Wanjiru Lerato Naledi Zanele Fernanda Larissa Eunji Jiwoo Yuna'.split(' '));
 export const womanName = first => WOMEN.has(first);
+const PANTS = ['#23272d', '#1b2430', '#2b3a55', '#6d6253', '#3a3d40', '#111214'], SHOES = ['#e6e6e3', '#17181b', '#6b4a30', '#8d1b1b', '#2a4f86'];
+/** Lo que un rival lleva fuera del coche y su cara, que salen de su número, su país y su edad: siempre los mismos. */
+function calle(p, sex, [a, b, c]) { const r = dados(p.i * 7919 + 13), one = K => K[Math.floor(r() * K.length)], cara = caraAlAzar({ nat: p.n, sex, edad: 22, r: dados(p.i * 104729 + 7) }); return { cara: conEdad(cara, p.a || 26, sex), ropa: one(['mono', 'mono', 'mono', 'atado', 'polo', 'polo', 'camiseta', 'sudadera', 'cazadora', 'cazadora', 'cuero', 'chaleco', 'jersey']), dibujo: one(GARB.dibujo)[0], pantalon: one(['largo', 'vaquero', 'vaquero', 'ajustado', 'cargo', 'chandal']), calzado: one(['zapatillas', 'zapatillas', 'botines']), acabado: one(['brillo', 'brillo', 'mate', 'metal']), casco: r() < .18 ? 'mano' : 'no', r1: one([a, a, b, '#23272d', '#e9ebec', c]), r2: one([b, c, a]), p1: one(PANTS), z1: one(SHOES) }; }
 /** Equipación de un rival: siempre la misma para cada uno, con los colores de su país repartidos a su manera. `p`: {i, n, f}. */
 export function garbFor(p) {
   let s = (p.i * 2654435761 + 97) >>> 0; const r = n => { s = Math.imul(s ^ s >>> 15, 2246822519) + 0x9e3779b9 >>> 0; return (s >>> 8) % n; }, [a, b, c] = kitOf(p.n), id = K => K[r(K.length)][0], sex = womanName(p.f) ? 'm' : 'h', K = [[a, b, c], [a, c, b], [b, a, c]][r(3)], H = [[b, a, c], [a, b, c], [c, a, b]][r(3)];
-  return garbOf(p.n, { sex, hair: sex === 'm' ? id(GARB.hair) : r(9) ? 'corto' : 'coleta', helmet: ['integral', 'integral', 'aero', 'aero', 'clasico', 'jet'][r(6)], art: id(GARB.art), suit: id(GARB.suit), hc: HAIRS[r(5)][1], visor: VISORS[r(6)][1], c1: K[0], c2: K[1], c3: K[2], h1: H[0], h2: H[1], h3: H[2] });
+  return garbOf(p.n, { sex, hair: sex === 'm' ? id(GARB.hair) : r(9) ? 'corto' : 'coleta', helmet: ['integral', 'integral', 'aero', 'aero', 'clasico', 'jet', 'oval', 'cross'][r(8)], art: id(GARB.art), suit: id(GARB.suit), hc: HAIRS[r(5)][1], visor: VISORS[r(6)][1], c1: K[0], c2: K[1], c3: K[2], h1: H[0], h2: H[1], h3: H[2], ...calle(p, sex, [a, b, c]) });
 }

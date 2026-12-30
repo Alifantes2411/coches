@@ -76,7 +76,7 @@ export function hubPages(ui, link, go, tools) {
       tile('box', { icon: 'almacen', tag: 'Almacén', name: !C.model ? 'Recambios' : (n => n ? many(n, 'recambio', 'recambios') : 'Sin recambios')(CR.BOX.carried(C, C.model)), text: !C.model ? 'Necesitas un coche' : `Neumáticos: ${CR.BOX.tyreText(CR.BOX.mounted(C, C.model)).toLowerCase()}`, act: toCar(() => { ui.view = C.model; ui.boxFrom = 'c-hub'; ui.say = ''; ui.open('c-almacen'); }) }),
       tile('parts', { P: { shot: { solo: 'part:Turbo_Kit_HighBoost' } }, tag: 'Taller', name: 'Piezas', text: CR.gradeText(C).split('. ')[0] + '.', act: toCar(() => ui.open('c-taller')) }),
       tile('tune', { P: { shot: { solo: 'rim:seis' } }, tag: 'Taller de tuning', name: 'Aspecto', text: 'Pintura, llantas y vinilos', act: toCar(() => ui.open('c-tuning')) }),
-      tile('kit', { P: { shot: { solo: mySolo(C.pilot), big: true } }, tag: 'Tu piloto', name: 'Equipación', text: 'Casco, mono y colores', act: () => ui.open('c-vestir') }),
+      tile('kit', { P: { shot: { solo: mySolo(C.pilot), big: true } }, tag: 'Tu piloto', name: 'Cara y ropa', text: 'Cara, peinado, casco y ropa', act: () => ui.open('c-vestir') }),
       tile('buy', { P: { shot: (m => ({ model: m, car: stockLook(), color: COLORS[m], slot: 'cartel', stock: true }))(realOn() ? 'delta' : 'rovente') }, tag: 'Concesionario', name: 'Comprar', text: `${CR.brands().length} marcas de medio mundo`, act: () => ui.open('c-marcas') }),
       ...sellTiles(ui, tile),
       tile('crono', { P: { track: 'autodromo' }, tag: 'Contra tu fantasma', name: 'Mejora tu vuelta', text: 'Tú solo contra tu mejor marca. No gasta acciones.', act: toCar(() => { ui.zone = null; ui.seat['c-crono'] = null; ui.open('c-crono'); }) }),
