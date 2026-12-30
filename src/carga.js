@@ -16,7 +16,7 @@ const TIPS = [
   'En la ciudad no hay escapatoria: los bloques de hormigón están a un metro del asfalto. Frena antes de lo que te pida el cuerpo.',
 ];
 const RALLY = ['En tierra, un toque de freno de mano ayuda a cruzar el coche en las horquillas.', 'Los neumáticos de rally agarran en tierra y barro, pero en asfalto seco deslizan y se recalientan.', 'En los charcos el coche pierde apoyo: crúzalos recto y sin frenar.'];
-const CUP = ['Los daños pasan de una carrera a otra. Entre carreras eliges en el taller qué reparar con lo que te queda.', 'Sales el último y puntúan los ocho: 10, 8, 6, 5, 4, 3, 2 y 1.'];
+const CUP = ['Los daños pasan de una carrera a otra. Entre carreras eliges en el taller qué reparar.', 'Sales el último y puntúan los ocho: 10, 8, 6, 5, 4, 3, 2 y 1.'];
 let last = -1; const pick = L => { let i; do i = Math.random() * L.length | 0; while (L.length > 1 && L[i] === last); return last = L[i]; };
 let path = null, dot = null;
 /** Mapa del circuito que se está cargando. */

@@ -1,4 +1,4 @@
-// El almacén del modo carrera: lo que lleva roto cada coche, los recambios que tienes y los juegos de neumáticos. Los golpes se quedan hasta que los arreglas, y entre las carreras de una prueba solo se puede usar lo que has traído. Sin dependencias gráficas.
+// El almacén del modo carrera: lo que lleva roto cada coche, los recambios que tienes y los juegos de neumáticos. Los golpes se quedan hasta que los arreglas, también entre las carreras de una prueba: con tus recambios o pagando al taller del circuito. Sin dependencias gráficas.
 import { COMPONENTS, Damage, SAVED } from '../engine/index.ts';
 import { JOBS, price } from './workshop.js';
 import { careOf, isBad, nameOf, service, servicePrice, wear } from './mantenimiento.js';
@@ -9,7 +9,7 @@ import { SHORT } from './tyres.js'; import { perk } from './plantilla.js';
 const cap = (v, a, b) => Math.max(a, Math.min(b, v)), JOB = Object.fromEntries(JOBS.map(j => [j.part, j]));
 /** Lo que arregla un recambio, en daño de esa parte (0..1): un golpe fuerte pide dos o tres. */
 export const FIX = .35;
-/** Horas de trabajo que hay en el circuito entre carrera y carrera. Cambiar ruedas no gasta. */
+/** Horas que hay en el circuito entre carrera y carrera para montar tus recambios. Ni cambiar ruedas ni pagar al taller del circuito las gastan. */
 export const HOURS = 4;
 /** Ampliaciones del almacén: huecos y lo que cuesta pasar a cada una. */
 export const SHELVES = [[10, 0], [14, 900], [18, 2500], [24, 6000]];
@@ -37,8 +37,19 @@ export const hurt = (C, id) => id && C.owned[id] ? parts(C, id).filter(q => q.hi
 /** Lo que pierde ahora por los golpes: {power, grip, drag}, en tantos por uno. */
 export function loss(C, id) { const d = damageOf(C, id); return { power: 1 - d.power, grip: 1 - (d.grip[0] + d.grip[1] + d.grip[2] + d.grip[3]) / 4, drag: d.drag - 1 }; }
 function mend(C, id, k, share) { const d = damageOf(C, id); if (share <= 0) d.repair(k); else d.ease(k, share); setDamage(C, id, d.save()); }
-/** El taller de la ciudad: paga y deja nuevo. */
-export function repair(C, id, k) { const q = C.owned[id] && partOf(C, id, k); if (!q || !q.cost || q.cost > C.money) return false; if (!q.hit) return service(C, id, k); C.money -= q.cost; mend(C, id, k, 0); return true; }
+/** Lo que cobra de más el taller del circuito, el que arregla en mitad de una prueba, frente al de la ciudad. */
+export const TRACK = 1.25;
+/** Precio de un arreglo. `live`: se hace en el circuito. */
+export const bill = (cost, live) => live ? Math.ceil(cost * TRACK / 10) * 10 : cost;
+/** El taller: paga y deja nuevo. */
+export function repair(C, id, k, live) { const q = C.owned[id] && partOf(C, id, k), p = q && bill(q.cost, live); if (!q || !q.cost || p > C.money) return false; if (!q.hit) { if (!service(C, id, k)) return false; C.money -= p - q.cost; return true; } C.money -= p; mend(C, id, k, 0); return true; }
+/** Lo que conviene arreglar, de lo que más se nota corriendo a lo que menos, y hasta dónde llega el dinero: {L, all, can, pay}. `hits`: solo los golpes. */
+export function plan(C, id, live, hits) {
+  const rank = q => q.k === 'engine' ? 0 : q.k === 'suspension' ? 1 : isBad(C, id, q.k) ? 2 : q.k === 'body' ? 3 : q.hit ? 5 : 4; let left = C.money;
+  const L = parts(C, id).filter(q => q.cost && (q.hit ? q.need : !hits && (q.need || q.level >= .7))).map(q => ({ ...q, cost: bill(q.cost, live) })).sort((a, b) => rank(a) - rank(b)), can = L.filter(q => q.cost <= left && ((left -= q.cost), true)), sum = L => L.reduce((n, q) => n + q.cost, 0); return { L, all: sum(L), can, pay: sum(can) };
+}
+/** Paga de una vez todo lo que dice `plan` y se puede pagar. */
+export function repairPlan(C, id, live, hits) { const { can } = plan(C, id, live, hits); let n = 0; for (const q of can) if (repair(C, id, q.k, live)) n++; if (n && !parts(C, id).some(q => q.hit && q.need)) delete C.dmg[id]; return n > 0; }
 /** Lo que costaría dejar arreglados todos los golpes. */
 export const repairAllPrice = (C, id) => parts(C, id).filter(q => q.hit).reduce((n, q) => n + q.cost, 0);
 export function repairAll(C, id) { const p = repairAllPrice(C, id); if (!p || p > C.money) return false; C.money -= p; delete C.dmg[id]; return true; }
@@ -67,7 +78,7 @@ export const carried = (C, id) => Object.values(C.box.p[id] || {}).reduce((a, b)
 export function warnings(C, id, many) {
   const out = [], H = hurt(C, id), low = L => L.map(q => q.name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' y $1'), on = mounted(C, id); if (H.length) out.push({ icon: 'llave', text: `Tu coche sale golpeado: <b>${low(H)}</b>.` });
   if (on.w >= .8) out.push({ icon: 'rueda', text: `Tus neumáticos están <b>casi gastados</b>: les queda un ${Math.round((1 - on.w) * 100)} %.` });
-  if (many) { const no = ['engine', 'suspension'].filter(k => !(C.box.p[id]?.[k])); if (no.length > 1) out.push({ icon: 'ajustes', text: 'No llevas <b>recambios de motor ni de suspensión</b>. Entre carreras solo se arregla con lo que traes.' }); } return out;
+  if (many) { const no = ['engine', 'suspension'].filter(k => !(C.box.p[id]?.[k])); if (no.length > 1) out.push({ icon: 'ajustes', text: 'No llevas <b>recambios de motor ni de suspensión</b>. En el circuito, arreglarlo cuesta un 25 % más.' }); } return out;
 }
 
 // ---------- neumáticos ----------

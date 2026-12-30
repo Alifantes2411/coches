@@ -49,7 +49,7 @@ export const TOPICS = {
     ['meta', 'Lo que defiendes', 'Si pone «Defiendes», son los puntos que perderás esa semana si no los repites.']], ''],
   'c-gp': ['Un torneo oficial', 'Tres carreras y una clasificación general. Es lo que da puntos.', [
     ['gente', 'Tu nivel', 'Corres con los once pilotos más cercanos a ti en la clasificación. Cuanto más alto es el nivel, más puntos se reparten.'],
-    ['llave', 'Los daños siguen', 'Lo que se rompa en una carrera pasa a la siguiente. Entre ellas solo se arregla con los recambios que lleves.'],
+    ['llave', 'Los daños siguen', 'Lo que se rompa en una carrera pasa a la siguiente. Entre ellas se arregla con tus recambios o pagando al taller del circuito.'],
     ['volante', 'El límite de potencia', 'Tu coche no puede pasar de los caballos de tu categoría.'],
     ['estrella', 'Abandonar', 'En las carreras que dejes sin correr sumas cero puntos.']], 'Antes de apuntarte, mira los consejos de tu equipo: dicen qué ruedas llevar para el tiempo que va a hacer.'],
   'c-carreras': ['Carreras por dinero', 'Dan dinero y no puntos. Cambian cada semana, y también los coches que dejan entrar.', [
@@ -66,7 +66,7 @@ export const TOPICS = {
     ['volante', 'Pruebas libres', 'Para aprender el circuito sin nada en juego.'],
     ['meta', 'Clasificación', 'Tu mejor vuelta decide desde dónde sales. Si no la corres, la parrilla se calcula con tu coche y tu ritmo.'],
     ['rueda', 'Neumáticos', 'Mira el tiempo y monta los que tocan. Con lluvia, unos de seco no agarran.'],
-    ['llave', 'El coche', 'Repásalo aquí: en la pista solo se para en boxes en las carreras largas.']], ''],
+    ['llave', 'Reparar el coche', 'Si está golpeado o gastado, arréglalo aquí antes de salir.']], ''],
   'c-ascenso': ['Subir y bajar', 'Hay tres categorías: Amateur, Turismos y Élite. En cada una se corre con más potencia y se cobra más.', [
     ['copa', 'Clasificarte', 'Al acabar la temporada, los primeros de la tabla van a la fase de ascenso.'],
     ['moneda', 'La licencia', 'Para subir hay que comprar la licencia de la categoría siguiente. Vale para siempre.'],
@@ -110,7 +110,7 @@ export const TOPICS = {
     ['gota', 'Revisiones', 'Aceite, frenos y demás se gastan con las carreras. Dejarlo sale más caro.'],
     ['meta', 'Fiabilidad', 'Es la probabilidad de acabar sin sustos. Antes de un torneo, mejor alta.']], 'Arreglarlo con tus manos, en las tareas de la semana, sale más barato que pagar al taller.'],
   'c-almacen': ['El almacén', 'Los recambios y neumáticos que tienes guardados.', [
-    ['almacen', 'Recambios', 'En un torneo solo se arregla con lo que lleves de aquí.'],
+    ['almacen', 'Recambios', 'En un torneo, montarlos sale gratis. Sin ellos, paga el taller del circuito, un 25 % más caro.'],
     ['rueda', 'Neumáticos', 'Cada juego se gasta y tiene su tiempo: seco, lluvia o nieve.'],
     ['moneda', 'El espacio', 'Al principio cabe poco. Se puede ampliar.']], 'Para un torneo, lleva al menos algo de carrocería y un juego de lluvia si el cielo no está claro.'],
   'c-gomas': ['Tus neumáticos', 'Los juegos que tienes y cuál va montado.', [

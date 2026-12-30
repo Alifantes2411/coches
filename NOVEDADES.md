@@ -1,5 +1,12 @@
 # Novedades
 
+## 1.19.1
+
+**Reparar el coche en mitad de un torneo**
+- Ya puedes reparar entre las carreras de un torneo aunque no lleves recambios: lo hace el taller del circuito, un 25 % más caro que en la oficina. Los recambios que lleves se siguen montando sin pagar.
+- «Reparar el coche» sale antes de cada carrera, con lo que está mal y lo que cuesta. Si el coche está tocado, es la primera opción.
+- El menú de reparación enseña cuánta potencia, agarre, frenada y aerodinámica conserva el coche, y lo arregla todo con un botón. Si no te llega, propone lo que más se nota; también puedes arreglar solo los golpes.
+
 ## 1.19.0
 
 **El comienzo del modo carrera**
