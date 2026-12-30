@@ -1,5 +1,5 @@
 // La vida de los pilotos rivales fuera de la pista: su equipo, su dinero, el desgaste y las averías de su coche, cómo deciden arreglarlas, su ánimo, sus lesiones, sus piques y lo que les pasa en casa. Se guarda con cada piloto (p.z). Sin dependencias gráficas.
-import { carPrice } from './catalogo.js'; import { dateOf } from './calendario.js'; import { NATIONS, firstNames, lastNames } from './drivers.js'; import { LEVELS, PAY, PERK, ROLES } from './plantilla.js';
+import { CARS } from '../engine/index.ts'; import * as AMB from './ambicion.js'; import { carPrice } from './catalogo.js'; import { dateOf } from './calendario.js'; import { NATIONS, firstNames, lastNames } from './drivers.js'; import { LEVELS, PAY, PERK, ROLES } from './plantilla.js';
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), r2 = v => Math.round(v * 100) / 100, r10 = v => Math.round(v / 10) * 10, eur = v => `${Math.round(v).toLocaleString('es-ES')} €`;
 /** Azar propio de cada piloto y cada momento: no gasta el del mundo. */
 const dado = (...n) => { let s = 0x9E3779B9; for (const v of n) { s = Math.imul(s ^ (v | 0), 0x85EBCA77); s ^= s >>> 13; } s >>>= 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ s >>> 15, s | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 2 ** 32; }; };
@@ -34,7 +34,7 @@ export const BAJAS = { gripe: ['tiene gripe', 1, 0], espalda: ['tiene la espalda
 const BAJA = Object.keys(BAJAS), CASA = Object.keys(VIDA);
 
 // ---------- lo que se guarda ----------
-/** Cuentan mucho las letras: son más de trescientos pilotos en cada partida. eq: su equipo, por el orden de PUESTOS, cada uno [nivel, meses de contrato, ánimo, número del que sale su nombre, o su nombre y su país si buscó trabajo contigo] o 0; w: desgaste del coche, de 0 a más de 1; an: ánimo, de 0 a 100; di: su diario, [[semana, línea de DIARIO, dato]]. Y solo si hay algo: av, la avería, {k, s: lo que le afecta, de 0 a 1, st: roto, taller o remiendo, t: semana en la que está listo, o hasta la que aguanta sin arreglarlo}; ba, la baja, {k, t: semana en la que vuelve}; ri, con quién está picado. */
+/** Cuentan mucho las letras: son más de trescientos pilotos en cada partida. eq: su equipo, por el orden de PUESTOS, cada uno [nivel, meses de contrato, ánimo, número del que sale su nombre, o su nombre y su país si buscó trabajo contigo] o 0; w: desgaste del coche, de 0 a más de 1; an: ánimo, de 0 a 100; di: su diario, [[semana, línea de DIARIO, dato]]. Y solo si hay algo: av, la avería, {k, s: lo que le afecta, de 0 a 1, st: roto, taller o remiendo, t: semana en la que está listo, o hasta la que aguanta sin arreglarlo}; ba, la baja, {k, t: semana en la que vuelve}; ri, con quién está picado; me, su meta de la temporada, [número, puesto]; ah, el coche para el que ahorra (ambicion.js). */
 export const nueva = p => { const r = dado(suyo(p), 71), z = { eq: PUESTOS.map((_, i) => i < (HUECOS[p.k] || 1) && r() < (p.k === 'P' ? .45 : .8) ? persona(r, sube(p, r)) : 0), w: r2(r() * .6), an: Math.round(40 + r() * 20), di: [] }; p.z = z; return z; };
 const Z = p => p.z || nueva(p), sube = (p, r) => { const [a, b] = NIVEL[p.k] || NIVEL.P; return Math.min(b, a + Math.floor(r() * (b - a + 1) * clamp(.55 + (p.fa || 0) / 60, 0, 1))); };
 const LV = 0, MES = 1, GUSTO = 2, QUIEN = 3, persona = (r, lv) => [lv, 3 + Math.floor(r() * 10), 65, Math.floor(r() * 1e5)];
@@ -44,9 +44,9 @@ const gente = m => { if (m[4]) return { f: m[4], l: m[5], n: m[6] }; return desd
 export const equipo = p => PUESTOS.flatMap((k, i) => p.z?.eq[i] ? [{ k, lv: p.z.eq[i][LV], ...gente(p.z.eq[i]) }] : []);
 /** Los pasos de una misma avería ocupan una sola línea: se queda el último. */
 const PASOS = ['rompe', 'arregla', 'taller', 'listo', 'remiendo', 'ahorra', 'marca', 'prestado'];
-const apunta = (p, abs, k, x = 0) => { const D = Z(p).di, n = LINEAS.indexOf(k), j = PASOS.includes(k) && k !== 'rompe' ? D.findIndex(d => PASOS.includes(LINEAS[d[1]]) && d[2] === x) : k === 'revisa' && D[0]?.[1] === n ? 0 : -1; if (j >= 0) D.splice(j, 1); D.unshift([abs, n, x]); D.length = Math.min(D.length, 4); };
+export const apunta = (p, abs, k, x = 0) => { const D = Z(p).di, n = LINEAS.indexOf(k), j = PASOS.includes(k) && k !== 'rompe' ? D.findIndex(d => PASOS.includes(LINEAS[d[1]]) && d[2] === x) : k === 'revisa' && D[0]?.[1] === n ? 0 : -1; if (j >= 0) D.splice(j, 1); D.unshift([abs, n, x]); D.length = Math.min(D.length, 4); };
 const nivel = (p, k) => { const m = p.z?.eq[PUESTOS.indexOf(k)]; return m ? Math.max(1, m[LV] - (m[GUSTO] < 25 ? 1 : 0)) : 0; };
-const anima = (p, d) => { const z = Z(p); z.an = Math.round(clamp(z.an + d, 0, 100) * 10) / 10; };
+export const anima = (p, d) => { const z = Z(p); z.an = Math.round(clamp(z.an + d, 0, 100) * 10) / 10; };
 /** Lo que se le va cada mes en sueldos. */
 export const nomina = p => r10((p.z?.eq || []).reduce((n, m, i) => n + (m ? PAY[m[LV]] * ROLES[PUESTOS[i]].pay : 0), 0));
 /** Lo que le cuesta una reparación: más en un coche caro y menos con un buen mecánico. */
@@ -55,7 +55,7 @@ export const coste = (p, k) => r10(AVERIAS[k].price * 1.7 * CLASE[p.k] * clamp(M
 export function limpia(p) {
   const q = p.z, n = Number.isFinite, t = (v, l) => typeof v === 'string' && v.length < 40 && !/[<>&"]/.test(v); if (!q || typeof q !== 'object' || !n(q.w) || !n(q.an)) return void nueva(p);
   const z = p.z = { eq: PUESTOS.map((_, i) => { const m = q.eq?.[i]; if (!Array.isArray(m) || ![1, 2, 3, 4, 5].includes(m[0]) || !m.slice(0, 4).every(n)) return 0; const o = [m[0], clamp(Math.round(m[1]), 0, 24), clamp(m[2], 0, 100), m[3]]; if (t(m[4]) && t(m[5]) && NATIONS.includes(m[6])) o.push(m[4], m[5], m[6]); return o; }), w: clamp(q.w, 0, 2), an: clamp(q.an, 0, 100), di: (Array.isArray(q.di) ? q.di : []).filter(d => Array.isArray(d) && n(d[0]) && LINEAS[d[1]] && (n(d[2]) || t(d[2]))).slice(0, 4).map(d => d.slice(0, 3)) };
-  for (const k in q) { const a = q[k]; if (k === 'av' && a && AVERIAS[a.k] && n(a.s) && ['roto', 'taller', 'remiendo'].includes(a.st)) z.av = { k: a.k, s: clamp(a.s), st: a.st, t: n(a.t) ? a.t : 0 }; if (k === 'ba' && a && BAJAS[a.k] && n(a.t)) z.ba = { k: a.k, t: a.t }; if (k === 'ri' && Number.isInteger(a)) z.ri = a; }
+  for (const k in q) { const a = q[k]; if (k === 'av' && a && AVERIAS[a.k] && n(a.s) && ['roto', 'taller', 'remiendo'].includes(a.st)) z.av = { k: a.k, s: clamp(a.s), st: a.st, t: n(a.t) ? a.t : 0 }; if (k === 'ba' && a && BAJAS[a.k] && n(a.t)) z.ba = { k: a.k, t: a.t }; if (k === 'ri' && Number.isInteger(a)) z.ri = a; AMB.limpia(z, k, a, CARS); }
 }
 
 // ---------- lo que se nota en la pista ----------
@@ -75,10 +75,10 @@ const rompe = (p, abs, k, s = 1) => { const z = Z(p); if (z.av && AVERIAS[z.av.k
 const lesion = (p, abs, k, r) => { const [, a, b] = BAJAS[k]; Z(p).ba = { k, t: abs + 1 + a + Math.floor(r() * (b + 1)) }; apunta(p, abs, 'baja', BAJA.indexOf(k)); anima(p, -8); };
 /** Lo que siente al bajarse del coche: cuenta lo que esperaba y si ha ganado a quien le tiene picado. `esp` y `ha`: puesto que esperaba y el que ha hecho, desde 0. */
 const siente = (p, esp, ha, n) => anima(p, clamp((esp - ha) / Math.max(4, n) * 9, -6, 6) + (ha === 0 ? 4 : 0));
-/** Una carrera que no ves. `L`: [[piloto, tiempo]] por orden de llegada; `serie`: por orden de lo que se esperaba. Gasta los coches y quien rompe se va al final de la lista. */
-export function carrera(L, abs, salt, serie = null) {
-  const fin = [], fuera = []; for (const e of L) { const p = e[0], z = Z(p), r = dado(suyo(p), abs, salt); if (z.av?.st === 'roto' && z.av.t <= abs) { delete z.av; z.w = .2; } /* nadie está parado para siempre: alguien le deja un motor */ z.w = r2(Math.min(2, z.w + .03 + r() * .02)); if (r() < .055 * riesgo(p)) { let q = r(), k = 0; while (k < TIPO.length - 1 && (q -= AVERIAS[TIPO[k]].odds) > 0) k++; rompe(p, abs, TIPO[k]); anima(p, -7); if (TIPO[k] === 'suspension' && r() < .25) lesion(p, abs, r() < .5 ? 'muneca' : 'costilla', r); if (r() < .7) { fuera.push(e); continue; } } fin.push(e); }
-  const O = [...fin, ...fuera]; if (serie) O.forEach(([p], i) => siente(p, serie.indexOf(p), i, O.length)); return O;
+/** Una carrera que no ves. `L`: [[piloto, tiempo]] por orden de llegada; `serie`: por orden de lo que se esperaba. `uso`: lo dura que es, con 1 para las de un torneo que puntúa. Gasta los coches y quien rompe se va al final de la lista; en `.out`, cuántos han roto. */
+export function carrera(L, abs, salt, serie = null, uso = 1) {
+  const fin = [], fuera = []; for (const e of L) { const p = e[0], z = Z(p), r = dado(suyo(p), abs, salt); if (z.av?.st === 'roto' && z.av.t <= abs) { delete z.av; z.w = .2; } /* nadie está parado para siempre: alguien le deja un motor */ z.w = r2(Math.min(2, z.w + (.03 + r() * .02) * uso)); if (r() < .055 * uso * riesgo(p)) { let q = r(), k = 0; while (k < TIPO.length - 1 && (q -= AVERIAS[TIPO[k]].odds) > 0) k++; rompe(p, abs, TIPO[k]); anima(p, -7); if (TIPO[k] === 'suspension' && r() < .25) lesion(p, abs, r() < .5 ? 'muneca' : 'costilla', r); if (r() < .7) { fuera.push(e); continue; } } fin.push(e); }
+  const O = [...fin, ...fuera]; if (serie) O.forEach(([p], i) => siente(p, serie.indexOf(p), i, O.length)); O.out = fuera.length; return O;
 }
 /** Una carrera que has corrido tú. `L`: [{p, place: desde 0, km, rota: avería de la pista, golpe: {engine, suspension, body}, abandona}] de cada rival. */
 const DE_PISTA = { aceite: 'aceite', motor: 'motor', reventon: 'suspension', pieza: 'chapa' };
@@ -143,11 +143,12 @@ function repara(p, abs, r, gente, cuenta) {
 }
 
 // ---------- cómo se cuenta ----------
-const averia = i => AVERIAS[TIPO[i]]?.name.toLowerCase() || 'avería', alguien = x => typeof x === 'string' ? x : (q => `${q.f} ${q.l}`)(desde(x)), quien = (W, i) => { const p = W?.ps.find(p => p.i === i); return p ? nombre(p) : 'un piloto que ya no corre'; };
+const modelo = id => CARS[id]?.name || 'coche', averia = i => AVERIAS[TIPO[i]]?.name.toLowerCase() || 'avería', alguien = x => typeof x === 'string' ? x : (q => `${q.f} ${q.l}`)(desde(x)), quien = (W, i) => { const p = W?.ps.find(p => p.i === i); return p ? nombre(p) : 'un piloto que ya no corre'; };
 /** Lo que dice cada línea de su diario. */
 const DIARIO = {
   rompe: x => `Avería en carrera: ${averia(x)}`, arregla: x => `Su equipo lo arregla entre carreras: ${averia(x)}`, taller: x => `Al taller: ${averia(x)}`, listo: x => `Coche arreglado: ${averia(x)}`, remiendo: x => `Corre con un remiendo: ${averia(x)}`, ahorra: x => `No le llega para la reparación: ${averia(x)}`, marca: x => `Un patrocinador le paga la reparación: ${averia(x)}`, amigo: (x, W) => `${quien(W, x)} le presta dinero para el coche`, prestado: x => `Unos amigos le consiguen las piezas: ${averia(x)}`, revisa: () => 'Revisión completa del coche',
   baja: x => `Baja: ${BAJAS[BAJA[x]]?.[0] || 'no puede correr'}`, vuelve: () => 'Vuelve a correr', vida: x => VIDA[CASA[x]]?.[0] || 'Una semana rara', pique: (x, W) => `Bronca con ${quien(W, x)}`, paz: (x, W) => `Hace las paces con ${quien(W, x)}`, ficha: x => `Ficha a ${alguien(x)}`, renueva: x => `${alguien(x)} renueva y sube de nivel`, impago: x => `${alguien(x)} se va sin cobrar`, contrato: x => `${alguien(x)} no renueva y se va`,
+  cumple: x => `Cumple lo que se propuso: ${AMB.metaCorta(x)}`, falla: x => `Se queda sin su meta: ${AMB.metaCorta(x)}`, compra: x => `Se compra un ${modelo(x)}`, vende: x => `Vende su coche y sigue con un ${modelo(x)}`, plaza: x => `Compra una plaza en ${['Amateur', 'Turismos', 'Élite'][x] || 'otra categoría'}`, premio: x => `Gana un ${modelo(x)} en una carrera y se lo queda`, retira: x => `Su patrocinador le retira el coche y sigue con un ${modelo(x)}`, vendido: x => `Gana un ${modelo(x)} en una carrera y lo vende`,
 }, LINEAS = Object.keys(DIARIO);
 export const diario = (W, p) => (p.z?.di || []).map(([w, k, x]) => [w, DIARIO[LINEAS[k]](x, W)]);
 export const animoText = v => v >= 72 ? 'Eufórico' : v >= 58 ? 'Con confianza' : v >= 42 ? 'Tranquilo' : v >= 28 ? 'Bajo de ánimo' : 'Hundido';

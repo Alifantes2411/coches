@@ -1,5 +1,42 @@
 # Novedades
 
+## 1.20.0
+
+**Caras, cascos y ropa**
+- **Tu piloto ya tiene cara.** En «Tu piloto» se crea la cara sin casco: forma de la cabeza, ojos y cejas, nariz, boca y barbilla, piel, pelo y barba, gafas y gorra. Hay 24 peinados, 11 barbas, 14 tonos de piel y decenas de rasgos con su barra, y un botón para sacar otra cara al azar. De un apartado a otro se pasa con L1 y R1.
+- **Cada piloto, la suya.** Los rivales también tienen su propia cara, siempre la misma, según su país y su edad, y van cumpliendo años.
+- **El casco, a tu gusto.** Seis formas, dos de ellas nuevas (de óvalo y de tierra, con visera), nueve dibujos nuevos y acabado brillante, mate o metalizado. Fuera del coche puedes llevarlo puesto, bajo el brazo o quitado.
+- **Mucha más ropa.** Seis cortes nuevos de mono y ropa de calle: polo, camiseta, sudadera, cazadora, cuero, chaleco, jersey, abrigo o el mono atado a la cintura, con seis pantalones, tres tipos de calzado, dibujos y colores aparte.
+- La cara se ve en la firma de la licencia, en el podio, en la ficha de cada piloto y en el inicio del modo carrera.
+- Las partidas de antes conservan su casco y su mono, y estrenan una cara que se puede cambiar.
+
+**Boxes, ruedas y zonas cerradas**
+- **Mecánicos en boxes:** un equipo de diez levanta el coche, cambia las ruedas, echa gasolina, abre el capó y repara la carrocería, con una cámara propia para verlo. El botón de cámara vuelve a la tuya.
+- **Ruedas de los bordes:** con un golpe fuerte salen volando, rebotan, ruedan y pueden acabar en la pista. Están en los circuitos con escapatoria de grava.
+- **Asistencia en pista:** lo primero es sacar del asfalto el coche averiado, empujándolo entre varios, y recoger las piezas. Después tapan el aceite.
+- **Zonas cerradas:** cuando sale gente a la pista ponen conos y una señal con flecha y luces, y un aviso en pantalla dice por qué lado pasar.
+- **Descalificación:** quien se mete en la zona cerrada o atropella a alguien queda último y sin puntos, también los rivales. No se castiga si te empujan, si solo rozas un cono ni en los seis segundos después de ponerlos.
+- **Arreglado:** los coches abandonados en cuesta ya no se van marcha atrás.
+
+**Rivales con ambición**
+- Cada rival tiene sus metas de temporada: subir de categoría, ganar, mejorar, salvarse, aprender, disfrutar o despedirse. Salen de su carácter y de su edad, y se ven en su ficha. A final de año dice si las ha cumplido.
+- Ahorran y se compran otro coche cuando se ven capaces de más o quieren subir. Si las cuentas no salen, lo venden. En el resumen de la semana pone quién cambia de coche y por qué.
+- Eligen a qué carreras se apuntan según lo que buscan, el dinero que tienen y cómo está el coche.
+
+**Categorías de doce**
+- En torneos, copas, carreras sueltas y eliminaciones corren siempre 12, contigo dentro. El duelo sigue siendo de dos y el «todo al ganador», de cuatro.
+- El torneo dice su cat: «Torneo de España 6 cat», «Torneo de España 1 cat».
+- En Amateur hay 120 pilotos y en Turismos y Élite, 108. Las fases de ascenso y descenso las corren 24.
+
+**Orden de salida con sentido**
+- Los coches flojos ya casi nunca salen los primeros. Tampoco se ordena por rendimiento: cuentan las manos del piloto, el circuito y el día.
+
+**La semana, de verdad**
+- Lo que no corres se disputa vuelta a vuelta: salida, rebufo, adelantamientos, fallos y averías.
+- Retos, copas y coches de premio también cuentan: los rivales cobran, pierden la apuesta, aprenden, ganan fama y rompen el coche.
+- En Estadísticas, «Carreras de la semana» dice cómo se ganó cada una y cuántos coches se rompieron.
+- Las partidas empezadas siguen con sus pilotos y sus coches; se añaden los que faltan para completar las doce plazas.
+
 ## 1.19.3
 
 **Ruedas reventadas**

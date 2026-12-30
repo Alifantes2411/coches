@@ -1,7 +1,7 @@
 {
   "name": "coches",
   "productName": "Coches",
-  "version": "1.19.3",
+  "version": "1.20.0",
   "description": "Juego de carreras",
   "main": "principal.cjs",
   "private": true
