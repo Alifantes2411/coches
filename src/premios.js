@@ -6,7 +6,7 @@ export const EACH = 3, TURN = 2;
 /** Lo que cuestan en la tienda los coches que se dan en cada categoría: [desde, hasta]. Si no queda ninguno que no tengas, cualquiera de la categoría. */
 const RANGE = { P: [3400, 11000], T: [12000, 45000], X: [40000, 280000] };
 /** Un coche regalado se revende por menos que uno comprado: esto es, como mucho, lo que se cuenta que costó (ventas.js). */
-const WORTH = { P: 3000, T: 9000, X: 30000 };
+const WORTH = M.REVENTA;
 export const nameOf = id => CARS[id].name, ratingOf = (id, c) => { const kit = kitOf(c.look); return Math.round(PARTS.sheetOf(id, kit ? { ...c.build, kit } : c.build).pr); }; // con los accesorios que lleva, como en el garaje
 const r10 = v => Math.round(v / 10) * 10, eur = v => String(v).replace(/\B(?=(\d{3})+$)/g, '.') + ' €', isWeek = abs => abs % EACH === TURN, isTuned = abs => Math.floor(abs / EACH) % 2 === 0;
 const rnd = (C, abs, salt) => M.seq(abs * 48611 + (C.world?.seed || 0) % 99991 * 7 + salt), some = (L, r) => L[Math.floor(r() * L.length)];

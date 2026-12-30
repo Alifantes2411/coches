@@ -23,7 +23,7 @@ const MEDIO = { P: 0, T: 2.8, X: 4.1 };
 /** Cómo administra el dinero cada carácter: guarda, lo que quiere tener de sobra antes de gastar (en meses de sueldos y en parte de la reparación); revisa, el desgaste con el que lleva el coche al taller; remienda, si prefiere salir como sea. */
 const MODO = { agresivo: [0, 1, 1], fino: [.4, .65, 0], constante: [.6, .55, 0], temerario: [0, 1.25, 1], defensivo: [.6, .75, 0], nervioso: [.9, .7, 0], calculador: [1.2, .6, 0] };
 /** Lo que ponen cada semana sus patrocinadores para el equipo y el taller. */
-const AYUDA = { P: 45, T: 200, X: 620 };
+const AYUDA = { P: 45, T: 200, X: 620 }, HUCHA = { P: 14000, T: 34000, X: 90000 };
 /** Lo que les pasa en casa: [qué ha pasado, ánimo, dinero, semanas sin correr, cada cuánto]. */
 export const VIDA = {
   boda: ['Se casa. Media parrilla estuvo en la fiesta', 14, -400, 0, 1], bebe: ['Ha tenido un bebé y duerme poco, pero está feliz', 12, -150, 0, 1], ruptura: ['Ha roto con su pareja y no lo lleva bien', -16, 0, 0, 1.2], mudanza: ['Se ha mudado para vivir cerca del taller', 5, -250, 0, 1], horas: ['Hace horas extra en su trabajo para pagarse las carreras', -4, 450, 0, 1.6],
@@ -115,7 +115,7 @@ const vuelta = n => n <= 1 ? 'Volverá en una semana.' : `Volverá en unas ${n} 
 const dato = m => m[4] ? `${m[4]} ${m[5]}` : m[QUIEN];
 /** Fin de mes: caprichos, sueldos, contratos que se acaban y gente que se va si no cobra. */
 function cobran(p, abs, cuenta) {
-  const z = p.z, mano = dado(suyo(p), 19)(), suelo = 260 * CLASE[p.k] ** 1.6; if (mano > .5 && p.e > suelo) p.e -= r10((p.e - suelo) * (mano - .5) * 1.6); /* hay quien ahorra y a quien se le va el dinero de las manos */ PUESTOS.forEach((k, i) => {
+  const z = p.z, mano = dado(suyo(p), 19)(), suelo = 260 * CLASE[p.k] ** 1.6; if (!z.ah && p.e > HUCHA[p.k]) p.e -= r10((p.e - HUCHA[p.k]) * .15); /* a quien le sobra y no ahorra para un coche lo mete en el equipo: si no, el dinero se amontona con los años */ if (mano > .5 && p.e > suelo) p.e -= r10((p.e - suelo) * (mano - .5) * 1.6); /* hay quien ahorra y a quien se le va el dinero de las manos */ PUESTOS.forEach((k, i) => {
     const m = z.eq[i]; if (!m) return; const s = r10(PAY[m[LV]] * ROLES[k].pay), { f, l } = gente(m), va = why => { z.eq[i] = 0; apunta(p, abs, why, dato(m)); anima(p, -5); cuenta(p, 'equipo', `${nombre(p)} se queda sin ${ROLES[k].name.toLowerCase()}`, why === 'impago' ? `${f} ${l} llevaba tiempo sin cobrar y ha recogido sus cosas.` : `${f} ${l} ha terminado su contrato y no ha querido renovar.`, 1); };
     if (i >= HUECOS[p.k]) return va('contrato'); /* al bajar de categoría no puede con tanta gente */
     if (p.e >= s) { p.e -= s; m[GUSTO] = Math.round(clamp(m[GUSTO] + (z.an - 50) * .06 + 1, 0, 100)); } else { m[GUSTO] = clamp(m[GUSTO] - 35, 0, 100); if (m[GUSTO] < 20) return va('impago'); }
