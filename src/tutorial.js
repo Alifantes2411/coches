@@ -163,7 +163,7 @@ export const TOPICS = {
   'c-records': ['Los récords', 'La vuelta más rápida de cada circuito en cada categoría.', [
     ['meta', 'Batirlos', 'Vale cualquier carrera del modo carrera. Las vueltas contra tu fantasma no cuentan.']], ''],
   'c-datos': ['Estadísticas', 'Los números de tu carrera y los del resto.', [
-    ['estrella', 'Qué ver', 'Cambia arriba entre tu evolución, los pilotos, los tiempos, los circuitos y el palmarés.']], ''],
+    ['estrella', 'Qué ver', 'Cambia arriba entre tu evolución, las carreras de la última semana, los pilotos, los tiempos, los circuitos y el palmarés.']], ''],
   'c-informe': ['El informe', 'Lo que has averiguado del próximo torneo.', [
     ['meta', 'La vuelta para ganar', 'Compárala con la tuya en las pruebas libres para saber si hay que apretar.']], ''],
   mapa: ['El mapamundi', 'Los países del campeonato, con sus circuitos.', [

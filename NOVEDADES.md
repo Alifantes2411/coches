@@ -11,6 +11,16 @@
 - 20 marcas nuevas, hasta 61: siete de Amateur, siete de Turismos y seis de Élite, cada una con su logotipo, su lema, su anuncio y su vinilo.
 - Las vallas y pantallas anuncian marcas distintas en cada circuito. Las de tus patrocinadores siguen saliendo primero.
 
+**Todas las carreras de la semana**
+- Al terminar la semana se disputan todas las carreras que no has corrido: los torneos que puntúan en las tres categorías, los de la semana, las sueltas, los retos, las copas y la del coche de premio.
+- «Ver todas las carreras», en el resumen de la semana, enseña el podio de cada una y tu puesto en las que has corrido. También está en Estadísticas.
+
+**Récords más difíciles**
+- Los récords son ahora vueltas al límite de los mejores coches de cada categoría, medidas en los 104 circuitos. En arcade eran alrededor de un 10 % más lentos de lo que se puede correr.
+- Van con la dificultad: cuanto más alta, más rápidos. En Élite son los tiempos de los rivales de Élite.
+- En las partidas de antes, los récords que se han quedado lentos pasan a los mejores pilotos, también los tuyos. Tu mejor vuelta de cada circuito no se borra.
+- En la clasificación y en las fases de ascenso y descenso, los rivales de Turismos y Élite ya no marcan tiempos imposibles para sus coches.
+
 ## 1.19.0
 
 **El comienzo del modo carrera**
