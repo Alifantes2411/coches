@@ -10,6 +10,10 @@
 **Patrocinadores**
 - 20 marcas nuevas, hasta 61: siete de Amateur, siete de Turismos y seis de Élite, cada una con su logotipo, su lema, su anuncio y su vinilo.
 - Las vallas y pantallas anuncian marcas distintas en cada circuito. Las de tus patrocinadores siguen saliendo primero.
+- Al acabar un torneo, cada patrocinador tiene su ficha: objetivo conseguido, cumplido por ahora, sin conseguir o perdido, cuánto llevas, qué pasa con el premio y cómo le ha sentado tu puesto.
+
+**Final de torneo**
+- La pantalla es más vistosa: tu puesto en grande, con copa si subes al podio, y los puntos, la clasificación y el dinero en su recuadro.
 
 ## 1.19.0
 

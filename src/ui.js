@@ -229,7 +229,7 @@ export class UI {
   standings(T, final) {
     this.crowd = null; this.table(T, final); this.gente('#s-people'); const mid = !final && !!(T.cup || T.tt); $('#s-menu').classList.toggle('off', mid); this.leaveHint('#s-quit', mid); this.sel = Math.min(this.sel, this.btns().length - 1); this.mark();
   }
-  table(T, final) {
+  table(T, final) { $('#s-patro').innerHTML = ''; $('#standings').classList.remove('gala');
     if (T.tt || T.gp && final) { resultOf(this, T, final); $('#s-next').classList.toggle('off', final); $('#s-menu span').textContent = 'Volver a la oficina'; this.mark(); return; }
     const S = T.standings(), pos = S.findIndex(e => !e.slot) + 1, o = this.o; $('#stitle').innerHTML = final ? `<span class="cup p${pos}">${pos < 4 ? CUP : ''}</span>${pos === 1 ? T.cup ? `¡Ganas ${T.cup.the}!` : `¡Ganas ${T.tor.the}!` : pos + `.º en ${(T.cup || T.tor).the}`}` : `Clasificación tras ${T.round + 1} de ${T.rounds.length}`;
     $('#stab').innerHTML = T.cup?.loose ? '' : `<tr class="h"><td></td><td>Piloto</td><td>País</td><td>Coche</td>${T.rounds.map(({ track: t }) => `<td>${o.track(t).name.split(' ').at(-1)}</td>`).join('')}<td>Total</td></tr>` + S.map((e, i) => `<tr${o.pilotOf(e.slot) ? ` data-p="${o.pilotOf(e.slot).i}"` : ''} class="${e.slot ? '' : 'me'}"><td>${i + 1}</td><td>${this.who(e.slot)}</td><td>${this.nat(e.slot)}</td><td>${o.MODELS[o.modelOf(e.slot)].name}</td>${T.rounds.map((_, k) => `<td>${e.places[k] ? e.places[k] + '.º' : '–'}</td>`).join('')}<td><b>${e.points}</b></td></tr>`).join('');
