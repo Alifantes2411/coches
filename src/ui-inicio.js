@@ -3,6 +3,7 @@ import { dress } from './patrocinio.js';
 import { levelRow, tutoRows } from './ui-empezar.js';
 import { version } from '../package.json'; // la del juego, que sale en la portada
 import { mySolo } from './ui-vestir.js';
+import { garbOf } from './equipacion.js';
 import { LINE_MODES } from './line.js';
 import { LEVELS } from './race.js';
 import { LENGTHS } from './duracion.js';
@@ -52,7 +53,7 @@ export function startPages(ui, link, go, K) {
         : tile('p' + i, { icon: 'mas', tag: `Partida ${i + 1}`, name: 'Hueco libre', text: 'Empieza una carrera nueva desde cero, con otro piloto.', cta: 'Crear piloto', act: () => play(ui, i) })),
       ...L.flatMap((c, i) => c ? [tile('b' + i, { icon: 'borrar', tag: '', name: 'Borrar', act: () => { ui.erase = i; ui.open('borrar'); } })] : [])] };
   }
-  if (on === 'borrar') { const i = ui.erase, c = o.career.saves()[i], out = () => ui.open('partidas'); P.borrar = c ? { title: `¿Borrar la partida ${i + 1}?`, back: 'partidas', medio: true, who: () => ({ nat: c.pilot?.nat || 'es', pose: 'firme', close: true }), rows: [{ kind: 'html', html: () => `<p class="note">${c.pilot ? flag(c.pilot.nat) + ' ' : ''}<b>${nameOf(c)}</b>, ${CR.catOf(c.cat).name}, temporada ${c.season}. Tiene ${eur(c.money)}${c.model ? ` y ${many(CR.garage(c).length, 'coche', 'coches')}` : ''}, con ${many(c.wins, 'victoria', 'victorias')} en ${many(c.races, 'carrera', 'carreras')}.</p><p class="note"><b class="ojo">Se pierde todo: el piloto, los coches, el dinero, los puntos y los récords de esa carrera. No se puede deshacer.</b> Las otras partidas, tus torneos y tu garaje libre no cambian.</p>` },
+  if (on === 'borrar') { const i = ui.erase, c = o.career.saves()[i], out = () => ui.open('partidas'); P.borrar = c ? { title: `¿Borrar la partida ${i + 1}?`, back: 'partidas', medio: true, who: () => ({ nat: c.pilot?.nat || 'es', garb: c.pilot && garbOf(c.pilot.nat, c.pilot.garb), pose: 'firme', close: true }), rows: [{ kind: 'html', html: () => `<p class="note">${c.pilot ? flag(c.pilot.nat) + ' ' : ''}<b>${nameOf(c)}</b>, ${CR.catOf(c.cat).name}, temporada ${c.season}. Tiene ${eur(c.money)}${c.model ? ` y ${many(CR.garage(c).length, 'coche', 'coches')}` : ''}, con ${many(c.wins, 'victoria', 'victorias')} en ${many(c.races, 'carrera', 'carreras')}.</p><p class="note"><b class="ojo">Se pierde todo: el piloto, los coches, el dinero, los puntos y los récords de esa carrera. No se puede deshacer.</b> Las otras partidas, tus torneos y tu garaje libre no cambian.</p>` },
     go('No, volver', out), { kind: 'go', plain: true, text: 'Sí, borrar la partida', act: () => { o.career.erase(i); ui.seat.partidas = null; out(); } }] } : { title: 'Tus partidas', back: 'home', rows: [go('Volver', out)] }; }
   if (on === 'torneos') {
     const now = ui.cupKind ||= cupOf(ui.cupId || cfg.lastCup).kind, L = CUPS.filter(c => c.kind === now);

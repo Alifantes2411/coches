@@ -116,8 +116,9 @@ export const TOPICS = {
   'c-gomas': ['Tus neumáticos', 'Los juegos que tienes y cuál va montado.', [
     ['rueda', 'Desgaste', 'Un juego gastado agarra menos y se calienta antes.'],
     ['gota', 'Temperatura', 'Cada compuesto trabaja bien entre unos grados. Muy blando en un día de calor se deshace.']], ''],
-  'c-vestir': ['La equipación', 'Casco, mono, pelo y colores de tu piloto. Es gratis y no cambia nada en la pista.', [
-    ['casco', 'Se ve en todas partes', 'En el podio, dentro del coche y en tu ficha.']], ''],
+  'c-vestir': ['Tu piloto', 'Su cara, el peinado, el casco, el mono y la ropa de calle. Es gratis y no cambia nada en la pista.', [
+    ['casco', 'Diez apartados', 'Con L1 y R1, o con Q y E, pasas de la cabeza a los ojos, la nariz, el pelo, el casco o la ropa. Cada uno enseña de cerca lo que cambias, y con el stick derecho le das la vuelta.'],
+    ['casco', 'Se ve en todas partes', 'En el podio, en la firma y en tu ficha se le ve la cara. Dentro del coche lleva siempre el casco y el mono.']], ''],
   'c-crono': ['Contra tu fantasma', 'Tú solo en el circuito, contra tu mejor vuelta.', [
     ['volante', 'Para entrenar', 'No gasta acciones ni estropea el coche.'],
     ['copa', 'Medallas', 'Cada circuito da una nota y medallas de bronce, plata y oro.']], 'Es la mejor forma de aprender un circuito antes de un torneo.'],
