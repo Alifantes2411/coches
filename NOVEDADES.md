@@ -7,6 +7,10 @@
 - «Reparar el coche» sale antes de cada carrera, con lo que está mal y lo que cuesta. Si el coche está tocado, es la primera opción.
 - El menú de reparación enseña cuánta potencia, agarre, frenada y aerodinámica conserva el coche, y lo arregla todo con un botón. Si no te llega, propone lo que más se nota; también puedes arreglar solo los golpes.
 
+**Patrocinadores**
+- 20 marcas nuevas, hasta 61: siete de Amateur, siete de Turismos y seis de Élite, cada una con su logotipo, su lema, su anuncio y su vinilo.
+- Las vallas y pantallas anuncian marcas distintas en cada circuito. Las de tus patrocinadores siguen saliendo primero.
+
 ## 1.19.0
 
 **El comienzo del modo carrera**
