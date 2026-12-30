@@ -114,7 +114,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `src/conduccion.js` 21 l. Los dos tipos de conducción, iguales en todo el juego: con el mismo coche se conduce lo mismo en una carrera suelta que en el modo carrera. En el juego libre se cambia en Opciones; en el… **Tiene:** DRIVES, cleanDrive, DRIVE_NOTE, FAIR, PUSH, PREP, prepOf, hardish, EDGE, arcadeFrom, RIVAL
 - `src/consejos.js` 72 l. Lo que aconseja el personal contratado antes de correr: el tiempo, las ruedas, los recambios, el coche, las curvas, los rivales y las marcas. Cuanto más nivel, más cosas cuenta y con menos… **Tiene:** ERR, corners, howTo, track, cornerName, cornerText, BEAT, HOLD, rivals, bestParts, report
 - `src/correo.js` 71 l. El correo del modo carrera: una sola bandeja donde entra todo. Patrocinadores, fama, contratos del equipo, compras y sucesos con respuesta, que tienen consecuencias. Sin dependencias… **Tiene:** KINDS, MOST, newMail, post, waiting, find, drop, readAll, EVENTS, answers, answer, happen, welcome, eventDone, season, week, clean
-- `src/costumbres.js` 151 l. Lo que se ve en cada país junto a la pista: ganado y animales, cultivos, puestos, vehículos, y una obra que cruza por encima (acueducto, viaducto con tren, torii, puerta de adobe,… **Tiene:** paisDe, planVida, buildVida, fauna
+- `src/costumbres.js` 159 l. Lo que se ve en cada país junto a la pista: ganado y animales, cultivos, puestos, vehículos, y una obra que cruza por encima (acueducto, viaducto con tren, torii, puerta de adobe,… **Tiene:** paisDe, planVida, buildVida, fauna
 - `src/dorsales.js` 25 l. Dorsales del campeonato: cada piloto lleva el suyo, del 1 al 999, y no hay dos iguales. Cada temporada se elige entre los que quedan libres. **Tiene:** LAST, owners, deal, shuffle, pending, isFree, take
 - `src/drivers.js` 61 l. Pilotos inventados: nombre y apellido al azar según el país, y su bandera dibujada. Sin dependencias gráficas. **Tiene:** NATIONS, flag, makeDrivers
 - `src/duracion.js` 7 l. Lo que duran las carreras. Fuera del modo carrera se elige antes de correr; dentro, al crear el piloto y para siempre. Sin dependencias. **Tiene:** LENGTHS, LENGTH_NEW, cleanLength
@@ -241,7 +241,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `src/workshop.js` 18 l. Taller del trofeo: cuánto cuesta cada parte según lo rota que esté y cómo reparan los rivales. Sin dependencias gráficas. **Tiene:** BUDGET, JOBS, price, damageOf, repair, autoRepair
 - `src/world.js` 242 l. Escenario de un circuito: trazado, barreras, terreno, vegetación, gradas con público, boxes, publicidad y cielo. **Tiene:** SUN, buildWorld
 - `src/zaragoza.js` 132 l. Zaragoza calcada de la realidad: plantas y alturas de los edificios, árboles y riberas de OpenStreetMap (© sus colaboradores, ODbL; los prepara tools/recursos/zaragoza.py) y los monumentos… **Tiene:** WATER_Y, ebro, plan, buildReal
-- `src/zonas.js` 148 l. Levanta lo propio de cada zona del mundo: carga sus láminas, y pone casas, monumentos, rocas, barcos, globos y montañas alrededor del circuito. **Tiene:** plainGround, zoneSky, loadZone, loadObra, trimZone, dress, MARKS, buildZone, planZone
+- `src/zonas.js` 150 l. Levanta lo propio de cada zona del mundo: carga sus láminas, y pone casas, monumentos, rocas, barcos, globos y montañas alrededor del circuito. **Tiene:** plainGround, zoneSky, loadZone, loadObra, trimZone, dress, MARKS, buildZone, planZone
 
 ## Motor de física (`engine/`)
 
