@@ -10,7 +10,7 @@ export const lapsOf = id => TRACKS[id].laps ?? (TRACKS[id].rally ? 2 : 3);
 export { LENGTHS, cleanLength };
 export const lapsFor = (id, len) => lapsOf(id) * LENGTHS[cleanLength(len)].k;
 /** Eliminación: segundos hasta la primera y entre una y otra. */
-export const KNOCK = { corta: [50, 25], media: [70, 45], larga: [90, 80] };
+export const KNOCK = { corta: [50, 16], media: [70, 29], larga: [90, 51] };
 export const FULL = 12, MOST = 15; // coches de una carrera normal y los que puede llegar a haber en el último nivel de un torneo
 /** Metros entre un coche y el siguiente: ocho y, donde la recta es corta, algo menos para que los de atrás no salgan en plena curva. */
 const staggerOf = T => T.stagger ??= [8, 7.2, 6.5, 6].find(d => { for (let m = 9; m <= 9 + (MOST - 1) * d; m += 2) if (Math.abs(T.k[Math.floor((T.len - m) / T.ds) % T.N]) > .012) return false; return true; }) || 6;

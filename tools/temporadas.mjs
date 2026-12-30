@@ -20,7 +20,7 @@ function race(cup, L, q, rig, kind, n0 = 0) {
 let most = 0; function checks() {
   const W = G.world, abs = C.absOf(G), num = new Map(), ids = new Set(); broken(G, 'partida');
   ok('dinero negativo', G.money >= 0, G.money); ok('acciones fuera de sitio', G.acts >= 0 && G.acts <= C.ACTS);
-  for (const c of C.CLASSES) { const n = W.ps.filter(p => p.k === c.id).length; ok(`${c.name} no tiene los pilotos que debe`, n === c.size, `${n} de ${c.size}, semana ${abs}`); }
+  for (const c of C.CLASSES) { const n = W.ps.filter(p => p.k === c.id).length; ok(`${c.name} no tiene los pilotos que debe`, n === M.sizeOf(W, c.id), `${n} de ${M.sizeOf(W, c.id)}, semana ${abs}`); }
   for (const p of W.ps) {
     ok('dos pilotos con el mismo número interno', !ids.has(p.i)); ids.add(p.i); ok('dorsal repetido', !num.has(p.d) && p.d !== G.pilot.num, () => `${p.d}, semana ${abs}`); num.set(p.d, p); ok('dorsal fuera de 1 a 999', p.d > 0 && p.d < 1000, p.d); ok('piloto que vuelve tras retirarse', !retired.has(p.i));
     ok('piloto menor de 18', p.a >= 18, p.a); ok('piloto de más de 42', p.a <= 42, p.a); ok('rival con dinero negativo', p.e >= 0, () => `${M.nameOf(p)} ${p.e}`); ok('habilidad fuera de 0 a 100', p.s >= 0 && p.s <= 100, p.s); ok('coche por encima del límite de su categoría', M.carOf(p).hp <= C.catOf(p.k).max, () => `${p.m} ${M.carOf(p).hp} CV en ${p.k}`);
@@ -37,7 +37,7 @@ let parado = 0; for (let i = 0; i < +YEARS * Y; i++) {
   const next = C.nextCat(G.cat), save = next && !G.lic.includes(next.id) ? C.LICENSE[next.id] : 0; if (save) C.buyLicense(G, next.id); upgrade(G.week > 20 ? save : 0); { const m = shop(G.cat, G.money - save - 5000, G.model); if (m && C.buyCar(G, m, '#ffffff')) { const old = C.garage(G).filter(id => id !== m); G.model = m; for (const o of old) C.sellCar(G, o); } }
   for (const q of S.market(G)) if (G.money > q.pay * 5 && S.interest(G, q).ok) S.hire(G, q); for (const m of S.people(G)) { if (m.months < 3 && r() < .7) S.renew(G, m.role); S.train(G, m.role); } for (const q of G.mail.L.filter(q => C.MAIL.waiting(q))) if (r() < .7) { const L = C.MAIL.answers(G, q); C.MAIL.answer(G, q.id, Math.floor(r() * L.length)); }
   if (C.event(G) && !C.eventBlocked(G)) {
-    const gp = C.enterEvent(G), LV = gp.G[gp.lv - 1], T = LV.map(p => ({ p, pts: 0, places: [] })); ok('nivel con pilotos de más o de menos', LV.length >= 4 && LV.length <= 15, LV.length); ok('piloto en dos niveles', new Set(gp.G.flat()).size === gp.G.flat().length);
+    const gp = C.enterEvent(G), LV = gp.G[gp.lv - 1], T = LV.map(p => ({ p, pts: 0, places: [] })); ok('nivel con pilotos de más o de menos', LV.length === 12 && gp.G.every(L => L.length === 12), LV.length); ok('piloto en dos niveles', new Set(gp.G.flat()).size === gp.G.flat().length);
     for (const q of gp.ev.rounds) race({ ...C.TOURNAMENT(gp.ev), lv: gp.lv }, LV.filter(Boolean), q, p => M.rigOf(p, LEVEL).pr, 'gp', gp.ev.rounds.indexOf(q)).forEach((p, i) => { const e = T.find(t => t.p === p); e.pts += M.pointsFor(gp.cls, i + 1, gp.lv); e.places.push(i + 1); }); T.sort((a, b) => b.pts - a.pts); C.eventDone(G, gp, T, LEVEL);
   }
   if (!C.trialBlocked(G)) { const tt = C.enterTrial(G, LEVEL); tt.mine = tt.ev.rounds.map(q => M.lapOf(q.track, pr(), +HANDS)); C.trialDone(G, tt, LEVEL); }

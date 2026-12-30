@@ -3,7 +3,7 @@ import { TRACKS } from '../engine/index.ts';
 import HARD from './assets/dificultad.json';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /** Azar propio de cada piloto, de 0 a 1: siempre el mismo, así también lo tienen los de las partidas viejas. */
-const own = (i, n) => { let h = Math.imul(i + 1, 0x9E3779B1) ^ Math.imul(n + 7, 0x85EBCA6B); h = Math.imul(h ^ h >>> 15, 0x2C1B3C6D); h = Math.imul(h ^ h >>> 12, 0x297A2D39); return ((h ^ h >>> 15) >>> 0) / 4294967296; };
+export const own = (i, n) => { let h = Math.imul(i + 1, 0x9E3779B1) ^ Math.imul(n + 7, 0x85EBCA6B); h = Math.imul(h ^ h >>> 15, 0x2C1B3C6D); h = Math.imul(h ^ h >>> 12, 0x297A2D39); return ((h ^ h >>> 15) >>> 0) / 4294967296; };
 /** Clases de circuito, con cómo se dice en la ficha. */
 export const PLACES = { rapido: 'los circuitos rápidos', revirado: 'los circuitos revirados', urbano: 'las calles', tierra: 'la tierra' };
 export const placeKind = id => TRACKS[id]?.rally ? 'tierra' : TRACKS[id]?.street ? 'urbano' : (HARD[id] ?? 40) >= 42 ? 'revirado' : 'rapido';

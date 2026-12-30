@@ -48,7 +48,7 @@ export const TOPICS = {
     ['copa', 'Los puntos caducan', 'Cada resultado cuenta 52 semanas. Al volver al mismo torneo un año después, el nuevo sustituye al viejo.'],
     ['meta', 'Lo que defiendes', 'Si pone «Defiendes», son los puntos que perderás esa semana si no los repites.']], ''],
   'c-gp': ['Un torneo oficial', 'Tres carreras y una clasificación general. Es lo que da puntos.', [
-    ['gente', 'Tu nivel', 'Corres con los once pilotos más cercanos a ti en la clasificación. Cuanto más alto es el nivel, más puntos se reparten.'],
+    ['gente', 'Tu cat', 'Corres con los once pilotos más cercanos a ti en la clasificación. La 1 cat es la de los mejores y la que más puntos reparte.'],
     ['llave', 'Los daños siguen', 'Lo que se rompa en una carrera pasa a la siguiente. Entre ellas se arregla con tus recambios o pagando al taller del circuito.'],
     ['volante', 'El límite de potencia', 'Tu coche no puede pasar de los caballos de tu categoría.'],
     ['estrella', 'Abandonar', 'En las carreras que dejes sin correr sumas cero puntos.']], 'Antes de apuntarte, mira los consejos de tu equipo: dicen qué ruedas llevar para el tiempo que va a hacer.'],
