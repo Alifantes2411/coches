@@ -14,6 +14,26 @@ swap('lights_fragment_begin', '#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct 
 #elif ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )`);
 C.shadowmap_pars_fragment = '#ifndef SHADOW_BACK\n#define SHADOW_BACK -.2\n#endif\nfloat gSunVis = 1.;\n' + C.shadowmap_pars_fragment;
 
+// ---------- túneles: dentro no llega el cielo y el sol solo se asoma a la boca. Se sabe por la posición de cada punto, así que la calzada, los muros y los coches cambian de luz a la vez, y lo de fuera no se apaga cuando entras ----------
+const TUN = new Float32Array(16), TUNU = { value: TUN }; // centro y rumbo · curva del eje · largo, ancho, altura y techo · pendiente, luz que entra, sol y focos
+for (const k in THREE.ShaderLib) if (THREE.ShaderLib[k].uniforms.directionalLights) THREE.ShaderLib[k].uniforms.uTun = TUNU;
+/** El túnel del circuito (`obras.luz`), o nada. */
+export const setTunel = a => { TUN.fill(0); if (a) TUN.set(a); };
+C.lights_pars_begin = `uniform vec4 uTun[ 4 ]; vec3 gTun = vec3( 1., 1., 0. );
+vec3 tunel( vec3 P ) { if ( uTun[ 2 ].x <= 0. ) return vec3( 1., 1., 0. ); vec2 d = P.xz - uTun[ 0 ].xy; float s = dot( d, uTun[ 0 ].zw ), l = dot( d, vec2( - uTun[ 0 ].w, uTun[ 0 ].z ) ), m = uTun[ 2 ].x - abs( s ); if ( m <= 0. ) return vec3( 1., 1., 0. );
+  l -= uTun[ 1 ].x + s * ( uTun[ 1 ].y + s * ( uTun[ 1 ].z + s * uTun[ 1 ].w ) ); float h = P.y - uTun[ 2 ].z - uTun[ 3 ].x * s; if ( abs( l ) > uTun[ 2 ].y || h > uTun[ 2 ].w || h < -2. ) return vec3( 1., 1., 0. );
+  float k = exp( - m / 13. ); return vec3( mix( 1. - smoothstep( 1., 13., m ), 1., uTun[ 3 ].z ), mix( uTun[ 3 ].y, 1., k ), uTun[ 3 ].w * ( 1. - k ) * ( .74 + .26 * cos( s * .7854 ) ) ); }
+` + C.lights_pars_begin;
+C.lights_fragment_begin = C.lights_fragment_begin.replace(/directLight\.color \*= gSunVis; }/, 'directLight.color *= gSunVis; }\n directLight.color *= gTun.x; gSunVis *= gTun.x;');
+C.lights_fragment_begin = 'gTun = tunel( cameraPosition - vViewPosition * mat3( viewMatrix ) );\n' + C.lights_fragment_begin;
+C.lights_fragment_end = `#if defined( RE_IndirectDiffuse )
+  irradiance = irradiance * gTun.y + vec3( 1., .86, .66 ) * gTun.z * ( .75 + .25 * geometryNormal.y );
+#endif
+#if defined( RE_IndirectSpecular )
+  { float gr = max( gTun.y, .22 ); radiance = radiance * gr + vec3( 1., .86, .66 ) * gTun.z * .05; clearcoatRadiance *= gr; }
+#endif
+` + C.lights_fragment_end;
+
 // ---------- bruma: más clara y cálida hacia el sol. La densidad lleva dentro el rumbo del sol (parte entera, 0..1023) ----------
 C.fog_pars_vertex = '#ifdef USE_FOG\n varying vec3 vFogV;\n#endif'; C.fog_vertex = '#ifdef USE_FOG\n vFogV = mvPosition.xyz * mat3( viewMatrix );\n#endif';
 C.fog_pars_fragment = `#ifdef USE_FOG
