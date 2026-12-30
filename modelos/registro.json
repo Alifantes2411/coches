@@ -450,6 +450,28 @@
 },
 "bytes": 1007997
 },
+"calanda": {
+"estado": "construido",
+"avisos": {},
+"error": null,
+"paso": "exportar",
+"triangulos": 672820,
+"rasgos": 25,
+"segundos": 33.5,
+"lod0": {
+"triangulos": 805460,
+"guardados": 416741,
+"vertices": 559500,
+"comunes": 0
+},
+"lod1": {
+"triangulos": 80079
+},
+"lod2": {
+"triangulos": 22656
+},
+"bytes": 1438530
+},
 "cardon": {
 "estado": "construido",
 "avisos": {},
@@ -783,6 +805,28 @@
 "triangulos": 23485
 },
 "bytes": 821734
+},
+"fandango": {
+"estado": "construido",
+"avisos": {},
+"error": null,
+"paso": "exportar",
+"triangulos": 699667,
+"rasgos": 28,
+"segundos": 37.4,
+"lod0": {
+"triangulos": 832307,
+"guardados": 433481,
+"vertices": 565120,
+"comunes": 0
+},
+"lod1": {
+"triangulos": 87643
+},
+"lod2": {
+"triangulos": 24880
+},
+"bytes": 1420702
 },
 "farruca": {
 "estado": "construido",

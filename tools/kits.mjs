@@ -1,4 +1,4 @@
-// Monta en los 134 coches cada pieza de carrocería (alerones, faldones, capós…) y comprueba que ninguna falla: node tools/kits.mjs [trozo] [de cuántos]
+// Monta en los 136 coches cada pieza de carrocería (alerones, faldones, capós…) y comprueba que ninguna falla: node tools/kits.mjs [trozo] [de cuántos]
 import { open } from './play.mjs'; import { CARS } from '../src/cars/inventados/datos.js'; import { LOOK, stockLook } from '../src/aspecto.js';
 const [c = 0, n = 1] = process.argv.slice(2).map(Number), ids = CARS.map(q => q.id).filter((_, i) => i % n === c), K = ['front', 'skirts', 'rear', 'spoiler', 'hood', 'roof', 'lights', 'arches'].filter(k => LOOK[k]), looks = []; for (let i = 0; i < Math.max(...K.map(k => LOOK[k].list.length)); i++) looks.push({ ...stockLook(), ...Object.fromEntries(K.map(k => [k, LOOK[k].list[i % LOOK[k].list.length].id])) });
 const { b, p } = await open(320, 180, '#test', 1); await p.evaluate(() => { __game.comp().render = () => { }; }); let bad = 0;
