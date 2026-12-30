@@ -1,0 +1,7 @@
+// Calibra la dificultad Élite: vuelta a solas en normal, difícil y Élite con varios valores de EDGE, y lo que pesa la preparación del coche. node tools/run.mjs medir-elite circuito [grip,power ...]
+import { Race } from '../src/race.js'; import { makeTrack } from '../src/trackdata.js'; import { EDGE } from '../src/conduccion.js'; import * as W from '../src/mundo.js';
+const t = process.argv[2], L = process.argv.slice(3).map(q => q.split(',').map(Number)), T = makeTrack(t), P = { i: 4, t: 'constante', s: 50, q: 200, fa: 12 };
+const lap = lv => ['libellule', 'curlew', 'delta'].map(model => { const R = new Race(T, [{ model, hands: { ...W.handsOf(P, lv, () => .5), temper: W.TEMPERS.constante } }], 2, lv); R.begin(); for (let i = 0; i < 240 * 500 && !R.cars[0].done; i++) R.step(1 / 240); return R.cars[0].best; }).reduce((a, b) => a + b) / 3;
+const n = lap('normal'), h = lap('hard'), pct = v => ((v / n - 1) * 100).toFixed(2) + ' %', k = W.timed(W.handsOf(P, 'elite', () => .5).k, 'elite');
+console.log(t, 'difícil', pct(h), '| calculada con 16 y 10 % más de coche:', [1.16, 1.10].map(q => ((W.lapOf(t, 330 * q, k) / W.lapOf(t, 330, k) - 1) * 100).toFixed(2)).join(' '));
+for (const [g, p] of L) { EDGE.grip = g; EDGE.power = p; const e = lap('elite'); console.log(t, g, p, pct(e), 'frente a difícil', (e / h).toFixed(4), 'calculada', (W.lapOf(t, 330, k) / W.lapOf(t, 330, W.timed(W.handsOf(P, 'hard', () => .5).k, 'hard'))).toFixed(4)); }
