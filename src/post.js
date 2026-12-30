@@ -146,7 +146,7 @@ export class Post {
   }
   mat(n, u, defs = {}) { const k = n + JSON.stringify(defs); let m = this.m[k]; if (!m) { m = this.m[k] = new THREE.ShaderMaterial({ vertexShader: n === 'tone' ? VSUN : VS, fragmentShader: SH[n], uniforms: {}, defines: defs, depthTest: false, depthWrite: false, toneMapped: false }); for (const [, l] of (SH[n] + (n === 'tone' ? VSUN : '')).matchAll(/uniform (?:highp |mediump |lowp )?\w+ ([^;]+);/g)) for (const q of l.split(',')) m.uniforms[q.replace(/\[.*/, '').trim()] = { value: null }; } for (const q in u) (m.uniforms[q] ||= { value: null }).value = u[q]; return m; }
   pass(n, u, to, defs) { this.quad.material = this.mat(n, u, defs); this.r.setRenderTarget(to); this.r.render(this.qs, this.qc); }
-  setQuality(k, q = QUALITY[k]) { const id = k + JSON.stringify(q); if (id === this.id && this.main) return; this.id = id; this.level = k; this.q = q; this.build(); }
+  setQuality(k, q = QUALITY[k], dyn = this.dyn, pr = this.pr) { const id = k + JSON.stringify(q); if (id === this.id && this.main) return; this.dyn = dyn; this.pr = pr; this.id = id; this.level = k; this.q = q; this.build(); }
   /** ¿Antialias temporal? Lo elige la calidad y se puede quitar en los efectos, salvo que se haya pedido por su nombre. */
   temporal() { return !!(this.q.taa && (this.q.aa || this.fx.taa)); }
   /** Parte de la resolución a la que se dibuja la escena, con lo que haya bajado por falta de fluidez. */
