@@ -11,7 +11,7 @@
   "camberThrust": 0.9,
   "thermal": {
     "heatCapacity": 2600,
-    "coreCapacity": 24000,
+    "coreCapacity": 16000,
     "cooling": 26,
     "conduction": 60,
     "start": 62

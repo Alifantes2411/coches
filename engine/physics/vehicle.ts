@@ -30,6 +30,8 @@ const CRASH: { real: CrashParams; arcade: CrashParams } = { real: { lift: 1, spi
 const DIG = [0, 0.15, 0.55, 1.05, 0]; // fuerza de costado de más, en veces el peso, al clavarse: asfalto, piano, hierba, grava, tierra
 
 const OIL_LOSS = 0.62, FLAT_LOSS = 0.4, FLAT_DRAG = 9; // parte del agarre que se lleva el aceite en la goma y la que pierde una rueda reventada, y cuánto más cuesta hacerla rodar
+/** Rueda de atrás según el peso que pierde: al frenar o soltar gas la trasera sube y las ruedas se abren, así que en plena curva la cola se mueve; al rato se asienta. Se mide contra la altura a la que venía rodando, para que el aire a mucha velocidad no cuente. rad por m de suspensión, tope en rad, s que tarda en asentarse y m/s a los que se queda en la mitad (deprisa, la misma apertura cruzaría el coche del todo). */
+const LIFT = { gain: 1.4, most: 0.05, settle: 1.4, speed: 32 }, sign0 = (i: number): number => i % 2 ? -1 : 1;
 const LOOSE = 2, HANDS = 0.3; // desde la hierba, suelo suelto; y lo que se ayuda a quien no lleva ESP
 
 /** Salida: s que dura el tirón, m/s a los que se acaba, m/s² de empuje de más con la salida clavada (realista y arcade), régimen al que patina el embrague, en partes del rojo, y parte del agarre que se usa. */
@@ -64,6 +66,9 @@ export class Vehicle {
 
   /** Dando vueltas de campana: mandan los golpes contra el suelo y no hay ayudas. Acaba al quedar asentado sobre las ruedas. */
   tumbling = false;
+  /** Lo lleva el equipo por la calle de boxes, con cuidado: la trasera no se mueve. */
+  planted = false;
+  private sits = 0; // m, altura a la que viene rodando la trasera
   private go = 0; private goTime = 0; // la salida: lo buena que fue y lo que lleva
   /** Aturdido por un golpe, 1 .. 0: las ayudas no lo sujetan. */
   stun = 0;
@@ -135,7 +140,7 @@ export class Vehicle {
     const at = (g: number): number => Math.abs(this.driveline.inputSpeed(this.wheelSpin, this.gearbox.ratioOf(g)));
     while (gear < this.gearbox.count && at(gear) > this.params.engine.redline * 0.8) gear++;
     this.gearbox.force(gear); this.engine.speed = Math.max(this.params.engine.idle, at(gear)); this.engine.cutting = false; this.engine.fill = 0; this.brakes.reset();
-    this.go = 0; this.tumbling = false; this.stun = this.tripped = this.settled = 0; this.oily.fill(0); this.autoShift.reset(); this.arcade?.reset(); this.steer.angle = 0; this.tcLevel = 1;
+    this.go = this.sits = 0; this.tumbling = false; this.stun = this.tripped = this.settled = 0; this.oily.fill(0); this.autoShift.reset(); this.arcade?.reset(); this.steer.angle = 0; this.tcLevel = 1;
     this.updateLocalVelocity();
   }
 
@@ -256,12 +261,18 @@ export class Vehicle {
     solveAxle(this.axles[1], this.corners[2], this.corners[3], this.sprungLoad[1]);
   }
 
+  /** Lo que se abren las ruedas de atrás al descargarse la trasera (rad, negativo). */
+  private rearToe(dt: number): number {
+    const h = (this.corners[2].travel + this.corners[3].travel) / 2; this.sits += (h - this.sits) * Math.min(1, dt / LIFT.settle); if (this.planted) return 0;
+    return Math.max(-LIFT.most, Math.min(0, LIFT.gain * (h - this.sits)) / (1 + (this.vx / LIFT.speed) ** 2));
+  }
+
   /** 4. Neumáticos: velocidades de la huella → fuerzas en el mundo. */
   private solveTyres(dt: number, ground: GroundQuery): void {
-    const { body, dir, side, t0: r, t1: v } = this;
+    const { body, dir, side, t0: r, t1: v } = this, heave = this.arcade ? 0 : this.rearToe(dt);
     for (let i = 0; i < 4; i++) {
       const g = this.contacts[i], c = this.corners[i], a = this.axle(i), n = g.normal, surf = ground.materials[g.surface], F = this.force[i];
-      const angle = i < 2 ? this.steerAngles[i] : this.damage.toe[i], radius = a.wheelRadius - Math.max(0, c.tyreDeflection);
+      const angle = i < 2 ? this.steerAngles[i] : this.damage.toe[i] + sign0(i) * heave, radius = a.wheelRadius - Math.max(0, c.tyreDeflection);
       set(dir, 0, 0, 0); addScaled(dir, body.fwd, Math.cos(angle)); addScaled(dir, body.right, Math.sin(angle));
       addScaled(dir, n, -dot(dir, n)); normalize(dir); cross(side, dir, n);
       copy(r, this.hub[i]); addScaled(r, n, -radius);
