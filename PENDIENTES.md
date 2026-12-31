@@ -70,17 +70,22 @@ Estado: ⬜ por hacer · 🔧 en marcha · 🧪 programado y probado, sale en la
 | 63 | Rivales con menos golpes y salidas, y cada carácter con su forma de correr | complejo | ✅ 1.20.1 |
 | 64 | Dinero del modo carrera equilibrado, también para los rivales | complejo | ✅ 1.20.1 |
 | 65 | Caras más variadas, pelo más natural y mecánicos con cara propia | complejo | ✅ 1.20.1 |
-| C-1 | Sede en cinco pasos, que se recorre por dentro | complejo | ✅ |
-| C-2 | Mercado de segunda mano | medio | ✅ |
-| C-3 | Restaurar clásicos | medio | ✅ |
-| C-4 | Forma física y entrenamiento, también para los rivales | complejo | ✅ |
-| C-5 | Rivalidades de varias temporadas y respeto | complejo | ✅ |
-| C-6 | Fichajes entre equipos | medio | ✅ |
-| C-7 | Ruedas de prensa | medio | ✅ |
-| C-8 | Museo, retirada y relevo | complejo | ✅ |
-| C-9 | Sonido propio de cada motor y escape | medio | ✅ |
-| C-10 | Voces en las llamadas | medio | ✅ |
-| C-11 | Pelo más fino de cerca | sencillo | ✅ |
+| C-1 | Sede en cinco pasos, que se recorre por dentro | complejo | ✅ 1.21.0 |
+| C-2 | Mercado de segunda mano | medio | ✅ 1.21.0 |
+| C-3 | Restaurar clásicos | medio | ✅ 1.21.0 |
+| C-4 | Forma física y entrenamiento, también para los rivales | complejo | ✅ 1.21.0 |
+| C-5 | Rivalidades de varias temporadas y respeto | complejo | ✅ 1.21.0 |
+| C-6 | Fichajes entre equipos | medio | ✅ 1.21.0 |
+| C-7 | Ruedas de prensa | medio | ✅ 1.21.0 |
+| C-8 | Museo, retirada y relevo | complejo | ✅ 1.21.0 |
+| C-9 | Sonido propio de cada motor y escape | medio | ✅ 1.21.0 |
+| C-10 | Voces en las llamadas | medio | ✅ 1.21.0 |
+| C-11 | Pelo más fino de cerca | sencillo | ✅ 1.21.0 |
+| 66 | Escuderías: equipos de cinco con logotipo, contrato negociado, campeonato, sueldo y reparto, dos patrocinadores y mercado de pilotos | complejo | ✅ 1.22.0 |
+| C-12 | 1.22: piel, ojos, pestañas, labios, barba y arrugas más reales, con parpadeo | complejo | ✅ 1.22.0 |
+| C-15 | Tuning: 54 piezas nuevas, con alerones, faldones y embellecedores de rueda hechos en Blender, también para los rivales | complejo | ✅ 1.22.0 |
+| C-13 | Dientes y boca que se abre al hablar o reír | complejo | ⬜ |
+| C-14 | Costuras y franjas de la ropa con el borde limpio de cerca (los cuellos ya están) | medio | ⬜ |
 | 3D-1 | Piloto de 3 coches rehechos en Blender: el doble de polígonos o más, texturas de verdad, puertas, capó y portón que se abren, y deformación según el golpe | modelos 3D | ✅ 1.17.0 |
 | 3D-2 | Los otros 125 coches, en lotes y con registro de errores. Los 128 ocupan 117 MB; el tope eran 400 | modelos 3D | ✅ 1.17.0 |
 | 3D-3 | Meter los coches nuevos y su destrucción en el juego | modelos 3D | ✅ 1.17.0 |

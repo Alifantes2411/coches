@@ -5,6 +5,7 @@ import { pack } from './paint.js';
 import { PART } from './damage.js';
 import { fitTips, fitWing, pipesOf } from './piezas.js';
 import { masPiezas } from './tuning-mas.js';
+import { borde, remata } from './embellece.js';
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, STEP = .011;
 
 // ---------- medir la carrocería: cuatro mapas de profundidad (costado, techo, frente y zaga) ----------
@@ -83,6 +84,7 @@ const ends = (t, a, b) => Math.min(1, smooth(0, a, t), smooth(0, b, 1 - t));
 /** Perfil de ala: borde de ataque hacia fuera negativo. Cuerda `c`, grosor relativo `h`, curvatura `m` (hacia abajo: empuja contra el suelo). */
 function foil(c, h, m, n = 12) { const P = [], y = x => 5 * h * (.2969 * Math.sqrt(x) - .126 * x - .3516 * x * x + .2843 * x ** 3 - .1036 * x ** 4) * c, k = x => -m * 4 * x * (1 - x) * c; for (let i = 0; i <= n; i++) { const x = (1 - Math.cos(i / n * PI)) / 2; P.push([x * c, k(x) + y(x)]); } for (let i = n; i >= 0; i--) { const x = (1 - Math.cos(i / n * PI)) / 2; P.push([x * c, k(x) - y(x)]); } return P; }
 const tilt = (P, a, x = 0, y = 0) => P.map(([u, v]) => [x + u * Math.cos(a) - v * Math.sin(a), y + u * Math.sin(a) + v * Math.cos(a)]);
+const SIN_REMATE = new Set(['estribo']);
 const MAKE = {
   front: {
     labio(M, add) { const S = new Soup(), P = bumper(M, 1, M.yF + .012); sweep(S, P, t => { const k = .35 + .65 * smooth(1, .72, t); return [[-.05, .030], [.002, .030], [.014 * k, .018], [.030 * k, -.012], [.034 * k, -.028], [.028 * k, -.036], [-.05, -.038]]; }); add(S.mirror(), 'kit', PART.front); },
@@ -162,18 +164,16 @@ const MAKE = {
   },
   arches: {
     rally(M, add) { MAKE.arches.anchas(M, add, 1.55); },
-    anchas(M, add, big = 1) {
-      const S = new Soup(), B = new Soup(); for (const A of M.T.spec.arch) {
-        const e2 = 2 / (A.n || 2), pw = v => Math.sign(v) * Math.abs(v) ** e2, at = a => [A.x + A.rx * pw(Math.cos(a)), A.y + A.ry * pw(Math.sin(a))], Q = []; for (let i = 0; i <= 60; i++) { const a = -.36 + (PI + .72) * i / 60, [x, y] = at(a), q = v => Math.sign(v) * Math.abs(v) ** (2 - e2), nx = q(Math.cos(a)) / A.rx, ny = q(Math.sin(a)) / A.ry, l = Math.hypot(nx, ny), n = [nx / l, ny / l], lip = r => M.side.at(x + n[0] * r, y + n[1] * r), near = [.012, .022, .034].map(lip).filter(v => v !== null); let z = lip(.055); if (near.length) z = Math.max(z ?? -9, Math.max(...near) - .012); if (y < M.yS - .03 || z === null) continue;
-          // con el capó a ras del paso de rueda, la aleta se estrecha para no doblarse sobre él
-          let k = .098; while (k > .040 && (lip(k) ?? -9) < z - .045) k -= .004; Q.push({ x, y, n, z, a, k: k / .098 }); }
-        for (let r = 0; r < 5; r++) for (let i = 1; i < Q.length - 1; i++) Q[i].z = (Q[i - 1].z + Q[i].z * 2 + Q[i + 1].z) / 4; for (let r = 0; r < 6; r++) { const K = Q.map(q => q.k); for (let i = 0; i < Q.length; i++) Q[i].k = Math.min(K[i], (K[Math.max(0, i - 1)] + K[i] + K[Math.min(K.length - 1, i + 1)]) / 3); } const out = (q, r) => (M.side.at(q.x + q.n[0] * r, q.y + q.n[1] * r) ?? q.z) - q.z;
-        sweep(S, Q.map(q => ({ p: [q.x, q.y, q.z], o: [0, 0, 1], u: [q.n[0], q.n[1], 0] })), (t, i) => { const e = .62 + .38 * ends(t, .10, .10), k = Q[i].k; return [[Math.max(-.06, Math.min(-.002, out(Q[i], .098 * k))) - .004, .098 * k], [Math.max(-.05, out(Q[i], .090 * k)) + .003, .090 * k], [(big > 1 ? .040 : .020) * e, .066 * k], [.036 * e * big, .036 * k], [.043 * e * big, .012], [.043 * e * big, .001], [.034 * e * big, -.004], [-.09, -.003]]; });
-        for (let i = 6; i < Q.length - 5; i += 7) { const q = Q[i], e = .62 + .38 * ends(i / (Q.length - 1), .10, .10), g = [q.x + q.n[0] * .055 * q.k, q.y + q.n[1] * .055 * q.k, q.z + (big > 1 ? .046 : .026) * e]; disc(B, g, .0085, .005, true); }
+    anchas(M, add, big = 1, corte = null) { // `corte(k, e, out)`: otra sección, para las demás aletas
+      const S = new Soup(), B = new Soup(); for (const i of M.T.spec.arch.keys()) {
+        const Q = borde(M, i), out = (q, r) => (M.side.at(q.x + q.n[0] * r, q.y + q.n[1] * r) ?? q.z) - q.z, sale = (L, m) => m > 0 ? L.map(([a, b], j) => [j && a > 0 ? Math.max(a, m) : a, b]) : L;
+        sweep(S, Q.map(q => ({ p: [q.x, q.y, q.z], o: [0, 0, 1], u: [q.n[0], q.n[1], 0] })), (t, i) => { const { e, k, mas } = Q[i]; if (corte) return sale(corte(k, e, r => out(Q[i], r)), mas); return sale([[Math.max(-.06, Math.min(-.002, out(Q[i], .098 * k))) - .004, .098 * k], [Math.max(-.05, out(Q[i], .090 * k)) + .003, .090 * k], [(big > 1 ? .040 : .020) * e, .066 * k], [.036 * e * big, .036 * k], [.043 * e * big, .012], [.043 * e * big, .001], [.034 * e * big, -.004], [-.09, -.003]], mas); });
+        if (!corte) for (let i = 6; i < Q.length - 5; i += 7) { const q = Q[i], g = [q.x + q.n[0] * .055 * q.k, q.y + q.n[1] * .055 * q.k, q.z + Math.max((big > 1 ? .046 : .026) * q.e, q.mas)]; disc(B, g, .0085, .005, true); }
       } add(S.mirror(), 'kit', 0); add(B.mirror(), 'metal', 0); },
   },
 };
 for (const [k, q] of Object.entries(masPiezas({ THREE, PART, Soup, sweep, plate, round, bumper, sill, ends, foil, tilt, tube, disc3, rod, disc, patch, hoodSpan: M => hoodSpan(M), roof: M => roof(M), canards, rearSkirt, lamps, pipesOf, smooth, clamp, make: MAKE }))) Object.assign(MAKE[k], q); // las de tuning-mas.js
+for (const [id, f] of Object.entries(MAKE.skirts)) if (!SIN_REMATE.has(id)) MAKE.skirts[id] = (M, add) => { if (M.dentro) return f(M, add); /* un faldón hecho sobre otro solo se remata una vez */ const L = []; M.dentro = true; try { f(M, (S, m, part) => { const g = S.geo(); if (m === 'kit') L.push(g); add({ geo: () => g }, m, part); }); } finally { M.dentro = false; } if (!M.mal) remata(M, { Soup, sweep }, L, add); }; // todos los faldones acaban en una moldura que sube por el paso de rueda
 /** Tubo de radio `r` por una lista de puntos; empieza en el eje del coche y acaba cerrado. */
 function tube(S, L, r) { const V = L.map(p => new THREE.Vector3(...p)), C = new THREE.CatmullRomCurve3(V), n = Math.max(16, L.length * 2), g = new THREE.TubeGeometry(C, n, r, 10, false).toNonIndexed(), P = g.attributes.position, N = g.attributes.normal, a = (A, i) => [A.getX(i), A.getY(i), A.getZ(i)]; for (let i = 0; i < P.count; i += 3) S.tri(a(P, i), a(P, i + 1), a(P, i + 2), a(N, i), a(N, i + 1), a(N, i + 2)); const e = L.at(-1), t = C.getTangent(1), s = new THREE.SphereGeometry(r, 10, 6).toNonIndexed(), Q = s.attributes.position; for (let i = 0; i < Q.count; i += 3) { const v = k => [Q.getX(k) + e[0], Q.getY(k) + e[1], Q.getZ(k) + e[2]], w = k => [Q.getX(k) / r, Q.getY(k) / r, Q.getZ(k) / r]; S.tri(v(i), v(i + 1), v(i + 2), w(i), w(i + 1), w(i + 2)); } }
 /** Disco de cara al frente (`s` = 1) o a la zaga (-1), algo abombado. */
@@ -221,7 +221,7 @@ export function neonPath(T, L) {
 /** Malla con todas las piezas montadas en un modelo: {geo, range}, o null si va de serie. */
 export function buildKit(T, L) {
   const K = PARTS3D, list = K.filter(k => MAKE[k][L[k]]); if (!list.length) return null; const tone = L.kit === 'propio' ? { color: L.ck, paint: 1, carbon: 1 } : FIN[L.kit], key = K.map(k => L[k]) + L.kit + (L.kit === 'propio' ? L.ck : '') + L.tips + K.map(k => L['t' + k] || '').join(), C = T.kits ||= new Map(); if (C.has(key)) return C.get(key);
-  const M = T.measure ||= measure(T); M.tips = L.tips; const out = [], glow = { luz: [], rojo: [] }, own = k => L['t' + k] && { color: L['t' + k], paint: 1, carbon: 1 }, addTo = k => (S, m, part) => LIGHTS[m] ? (glow[m][part] ||= []).push(S.geo()) : out.push([S.geo(), { ...(own(k) && (m !== 'dark' && m !== 'metal' || m === 'metal' && TUBE.has(L[k])) ? own(k) : m === 'kit' ? tone : m === 'paint' ? FIN.color : m === 'dark' ? DARK : m === 'negro' ? FIN.negro : METAL), part }]); for (const k of list) MAKE[k][L[k]](M, addTo(k)); const g = pack(out); g.geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .7, 0), 3); g.glow = Object.fromEntries(Object.entries(glow).map(([m, L]) => [m, L.flatMap((q, part) => { const geo = mergeGeometries(q); geo.boundingSphere = g.geo.boundingSphere; return { geo, part }; })])); if (C.size > 40) C.delete(C.keys().next().value); C.set(key, g); return g;
+  const M = T.measure ||= measure(T); M.tips = L.tips; M.union = null; M.aletas = !!MAKE.arches[L.arches]; const out = [], glow = { luz: [], rojo: [] }, own = k => L['t' + k] && { color: L['t' + k], paint: 1, carbon: 1 }, addTo = k => (S, m, part) => LIGHTS[m] ? (glow[m][part] ||= []).push(S.geo()) : out.push([S.geo(), { ...(own(k) && (m !== 'dark' && m !== 'metal' || m === 'metal' && TUBE.has(L[k])) ? own(k) : m === 'kit' ? tone : m === 'paint' ? FIN.color : m === 'dark' ? DARK : m === 'negro' ? FIN.negro : METAL), part }]); for (const k of list) MAKE[k][L[k]](M, addTo(k)); const g = pack(out); g.geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .7, 0), 3); g.glow = Object.fromEntries(Object.entries(glow).map(([m, L]) => [m, L.flatMap((q, part) => { const geo = mergeGeometries(q); geo.boundingSphere = g.geo.boundingSphere; return { geo, part }; })])); if (C.size > 40) C.delete(C.keys().next().value); C.set(key, g); return g;
 }
 
 /** Para comprobar el encaje (src/cars/encaja.js): medidas de un modelo y con qué se hace cada pieza. */

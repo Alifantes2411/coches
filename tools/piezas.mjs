@@ -1,6 +1,6 @@
 // Prepara las llantas, los alerones, las colas de escape y las muestras de mecánica hechas por otros autores (Sketchfab, CC BY 4.0) y los guarda en src/assets/piezas.bin.
 //   node tools/run.mjs piezas <carpeta con los GLB>     (sin carpeta, los descarga de Objaverse)
-// Solo hay que repetirlo para añadir o cambiar un modelo. Los originales no van en el repositorio: pesan 70 MB.
+// Solo hay que repetirlo para añadir o cambiar un modelo. Después hay que pasar `node tools/run.mjs blender/tuning`, que añade detrás los alerones y faldones hechos en Blender. Los originales no van en el repositorio: pesan 70 MB.
 import * as THREE from 'three'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import zlib from 'node:zlib';
 import { mergeVertices, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'; import { MeshoptSimplifier } from 'meshoptimizer';
 import { write } from '../src/cars/hornear.js'; import { pack } from '../src/cars/paint.js';

@@ -1,5 +1,6 @@
 // Más piezas del taller de tuning: frontales y zagas completas pegadas a la chapa, faldones, alerones, capós, techos, aletas y faros. Se generan a la medida de cada coche con las herramientas de tuning.js.
 import { bajasPiezas } from './tuning-bajas.js';
+import { nuevasPiezas } from './tuning-nuevas.js';
 const PI = Math.PI;
 /** `H`: las herramientas de tuning.js (medir, extruir, chapas…). Devuelve las piezas por hueco, como MAKE. */
 export function masPiezas(H) {
@@ -129,5 +130,6 @@ export function masPiezas(H) {
   };
   const lights = { seis(M, add) { lamps(M, add, [.09, .245, .40], .070, null); }, uno(M, add) { const m = M.T.ficha?.anclas?.matriculas?.del; lamps(M, add, [.135], .098, m ? m[1] + .175 : M.yF + .30); } };
   const bajas = bajasPiezas({ ...H, along, slat, post, tope }), con = (a, b) => ({ ...a, ...Object.fromEntries(Object.entries(b).map(([k, f]) => ['b' + k, f])) }); // con una b delante: hay nombres repetidos entre huecos
-  return { front: con(front, bajas.front), skirts: con(skirts, bajas.skirts), rear: con(rear, bajas.rear), spoiler, hood, roof: techo, lights };
+  const todo = { front: con(front, bajas.front), skirts: con(skirts, bajas.skirts), rear: con(rear, bajas.rear), spoiler, hood, roof: techo, lights, arches: {} }, nuevas = nuevasPiezas({ ...H, ...bajas.util, along, cut, skin, slat, post, fin, blade, tope, tray, holeAtPipes, wing, endplate, strut, deckAt, vent, room, finita });
+  for (const [k, q] of Object.entries(nuevas)) for (const [id, f] of Object.entries(q)) { if (todo[k][id] || make[k][id]) throw new Error(`tuning: «${k}:${id}» está dos veces`); todo[k][id] = f; } return todo;
 }

@@ -1,10 +1,17 @@
 // Llantas, alerones, colas de escape y muestras de mecánica de otros autores (créditos en el README). Los prepara tools/piezas.mjs; aquí se ajustan a la medida de cada coche.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { unpack } from './horno.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { read } from './horno.js';
 import { mat } from './mats.js';
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-let P = null, wait; export const loadPieces = () => wait ||= unpack('piezas').then(T => { P = T; });
+/** El archivo trae dos bloques seguidos con el formato de horno.js: el de tools/piezas.mjs y, detrás, el de tools/blender/tuning.mjs. */
+async function abre() {
+  const tag = document.getElementById('coche-piezas'); if (!tag) throw new Error('faltan las piezas'); const b = atob(tag.textContent.trim()), src = Uint8Array.from(b, c => c.charCodeAt(0)); tag.remove();
+  const [buf] = await Promise.all([new Response(new Blob([src]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(), MeshoptDecoder.ready]), n = new Uint32Array(buf, 0, 1)[0], { bufs } = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), fin = 4 + n + (-n & 3) + bufs.reduce((m, [o, l]) => Math.max(m, o + l + (-l & 3)), 0);
+  return { ...read(buf), ...(buf.byteLength > fin && read(buf.slice(fin))) };
+}
+let P = null, wait; export const loadPieces = () => wait ||= abre().then(T => { P = T; });
 /** Copia que comparte todo con la original menos la posición. */
 function moved(g, f) { const o = new THREE.BufferGeometry(), A = g.attributes.position, p = new Float32Array(A.count * 3); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); for (let i = 0; i < A.count; i++) { const q = f(A.getX(i), A.getY(i), A.getZ(i)); p[i * 3] = q[0]; p[i * 3 + 1] = q[1]; p[i * 3 + 2] = q[2]; } o.setAttribute('position', new THREE.BufferAttribute(p, 3)); return o; }
 
@@ -26,6 +33,28 @@ export function fitWing(M, add, id) {
   for (const [g, m] of [[q.kit, 'kit'], [q.feet, 'metal']]) if (g) add({ geo: () => { const o = moved(g, at); return o; } }, m, 0);
 }
 
+/** Alerón modelado en Blender (tools/blender/tuning.py) sobre el borde del techo o del maletero: todo va a escala, y lo que queda por debajo del ala se estira hasta tocar la chapa. Si la chapa es corta, como en los que tienen la luneta hasta atrás, los pies se estrechan para caber. */
+export function fitAla(M, add, id) {
+  const q = P?.alas?.[id]; if (!q) return; const E = M.edge, half = M.T.spec.halfWidth * .80, w = q.apoyo ? Math.min(half, (E.at(-1)[2] - .010) / q.apoyo) : half, [px, pz, pf] = q.pie, e = E[Math.min(E.length - 1, Math.round(pz * w / .02))], x0 = e[0] + .030 - px * w, top = E[0][1] + q.under * w + (M.deck && !q.baja ? .075 : 0), R = .03; // R: los pies no se deforman
+  const largo = (pf - px) * w; let hay = 0; while (hay < .40 && [0, .03, .06].every(d => M.top.at(e[0] + .012 + hay, pz * w - d) !== null)) hay += .005; const cabe = hay + .008 >= largo + .030, a = cabe ? .030 : .012, s = cabe ? 1 : (hay + .008 - a) / largo; if (s < (q.baja ? .45 : .28)) M.mal = 'apoyo';
+  const roof = (x, z) => M.top.at(clamp(x, e[0] + .012, M.deck ? e[0] + .40 : M.cx + .2), z) ?? e[1], pega = !!q.apoyo, pie = x => e[0] + a + (x - px) * w * s;
+  const at = (x, y, z) => { const Z = z * w; let X = q.baja ? pie(x) : x0 + x * w; if (y >= q.under || !pega && Math.abs(z) > .80) return [X, top + (y - q.under) * w, Z]; const t = y < R ? 0 : (y - R) / (q.under - R); X = pie(x) + (X - pie(x)) * t; const r = roof(X, Math.abs(Z)) - .002; return [X, y < R ? r + y * w : r + R * w + (top - r - R * w) * t, Z]; };
+  for (const [m, g] of Object.entries(q.mallas)) add({ geo: () => moved(g, at) }, m, 0);
+}
+/** Faldón o labio modelado en Blender a lo largo de un camino de la carrocería (`camino`: [{p, o}], de una punta a otra), y su reflejo. `baja`: metros que puede bajar, en los hondos. */
+export function fitTira(M, add, id, camino, baja = 0, afina = 0) { // `afina`: metros en los que se estrecha hacia cada punta, para no acabar en un corte
+  const q = P?.tiras?.[id]; if (!q) return; const n = camino.length - 1, k = q.hondo ? baja / q.hondo : 1, unit = v => { const l = Math.hypot(...v) || 1; return v.map(c => c / l); }, C = Array.from({ length: n + 1 }, (_, i) => unit(camino[Math.min(n, i + 1)].p.map((v, j) => v - camino[Math.max(0, i - 1)].p[j])));
+  const medida = camino.reduce((s, c, i) => i ? s + Math.hypot(...c.p.map((v, j) => v - camino[i - 1].p[j])) : 0, 0), m0 = camino[n >> 1].o, d0 = C[n >> 1], gira = -d0[2] * m0[0] + d0[0] * m0[2] < 0; // el costado se recorre al revés que el dibujo: hay que dar la vuelta a los triángulos
+  for (const [m, g] of Object.entries(q.mallas)) add({ geo: () => {
+    const A = g.attributes.position.array, N = g.attributes.normal.array, I = g.index?.array, nv = A.length / 3, c = I ? I.length : nv, V = new Float32Array(nv * 6), p = new Float32Array(c * 6), v = new Float32Array(c * 6);
+    for (let i = 0; i < nv; i++) { const f = clamp(A[i * 3] / q.largo, 0, 1) * n, h = Math.min(n - 1, Math.floor(f)), t = f - h, a = camino[h], b = camino[h + 1], ox = a.o[0] + (b.o[0] - a.o[0]) * t, oz = a.o[2] + (b.o[2] - a.o[2]) * t, dx = C[h][0] + (C[h + 1][0] - C[h][0]) * t, dz = C[h][2] + (C[h + 1][2] - C[h][2]) * t, y = A[i * 3 + 1], z = A[i * 3 + 2], ny = N[i * 3 + 1]; let nx = N[i * 3], nz = N[i * 3 + 2], e = 1; if (afina && z > 0) { const u = A[i * 3] / q.largo * medida, s = Math.min(u, medida - u), v = clamp(s / afina, 0, 1), de = v < 1 ? .62 * 6 * v * (1 - v) / afina * (u < medida - u ? 1 : -1) : 0; e = .38 + .62 * v * v * (3 - 2 * v); nx -= nz * z * de / e; nz /= e; } const zz = z > 0 ? z * e : z, ex = dx * nx + ox * nz, ez = dz * nx + oz * nz, l = Math.hypot(ex, ny, ez) || 1, w = i * 6;
+      V[w] = a.p[0] + (b.p[0] - a.p[0]) * t + ox * zz; V[w + 1] = a.p[1] + (b.p[1] - a.p[1]) * t + (y < 0 ? y * k : y); V[w + 2] = a.p[2] + (b.p[2] - a.p[2]) * t + oz * zz; V[w + 3] = ex / l; V[w + 4] = ny / l; V[w + 5] = ez / l; }
+    for (let i = 0; i < c; i++) for (let s = 0; s < 2; s++) { const j = i % 3, w = (i - j + (gira === !s && j ? 3 - j : j) + c * s) * 3, e = (I ? I[i] : i) * 6, z = s ? -1 : 1; p[w] = V[e]; p[w + 1] = V[e + 1]; p[w + 2] = V[e + 2] * z; v[w] = V[e + 3]; v[w + 1] = V[e + 4]; v[w + 2] = V[e + 5] * z; }
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(p, 3)); G.setAttribute('normal', new THREE.BufferAttribute(v, 3)); return G; } }, m, 0);
+}
+
+/** Mallas de una tira de Blender; las de los pasos de rueda las coloca src/cars/embellece.js. */
+export const tiraDe = id => P?.tiras?.[id];
 /** Dónde sale cada tubo, de lado a lado, con la cola de escape elegida o con la de serie. */
 export const pipesOf = (s, tips) => tips === 'central' ? [-.045, .045] : tips === 'cuatro' ? [-.455, -.365, .365, .455] : tips === 'doble' ? [s.exhaust[2] - .045, s.exhaust[2] + .045] : s.bocas ? s.bocas : (s.twin ? [-s.twin, s.twin] : [0]).map(d => s.exhaust[2] + d);
 const TIPS = { bote: ['bote', s => [s.exhaust[2]]], doble: ['doble', s => [s.exhaust[2]]], central: ['doble', () => [0]], cuatro: ['doble', () => [-.41, .41]] };

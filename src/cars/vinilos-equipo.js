@@ -1,5 +1,5 @@
 // Vinilos de equipo de carreras (los que visten los patrocinadores y se venden también en el taller) y las pegatinas con el logotipo de cada marca.
-import { LOGOS } from '../logos.js'; import { ZONES } from '../patros.js';
+import { LOGOS } from '../logos.js'; import { ZONES } from '../patros.js'; import { deClave, escudo } from '../escudos.js';
 // mismas medidas que vinilos.js: costado, x de -2.2 a 2.2 e y de 0 a 1.5 hacia arriba; desarrollo (s = 0), x de -2.75 a 2.75 e y de -.9 a .9. El morro, hacia +x
 const TAU = Math.PI * 2, rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647, poly = (g, c, ...p) => { g.fillStyle = c; g.beginPath(); p.forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.closePath(); g.fill(); }, rect = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
 /** Banda entre dos curvas de Bézier: a y b son [x0, y0, x1, y1, x2, y2, x3, y3]. */
@@ -53,7 +53,19 @@ const PATHS = {}; const trazos = n => PATHS[n] ||= LOGOS[n].p.map(([c, d, k, w])
 export function logo(g, name, h, solo) { const L = LOGOS[name]; g.save(); g.scale(h / 100, h / 100); g.lineCap = g.lineJoin = 'round'; for (const [c, p, k, w] of trazos(name)) { if (solo && !k) continue; g.save(); if (k && !solo) { g.translate(L.ex, 13); g.scale(.74, .74); } if (k === 2) { g.strokeStyle = c; g.lineWidth = w; g.stroke(p); } else { g.fillStyle = c; g.fill(p, k ? 'evenodd' : 'nonzero'); } g.restore(); } g.restore(); }
 /** Lista de pegatinas de un aspecto: [[sitio, marca]]. */
 export const listAds = ads => String(ads || '').split('|').map(q => q.split(':')).filter(([z, n]) => ZONES[z] && LOGOS[n]);
-/** Las pegatinas que caen en la tira `s` (1 y -1, costados; 0, desarrollo). */
+/** Dónde va el escudo de la escudería, en los dos costados: [x, y, lado]. */
+const ESCUDO = [1.0, .775, .2], mueve = (g, t = '') => { for (const [, k, v] of t.matchAll(/(\w+)\(([^)]*)\)/g)) { const n = v.trim().split(/[\s,]+/).map(Number); if (k === 'matrix') g.transform(...n); else if (k === 'translate') g.translate(n[0], n[1] || 0); else if (k === 'scale') g.scale(n[0], n[1] ?? n[0]); else if (k === 'rotate') { g.translate(n[1] || 0, n[2] || 0); g.rotate(n[0] * Math.PI / 180); g.translate(-(n[1] || 0), -(n[2] || 0)); } } };
+/** Pinta el logotipo de una escudería, de `lado` por `lado`, con la esquina en (0, 0) y la y hacia abajo. Lee el mismo dibujo que se ve en los menús. */
+export function pintaEscudo(g, l, lado) {
+  let corte, dentro = false; const at = (q, k) => new RegExp(`(?:^| )${k}="([^"]*)"`).exec(q)?.[1]; g.save(); g.scale(lado / 200, lado / 200);
+  for (const [, fin, tag, q] of escudo(l).matchAll(/<(\/?)(\w+)([^>]*)>/g)) {
+    if (tag === 'clipPath') { dentro = !fin; continue; } if (tag === 'g') { if (fin) g.restore(); else { g.save(); if (at(q, 'clip-path')) g.clip(corte); mueve(g, at(q, 'transform')); } continue; } if (fin || tag === 'svg') continue;
+    const p = new Path2D(at(q, 'd')); if (dentro) { corte = p; continue; } if (tag !== 'path') p.ellipse(+at(q, 'cx'), +at(q, 'cy'), +(at(q, 'rx') ?? at(q, 'r')), +(at(q, 'ry') ?? at(q, 'r')), 0, 0, TAU);
+    g.save(); mueve(g, at(q, 'transform')); g.globalAlpha *= +(at(q, 'opacity') ?? 1); g.lineCap = at(q, 'stroke-linecap') || 'butt'; g.lineJoin = at(q, 'stroke-linejoin') || 'miter'; const f = at(q, 'fill') || '#000', s = at(q, 'stroke'); if (f !== 'none') { g.fillStyle = f; g.fill(p); } if (s) { g.strokeStyle = s; g.lineWidth = +(at(q, 'stroke-width') || 1); g.stroke(p); } g.restore();
+  } g.restore();
+}
+/** Las pegatinas que caen en la tira `s` (1 y -1, costados; 0, desarrollo), y el escudo de la escudería en los costados. */
 export function stick(g, s, ads) {
+  const e = s && /escudo:(\d+)/.exec(ads || ''); if (e) { const [x, y, q] = ESCUDO; g.save(); g.translate(x, y); g.scale(s < 0 ? -1 : 1, -1); g.translate(-q / 2, -q / 2); pintaEscudo(g, deClave(+e[1]), q); g.restore(); }
   for (const [z, n] of listAds(ads)) { const [t, x, y, w, h, turn] = ZONES[z].at; if (!!t !== !!s) continue; const L = LOGOS[n], k = Math.min(w / L.w, h / 100); g.save(); g.translate(x, y); if (s) g.scale(s < 0 ? -1 : 1, -1); else g.rotate(turn * Math.PI / 2); g.translate(-L.w * k / 2, -50 * k); logo(g, n, 100 * k); g.restore(); }
 }

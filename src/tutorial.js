@@ -22,6 +22,11 @@ export const TOPICS = {
     ['meta', 'Ascenso y descenso', 'Lo que te falta para subir y si corres peligro de bajar.'],
     ['casco', 'Tu ficha', 'Tus notas de piloto: salen de cómo corres de verdad.'],
     ['volante', 'Tu rival', 'Con el que más te peleas en la pista. Aparece solo, a base de carreras.']], ''],
+  escuderia: ['Escudería', 'Cinco pilotos que corren para el mismo nombre. Puedes fichar por una y seguir llevando tu coche.', [
+    ['escudo', 'Tu contrato', 'Sueldo cada mes, reparto a final de año y un objetivo con prima. Se negocia, y pueden decirte que no.'],
+    ['copa', 'El campeonato', 'Cada escudería suma los puntos de sus cinco pilotos en los torneos oficiales.'],
+    ['gente', 'Los cinco', 'También compites con tus compañeros: quien más puntos pone, más se lleva del reparto.'],
+    ['moneda', 'Dos patrocinadores más', 'Son de la escudería y van cambiando. Sus pegatinas se suman a las tuyas, en el sitio que elijas.']], 'Para que te quieran cuentan tu coche, tus resultados en los torneos oficiales y tu prestigio.'],
   mundo: ['El mundo', 'Lo que pasa fuera de tu garaje.', [
     ['sobre', 'Noticias', 'Resultados, fichajes, averías y líos de los demás pilotos.'],
     ['monte', 'Mapamundi', 'Los países y sus circuitos.'],
@@ -143,6 +148,17 @@ export const TOPICS = {
   'c-correo': ['El correo', 'Aquí llega todo: patrocinadores, contratos, compras y cosas que pasan.', [
     ['sobre', 'Las que piden respuesta', 'Lo que contestes tiene consecuencias en el dinero, la fama o el ánimo.'],
     ['estrella', 'Caducan', 'Algunas ofertas solo valen unas semanas.']], 'Échale un ojo antes de pasar de semana.'],
+  'c-escuderia': ['Tu escudería', 'Aquí se firma, se cobra y se responde ante el jefe.', [
+    ['moneda', 'Dos pagos', 'El sueldo llega cada mes. El reparto, al acabar la temporada, si la escudería ha ganado dinero.'],
+    ['meta', 'El objetivo', 'Uno por temporada. Si lo cumples, cobras la prima. Si no, el jefe pierde la confianza.'],
+    ['meta', 'Los encargos', 'Algunas semanas el jefe te pide algo para el torneo. Es dinero extra, y casi no enfada si no sale.'],
+    ['escudo', 'Acabar el contrato', 'En las últimas doce semanas del año puedes renovar o firmar con otra para el siguiente. Romperlo antes cuesta dinero.']], 'Faltar a un torneo oficial es lo que peor sienta.'],
+  'c-escuderias': ['Campeonato de escuderías', 'Todas las de tu categoría, y también las de las demás.', [
+    ['lupa', 'Pedir plaza', 'Entra en la ficha de una y pide sitio. Gasta una acción y verás antes lo que piensan de ti.'],
+    ['gente', 'Con cinco no caben más', 'Si están completos, tienes que rendir más que el peor de los suyos para ocupar su lugar.']], 'Empieza por las modestas: las grandes miran quién viene de su cantera.'],
+  'c-libres': ['Mercado de pilotos', 'Quién está sin escudería y quién ha cambiado de sitio este año.', [
+    ['gente', 'Los libres', 'Siguen corriendo por su cuenta. Las escuderías con un hueco llaman a los mejores de esta lista.'],
+    ['reloj', 'Fin de año', 'Al acabar la temporada se renueva, se despide y se ficha. Los rivales también saben decir que no.']], 'Si corres por libre, tú también sales aquí.'],
   'c-patro': ['Patrocinadores', 'Marcas que te pagan cada semana por llevar su pegatina en el coche.', [
     ['moneda', 'Negociar', 'Se habla de dinero, de semanas y de objetivos. Pedir mucho puede acabar en nada.'],
     ['meta', 'Objetivos', 'Si los cumples pagan un extra. Si no, se enfadan y pueden marcharse.'],
@@ -210,11 +226,11 @@ export const TOPICS = {
     ['meta', 'El orden', 'Primero ruedas, dirección y frenos. La chapa puede esperar.']], ''],
 };
 /** Páginas que se explican con el tema de otra. */
-const SAME = { 'c-usado': 'c-segunda', 'c-pique': 'c-rivales', 'c-carta': 'c-correo', 'c-jovenes': 'c-ranking', 'c-comprar': 'c-modelos', 'c-ficha': 'c-modelos', 'c-pais': 'mapa' };
+const SAME = { 'c-usado': 'c-segunda', 'c-pique': 'c-rivales', 'c-plantel': 'c-escuderias', 'c-carta': 'c-correo', 'c-jovenes': 'c-ranking', 'c-comprar': 'c-modelos', 'c-ficha': 'c-modelos', 'c-pais': 'mapa' };
 /** Pasos sueltos que ya se explican en el paso anterior o antes de crear el piloto. */
 export const PLAIN = ['c-deuda', 'c-piloto', 'c-duracion', 'c-reinicios', 'c-dificultad', 'c-candado', 'c-tutorial', 'c-gp-coche', 'c-gp-ajustes', 'c-gp-fin', 'c-copa-coche', 'c-copa-ajustes', 'c-copa-fin', 'c-crono-coche', 'c-crono-fin'];
 /** Adónde lleva cada tarjeta de la oficina que no se llama igual que su página. */
-export const TILES = { news: 'c-noticias', rank: 'c-ranking', work: 'c-tareas', spon: 'c-patro', cal: 'c-calendario', up: 'c-ascenso', car: 'c-garaje', races: 'c-carreras', team: 'c-consejos', crew: 'c-equipo', tips: 'c-consejos', jobs: 'c-auto', hire: 'c-puesto', pay: 'c-equipo', mail: 'c-correo', care: 'c-cuidado', box: 'c-almacen', parts: 'c-taller', tune: 'c-tuning', kit: 'c-vestir', buy: 'c-marcas', sell: 'c-vender', advice: 'c-asesor', crono: 'c-crono', rec: 'c-records', stat: 'c-datos', yo: 'c-rival', foe: 'c-rival', map: 'mapa', sede: 'c-sede', usados: 'c-segunda', fisico: 'c-fisico', clasico: 'c-clasico', piques: 'c-rivales', museo: 'c-museo', fichar: 'c-fichajes', legado: 'c-legado' };
+export const TILES = { news: 'c-noticias', rank: 'c-ranking', work: 'c-tareas', spon: 'c-patro', cal: 'c-calendario', up: 'c-ascenso', car: 'c-garaje', races: 'c-carreras', team: 'c-consejos', crew: 'c-equipo', tips: 'c-consejos', jobs: 'c-auto', hire: 'c-puesto', pay: 'c-equipo', mail: 'c-correo', care: 'c-cuidado', box: 'c-almacen', parts: 'c-taller', tune: 'c-tuning', kit: 'c-vestir', buy: 'c-marcas', sell: 'c-vender', advice: 'c-asesor', crono: 'c-crono', rec: 'c-records', stat: 'c-datos', yo: 'c-rival', foe: 'c-rival', map: 'mapa', sede: 'c-sede', usados: 'c-segunda', fisico: 'c-fisico', clasico: 'c-clasico', piques: 'c-rivales', museo: 'c-museo', fichar: 'c-fichajes', legado: 'c-legado', esc: 'c-escuderia', esct: 'c-escuderias', escc: 'c-escuderia', escm: 'c-libres', escp: 'c-pegas', escr: 'c-ranking' };
 /** El tema de una página; en la oficina, el del apartado abierto. */
 export const topicOf = (page, tab) => page === 'c-hub' ? TOPICS[tab] ? tab : 'resumen' : TOPICS[SAME[page] || page] ? SAME[page] || page : '';
 export const newTuto = (on = false) => ({ on: !!on, seen: [] });
