@@ -1,10 +1,10 @@
-# Alerones, faldones y embellecedores de rueda del taller de tuning, modelados en Blender. Hace la escena «Tuning» y guarda las mallas para tools/blender/tuning.mjs, que las mete en src/assets/piezas.bin.
+# Alerones, faldones, delanteras, traseras y embellecedores de rueda del taller de tuning, modelados en Blender. Hace la escena «Tuning» y guarda las mallas para tools/blender/tuning.mjs, que las mete en src/assets/piezas.bin.
 #   blender -b --factory-startup --python tools/blender/tuning.py -- salida.json [pieza,…]
 # También se puede ejecutar dentro de un Blender abierto: solo toca su propia escena.
 # Alerones: X, a lo ancho; Y, hacia atrás; Z, hacia arriba desde la chapa; en metros, con media envergadura de MEDIA. Tiras (faldones, labios y embellecedores): X, a lo largo; -Y, hacia fuera; Z, hacia arriba. Los embellecedores se dibujan estirados: X empieza en el faldón y da la vuelta a la rueda, y Z se aleja de ella.
 import bpy, sys, json, math
 from mathutils import Matrix, Vector
-PI, MEDIA, LARGO, BORDE, HONDO, PASO = math.pi, .68, 1.75, .58, .115, 1.50   # media envergadura, largo de un faldón, medio borde de techo, lo que baja un faldón hondo y largo de un embellecedor
+PI, MEDIA, LARGO, BORDE, HONDO, PASO, FRENTE, ALTO, BAJO = math.pi, .68, 1.75, .58, .115, 1.50, 1.10, .150, .100   # media envergadura, largo de un faldón, medio borde de techo, lo que baja un faldón hondo, largo de un embellecedor, y medio largo, subida y bajada de un paragolpes
 ESCENA = 'Tuning'
 
 
@@ -44,7 +44,7 @@ class Pieza:
         t = bpy.data.objects.new('placa', cu); self.esc.collection.objects.link(t); vl = self.esc.view_layers[0]; vl.update(); me = bpy.data.meshes.new_from_object(t.evaluated_get(vl.depsgraph)); bpy.data.objects.remove(t); bpy.data.curves.remove(cu)
         A, B = Vector(A), Vector(B); N = A.cross(B).normalized(); m = Matrix.Identity(4)
         for i in range(3): m[i][0], m[i][1], m[i][2], m[i][3] = A[i], B[i], N[i], o[i]
-        me.transform(m); tramos(me) if self.tipo == 'strip' else None; return self.malla(me, mat, None, 30)
+        me.transform(m); tramos(me, .055 if self.datos.get('via') == 'frente' else .12) if self.tipo == 'strip' else None; return self.malla(me, mat, None, 30)
 
     def tubo(self, mat, P, r, lados=12, tapas=True):
         """Tubo por una lista de puntos; `r`: radio o función del recorrido (0 a 1)."""
@@ -327,12 +327,96 @@ def mpernos(p):  # labio redondeado con tornillos a la vista
     for i in range(9): p.tornillo((PASO * (.115 + i * .096), -.0145, .046), (0, -1, .1), .0062, .005)
 
 
+# ---------- frontales y traseras: media tira sobre la cara del paragolpes, del centro a la rueda. Altura 0: borde de abajo de la chapa; sube ALTO y baja BAJO ----------
+E = .003   # lo que pasa del centro, para que no se vea la junta de las dos mitades
+def cara(p, sec, u1=1., n=28, mat='kit', u0=None, r=.003): tira(p, sec, FRENTE, -E / FRENTE if u0 is None else u0, u1, n, mat, r, (u0 is not None, True))
+def canto_alto(p, o, z=None):  # de la chapa a la cara, por arriba
+    z = ALTO if z is None else z; cara(p, lambda u: [(-.04, z), (.002, z), (o * .70, z - .010), (o + .0035, z - .028), (o - .0035, z - .034), (.0, z - .018), (-.04, z - .018)])
+def pie_labio(p, o, w, zb=None, g=.013, mat='kit', u0=None):  # labio de abajo, que se recoge junto a la rueda
+    zb = -BAJO if zb is None else zb; k = lambda u: .50 + .50 * smooth(1, .78, u); cara(p, lambda u: [(-.075, zb + g), (o + .001, zb + g + .006), (o + .005 + w * .3 * k(u), zb + g), (o + w * k(u), zb + g * .75), (o + w * k(u) + .004, zb + g * .35), (o + w * k(u), zb), (-.075, zb)], mat=mat, u0=u0)
+def con_boca(w0, w1, m0, m1, zb=None, zt=None):  # contorno de la cara con una boca abierta en el centro, de medio ancho w0 abajo y w1 arriba; y sus redondeos
+    zb = -BAJO + .010 if zb is None else zb; zt = ALTO - .031 if zt is None else zt; return [(-E, zb), (FRENTE, zb), (FRENTE, zt), (-E, zt), (-E, m1), (w1, m1), (w0, m0), (-E, m0)], [0, .003, .003, 0, 0, .020, .020, 0]
+def fondo(p, C, o, d=.020): p.placa('dark', C, (0, -(o - d), 0), (1, 0, 0), (0, 0, 1), .003, .0005)
+
+def rombos(p, x0, x1, z0, z1, o, paso=.046, inc=1., g=.0045, mat='negro'):
+    """Malla de rombos dentro de un rectángulo."""
+    for s in (1, -1):
+        q = math.hypot(1, inc); nx, nz = -s * inc / q * g / 2, g / 2 / q; c = x0 - (z1 - z0) / inc + paso * .5
+        while c < x1:
+            a, b = (c, z0) if s > 0 else (c, z1), (c + (z1 - z0) / inc, z1) if s > 0 else (c + (z1 - z0) / inc, z0); f = lambda x: (x, a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])); u, v = f(max(a[0], x0)), f(min(b[0], x1)); c += paso
+            if v[0] - u[0] > .008: p.loft(mat, [[(x + nx, -(o - .014), z + nz), (x + nx, -(o - .005), z + nz), (x - nx, -(o - .005), z - nz), (x - nx, -(o - .014), z - nz)] for x, z in (u, v)], (False, False))
+
+def lamas(p, x0, x1, Z, o, mat='kit', w=.018, g=.007, n=10, cae=.006):  # lamas tumbadas de lado a lado de una boca
+    for z in Z: tira(p, lambda u: [(o - w, z + g / 2 + cae), (o - .002, z + g / 2), (o + .001, z), (o - .002, z - g / 2), (o - w, z - g / 2 + cae)], FRENTE, x0 / FRENTE, x1 / FRENTE, n, mat, 0, (x0 > 0, True))
+
+def filete(p, sec, x0, x1, n=6, mat='kit'): p.loft(mat, [sec(lerp(x0, x1, i / n)) for i in range(n + 1)])
+
+def frombos(p):  # boca ancha y esquinas con malla de rombos
+    o = .030; C, r = con_boca(.375, .430, -.056, .078); B = suave([(.585, -.050), (.800, -.050), (.875, .066), (.665, .066)], .016); panel(p, 0, C, o, [B], .007, r=r); fondo(p, [(-E, -.068), (.392, -.068), (.448, .090), (-E, .090)], o); fondo(p, encoge(B, 1.08), o)
+    rombos(p, -E, .432, -.060, .082, o); rombos(p, .580, .880, -.054, .070, o, .038); canto_alto(p, o); pie_labio(p, o, .030)
+    tira(p, lambda u: [(o - .004, .092), (o + .009, .090), (o + .011, .086), (o + .009, .082), (o - .004, .080)], FRENTE, -E / FRENTE, .42, 12, r=0, tapas=(False, True))
+
+def fgarras(p):  # tres garras curvas en cada esquina
+    k = lambda u: .5 + .5 * smooth(1, .78, u); cara(p, lambda u: [(-.04, ALTO), (.002, ALTO), (.016, ALTO - .013), (.022, .060), (.019, -.015), (.024, -.066), (.024 + .020 * k(u), -BAJO + .014), (.026 + .020 * k(u), -BAJO + .006), (.020 + .020 * k(u), -BAJO), (-.075, -BAJO)])
+    for x, a in ((.545, .92), (.690, 1.), (.835, 1.)):
+        S = []
+        for i in range(13): t = i / 12; z = lerp(-BAJO + .004, .132, t); c = x + .125 * t ** 1.7; h = .016 + .050 * a * math.sin(PI * clamp(.16 + .84 * t)) ** .75 * (1 - .35 * t); w = .017 * (1 - .72 * t) + .003; S.append([(c - w, -.012, z), (c - w * .62, -h * .75, z), (c + w * .20, -h, z), (c + w * .55, -h * .97, z), (c + w, -.012, z)])
+        p.loft('kit', S, angulo=46)
+    W = [(-E, -.052), (.350, -.052), (.395, .058), (-E, .058)]; fondo(p, W, .0265, .0); o = .034; panel(p, 0, [(-E, -.066), (.362, -.066), (.418, .072), (-E, .072), (-E, .056), (.390, .056), (.345, -.050), (-E, -.050)], o, (), .012, r=[0, .020, .020, 0, 0, .012, .012, 0]); lamas(p, -E, .385, (.022, -.016), o, 'negro', .010, .006)
+
+def falaba(p):  # un ala de verdad colgada delante del mentón, con alerilla y tapas
+    k = lambda u: 1 - .48 * smooth(.62, .96, u); cara(p, lambda u: [(-.04, .074), (.002, .074), (.013, .062), (.016, .010), (.012, -.040), (.004, -.054), (-.06, -.054)])
+    for c, d, z, a, g in ((.092, .150, -.090, .10, .15), (.046, .078, -.050, .34, .17)): tira(p, lambda u: [((d - q * math.cos(a)) * k(u), z + q * math.sin(a) + h) for q, h in perfil(c, g, .05, 6)], FRENTE, -E / FRENTE, .935, 24, r=0, tapas=(False, True))
+    for x in (.20, .585): costilla(p, x, [(-.02, -.040), (.020, -.036), (.060, -.074), (.112, -.080), (.108, -.090), (.052, -.090), (.010, -.058), (-.02, -.056)], .004, .009, 'metal')
+    costilla(p, FRENTE * .942, [(-.02, -BAJO), (.084, -BAJO), (.088, -.062), (.060, -.022), (.030, .012), (-.02, .020)], .010, .009)
+
+def fquilla(p):  # quilla en el centro y dos bocas inclinadas a los lados
+    b = lambda u: lerp(lerp(-BAJO, -.056, smooth(.02, .30, u)), -.084, smooth(.52, .92, u)); q = lambda u: 1 - smooth(.0, .17, u); k = lambda u: .5 + .5 * smooth(1, .78, u)
+    cara(p, lambda u: [(-.04, ALTO), (.002, ALTO), (.018 + .010 * q(u), ALTO - .014), (.024 + .026 * q(u), .055), (.022 + .034 * q(u), .0), (.022 + .042 * q(u), b(u) + .026), (.022 + .018 * k(u) + .048 * q(u), b(u) + .013), (.024 + .018 * k(u) + .048 * q(u), b(u) + .005), (.018 + .018 * k(u) + .046 * q(u), b(u)), (-.075, b(u))], n=36)
+    B = [(.225, -.034), (.510, -.044), (.590, .076), (.255, .088)]; G = suave(encoge(B, 1.13), .026); H = suave(B, .018); panel(p, 0, G, .031, [H], .016, r=0); fondo(p, encoge(B, 1.04), .0265, .0)
+    for i in range(5): a = .262 + i * .062; p.placa('kit', [(a, -.050), (a + .012, -.050), (a + .058, .092), (a + .046, .092)], (0, -.0325, 0), (1, 0, 0), (0, 0, 1), .009, .002)
+
+def fcortinas(p):  # dos cortinas de aire de pie junto a la rueda, boca baja y labio negro
+    o = .030; C, r = con_boca(.500, .465, -.064, .030); S = [suave([(a, -.060), (a + .040, -.060), (a + .078, .094), (a + .038, .094)], .012) for a in (.700, .800)]; panel(p, 0, C, o, S, .007, r=r); fondo(p, [(-E, -.076), (.515, -.076), (.480, .042), (-E, .042)], o); fondo(p, [(.685, -.072), (.862, -.072), (.900, .106), (.722, .106)], o)
+    for a in (.700, .800): p.loft('kit', [[(a + .040 + .038 * t - .002, -(o - .004), z), (a + .046 + .038 * t, -(o + .022 * math.sin(PI * lerp(.12, .88, t))), z), (a + .052 + .038 * t, -(o + .022 * math.sin(PI * lerp(.12, .88, t))), z), (a + .060 + .038 * t, -(o - .002), z)] for t in [i / 8 for i in range(9)] for z in [lerp(-.066, .100, t)]], angulo=46)
+    lamas(p, -E, .490, (.004, -.030), o, 'kit', .020, .008, 12); canto_alto(p, o); pie_labio(p, o, .050, mat='negro'); k = lambda u: .50 + .50 * smooth(1, .78, u); cara(p, lambda u: [(o + .050 * k(u) - .012, -BAJO + .017), (o + .050 * k(u) + .004, -BAJO + .015), (o + .050 * k(u) + .010, -BAJO + .008), (o + .050 * k(u) + .004, -BAJO + .001), (o + .050 * k(u) + .001, -BAJO + .008)], r=0)
+
+def zrombos(p):  # esquinas de seis lados con malla de rombos
+    o = .030; B = suave([(.560, .012), (.625, -.052), (.835, -.052), (.900, .012), (.835, .080), (.625, .080)], .012); panel(p, 0, [(-E, -BAJO + .010), (FRENTE, -BAJO + .010), (FRENTE, ALTO - .031), (-E, ALTO - .031)], o, [B], .007, r=[0, .003, .003, 0]); fondo(p, encoge(B, 1.07), o); rombos(p, .555, .905, -.056, .084, o, .040); canto_alto(p, o); pie_labio(p, o, .022)
+    tira(p, lambda u: [(o - .004, .052), (o + .010 * puntas(u * FRENTE / .50, .12) + .001, .046), (o + .012 * puntas(u * FRENTE / .50, .12) + .001, .0), (o + .010 * puntas(u * FRENTE / .50, .12) + .001, -.030), (o - .004, -.036)], FRENTE, -E / FRENTE, .455, 14, r=.002, tapas=(False, True))
+
+def zquillas(p):  # difusor negro con quillas curvas entre dos esquinas
+    b = lambda u: lerp(.004, -BAJO, smooth(.455, .555, u)); k = lambda u: .45 + .55 * smooth(1, .80, u); cara(p, lambda u: [(-.04, ALTO), (.002, ALTO), (.018, ALTO - .013), (.026, .070), (.022, lerp(.070, b(u), .60)), (.022 + .010 * k(u), b(u) + .016), (.024 + .010 * k(u), b(u) + .006), (.018 + .010 * k(u), b(u)), (-.075, b(u))], n=40)
+    tira(p, lambda u: [(.014, .012), (.004, -.030), (-.022, -.088), (-.030, -.088), (-.030, .012)], FRENTE, -E / FRENTE, .54, 16, 'negro', 0, (False, True))
+    for x, g in ((.0, 0), (.130, .10), (.262, .20), (.394, .30)): costilla(p, x, curva([(-.060, -BAJO), (.004, -BAJO), (.046, -.084), (.058, -.052), (.040, -.018), (.020, .010)], 14) + [(-.030, .010)], 0, .011, 'kit', 0, g)
+
+def zala(p):  # ala baja de lado a lado, por encima de los escapes
+    k = lambda u: 1 - .42 * smooth(.62, .96, u); cara(p, lambda u: [(-.04, ALTO), (.002, ALTO), (.014, ALTO - .012), (.018, .080), (.015, -.010), (.021, -.052), (.026, -.064), (.021, -.074), (-.075, -.074)])
+    tira(p, lambda u: [((.040 + q * math.cos(.24)) * k(u), .050 + q * math.sin(.24) + h) for q, h in perfil(.100, .14, .06, 7)], FRENTE, -E / FRENTE, .935, 26, r=0, tapas=(False, True)); tira(p, lambda u: [(.134 * k(u), .070), (.139 * k(u), .092), (.142 * k(u), .092), (.142 * k(u), .070)], FRENTE, -E / FRENTE, .935, 18, r=0, tapas=(False, True))
+    for x in (.0, .300, .640): costilla(p, x, [(-.005, .020), (.018, .020), (.060, .046), (.100, .062), (.060, .064), (.018, .070), (-.005, .070)], .004, .010, 'metal')
+    costilla(p, FRENTE * .942, [(-.02, -.030), (.040, -.024), (.086, .022), (.090, .106), (.056, .118), (.016, .124), (-.02, .124)], .012, .009)
+
+def zbranquias(p):  # tres branquias altas en cada esquina y una ranura larga en el centro
+    o = .030; S = [suave([(a, -.046), (a + .036, -.046), (a + .070, .088), (a + .034, .088)], .010) for a in (.560, .655, .750)]; C, r = con_boca(.400, .372, -.058, -.018); panel(p, 0, C, o, S, .007, r=r); fondo(p, [(.545, -.058), (.800, -.058), (.838, .100), (.580, .100)], o); fondo(p, [(-E, -.070), (.412, -.070), (.386, -.006), (-E, -.006)], o)
+    for a in (.560, .655, .750): p.loft('kit', [[(a + .070 * q - .010, -(o - .004), z), (a + .070 * q - .016, -(o + .026 * math.sin(PI * lerp(.12, .90, t))), z), (a + .070 * q - .010, -(o + .028 * math.sin(PI * lerp(.12, .90, t))), z), (a + .070 * q + .004, -(o - .002), z)] for t in [i / 8 for i in range(9)] for q, z in [(t * .5, lerp(-.052, .094, t))]], angulo=46)
+    canto_alto(p, o); pie_labio(p, o, .026)
+
+def zescamas(p):  # cuatro escalones montados unos sobre otros
+    def sec(u):
+        k = .06 + .94 * smooth(.87, .66, u); L = [(-.04, ALTO), (.002, ALTO)]; H = [ALTO - .008, .082, .022, -.038, -BAJO]
+        for i in range(4): a, b = H[i], H[i + 1]; L += [(.017, a - .004), (.018 + (.016 + .006 * i) * k, b + .010), (.018 + (.017 + .006 * i) * k, b + .004), (.015 + (.014 + .006 * i) * k, b + .0005)]
+        return L + [(-.075, -BAJO)]
+    cara(p, sec, n=28, r=0)
+
+
 # ---------- qué es cada una ----------
 # under: altura, en metros, por debajo de la que el alerón se estira hasta tocar la chapa; apoyo: medio ancho que tiene que caber en el techo o el maletero, en los que se sujetan por las orillas; baja: no sube más en los coches con maletero
 ALAS = {bajodelta: dict(under=.090), bajoflotante: dict(under=.146, apoyo=.535), gemelosuve: dict(under=.030, apoyo=.500, baja=1), puentedoble: dict(under=.130, apoyo=.545), ranurapersiana: dict(under=.074), onduladogaviota: dict(under=.120), ranuradoble: dict(under=.150), biplano3: dict(under=.110), gigantesubida: dict(under=.200)}
 FALDONES = {sierra: 0, triple: 0, tiburon: 0, trestomas: 0, canto: 0, tubolateral: 0, hpersiana: HONDO, hmuralla: HONDO, hturismo: HONDO, hondulado: HONDO}
 LABIOS = [labiopicos, labiopartido, labiocuernos, labiovisera]
 MOLDURAS = [mfina, mnegra, mdoble, mmetal, mlamas, mpernos]
+BOCAS = {zrombos: dict(boca=(.545, .915)), zbranquias: dict(boca=(.540, .840))}   # de dónde a dónde va la boca de la esquina, para apartarla de los escapes
+FRENTES = [frombos, fgarras, falaba, fquilla, fcortinas, zrombos, zquillas, zala, zbranquias, zescamas]
 
 
 def haz(solo=None):
@@ -346,6 +430,7 @@ def haz(solo=None):
     for f, h in FALDONES.items(): L.append((f, Pieza(esc, 'strip', f.__name__, via='faldon', largo=LARGO, hondo=h)) if not solo or f.__name__ in solo else None)
     for f in LABIOS: L.append((f, Pieza(esc, 'strip', f.__name__, via='techo', largo=BORDE)) if not solo or f.__name__ in solo else None)
     for f in MOLDURAS: L.append((f, Pieza(esc, 'strip', f.__name__, via='paso', largo=PASO)) if not solo or f.__name__ in solo else None)
+    for f in FRENTES: L.append((f, Pieza(esc, 'strip', f.__name__, via='frente', largo=FRENTE, alto=ALTO, hondo=BAJO, **BOCAS.get(f, {}))) if not solo or f.__name__ in solo else None)
     L = [q for q in L if q]
     for i, (f, p) in enumerate(L): f(p); p.raiz.location = ((i % 5) * 2.1, (i // 5) * 1.1, 0) if p.tipo == 'wing' else ((i % 5) * 2.1 - .8, (i // 5) * 1.1, .15)
     esc.view_layers[0].update(); return esc, [p for _, p in L]

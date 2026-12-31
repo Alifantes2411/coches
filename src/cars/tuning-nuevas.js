@@ -4,7 +4,7 @@ import { fitPaso } from './embellece.js';
 const PI = Math.PI, lerp = (a, b, t) => a + (b - a) * t;
 /** `H`: las herramientas de los otros tres archivos. Devuelve las piezas por hueco, como MAKE. El principio del nombre importa: src/cars/encaja.js mide igual todas las que empiezan por «labio», «bajo», «difusor»… */
 export function nuevasPiezas(H) {
-  const { PART, Soup, sweep, plate, round, bumper, sill, ends, foil, tilt, tube, disc3, disc, patch, roof, rearSkirt, lamps, pipesOf, smooth, clamp, make, along, cut, skin, slat, post, fin, blade, tope, tray, holeAtPipes, wing, endplate, strut, deckAt, vent, room, finita, hondo, piel, escapes, curva, hoja, aleta, orilla } = H;
+  const { PART, Soup, sweep, plate, round, bumper, sill, ends, foil, tilt, tube, disc3, disc, patch, roof, rearSkirt, lamps, pipesOf, smooth, clamp, make, along, cut, skin, slat, post, fin, blade, tope, tray, holeAtPipes, wing, endplate, strut, deckAt, vent, room, finita, hondo, piel, frente, escapes, libre, curva, hoja, aleta, orilla } = H;
   const F = PART.front, B = PART.rear, C = PART.hood, H0 = M => M.deck ? .09 : 0, half = M => M.T.spec.halfWidth, wide = M => M.edge.at(-1)[2], edge = (t, v) => smooth(0, .10, v) * smooth(0, .12, 1 - v) * smooth(0, .05, 1 - t);
   // ---------- alerones y faldones: modelados en Blender (tools/blender/tuning.py); aquí se dice por dónde van ----------
   const ala = id => (M, add) => fitAla(M, add, id), labio = id => (M, add) => fitTira(M, add, id, roof(M)), faldon = (id, y = .015) => (M, add) => fitTira(M, add, id, sill(M, M.yS + y), 0, .20);
@@ -39,6 +39,11 @@ export function nuevasPiezas(H) {
   };
   // ---------- delanteras ----------
   const front = {
+    frombos: frente('frombos', 1), // boca y esquinas con malla de rombos
+    fgarras: frente('fgarras', 1), // tres garras curvas en cada esquina
+    falaba: frente('falaba', 1), // un ala colgada delante del mentón
+    fquilla: frente('fquilla', 1), // quilla en el centro y dos bocas inclinadas
+    fcortinas: frente('fcortinas', 1), // cortinas de aire junto a la rueda y labio negro
     mostacho(M, add) { // labio que se levanta hacia las ruedas
       const S = new Soup(); sweep(S, bumper(M, 1, M.yF + .012), t => { const e = smooth(.40, .78, t) * (1 - .30 * smooth(.90, 1, t)), w = .040 + .034 * e; return [[-.05, .030], [.002, .030], [.010, .016], [.012, .005], [w, .003 + .085 * e], [w + .005, .001 + .087 * e], [w + .003, -.006 + .080 * e], [.5 * w, -.008 + .010 * e], [-.07, -.010]]; }); add(S.mirror(), 'kit', F); },
     trespisos(M, add) { // labio y dos hojas cortas más en las esquinas
@@ -54,6 +59,11 @@ export function nuevasPiezas(H) {
   };
   // ---------- traseras ----------
   const rear = {
+    zrombos: frente('zrombos', -1, .110, .105), // esquinas de seis lados con malla de rombos
+    zquillas: frente('zquillas', -1, .115, .105), // difusor negro con quillas curvas
+    zala: frente('zala', -1, .095, .105), // ala baja de lado a lado
+    zbranquias: frente('zbranquias', -1, .110, .105), // tres branquias altas en cada esquina
+    zescamas: frente('zescamas', -1, .110, .105), // cuatro escalones montados unos sobre otros
     aletines(M, add) { // faldón con dos aletines en cada esquina
       rearSkirt(M, add, 0); const S = new Soup(); [.075, .150].forEach((h, k) => { const Q = cut(bumper(M, -1, M.yR + h), .62 + k * .03, .95, 14); sweep(S, Q.map((q, i) => ({ ...q, p: [q.p[0], q.p[1] - .010 + .040 * (1 - i / 14) ** 1.5, q.p[2]] })), t => { const w = (.070 - .010 * k) * Math.min(1, smooth(0, .40, t) + .15); return [[-.03, .006], [w * .7, .010], [w, .034], [w + .006, .033], [w + .003, .006], [w * .7, -.002], [-.03, -.007]]; }); }); add(S.mirror(), 'kit', B); },
     laminas(M, add) { // zaga con persianas a los lados
@@ -65,7 +75,7 @@ export function nuevasPiezas(H) {
     hcostillas(M, add) { // zaga honda con costillas de lado a lado
       const y = hondo(M, M.yR, .130, .105), E = escapes(M), y1 = tope(M, -1, M.yR, .115), at = piel(M, -1, () => y, y1, curva(.012, .012), [], add, { cuts: E }); if (!at) return; const S = new Soup(), h = M.yR - y; for (let i = 0; i < 9; i++) { const t = .05 + i * .10; if (!E.some(e => t > e[0] - .025 && t < e[1] + .025)) aleta(S, at, t, [[-.04, .002], [.026, .002], [.030, h * .35], [.004, h + .020], [-.04, h + .020]], .011); } add(S.mirror(), 'kit', B); },
     hturismo(M, add) { // zaga de turismos: dos bocas altas en cada lado, hoja doble y tapas
-      const y = hondo(M, M.yR, .132, .108), E = escapes(M), at = piel(M, -1, () => y, tope(M, -1, M.yR, .145), curva(.020, .022), [[.56, .68, .30, .80], [.73, .85, .30, .80]], add, { cuts: E }); if (!at) return; const S = new Soup(), pisa = E.some(e => e[2] < y + .060); for (const [a, b] of [[.565, .675], [.735, .845]]) for (const v of [.46, .63]) slat(S, at, a, b, v, -.004, .006); hoja(S, at, 0, .955, 0, t => .034 + .018 * smooth(1, .7, t), .014, .007); if (!pisa) hoja(S, at, .0, .955, .13, t => .018 + .012 * smooth(1, .7, t), .010); aleta(S, at, .94, [[-.05, .004], [.056, .004], [.056, .060], [.020, .096], [-.05, .096]], .010); add(S.mirror(), 'kit', B); },
+      const y = hondo(M, M.yR, .132, .108), E = escapes(M), at = piel(M, -1, () => y, tope(M, -1, M.yR, .145), curva(.020, .022), [[.56, .68, .30, .80], [.73, .85, .30, .80]], add, { cuts: E }); if (!at) return; const S = new Soup(), pisa = E.some(e => e[2] < y + .060); for (const [a, b] of [[.565, .675], [.735, .845]]) for (const v of [.46, .63]) for (const [c, d] of libre(E, a, b, at(.7, v).p[1])) slat(S, at, c, d, v, -.004, .006); hoja(S, at, 0, .955, 0, t => .034 + .018 * smooth(1, .7, t), .014, .007); if (!pisa) hoja(S, at, .0, .955, .13, t => .018 + .012 * smooth(1, .7, t), .010); aleta(S, at, .94, [[-.05, .004], [.056, .004], [.056, .060], [.020, .096], [-.05, .096]], .010); add(S.mirror(), 'kit', B); },
   };
   // ---------- capós ----------
   /** Fondo oscuro de una boca que mira hacia delante, en `x`, de z = a a z = b y con la altura `t(z)`. */

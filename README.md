@@ -18,7 +18,7 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 128 coches de 16 marcas
 
 1. En [*Releases*](https://github.com/Alifantes2411/coches/releases/latest), descarga `The-Last-Tenth-<versión>-navegador.zip` y descomprímelo en una carpeta, sin separar lo que trae. La carpeta `coches3d` lleva los 128 coches rehechos en Blender: sin ella salen los antiguos. `coches2.js` lleva los antiguos de la versión 1.15, de reserva. `ciudad.js` lleva las texturas de las ciudades: sin él se juega a todo menos a los circuitos urbanos. `zonas.js` lleva los paisajes de cada país: sin él, los circuitos salen con el paisaje común.
 2. Abre `coches.html` con Chrome o Edge. No hay que instalar nada ni hace falta internet. Los coches van ya hechos, así que no hay que esculpirlos en cada arranque.
-3. Conecta el mando por USB o Bluetooth y pulsa cualquier botón. Para los gatillos adaptativos del DualSense, pulsa con el ratón en Opciones → Mando y teclas → «Gatillos del mando de PS5» y elígelo. En el programa instalado se activan solos.
+3. Conecta el mando por USB o Bluetooth y pulsa cualquier botón. Para los gatillos adaptativos del DualSense, pulsa con el ratón en Opciones → Mando y teclas → «Gatillos del mando de PS5» y elígelo. En el programa instalado se activan solos. Con **volante y pedales** por USB: Opciones → Mando y teclas → «Volante y pedales», y sigue los pasos.
 
 | Acción | Mando PS5 | Teclado |
 |---|---|---|
@@ -58,7 +58,7 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 128 coches de 16 marcas
 - **Escuderías**, en el modo carrera: equipos de cinco pilotos con su logotipo, contrato que se negocia, campeonato, sueldo, reparto y dos patrocinadores más.
 - **Marcas reales**, en Opciones → Juego: apagada de serie. Al encenderla salen los diez coches de antes en lugar de los inventados. Cada catálogo recuerda tu coche, sus piezas y sus colores.
 - **Personalizar**, gratis en el Garaje y pagando en el taller de tuning del modo carrera, todo en una pantalla: a la izquierda, qué parte del coche tocas; abajo, cómo la quieres; y el coche en medio, que cambia al momento. Encima se lee «Pintando: capó» y de qué color está ahora. Tiene cinco apartados: Pintar, con todos los colores del coche juntos; Vinilos y dorsal; Piezas; Ruedas; y Luces y cristales. Se puede deshacer y comparar con cómo estaba. Cada pieza se ajusta a la carrocería de cada coche:
-  - **Carrocería:** 34 alerones, 26 frontales y defensas, 26 faldones, 21 traseras y difusores, aletas y embellecedores de rueda, 19 capós, barras, cofre y tomas de techo y colas de escape. Si llevan color, sale justo debajo. Lo que no encaja bien en un coche sale apagado y no se puede poner.
+  - **Carrocería:** 34 alerones, 31 frontales y defensas, 26 faldones, 26 traseras y difusores, aletas y embellecedores de rueda, 19 capós, barras, cofre y tomas de techo y colas de escape. Si llevan color, sale justo debajo. Lo que no encaja bien en un coche sale apagado y no se puede poner.
   - **Ruedas:** 21 llantas y pinzas, las dos con el color que quieras.
   - **Luces y neón:** cinco zonas de neón (delante, lados, detrás, ruedas y cabina), cada una con su color, y seis movimientos; faros extra y color de la luz.
   - **Cristales:** seis láminas, de casi transparente a espejo, con color a elegir, y franja en el parabrisas.
