@@ -1,6 +1,6 @@
 // Mantenimiento de los coches del modo carrera: el aceite, los frenos y lo demás se gastan con los kilómetros de carrera. Pasarse de la revisión quita fiabilidad, y con ella potencia, frenada y seguridad de acabar bien. Sin dependencias gráficas.
 import { YEAR } from './calendario.js';
-import { carPrice, electric } from './catalogo.js'; import { perk } from './plantilla.js';
+import { carPrice, electric } from './catalogo.js'; import { perk } from './plantilla.js'; import { perk as casa } from './sede.js';
 /** life: km de carrera entre revisiones; price: € en un utilitario; weight: puntos de fiabilidad que se pierden al dejarlo; power y stop: lo que quita de potencia y de frenada; week: lo que envejece parado, en revisiones por semana.
    fail: la avería, con la potencia y la frenada que quedan hasta arreglarla. */
 export const CARE = [
@@ -28,17 +28,22 @@ export function stateOf(C, id, q) { const w = wear(C, id, q.id), left = Math.rou
 /** Partes que ya tocan o están rotas. */
 export const due = (C, id) => careOf(id).filter(q => isBad(C, id, q.id) || wear(C, id, q.id) >= 1);
 /** Cambiarlo cuesta más en un coche caro, y mucho más si ya se ha roto. */
-export const servicePrice = (C, id, q) => Math.round(q.price * cap(Math.sqrt(carPrice(id) / 7000), .8, 2.6) * (isBad(C, id, q.id) ? 2.6 : 1) * (1 - perk(C, 'mecanico', 'taller')) / 5) * 5;
+export const servicePrice = (C, id, q) => Math.round(q.price * cap(Math.sqrt(carPrice(id) / 7000), .8, 2.6) * (isBad(C, id, q.id) ? 2.6 : 1) * (1 - perk(C, 'mecanico', 'taller')) * (1 - casa(C, 'taller')) / 5) * 5;
 export function service(C, id, k) { const q = careOf(id).find(q => q.id === k), p = q && servicePrice(C, id, q); if (!q || !C.owned[id] || p > C.money || !wear(C, id, k) && !isBad(C, id, k)) return false; C.money -= p; const B = book(C, id); delete B.w[k]; B.bad = B.bad.filter(b => b !== k); return true; }
 /** Lo que conviene hacer de una vez: lo roto, lo que toca y lo que está a punto. */
 export function overhaul(C, id) { const L = careOf(id).filter(q => isBad(C, id, q.id) || wear(C, id, q.id) >= .7); return { list: L, price: L.reduce((n, q) => n + servicePrice(C, id, q), 0) }; }
+/** Motor cansado, de 0 a .6: lo traen los coches de segunda mano. Se gasta antes y corre algo menos, hasta que se rehace. */
+export const isElectric = electric, tired = (C, id) => C.care?.[id]?.old || 0;
+export function tire(C, id, v) { const B = book(C, id); B.old = Math.round(Math.min(.6, Math.max(B.old || 0, v)) * 100) / 100; if (!B.old) delete B.old; }
+export const rebuildPrice = (C, id) => Math.max(60, Math.round(carPrice(id) * .2 * tired(C, id) * (1 - perk(C, 'mecanico', 'taller')) * (1 - casa(C, 'taller')) / 10) * 10);
+export function rebuild(C, id) { const p = rebuildPrice(C, id); if (!tired(C, id) || p > C.money) return false; C.money -= p; delete C.care[id].old; return true; }
 export function serviceAll(C, id) { const { list, price } = overhaul(C, id); if (!list.length || price > C.money) return false; list.forEach(q => service(C, id, q.id)); return true; }
 /** Suma los km de una carrera. `long`: cuántas veces más larga que la corta; el desgaste por carrera no cambia con la duración. En la tierra y con el coche golpeado se gasta más. */
-export function drive(C, id, km, hard = 1, long = 1) { if (!C.owned[id] || !(km > 0)) return; const B = book(C, id); B.km = Math.round((B.km + km) * 10) / 10; for (const q of careOf(id)) B.w[q.id] = Math.min(3, Math.round(((B.w[q.id] || 0) + km * hard / long / q.life) * 1e4) / 1e4); }
+export function drive(C, id, km, hard = 1, long = 1) { if (!C.owned[id] || !(km > 0)) return; const B = book(C, id); B.km = Math.round((B.km + km) * 10) / 10; for (const q of careOf(id)) B.w[q.id] = Math.min(3, Math.round(((B.w[q.id] || 0) + km * hard / long / q.life * (1 + .5 * (B.old || 0))) * 1e4) / 1e4); }
 /** Una semana en el garaje: los líquidos envejecen aunque no se corra. */
 export function age(C) { for (const id in C.owned) { const B = book(C, id); for (const q of careOf(id)) if (q.week) B.w[q.id] = Math.min(3, Math.round(((B.w[q.id] || 0) + q.week) * 1e4) / 1e4); } }
 /** Con qué sale el coche a correr: parte de la potencia y de la frenada que conserva. */
-export function condition(C, id) { let power = 1, stop = 1; for (const q of careOf(id)) if (isBad(C, id, q.id)) { power *= q.fail.power; stop *= q.fail.stop; } else { const x = late(wear(C, id, q.id)); power *= 1 - q.power * x; stop *= 1 - q.stop * x; } return { power: Math.max(.35, power), stop: Math.max(.5, stop) }; }
+export function condition(C, id) { let power = 1 - .05 * tired(C, id), stop = 1; for (const q of careOf(id)) if (isBad(C, id, q.id)) { power *= q.fail.power; stop *= q.fail.stop; } else { const x = late(wear(C, id, q.id)); power *= 1 - q.power * x; stop *= 1 - q.stop * x; } return { power: Math.max(.35, power), stop: Math.max(.5, stop) }; }
 /** Probabilidad de que una parte se rompa en una carrera. */
 export const risk = (C, id, q) => isBad(C, id, q.id) ? 0 : .5 * q.weight / 20 * late(wear(C, id, q.id)) ** 2.6;
 export const riskAll = (C, id) => 1 - careOf(id).reduce((n, q) => n * (1 - Math.min(.9, risk(C, id, q))), 1);
@@ -47,4 +52,4 @@ const roll = s => { let t = (s + 0x6D2B79F5) >>> 0; t = Math.imul(t ^ t >>> 15, 
 export function breakdown(C, id) { const s = (C.races * 7919 + (C.season * YEAR + C.week) * 104729 + id.length * 31) >>> 0; let i = 0; for (const q of careOf(id)) if (roll(s + ++i * 6151) < risk(C, id, q)) return { part: q, at: .12 + .7 * roll(s + i * 911 + 5) }; return null; }
 export function breakPart(C, id, k) { const B = book(C, id); if (!B.bad.includes(k)) B.bad.push(k); }
 /** Datos guardados, limpios. Las partidas de antes empiezan con todos los coches recién revisados. */
-export function cleanCare(raw, owned) { const out = {}; for (const id in owned) { const r = raw?.[id]; if (!r || typeof r !== 'object') continue; const w = {}; for (const q of careOf(id)) { const v = r.w?.[q.id]; if (Number.isFinite(v) && v > 0) w[q.id] = Math.min(3, v); } out[id] = { w, bad: careOf(id).map(q => q.id).filter(k => Array.isArray(r.bad) && r.bad.includes(k)), km: Number.isFinite(r.km) && r.km > 0 ? Math.min(1e6, r.km) : 0 }; } return out; }
+export function cleanCare(raw, owned) { const out = {}; for (const id in owned) { const r = raw?.[id]; if (!r || typeof r !== 'object') continue; const w = {}; for (const q of careOf(id)) { const v = r.w?.[q.id]; if (Number.isFinite(v) && v > 0) w[q.id] = Math.min(3, v); } out[id] = { w, bad: careOf(id).map(q => q.id).filter(k => Array.isArray(r.bad) && r.bad.includes(k)), km: Number.isFinite(r.km) && r.km > 0 ? Math.min(1e6, r.km) : 0, ...(r.old > 0 ? { old: Math.min(.6, r.old) } : {}) }; } return out; }

@@ -4,7 +4,7 @@ const hash = (a, b) => { let t = Math.imul(a | 0, 0x9E3779B1) ^ Math.imul((b | 0
 /** Lo que saben los periodistas esta semana. */
 function facts(C) {
   const abs = C0.absOf(C), R = C0.standing(C), at = R.findIndex(q => !q.p.i), L = C.pts.filter(q => q[2] === C.cat), row = f => { let n = 0; for (const q of [...L].reverse()) { if (!f(q)) break; n++; } return n; }, ev = C0.nextEvent(C), lv = C0.levelNow(C).lv;
-  return { C, abs, W: C.world, R, me: R[at], up: R[at - 1], down: R[at + 1], top: R[0], two: R[1], T: C.pilot.last, N: C.pilot.first, full: `${C.pilot.first} ${C.pilot.last}`, cat: C0.catOf(C.cat).name, ev: M.named(ev, lv), left: ev.abs - abs, L, last: L.at(-1), podios: row(q => q[3] < 4), secos: row(q => q[3] > 6), better: L.length > 1 ? L.at(-2)[3] - L.at(-1)[3] : 0, foe: FOE.foeOf(C), car: C.model && CARS[C.model]?.name, hp: C.model ? C0.powerOf(C.model, C.builds[C.model]) : 0, wet: ev.rounds.filter(q => WET.includes(q.weather)), n: M.nameOf, place: id => M.placeOf(id) };
+  return { C, abs, W: C.world, R, me: R[at], up: R[at - 1], down: R[at + 1], top: R[0], two: R[1], T: C.pilot.last, N: C.pilot.first, full: `${C.pilot.first} ${C.pilot.last}`, cat: C0.catOf(C.cat).name, ev: M.named(ev, lv), left: ev.abs - abs, L, last: L.at(-1), podios: row(q => q[3] < 4), secos: row(q => q[3] > 6), better: L.length > 1 ? L.at(-2)[3] - L.at(-1)[3] : 0, foe: FOE.foeOf(C), libro: FOE.foeOf(C) && C.club.vs[C.foe.i], car: C.model && CARS[C.model]?.name, hp: C.model ? C0.powerOf(C.model, C.builds[C.model]) : 0, wet: ev.rounds.filter(q => WET.includes(q.weather)), n: M.nameOf, place: id => M.placeOf(id) };
 }
 const car = p => ['car', p.i], pista = t => ['pista:' + t];
 /** [clase, cuánto interesa, cuándo, (q, r) => [titular, texto, foto, piloto]]. `r`: un número de 0 a 1 para elegir a alguien. El lugar en la lista se guarda con la noticia para no repetirla: lo nuevo va siempre al final. */
@@ -52,6 +52,13 @@ const STORIES = [
   ['opinion', 1.6, q => q.C.staff && Object.keys(q.C.staff.hired).length > 1, q => { const m = Object.values(q.C.staff.hired)[0]; return [`La gente que mueve a ${q.T}`, `${m.f} ${m.l} y los suyos trabajan de noche para que el coche salga de día. «Aquí no hay domingos», bromean.`, 'tu']; }],
   ['opinion', 1.5, q => q.C.money < 500 && q.C.races > 3, q => [`Correr con lo justo`, `${q.T} estira cada euro. «Las piezas usadas también ganan carreras», dice su equipo.`, 'tu']],
   ['especial', 9, q => !!special(q.C), q => { const S = special(q.C); return [S.t, `${S.x} ${S.tip}.`, ...pista(q.ev.rounds[1].track)]; }],
+  ['rival', 2.6, q => q.libro && q.C.season - q.libro.y > 0, q => [`${q.T} contra ${q.foe.l}: ${many(q.C.season - q.libro.y + 1, 'temporada', 'temporadas')} de guerra`, `${q.libro.me} a ${q.libro.he}, y sigue abierto. ${q.libro.n > 1 ? 'Lo dieron por muerto más de una vez.' : 'Nadie recuerda ya cómo empezó.'}`, ...car(q.foe)]],
+  ['rival', 2.4, q => q.libro && q.libro.r >= 65, q => [`${q.foe.l} defiende a ${q.T} en la sala de prensa`, '«Le he visto dejarme sitio cuando podía haberme echado. Eso lo hace poca gente». Quién lo iba a decir hace un año.', ...car(q.foe)]],
+  ['rival', 2, q => q.libro && q.libro.r < 15, q => [`${q.foe.l} no quiere compartir ni ascensor con ${q.T}`, 'En el hotel del circuito los han puesto en plantas distintas. Por si acaso.', ...car(q.foe)]],
+  ['opinion', 1.8, q => q.C.club.fit.v < 28 && q.C.races > 6, q => [`¿Le falta fondo a ${q.T}?`, 'Las cámaras le pillaron resoplando al bajarse del coche. En las carreras largas se pierden décimas por ahí.', 'tu']],
+  ['opinion', 1.6, q => q.C.club.fit.v > 78, q => [`El secreto de ${q.T} está en el gimnasio`, 'Entrena cuello, corre por las mañanas y llega al final con la misma cara con la que salió.', 'tu']],
+  ['aficion', 1.6, q => q.C.club.sede.lv > 2, q => [`Excursión escolar a la sede de ${q.T}`, 'Cuarenta y dos niños, dos profesores y un volante que ha tardado una hora en aparecer.', 'tu']],
+  ['aficion', 1.6, q => q.C.club.leg.cars.length > 1, q => [`Los coches que ${q.T} no quiso vender`, `Ya son ${q.C.club.leg.cars.length} en su museo, y cada uno arranca los domingos.`, 'tu']],
 ];
 const pick = (L, r) => L[Math.floor(r * L.length)], pos = (q, p) => q.R.find(e => e.p.i === p.i).pos;
 export const KINDS = { previa: 'Previa', opinion: 'Análisis', dato: 'Campeonato', rumor: 'Rumores', rival: 'Tu rival', aficion: 'Afición', curioso: 'Curiosidades', norma: 'Reglamento', campeonato: 'Campeonato', especial: 'Esta semana', vida: 'Vida de pilotos' };

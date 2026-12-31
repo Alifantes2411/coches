@@ -32,4 +32,4 @@ export const brands = () => LISTS[real], carsOf = brand => ids().filter(id => br
 export const topOf = id => SHEET[id]?.tope || SHEET[id]?.llega || Infinity;
 /** Clave del emblema de una marca inventada; nada en las reales. */
 export const crestOf = brand => KEY[brand];
-export const modelOf = id => SHEET[id]?.model || NAMES[id].name, bodyOf = id => SHEET[id]?.body || 'compacto', electric = id => CARS[id].stock.engine.startsWith('Electric');
+export const yearOf = id => CARS[id].year, modelOf = id => SHEET[id]?.model || NAMES[id].name, bodyOf = id => SHEET[id]?.body || 'compacto', electric = id => CARS[id].stock.engine.startsWith('Electric');
