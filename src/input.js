@@ -31,8 +31,8 @@ export class Input {
     this.out = { throttle: thr, brake: brk, steer: clamp(st, -1, 1), hand, look };
   }
   // grave 0..1 (motor izquierdo, pesado), agudo 0..1 (motor derecho, ligero) y, si el mando los tiene, los gatillos de freno y gas
-  rumble(strong, weak, now, brake = 0, gas = 0) {
-    if (now - this.lastV < 70) return; if (strong < .02 && weak < .02) { if (!this.vib) return; this.vib = false; } else this.vib = true; this.lastV = now; const g = this.pad; if (!g) return; const a = g.vibrationActuator;
+  rumble(strong, weak, now, brake = 0, gas = 0, ya = false) { // `ya`: un golpe no espera su turno
+    if (now - this.lastV < 40 && !ya) return; if (strong < .02 && weak < .02) { if (!this.vib) return; this.vib = false; } else this.vib = true; this.lastV = now; const g = this.pad; if (!g) return; const a = g.vibrationActuator;
     const E = this.fx; E.strongMagnitude = clamp(strong, 0, 1); E.weakMagnitude = clamp(weak, 0, 1); E.leftTrigger = clamp(brake, 0, 1); E.rightTrigger = clamp(gas, 0, 1);
     try { if (a?.playEffect) a.playEffect(a.effects?.includes?.('trigger-rumble') ? 'trigger-rumble' : 'dual-rumble', E)?.catch?.(NOP); else (a || g.hapticActuators?.[0])?.pulse?.(clamp(Math.max(strong, weak), 0, 1), 140); } catch { }
   }

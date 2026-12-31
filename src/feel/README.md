@@ -100,6 +100,7 @@ Se cambian en Opciones o en Pausa, en «Sensaciones», y se notan al momento. Se
 | `hapticHigh` | Motor agudo del mando | 0–150 % | 80 % | 100 % | 120 % |
 | `triggerBrake` | Dureza del gatillo de freno (PS5) | 0–150 % | 110 % | 100 % | 80 % |
 | `triggerGas` | Dureza del gatillo de gas (PS5) | 0–150 % | 100 % | 100 % | 70 % |
+| `vibKerb`, `vibGravel`, `vibLock`, `vibHit` | Vibración de bordillos, grava, bloqueo y golpes | 0–150 % | 80 % | 100 % | 120 % |
 | `triggerVib` | Vibración de los gatillos (PS5) | 0–150 % | 80 % | 100 % | 120 % |
 | `bodyPitch` | Cabeceo de la carrocería | 0–300 % | 50 % | 100 % | 180 % |
 | `bodyRoll` | Balanceo de la carrocería | 0–300 % | 50 % | 100 % | 180 % |
