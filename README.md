@@ -18,7 +18,7 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 128 coches de 16 marcas
 
 1. En [*Releases*](https://github.com/Alifantes2411/coches/releases/latest), descarga `The-Last-Tenth-<versión>-navegador.zip` y descomprímelo en una carpeta, sin separar lo que trae. La carpeta `coches3d` lleva los 128 coches rehechos en Blender: sin ella salen los antiguos. `coches2.js` lleva los antiguos de la versión 1.15, de reserva. `ciudad.js` lleva las texturas de las ciudades: sin él se juega a todo menos a los circuitos urbanos. `zonas.js` lleva los paisajes de cada país: sin él, los circuitos salen con el paisaje común.
 2. Abre `coches.html` con Chrome o Edge. No hay que instalar nada ni hace falta internet. Los coches van ya hechos, así que no hay que esculpirlos en cada arranque.
-3. Conecta el mando por USB o Bluetooth y pulsa cualquier botón. Para los gatillos adaptativos del DualSense, pulsa con el ratón en Opciones → Mando y teclas → «Gatillos del mando de PS5» y elígelo. En el programa instalado se activan solos.
+3. Conecta el mando por USB o Bluetooth y pulsa cualquier botón. Para los gatillos adaptativos del DualSense, pulsa con el ratón en Opciones → Mando y teclas → «Gatillos del mando de PS5» y elígelo. En el programa instalado se activan solos. Con **volante y pedales** por USB: Opciones → Mando y teclas → «Volante y pedales», y sigue los pasos.
 
 | Acción | Mando PS5 | Teclado |
 |---|---|---|
