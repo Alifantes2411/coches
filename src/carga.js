@@ -1,11 +1,12 @@
 // Pantallas de carga: al abrir el juego y al cambiar de circuito. El trazado se dibuja a medida que avanza la carga.
 import { weatherIcon } from './iconos.js';
-import { FACTS } from './sabias.js';
+import { FACTS } from './sabias.js'; import { parteLinea } from './ui-tiempo.js';
 const $ = s => document.querySelector(s);
 const TIPS = [
   'Pegado a la trasera de otro coche vas a rebufo: el viento se calla y corres más en recta. Si se aparta, el hueco tarda un momento en cerrarse.',
   'La línea de ayuda va en verde donde puedes acelerar, en naranja donde toca levantar y en rojo donde hay que frenar.',
   'Los cuatro rectángulos junto al cuentavueltas son tus neumáticos: azul, fríos; verde, en su punto; rojo, pasados.',
+  'Cuando deja de llover, la trazada se seca antes que el resto: sal de ella solo para adelantar.', 'Si el tiempo cambia en plena carrera se abren los boxes, también en las cortas, para cambiar de neumáticos.', 'Con nieve, por donde pasan los coches se abren dos roderas con más agarre.',
   'Frena en línea recta y suelta antes de girar: a un neumático que frena a fondo le queda poco agarre para la curva.',
   'Hay cuatro cámaras: cercana, lejana, capó e interior. Se cambian con triángulo o con la C.',
   'Si la cámara o la vibración te molestan, en Opciones, Tacto al volante, hay tres perfiles y cada ajuste por separado.',
@@ -27,9 +28,9 @@ function draw(o) {
 /** Al abrir el juego. */
 export function first(o) { draw(o); $('#l-tip').textContent = pick(TIPS); progress(3); }
 /** Antes de una carrera: circuito, clima, coche y, si toca, por dónde va el torneo. */
-export function card({ id, track, km, laps, dirt, weather, weatherId, outline, car, tyre, cup, rally, record }) {
+export function card({ id, track, km, laps, dirt, weather, weatherId, prevision, outline, car, tyre, cup, rally, record }) {
   $('#l-foto').className = 'foto'; void $('#l-foto').offsetWidth; $('#l-foto').className = 'foto f-' + id; draw(outline); $('#l-sub').textContent = cup || 'Carrera suelta'; $('#l-tit').className = ''; $('#l-tit').textContent = track.name; $('#l-desc').textContent = `${track.description}.`;
-  const cell = (n, v) => `<div><small>${n}</small>${v}</div>`; $('#l-dat').innerHTML = cell('Longitud', `${km.toFixed(1).replace('.', ',')} km`) + cell('Vueltas', laps > 0 ? laps : laps ? 'Hasta que quede uno' : 'Las que quieras') + (dirt ? cell('Tierra', Math.round(dirt * 100) + ' %') : '') + '<hr>' + cell('Clima', weatherIcon(weatherId) + weather.name) + cell('Tu coche', car) + cell('Neumáticos', tyre) + (record ? '<hr>' + cell('Récord del circuito', record) : '');
+  const cell = (n, v) => `<div><small>${n}</small>${v}</div>`; $('#l-dat').innerHTML = cell('Longitud', `${km.toFixed(1).replace('.', ',')} km`) + cell('Vueltas', laps > 0 ? laps : laps ? 'Hasta que quede uno' : 'Las que quieras') + (dirt ? cell('Tierra', Math.round(dirt * 100) + ' %') : '') + '<hr>' + cell('Clima', prevision ? parteLinea(prevision) : weatherIcon(weatherId) + weather.name) + cell('Tu coche', car) + cell('Neumáticos', tyre) + (record ? '<hr>' + cell('Récord del circuito', record) : '');
   if (FACTS[id]) { const [t, x] = FACTS[id][Math.random() * FACTS[id].length | 0]; $('#l-tip').innerHTML = `<b>${t}</b>${x}`; } else $('#l-tip').textContent = pick(cup ? [...(rally ? RALLY : CUP), ...CUP, ...TIPS] : rally ? [...RALLY, ...RALLY, ...TIPS] : TIPS); $('#bar i').style.transition = 'none'; progress(0); void $('#bar').offsetWidth; $('#bar i').style.transition = '';
 }
 export function progress(p, text) {

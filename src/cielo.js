@@ -38,7 +38,7 @@ export const hazCielo = spec => new Weather(spec, materials, SOAKED);
 export const suelo = w => w.lineCover > .34 ? 'nieve' : w.lineWet > .36 ? 'mojado' : 'seco';
 export const SUELO = { seco: 'Pista seca', mojado: 'Pista mojada', nieve: 'Pista nevada' };
 /** Cómo se dice lo que cae: [nombre, icono]. */
-const cae = (w, spec) => spec.snow ? w.fall > .05 ? ['Nieva', 'nieve'] : ['Sin nieve', 'viento'] : w.rain > .8 ? ['Tormenta', 'tormenta'] : w.rain > .08 ? ['Llueve', 'lluvia'] : ['Seco', spec.live ? 'cambiante' : 'despejado'];
+export const cae = (w, spec) => spec.snow ? w.fall > .05 ? ['Nieva', 'nieve'] : ['No nieva', 'viento'] : w.rain > .8 ? ['Tormenta', 'tormenta'] : w.rain > .08 ? ['Llueve', 'lluvia'] : ['Seco', spec.live ? 'cambiante' : 'despejado'];
 /** Repasa el tiempo de una carrera antes de correrla: una foto cada `cada` segundos. */
 export function repasa(spec, cada = 5) { const w = hazCielo(spec), L = []; for (let t = 0; t <= (spec.secs || 300); t += cada) { L.push({ t, rain: w.rain, fall: w.fall, suelo: suelo(w), cae: cae(w, spec) }); w.update(cada); } return L; }
 /** Los cambios de una carrera: [{t, k: 'llueve' | 'para' | 'aprieta' | 'nieva' | 'despeja'}], con el segundo en el que empiezan. */

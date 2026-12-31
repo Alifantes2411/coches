@@ -1,8 +1,8 @@
 // Tu equipo del modo carrera al empezar: una persona de la familia, la que elijas, que te aconseja sobre las ruedas, los recambios y cómo tomarte la carrera. Los consejos salen de las mismas cuentas que hace el juego al correr. Sin dependencias gráficas.
-import { CARS, SOAKED, WEATHER, Weather, gripOn, materials, vehicleParams } from '../engine/index.ts';
+import { CARS } from '../engine/index.ts';
 import * as BOX from './almacen.js';
 import { tempOf } from './clima.js';
-import { withPart } from './parts.js';
+import { CADENAS, LLUVIA, media } from './gomas.js'; import { GOMAS as SAY } from './tiempo.js';
 import { hardOf } from './temporada.js';
 import { trackInfo } from './trackdata.js';
 /** Quién puede estar en el equipo: [cómo se le llama, cómo es, si es mujer]. */
@@ -21,24 +21,23 @@ export function turnTeam(T, d) { T.who = KEYS[(KEYS.indexOf(T.who) + d + KEYS.le
 export const nameOf = T => FAMILY[T.who][0];
 
 const low = L => L.join(', ').replace(/, ([^,]*)$/, ' y $1'), some = (n, a, b) => `${n} ${n === 1 ? a : b}`, onAsphalt = L => L.filter(q => !trackInfo(q.track).rally && q.weather !== 'nieve');
-const SAY = { Tire_Eco_Hard: 'las económicas', Tire_AllSeason: 'las de cuatro estaciones', Tire_Comfort_Standard: 'las de calle', Tire_Sport_Street: 'las deportivas', Tire_SemiSlick_Track: 'las semi-slick', Tire_Slick_Race: 'las slick', Tire_Rally_Gravel: 'las de rally' };
-const asphalt = {}, roadOf = w => asphalt[w] ||= (() => { const q = new Weather(WEATHER[w] || WEATHER.despejado, materials, SOAKED); for (let i = 0; i < 150; i++) q.update(1); return q; })(); // cómo está el suelo a mitad de carrera
-/** Lo que agarra una goma en un circuito con ese tiempo; el agua honda castiga a las que tienen poco dibujo. */
-export function holdOf(id, build, t, weather) { const y = vehicleParams(id, withPart(id, build, 'tyres', t)).front.tyre, w = roadOf(weather); return y.muY * gripOn(y, w.materials[0]) * (1 - .30 * Math.min(1, w.water / 3) * (1 - y.tread)); }
+/** Lo que agarra una goma en una carrera con ese tiempo, de principio a fin, contando con que puede cambiar. `weather`: el nombre de un cielo o el tiempo de una carrera concreta. */
+export const holdOf = (id, build, t, weather) => media(id, build, t, weather);
 /** La mejor de una lista de gomas para un tiempo: [tipo, agarre]. */
 export const bestFor = (C, id, L, weather) => L.map(t => [t, holdOf(id, C.builds[id], t, weather)]).sort((a, b) => b[1] - a[1])[0];
 
 /** Qué ruedas llevar a unas carreras. `shop`: las que ese coche puede comprar. */
 function tyres(C, id, rounds, shop) {
   const road = onAsphalt(rounds), loose = rounds.filter(q => !road.includes(q)), out = [], snow = loose.some(q => q.weather === 'nieve'), many = rounds.length > 1;
-  if (loose.length) out.push(`${loose.length === rounds.length ? many ? 'Son todas' : 'Es' : `${low(loose.map(q => trackInfo(q.track).name))} ${loose.length > 1 ? 'son' : 'es'}`} ${snow ? 'con nieve' : 'de tierra'}: ahí las ruedas de tacos las pone la organización y no gastas las tuyas.`);
-  if (!road.length) return out.join(' ');
+  const own = t => BOX.setsOf(C, id).L.some(q => q.t === t && q.w < .95); if (loose.length) out.push(`${loose.length === rounds.length ? many ? 'Son todas' : 'Es' : `${low(loose.map(q => trackInfo(q.track).name))} ${loose.length > 1 ? 'son' : 'es'}`} ${snow ? 'con nieve' : 'de tierra'}: ahí las ruedas de tacos las pone la organización y no gastas las tuyas.`); if (snow) out.push(own(CADENAS) ? 'Para la nieve, monta tus cadenas: agarran más que los tacos.' : shop.includes(CADENAS) ? 'Con cadenas agarrarías más que con los tacos: se compran en el almacén.' : '');
+  if (!road.length) return out.filter(Boolean).join(' ');
   const mine = [...new Set(BOX.setsOf(C, id).L.filter(q => q.w < .95).map(q => q.t))], on = BOX.mounted(C, id), use = road.map(q => bestFor(C, id, mine.length ? mine : [on.t], q.weather)[0]), kinds = [...new Set(use)];
   if (kinds.length > 1) out.push(`${low(kinds.map(k => `${SAY[k]} para ${low(road.filter((_, i) => use[i] === k).map(q => trackInfo(q.track).name))}`)).replace(/^./, c => c.toUpperCase())}.`);
   else out.push(kinds[0] === on.t ? `Con ${SAY[on.t]} que llevas puestas vas bien.` : `Pon ${SAY[kinds[0]]}, que ya las tienes.`);
-  const wet = road.filter(q => ['lluvia', 'tormenta', 'cambiante'].includes(q.weather)), look = (wet.length ? wet : road)[0], have = holdOf(id, C.builds[id], use[road.indexOf(look)], look.weather), better = shop.filter(t => t !== 'Tire_Rally_Gravel' && !mine.includes(t)); const top = better.length && bestFor(C, id, better, look.weather);
+  const wet = road.filter(q => ['lluvia', 'tormenta', 'cambiante'].includes(q.weather)), look = (wet.length ? wet : road)[0], have = holdOf(id, C.builds[id], use[road.indexOf(look)], look.weather), better = shop.filter(t => t !== 'Tire_Rally_Gravel' && t !== CADENAS && !mine.includes(t)); const top = better.length && bestFor(C, id, better, look.weather);
   if (top && top[1] > have * 1.04) out.push(`Si te llega el dinero, compra ${SAY[top[0]]}: ${wet.length ? 'con agua' : 'en seco'} agarran un ${Math.round((top[1] / have - 1) * 100)} % más.`);
-  if (on.w >= .6) out.push(on.w >= .8 ? 'Las que llevas están casi gastadas: cámbialas antes de salir.' : 'Las que llevas van por más de la mitad: cuenta con cambiarlas pronto.'); return out.join(' ');
+  if (wet.length && own(LLUVIA)) out.push('Lleva puestas las que toquen al salir: si el tiempo cambia, abren los boxes y puedes poner las otras.'); else if (wet.length && shop.includes(LLUVIA) && top?.[0] !== LLUVIA) out.push('Con lluvia puede hacer falta un juego de lluvia: tenlo en el almacén por si toca cambiar en boxes.');
+  if (on.w >= .6) out.push(on.w >= .8 ? 'Las que llevas están casi gastadas: cámbialas antes de salir.' : 'Las que llevas van por más de la mitad: cuenta con cambiarlas pronto.'); return out.filter(Boolean).join(' ');
 }
 /** Qué recambios meter en el almacén. */
 function spares(C, id, rounds) {
@@ -50,7 +49,7 @@ function spares(C, id, rounds) {
   if (!no.length) return 'Llevas recambios de suspensión y de motor. Con eso aguantamos las tres carreras.';
   return `${risky ? 'Aquí es fácil darse un golpe. ' : ''}Mete en el almacén ${low(no.map(([k, v]) => `${some(v - by(k).have, 'recambio', 'recambios')} ${names[k]}`))}: ${cost} € en total.${size > BOX.freeOf(C) ? ' No te cabe todo: vacía algo o amplía el almacén.' : ''}`;
 }
-const SKY = { nieve: ['nieve', 'Con nieve frena mucho antes, gira suave y no pises el gas de golpe.'], lluvia: ['lluvia', 'Con lluvia frena antes y no pises los charcos.'], tormenta: ['tormenta', 'Con tormenta, lo importante es acabar.'], cambiante: ['tiempo cambiante', 'Empezará seco y romperá a llover: guarda un poco para el final.'], niebla: ['niebla', 'Con niebla, fíjate en los carteles de frenada.'], viento: ['viento', 'Con viento, sujeta bien el volante en las rectas.'] };
+const SKY = { nieve: ['nieve', 'Con nieve frena mucho antes, gira suave y no pises el gas de golpe.'], lluvia: ['lluvia', 'Con lluvia frena antes y no pises los charcos. Si escampa, la trazada se seca primero.'], tormenta: ['tormenta', 'Con tormenta, lo importante es acabar.'], cambiante: ['tiempo cambiante', 'La pista puede mojarse o secarse en plena carrera: mira la previsión y ten claro qué gomas llevas de repuesto.'], niebla: ['niebla', 'Con niebla, fíjate en los carteles de frenada.'], viento: ['viento', 'Con viento, sujeta bien el volante en las rectas.'] };
 /** El tiempo que espera y cómo tomárselo. */
 function plan(rounds, week) {
   const kinds = [...new Set(rounds.map(q => q.weather))].filter(w => SKY[w]), t = rounds.map(q => tempOf(q.track, week)), a = Math.min(...t), b = Math.max(...t), deg = a === b ? `${a} °C` : `entre ${a} y ${b} °C`, bad = ['nieve', 'tormenta', 'lluvia', 'cambiante', 'niebla', 'viento'].find(w => kinds.includes(w));

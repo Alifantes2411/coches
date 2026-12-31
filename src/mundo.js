@@ -13,7 +13,7 @@ import * as H from './historia.js';
 import * as HUM from './humanos.js';
 import * as AMB from './ambicion.js';
 import { corre } from './simula.js';
-import { PLACES, fitOf, moodOf, tasteOf, towMark } from './personalidad.js';
+import { PLACES, aguaDe, fitOf, moodOf, tasteOf, towMark } from './personalidad.js';
 import { skyOf } from './clima.js';
 import { TITLES, hardOf, hardText, homeId, planOf } from './temporada.js';
 export { TITLES, hardOf, hardText };
@@ -169,9 +169,9 @@ const say = (W, abs, k, t, x, img, who) => { W.news.unshift({ w: abs, k, t, x, i
 export const report = say;
 // ---------- resultados simulados de las carreras que no corres ----------
 /** Vuelta de carrera de un piloto: la que da su coche en ese circuito (potencia, peso, agarre) con sus manos de ese día, el tráfico y, a veces, un fallo. Los que tienen experiencia fallan menos. */
-const pace = (W, p, q, r, pr = carOf(p).pr) => { const T = TEMPERS[p.t], k = handsOf(p, 'normal', r, q.track).k * (wetOf(q.weather) ? T.wet : 1); return lapOf(q.track, pr, k, W.arc) * HUM.lastre(p) * (1 + bell(r) * .0028 + (r() < .05 * T.err * (1.3 - expOf(p) / 125) ? .012 + r() * .03 : 0)); };
+const pace = (W, p, q, r, pr = carOf(p).pr) => { const T = TEMPERS[p.t], k = handsOf(p, 'normal', r, q.track).k * mojado(p, q); return lapOf(q.track, pr, k, W.arc) * HUM.lastre(p) * (1 + bell(r) * .0028 + (r() < .05 * T.err * (1.3 - expOf(p) / 125) ? .012 + r() * .03 : 0)); };
 /** Vuelta que daría hoy un piloto sin nadie delante: sus manos de ese día con su coche. Los fallos y el tráfico los pone la carrera (simula.js). */
-const limpio = (W, p, q, r, pr = carOf(p).pr) => lapOf(q.track, pr, handsOf(p, 'normal', r, q.track).k * (wetOf(q.weather) ? TEMPERS[p.t].wet : 1), W.arc) * slowed(q) * HUM.lastre(p);
+const limpio = (W, p, q, r, pr = carOf(p).pr) => lapOf(q.track, pr, handsOf(p, 'normal', r, q.track).k * mojado(p, q), W.arc) * slowed(q) * HUM.lastre(p);
 /** Una carrera entre rivales, disputada vuelta a vuelta. Devuelve [[piloto, su tiempo medio por vuelta, puesto de salida], …] por orden de llegada, con el piloto de la vuelta rápida en `.fast`. `pr`: piloto → nota del coche, si no lleva el suyo. */
 export function simulate(W, L, q, r = dice(W), pr) { const n = 6, { orden, fast } = corre(L.map(p => ({ p, lap: limpio(W, p, q, r, pr?.get(p)), T: TEMPERS[p.t], sale: startOf(p) / 100, xp: expOf(p) / 100 })), r, { n, mojado: wetOf(q.weather) }), O = orden.map(e => [e.p, e.t / n, e.de]); O.fast = fast; return O; }
 const wetOf = w => ['lluvia', 'tormenta', 'cambiante', 'nieve'].includes(w);
@@ -271,14 +271,14 @@ const UNA = .62;
 /** Tiempos de los rivales en la clasificación de una carrera. `L`: [[piloto, PR del coche]]. */
 export function gridTimes(q, L, level, arc, salt) {
   const K = L.map(([p]) => { const r = seq(salt * 131 + p.i * 7919); return [handsOf(p, level, r, q.track).k, r]; }), mid = K.reduce((n, e) => n + e[0], 0) / (K.length || 1);
-  return L.map(([p, pr], i) => { const [k0, r] = K[i], T = TEMPERS[p.t], k = timed(mid + (k0 - mid) * UNA, level) * (wetOf(q.weather) ? T.wet : 1) * (arc && hardish(level) ? PUSH : 1); return +(carLap(q, pr, k, arc) * HUM.lastre(p) * (1 + bell(r) * .002 + (r() < .06 * T.err ? .01 + r() * .015 : 0))).toFixed(3); });
+  return L.map(([p, pr], i) => { const [k0, r] = K[i], T = TEMPERS[p.t], k = timed(mid + (k0 - mid) * UNA, level) * mojado(p, q) * (arc && hardish(level) ? PUSH : 1); return +(carLap(q, pr, k, arc) * HUM.lastre(p) * (1 + bell(r) * .002 + (r() < .06 * T.err ? .01 + r() * .015 : 0))).toFixed(3); });
 }
 /** Mejor vuelta de siempre de un piloto en un circuito: su récord, si lo tiene, o la que le corresponde por su nivel y su coche, nunca mejor que el récord. */
 export function bestLap(W, p, track) { const me = W.ps.find(q => q.i === p.i) || p, R = W.rec[track] || {}, own = Object.values(R).filter(r => r?.i === me.i).map(r => r.t); if (own.length) return Math.min(...own); const r = seq([...track].reduce((n, c) => n * 31 + c.charCodeAt(0) >>> 0, 7) + me.i * 7919), t = lapOf(track, carOf(me).pr, handsOf(me, 'normal', r).k, W.arc) * (1 + r() * .012); return +Math.max(t, (R[me.k]?.t || 0) + .05 + r() * .5).toFixed(3); }
 const SHARP = 1.127; // lo que bajan el tiempo los coches de los rivales en Élite (EDGE), contado como manos: un 3,7 % por vuelta (tools/niveles.mjs)
 /** En difícil van tan cerca del límite que un poco más de manos ya casi no baja el tiempo: con esto las vueltas calculadas son las que hacen de verdad en pista (tools/niveles.mjs). */
 /** La vuelta rápida normal de un piloto con su coche, sin días buenos ni malos. */
-export const expectLap = (q, p, level, arc) => carLap(q, rigOf(p, level).pr, timed(handsOf(p, level, () => .5, q.track).k, level) * (wetOf(q.weather) ? TEMPERS[p.t].wet : 1) * (arc && hardish(level) ? PUSH : 1), arc) * HUM.lastre(p);
+export const expectLap = (q, p, level, arc) => carLap(q, rigOf(p, level).pr, timed(handsOf(p, level, () => .5, q.track).k, level) * mojado(p, q) * (arc && hardish(level) ? PUSH : 1), arc) * HUM.lastre(p);
 export const timed = (k, level) => hardish(level) ? (.94 + (k - .98) * .7) * (level === 'elite' ? SHARP : 1) : k;
 export function trialTimes(ev, p, level = 'normal', arc) { const r = seq(ev.abs * 131 + p.i * 7919); return ev.rounds.map(q => +(lapOf(q.track, rigOf(p, level).pr, timed(handsOf(p, level, r, q.track).k, level) * (arc && hardish(level) ? PUSH : 1), arc) * (1 + (r() < .05 * TEMPERS[p.t].err ? .012 + r() * .015 : 0))).toFixed(3)); }
 /** Cierra el año: los 10 más rápidos de cada fase de ascenso suben y los 10 más lentos de cada fase de descenso bajan. `mine`: {cls, times, down} si has corrido. Devuelve la tabla de la tuya. Si te tocaba la de descenso y no la has corrido, bajas: queda en `me.fell`. */
@@ -413,9 +413,14 @@ const keen = p => levelOf(p) + .5 * Math.max(0, (p.g ?? p.s) - p.s), hardK = l =
 /** Al revés: el nivel de quien da las vueltas de unas manos `k` (las de `timed`). En difícil se mira en la escalera de sus rivales; en fácil y en normal, en la de normal, así que en fácil ganar vale menos. */
 export const levelFor = (k, level) => { if (level !== 'hard') return (k - .69) / .235 * 100; const h = .98 + (k - .94) / .7; return h > 1.005 ? 95 + (h - 1.005) * 200 : 95 - 75 * ((1.005 - h) / .11) ** (1 / 1.6); };
 /** Lo bien que usa el rebufo, de 0 a 100, y en qué circuitos se crece o sufre: para su ficha. */
+/** Sus manos con agua y nieve, y lo que le cambian en una carrera con ese tiempo, contando si tiene gomas para ella. */
+export const wetHand = p => aguaDe(TEMPERS[p.t], p, expOf(p) / 100), mojado = (p, q) => wetOf(q.weather) ? wetHand(p) * HUM.calzado(p, q) : 1;
+/** Cuánto acierta al mirar el cielo antes de salir, de 0 a 1. */
+export const leeCielo = p => p ? moodOf(TEMPERS[p.t], p, expOf(p) / 100).read : .6;
 export const towOf = p => towMark(TEMPERS[p.t], p, expOf(p) / 100), tasteText = p => { const { good, bad } = tasteOf(TEMPERS[p.t], p); return `Se le dan bien ${PLACES[good]} y sufre en ${PLACES[bad]}.`.replace('dan bien la ', 'da bien la '); };
 /** Con qué manos sale a la pista: parte del agarre que usa, según lo bueno que es, su día y la dificultad. */
 export function handsOf(p, level, rnd = Math.random, track) { const T = TEMPERS[p.t], day = (rnd() + rnd() - 1) * T.form * .0022; return { k: Math.max(.5, Math.min(hardish(level) ? 1.005 : .955, fitOf(T, p, track, expOf(p) / 100) * (level === 'elite' ? eliteK(keen(p)) : level === 'hard' ? hardK(keen(p)) : { easy: .54, normal: .69 }[level] + levelOf(p) / 100 * { easy: .185, normal: .235 }[level]) + ((p.fa ?? RENOWN.mid) - RENOWN.mid) / 100 * RENOWN.k * (hardish(level) ? .5 : 1) + day + HUM.manos(p))), start: startOf(p) / 100, temper: moodOf(T, p, expOf(p) / 100) }; }
 // ---------- retos de la semana: una eliminación, un duelo y una carrera de cuatro, los dos últimos con dinero encima de la mesa ----------
 export function challengesOf(abs) { const r = seq(abs * 1597334677 + 31), T = VENUES.filter(id => !TRACKS[id].rally), take = () => T.splice(Math.floor(r() * T.length), 1)[0], one = kind => { const track = r() < .22 ? STREETS[Math.floor(r() * STREETS.length)] : take(); return { kind, track, weather: skyOf(track, abs, 'T', r()) }; }; return [{ id: 'k' + abs, ...one('elim') }, { id: 'd' + abs, ...one('duelo') }, { id: 'q' + abs, ...one('cuatro') }].map((q, i) => { const lim = rulesAt(abs).dares[i]; return { ...q, lim, cv: lim.cv }; }); }
+export { aguaText } from './personalidad.js';
 export { AMB, H as BOOK, HUM, RULE };

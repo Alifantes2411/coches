@@ -6,6 +6,7 @@ import { LINE_MODES } from './line.js';
 import { LEVELS } from './race.js';
 import { changes } from './parts.js';
 import { NATIONS, flag, nationName } from './drivers.js';
+import { cae, suelo } from './cielo.js'; import { marcador } from './ui-tiempo.js';
 import { heatColor, turnTyre, tyreCard, tyreName, tyreShort } from './tyres.js';
 import { CUSTOM, PARAMS } from './feel/tuning.js';
 import { DRIVES, DRIVE_NOTE, driveName } from './conduccion.js';
@@ -215,7 +216,7 @@ export class UI {
     this.dt += dt; if (this.dt < .2) return; this.dt = 0;
     if (R.averias) { const Z = R.averias.zonas, m = $('#mm'), k = this.k; for (const z of Z) { let e = this.avisos[z.id]; const on = !z.limpia && z.L.length; if (!e && on) { const q = z.L[0], x = q.coche ? q.coche.v.x : q.x, y = q.coche ? q.coche.v.z : q.z; e = this.avisos[z.id] = document.createElementNS('http://www.w3.org/2000/svg', 'path'); e.setAttribute('class', 'peligro'); e.setAttribute('d', `M${x} ${y - 5.2 * k}L${x + 5 * k} ${y + 3.6 * k}L${x - 5 * k} ${y + 3.6 * k}Z`); e.setAttribute('stroke-width', 1.1 * k); m.insertBefore(e, m.querySelector('g')); } if (e) e.style.display = on ? '' : 'none'; } } // un triángulo amarillo en el mapa donde hay algo en la pista
     if (this.rows) R.order.forEach((c, i) => { const e = this.rows[c.slot], g = R.gap(c), t = c.out ? 'Fuera' : i ? g ? '+' + num(g, 1) : '' : R.cars.length > 1 ? 'Líder' : ''; e.style.transform = `translateY(${i * 100}%)`; e.children[0].textContent = i + 1; e.classList.toggle('fuera', !!c.out); if (e.lastChild.textContent !== t) e.lastChild.textContent = t; });
-    const W = R.weather, wind = Math.hypot(W.wind.x, W.wind.z); this.set('#wx', W.spec.name + (W.wet > .02 ? ', ' + Math.round(W.wet * 100) + '\u00a0%\u00a0mojado' : '')); this.set('#wv', Math.round(wind * 3.6) + ' km/h'); $('#wa').style.transform = `rotate(${(Math.atan2(W.wind.z, W.wind.x) - me.v.th).toFixed(2)}rad)`;
+    const W = R.weather, wind = Math.hypot(W.wind.x, W.wind.z); this.set('#wx', W.live ? marcador(cae(W, W.spec)[0], suelo(W)) : W.spec.name + (W.wet > .02 ? ', ' + Math.round(W.wet * 100) + '\u00a0%\u00a0mojado' : '')); this.set('#wv', Math.round(wind * 3.6) + ' km/h'); $('#wa').style.transform = `rotate(${(Math.atan2(W.wind.z, W.wind.x) - me.v.th).toFixed(2)}rad)`;
     me.v.sim.tyres.forEach((t, i) => { const e = $('#ty').children[i]; e.style.setProperty('--c1', heatColor(t)); e.style.setProperty('--w', (t.wear * 100).toFixed(0) + '%'); });
   }
   who(slot) { const d = this.o.driver(slot); return `<i style="--c1:${this.o.colorOf(slot)}"></i>${d.name}`; }

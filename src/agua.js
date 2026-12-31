@@ -1,2 +1,2 @@
-/** Estado del agua que leen los suelos y la chapa: mojado, película, lluvia, nieve y reloj. En archivo aparte para que los coches no arrastren las láminas del suelo. */
-export const WATER = { uWet: { value: 0 }, uFilm: { value: 0 }, uRain: { value: 0 }, uNieve: { value: 0 }, uTm: { value: 0 }, uRel: { value: { x: 0, y: 20, z: 0, isVector3: true } } };
+/** Estado del agua que leen los suelos y la chapa: mojado, película, lluvia, nieve y reloj. `uSeca` es el mojado de la trazada, `uCalz` la nieve de la calzada y `uRoda` la de la trazada: las tres cambian durante la carrera. En archivo aparte para que los coches no arrastren las láminas del suelo. */
+export const WATER = { uWet: { value: 0 }, uFilm: { value: 0 }, uRain: { value: 0 }, uNieve: { value: 0 }, uSeca: { value: 0 }, uCalz: { value: 0 }, uRoda: { value: 0 }, uTm: { value: 0 }, uRel: { value: { x: 0, y: 20, z: 0, isVector3: true } } };

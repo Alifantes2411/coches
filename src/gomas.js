@@ -1,6 +1,6 @@
 // Qué gomas lleva cada piloto a una carrera y cuándo le conviene cambiarlas por el tiempo: lluvia, nieve o pista que se seca. Las mismas cuentas para los rivales, para lo que te aconseja el equipo y para abrir los boxes. Sin dependencias gráficas.
 import { COMPONENTS, Weather, gripOn, vehicleParams } from '../engine/index.ts';
-import { withPart } from './parts.js'; import { hazCielo, suelo } from './cielo.js'; import { TIME } from './boxes.js';
+import { withPart } from './parts.js'; import { cielo, hazCielo, suelo } from './cielo.js'; import { TIME } from './boxes.js';
 export const LLUVIA = 'Tire_Rain', CADENAS = 'Tire_Snow_Chains', TACOS = 'Tire_Rally_Gravel';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /** Lo que se acorta una vuelta al tener más agarre: con un 10 % más, un 4 % menos. Medido con tools/medir-gomas.mjs. */
@@ -20,6 +20,14 @@ export const agarreDe = (id, build, t, w, tierra, gasto) => agarre(goma(id, buil
 /** La mejor de una lista de tipos para el suelo de ahora. */
 export const mejorAhora = (id, build, L, w, tierra) => L.reduce((a, t) => { const v = agarreDe(id, build, t, w, tierra); return !a || v > a[1] ? [t, v] : a; }, null);
 
+/** Cómo estará el suelo a lo largo de una carrera con ese tiempo: [{materials, lineWet, lineCover, water}]. Con el nombre de un cielo, varias carreras de las que hace pensar ese nombre. */
+const vistas = new Map();
+export function fotos(spec) {
+  let L = vistas.get(spec); if (L) return L; L = []; for (const q of typeof spec === 'string' ? [1, 2, 3, 5, 8].map(seed => cielo(spec, { seed, guion: { lluvia: 'sigue', tormenta: 'oleadas', nieve: 'nieva' }[spec] })) : [spec]) { const w = hazCielo(q), T = q.secs || 300; for (let i = 0; i < 8; i++) { for (let j = 0; j < 4; j++) w.update(T / 32); L.push({ materials: w.materials.map(m => m.rail ? { ...m, rail: m.rail.map(r => ({ ...r })) } : m), lineWet: w.lineWet, lineCover: w.lineCover, water: w.water }); } } vistas.set(spec, L); if (vistas.size > 40) vistas.delete(vistas.keys().next().value); return L;
+}
+/** Lo que agarra una goma en el conjunto de una carrera: pesa más lo que se pierde cuando agarra poco. */
+export const media = (id, build, t, spec, tierra = 0) => { const y = goma(id, build, t), L = fotos(spec); return (L.reduce((n, w) => n + agarre(y, w, tierra) ** -PESO, 0) / L.length) ** (-1 / PESO); };
+
 export class Gomas {
   /** `tierra`: parte de tierra del circuito. */
   constructor(R) {
@@ -37,7 +45,7 @@ export class Gomas {
   /** Segundos de una vuelta ahora. */
   vuelta(c) { return c?.last || this.R.order?.[0]?.last || this.R.T.len / 27; }
   /** Segundos que se pierden al entrar a cambiar gomas. */
-  parada() { const Q = this.R.T.pit; return this.pierde ??= Q ? TIME.tyres + Math.max(0, (Q.end - Q.wall) * (1 / Q.limit - 1 / 38)) + 7 : 30; }
+  parada() { const Q = this.R.T.pit; return this.pierde ??= Q ? TIME.tyres + Math.max(0, (Q.end - Q.wall) * (1 / Q.limit - 1 / 38)) + 20 : 30; }
   /**
    * Lo que gana en lo que queda de carrera cambiando a otras: [{…juego, gana: segundos, sin contar la parada}], de más a menos. `L`: juegos [{t, w}].
    * `mira`: de 0, solo ve cómo está ahora, a 1, sabe lo que va a venir.
@@ -51,6 +59,8 @@ export class Gomas {
     const { ai } = c, M = ai?.mood || {}, L = (c.juegos || []).filter(t => t !== c.puestas).map(t => ({ t, w: 0 })); if (!L.length) return null; const q = this.compara(c, L, clamp(.15 + .85 * (M.read ?? .6), 0, 1))[0], valor = 1.1 + .55 * (M.ataca ?? .4) + .25 * (M.wild || 0) - .12 * (M.wait || 0);
     return q.gana > this.parada() * valor + 1 ? q : null;
   }
+  /** El tipo que lleva puesto un coche. */
+  puestasDe(c) { return c.v.sim.tyres[0].p.id || c.puestas; }
   build(c, t) { const b = withPart(c.v.id, c.v.build, 'tyres', t), kit = c.v.build?.kit; return kit ? { ...b, kit } : b || {}; }
 }
 /** Las gomas con las que conviene salir: la mejor de las que tiene para lo que hay en la salida y en el primer tercio de carrera. `L`: tipos. */
