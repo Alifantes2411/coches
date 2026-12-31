@@ -127,6 +127,10 @@ export function firma(C, o, m = o.m) {
 }
 /** Sales de la escudería. `bien`: si dejas buen recuerdo. */
 function sale(C, bien) { const c = mio(C), t = mia(C), E = C.esc; if (!c) return null; const j = t.m.findIndex(yo); if (j >= 0) { t.x += puntosDe(C, t, t.m[j]); t.m.splice(j, 1); } t.v = C0.absOf(C) + 6; E.hi = [{ i: t.i, n: t.n, l: t.l, k: t.k, a: Math.floor(c.d / YEAR), b: C.season, got: c.got, bien }, ...E.hi.filter(h => h.i !== t.i)].slice(0, 12); E.c = null; sincroniza(C.world); return t; }
+/** Se acaba tu contrato sin que nadie tenga la culpa: vendes la licencia de tu categoría, vuelves a empezar o dejas el volante. No se paga nada y lo que has sumado se queda en la escudería. Hay que llamarla antes de tocar tus puntos. */
+export function despide(C, asunto, x) { if (!mio(C)) return null; const t = sale(C, true); C.esc.pre = null; C.esc.of = []; if (asunto) correo(C, t, asunto, x, 'c-escuderias'); return t; }
+/** Corre otra persona: su historial con las escuderías empieza en blanco. Lo que pasa en el mundo, como los fichajes del año, sigue. */
+export function releva(C, was) { if (!C.esc) return; const t = despide(C, 'Gracias por todo', `El contrato era con ${was} y se acaba con su retirada. La puerta queda abierta: cuando tengas resultados, siéntate conmigo.`), mer = C.esc.mer; C.esc = { ...nuevo(), mer }; return t; }
 /** Lo que cuesta romper tu contrato: el sueldo de cuatro meses. */
 export const clausula = C => mio(C) ? r10(mio(C).pay * 4) : 0;
 export function rompe(C) { const v = clausula(C); if (!mio(C) || C.money < v) return false; C.money -= v; const t = sale(C, false); C.esc.pre = null; C.esc.rot = C0.absOf(C); C.esc.no[t.i] = C0.absOf(C) + YEAR; cuenta(C, 'esc', `${nombre(C, 0)} rompe con ${t.n}`, `Paga ${eur(v)} de cláusula y se queda sin escudería.`, 'tu'); return true; }
@@ -170,7 +174,7 @@ function reparte(C, L, pool, V, r, abs, S, corto = new Set(), was) {
 /** Una semana más, antes de cambiar la fecha: vacantes, sueldos, marcas, tu relación con el jefe y, la última del año, el cierre. Devuelve lo que ha pasado contigo: [{good, gain, short, text}]. */
 export function semana(C) {
   const W = C.world, abs = C0.absOf(C), out = [], c = mio(C), fin = abs % YEAR === YEAR - 1, mes = cierraMes(abs), ps = new Map(W.ps.map(p => [p.i, p]));
-  if (c && !fin) confianza(C, abs, out);
+  if (c && !fin && C.cat !== mia(C).k) despide(C, 'Te vas de la categoría', 'Aquí corremos en otra categoría, así que tu contrato se acaba. Sin rencores: ya sabes dónde estamos.'); else if (c && !fin) confianza(C, abs, out);
   for (const t of W.esc.T) { for (const m of t.m) m[4] = puntosDe(C, t, m, abs); const n = t.m.length; if (!fin) { t.m = t.m.filter(m => { const p = ps.get(m[0]), ok = !m[0] ? C.cat === t.k : p && p.k === t.k; if (!ok) t.x += m[4]; return ok; }); if (t.m.length < n) t.v = abs + 3 + Math.floor(hash(abs, t.i) * 9); }
     if (mes) { const q = talla(W, t); t.g[0] += Math.round(anuncio(t.k, q) * 2); t.g[3] += Math.round(gasto(t.k, q)); for (const m of t.m) { const v = m[0] ? m[3] : sueldo(C); t.g[2] += v; if (m[0]) { const p = ps.get(m[0]); if (p) p.e += v; } else { C.money += v; c.got += v; out.push({ good: true, gain: v, sal: true, short: `Sueldo de ${t.co}`, text: `${t.n} te paga ${eur(v)} de sueldo.` }); } } }
     marcas(C, t, abs); }
