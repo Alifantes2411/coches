@@ -1,5 +1,5 @@
 // Carrera: parrilla, semáforo, vueltas, posiciones e IA.
-import { cuida } from './gomas.js';
+import { cuida } from './mimo.js';
 import { gripMap, makeWeather, speedProfile } from './trackdata.js';
 import { GREEN, Vehicle } from './vehicle.js';
 import { EDGE, PUSH, RIVAL, hardish } from './conduccion.js';
