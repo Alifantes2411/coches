@@ -15,7 +15,7 @@ La carrera se vive más, dentro y fuera de la pista. Tus partidas de antes se ab
 - Banderas amarillas, coche de seguridad y comisarios que sancionan a todos. Ingeniero por radio.
 - Clasificación con tráfico, rebufo y gomas blandas. Duración «Resistencia»: de día a noche, con dos paradas.
 - Los rivales hacen todo lo anterior. En mojado frenan antes y se nota quién es bueno.
-- En la salida te dice qué gomas te ha puesto el equipo. La nota de tu piloto en difícil acierta más, y con lluvia te compara con alguien que lleva tus mismas gomas.
+- En la salida te dice qué gomas te ha puesto el equipo. La nota de tu piloto acierta más en normal y en difícil, y con lluvia te compara con alguien que lleva tus mismas gomas.
 
 **Roturas y taller**
 - Lunas, faros, pilotos y retrovisores se rompen donde toca el golpe. Prueba de taller «Sacar bollos».
