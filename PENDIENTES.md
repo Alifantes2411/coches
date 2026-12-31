@@ -81,6 +81,7 @@ Estado: ⬜ por hacer · 🔧 en marcha · 🧪 programado y probado, sale en la
 | C-9 | Sonido propio de cada motor y escape | medio | 🧪 |
 | C-10 | Voces en las llamadas | medio | 🧪 |
 | C-11 | Pelo más fino de cerca | sencillo | 🧪 |
+| 66 | Escuderías: equipos de cinco con logotipo, contrato negociado, campeonato, sueldo y reparto, dos patrocinadores y mercado de pilotos | complejo | 🧪 |
 | 3D-1 | Piloto de 3 coches rehechos en Blender: el doble de polígonos o más, texturas de verdad, puertas, capó y portón que se abren, y deformación según el golpe | modelos 3D | ✅ 1.17.0 |
 | 3D-2 | Los otros 125 coches, en lotes y con registro de errores. Los 128 ocupan 117 MB; el tope eran 400 | modelos 3D | ✅ 1.17.0 |
 | 3D-3 | Meter los coches nuevos y su destrucción en el juego | modelos 3D | ✅ 1.17.0 |

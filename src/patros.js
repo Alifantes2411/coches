@@ -82,5 +82,7 @@ export const SPOTS = Object.keys(ZONES), MAX = 8;
 export const freeSpot = deals => SPOTS.find(z => !deals.some(d => d.zone === z)) || SPOTS[0];
 /** Las pegatinas de un coche en una línea de texto, como las lee el vinilo: «sitio:marca|sitio:marca». */
 export const adsOf = deals => deals.filter(d => ZONES[d.zone] && BRANDS[d.name]).map(d => `${d.zone}:${d.name}`).join('|');
+/** Suma a las pegatinas de un rival las dos de su escudería, en los sitios que le quedan libres, y su escudo en las aletas de delante. `y`: [escudería, marca, marca, logotipo], por su número. */
+export function teamAds(ads, y) { if (!y) return ads; const L = ads ? ads.split('|').map(q => q.split(':')) : []; for (const j of [y[1], y[2]]) { const n = NAMES[j], z = SPOTS.find(z => !L.some(q => q[0] === z)); if (n && z && !L.some(q => q[1] === n)) L.push([z, n]); } return [...L.map(q => q.join(':')), `escudo:${y[3]}`].join('|'); }
 /** Pegatinas de un rival: siempre las mismas para el mismo piloto y categoría. En Amateur llevan una o dos; en Élite, hasta seis. */
 export function rivalAds(i, cat) { const L = NAMES.filter(n => BRANDS[n].cat === cat), n = { P: 1, T: 3, X: 5 }[cat] + i % 2; return Array.from({ length: n }, (_, k) => `${SPOTS[(k + (i >> 1) * (cat === 'P' ? 1 : 0)) % SPOTS.length]}:${L[(i * 5 + k * 3 + (i >> 3)) % L.length]}`).filter((q, k, A) => A.findIndex(e => e.split(':')[1] === q.split(':')[1]) === k).join('|'); }

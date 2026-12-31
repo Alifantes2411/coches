@@ -10,6 +10,15 @@ La conducción, las carreras y los rivales no cambian respecto a la 1.20.1.
 
 ## 1.20.1
 
+**Escuderías**
+- **56 escuderías distintas en cada partida**, con su nombre, su logotipo, sus colores, su jefe, su fama y su historia. Cada una lleva cinco pilotos. Los que nadie ficha quedan libres.
+- **Te fichan, si te quieren.** Llegan ofertas por correo o por teléfono, y también puedes pedir plaza tú. Miran tu coche, tus resultados en los torneos oficiales y tu prestigio, y te dicen qué te falta. El coche siempre lo pones tú.
+- **El contrato se negocia** cara a cara: sueldo, parte del reparto, prima, duración y objetivo, con cuatro argumentos y la paciencia del jefe en contra.
+- **Campeonato de escuderías** en cada categoría, con los puntos de los cinco. Hay clasificación general con la escudería de cada piloto, otra de escuderías y otra entre los cinco compañeros.
+- **Dinero:** un sueldo pequeño cada mes, sobre todo en Amateur, y un reparto a final de año según cómo quede la escudería y lo que aportes tú.
+- **Dos patrocinadores más**, los de la escudería, que van cambiando. Sus pegatinas se suman a las tuyas y eliges entre diez sitios. También puedes llevar sus colores.
+- **Los rivales juegan a lo mismo:** cobran, renuevan, los despiden, dicen que no y cambian de escudería al acabar el año.
+
 **Sin tirones**
 - **La calidad se ajusta sola.** En la primera carrera el juego cronometra tu equipo detrás de la pantalla de carga y elige la mejor imagen que va fluida. Lo recuerda para la próxima vez. Corriendo solo baja si hace falta, y de una vez; entre carreras, si sobra tarjeta gráfica, prueba a subir.
 - **Nada se prepara tarde.** Antes de la salida se deja listo todo lo que puede aparecer: humo, gente, conos, retrovisores y sombras. Antes había parones la primera vez que salía cada cosa; el más largo, al pasar a la cámara interior.
