@@ -8,7 +8,7 @@ export const PESO = .42;
 /** Lo que alarga la vuelta un agarre. Por encima del que da una goma normal en seco cada mejora se nota la mitad: en las rectas manda el motor. */
 const JUSTO = 1.09; export const tarda = g => (g > JUSTO ? JUSTO + (g - JUSTO) * .47 : g) ** -PESO;
 /** Temperatura a la que rueda una goma normal en asfalto seco y en mojado (°C). */
-const MARCHA = [64, 34];
+const MARCHA = [55, 29];
 const rellena = new Map();
 const goma = (id, build, t) => { const k = `${id}|${t}`; let q = rellena.get(k); if (!q) rellena.set(k, q = vehicleParams(id, withPart(id, build, 'tyres', t)).front.tyre); return q; };
 /** Lo que da una goma por la temperatura a la que rueda en ese suelo: la de lluvia, en seco, se recalienta, y la slick, en mojado, no llega a calentarse. */

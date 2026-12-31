@@ -49,7 +49,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `src/averias.js` 158 l. Averías de los rivales en plena carrera: coches que pierden aceite, revientan una rueda, rompen el motor o sueltan una pieza. Lleva lo que queda tirado en la pista, lo que le hace a quien… **Tiene:** PIEZAS, RITMO, MUY_GRAVE, Averias
 - `src/averias3d.js` 113 l. Cómo se ven las averías en la pista: manchas de aceite que brillan y luego se cubren de arena absorbente, las piezas que se sueltan (las del propio coche, si las tiene), el humo de cada… **Tiene:** Averias3D
 - `src/avisos.js` 26 l. Lo que te dice tu equipo por la radio cuando pasa algo en la pista: quién se ha averiado y dónde, por qué lado pasar al llegar, si has pisado algo y cuándo está limpio. Sin dependencias… **Tiene:** Avisos
-- `src/boxes.js` 89 l. Boxes: gasolina, desgaste, lo que se hace en una parada y el piloto automático que lleva el coche por la calle de boxes. Vale igual para ti y para los rivales. Sin dependencias gráficas. **Tiene:** TANK, WEAR, TIME, FIXES, graveOf, hurtOf, Pits, scarsOf
+- `src/boxes.js` 93 l. Boxes: gasolina, desgaste, lo que se hace en una parada y el piloto automático que lleva el coche por la calle de boxes. Vale igual para ti y para los rivales. Sin dependencias gráficas. **Tiene:** TANK, WEAR, TIME, FIXES, graveOf, hurtOf, Pits, scarsOf
 - `src/cabeza.js` 174 l. Cabeza de los pilotos sin casco: moldea la cara a partir de sus rasgos, y le pone piel, ojos, pestañas, pelo y barba. El origen es el centro de la cabeza y mira hacia +x. **Tiene:** molde, deforma, piel, caraLista, Cabeza, pelosSueltos, CabezaLigera, preparaLigera
 - `src/calendario.js` 16 l. El año del modo carrera: 52 semanas que empiezan en lunes, repartidas en meses de cuatro o cinco como en un calendario de verdad (el de 2026). Sin dependencias. **Tiene:** YEAR, dateOf, monthStart, weekText, daysText, EVENTS, from48
 - `src/cantera.js` 33 l. Herramientas de obra para levantar monumentos sobre las mallas de ciudad.js: prismas, cuerpos de revolución, huecos con jambas, linternas, estatuas y estanques. **Tiene:** PI, inside, grey, obra, verde
@@ -301,8 +301,8 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `engine/physics/suspension/axle.ts` 48 l. **Tiene:** CornerState, solveAxle, solveLinks, integrateCorner
 - `engine/physics/types.ts` 132 l. **Tiene:** CORNERS, Drive, DiffType, DriverInput, SurfaceMaterial, GroundSample, GroundQuery, TyreParams, AxleParams, DiffParams, VehicleParams, CrashParams, ArcadeParams, AssistParams
 - `engine/physics/tyres/magicFormula.ts` 21 l. **Tiene:** magic, solveStiffness
-- `engine/physics/tyres/tyre.ts` 125 l. **Tiene:** biteOn, Tyre
-- `engine/physics/vehicle.ts` 417 l. **Tiene:** Vehicle
+- `engine/physics/tyres/tyre.ts` 129 l. **Tiene:** wornOut, biteOn, Tyre
+- `engine/physics/vehicle.ts` 428 l. **Tiene:** Vehicle
 - `engine/simulation/bench.ts` 52 l. Banco de prestaciones: mide un montaje con el mismo motor de física que la carrera. **Tiene:** zeroToHundred, topSpeed, brakingDistance, lateralGrip
 - `engine/simulation/collision/types.ts` 13 l. **Tiene:** Contact, CollisionStage
 - `engine/simulation/collision/vehicleStage.ts` 85 l. **Tiene:** outline, VehicleStage

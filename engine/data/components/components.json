@@ -925,8 +925,8 @@
         "name": "De lluvia",
         "tier": "Stock",
         "slot": "tyres",
-        "gripLat": 0.905,
-        "gripLong": 0.93,
+        "gripLat": 0.885,
+        "gripLong": 0.91,
         "slipAnglePeakDeg": 8.0,
         "slipRatioPeak": 0.112,
         "shapeY": 1.4,
@@ -937,7 +937,7 @@
         "wearGripLoss": 0.24,
         "rollingResistance": 0.0135,
         "heatGain": 1.35,
-        "wetGrip": 1.17, "tread": 1.0, "surfaceGrip": { "kerb": 1.06, "grass": 1.1, "gravel": 1.05, "dirt": 1.04, "snow": 0.95 }
+        "wetGrip": 1.2, "tread": 1.0, "surfaceGrip": { "kerb": 1.06, "grass": 1.1, "gravel": 1.05, "dirt": 1.04, "snow": 0.95 }
       },
       "Tire_Snow_Chains": {
         "name": "Con cadenas para nieve",
