@@ -48,6 +48,10 @@ export const PARAMS = {
   // mando y carrocería
   hapticLow: param('mando', 'Motor grave del mando', 0, 1.5, .1, .8, 1, 1.2),
   hapticHigh: param('mando', 'Motor agudo del mando', 0, 1.5, .1, .8, 1, 1.2),
+  vibKerb: param('mando', 'Vibración de los bordillos', 0, 1.5, .1, .8, 1, 1.2),
+  vibGravel: param('mando', 'Vibración de la grava, la hierba y la tierra', 0, 1.5, .1, .8, 1, 1.2),
+  vibLock: param('mando', 'Vibración al bloquear ruedas', 0, 1.5, .1, 1, 1, 1.2),
+  vibHit: param('mando', 'Vibración de los golpes', 0, 1.5, .1, .8, 1, 1.2),
   triggerBrake: param('mando', 'Dureza del gatillo de freno (PS5)', 0, 1.5, .1, 1.1, 1, .8),
   triggerGas: param('mando', 'Dureza del gatillo de gas (PS5)', 0, 1.5, .1, 1, 1, .7),
   triggerVib: param('mando', 'Vibración de los gatillos (PS5)', 0, 1.5, .1, .8, 1, 1.2),

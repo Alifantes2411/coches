@@ -192,7 +192,7 @@ export class Vehicle {
     const { params: p, assists: a, gearbox: box } = this;
     if (this.arcade) this.steerArcade(dt, input, this.arcade);
     else if (input.steerAngle !== null) this.steer.angle = approach(this.steer.angle, clamp(input.steerAngle, -p.steering.lock, p.steering.lock), 5 * dt);
-    else if (a.steeringAssist > 0) assistSteering(p, this.steer, input.steer, this.vx, this.vy, this.yawRight, dt, 1 - 0.8 * this.stun);
+    else if (a.steeringAssist > 0) assistSteering(p, this.steer, input.steer, this.vx, this.vy, this.yawRight, dt, a.steeringAssist * (1 - 0.8 * this.stun));
     else this.steer.angle = approach(this.steer.angle, clamp(input.steer, -1, 1) * p.steering.lock, 3 * dt);
     wheelAngles(this.steer.angle, p.wheelbase, p.front.track, p.steering.ackermann, this.steerAngles);
     this.steerAngles[0] += this.damage.toe[0]; this.steerAngles[1] += this.damage.toe[1];
@@ -207,7 +207,7 @@ export class Vehicle {
     } else this.tcLevel = 1;
     if (this.go > 0) { this.goTime += dt; if (this.goTime > GO.time || this.vx > GO.speed || this.goTime > 0.4 && this.throttle < 0.2 || this.brake > 0.2 || this.tumbling) this.go = 0; }
     // en asfalto, el control de estabilidad evita el trompo; sin él, a quien lleva mando o teclado se le ayuda un poco, porque no nota la trasera en el cuerpo. En tierra se deja derrapar
-    const loose = this.contacts[2].surface >= LOOSE || this.contacts[3].surface >= LOOSE ? 0.3 : 1; this.hold = this.arcade || this.tumbling || this.handbrake > 0.1 ? 0 : (a.stability > 0 ? a.stability : input.steerAngle === null && a.steeringAssist > 0 ? HANDS : 0) * loose * (1 - this.stun);
+    const loose = this.contacts[2].surface >= LOOSE || this.contacts[3].surface >= LOOSE ? 0.3 : 1; this.hold = this.arcade || this.tumbling || this.handbrake > 0.1 ? 0 : (a.stability > 0 ? a.stability : input.steerAngle === null && a.steeringAssist > 0 ? HANDS * a.steeringAssist : 0) * loose * (1 - this.stun);
     if (this.hold > 0.6 && a.stability > 0) this.throttle *= slideCut(this.vx, this.vy);
     for (let i = 0; i < 4; i++) this.absLevel[i] = a.abs && this.brake > 0 ? absFactor(this.absLevel[i], this.tyres[i], this.speed, dt, a.pulse) : 1;
 

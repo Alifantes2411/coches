@@ -10,6 +10,7 @@ const MAX_NORMALISED_SLIP = 8; // más allá la curva ya es plana; evita que el 
 const LEAN: readonly [number, number] = [0.085, 0.13]; // rad: a partir de aquí la rueda apoya de canto, y cuánto más hasta perder la mitad del agarre
 const LOW_SPEED_DAMPING = 0.015; // s, amortigua el muelle de la carcasa con el coche parado
 
+const FLEX = 0.9; // parte de lo que cuesta rodar que se queda en la carcasa: así cogen temperatura también las ruedas que ni tiran ni frenan
 const HOT = 1.2; // pasada de temperatura pierde antes que fría: la goma se engrasa
 /** Lo que se nota el desgaste, 0 nueva .. 1,75 acabada: hasta la mitad de su vida pierde poco a poco y desde ahí se viene abajo. */
 export const wornOut = (w: number): number => w + (w > 0.5 ? 3 * (w - 0.5) * (w - 0.5) : 0);
@@ -116,10 +117,10 @@ export class Tyre {
   private heat(dt: number, speed: number, slipV: number, vLat: number, load: number, surf: SurfaceMaterial): void {
     const t = this.p.thermal, ambient = surf.air, soak = 1 + 1.6 * surf.wet; // el agua se lleva el calor
     this.slipPower = Math.abs(this.fx * slipV) + Math.abs(this.fy * vLat);
-    const q = this.slipPower * 0.55 * surf.heat * this.p.heatGain, flex = this.p.rollingResistance * load * speed * 0.5;
+    const q = this.slipPower * 0.55 * surf.heat * this.p.heatGain, flex = this.p.rollingResistance * load * speed * FLEX;
     const exchange = t.conduction * (this.surfaceTemp - this.coreTemp);
     this.surfaceTemp += dt * (q - exchange - soak * t.cooling * (0.35 + 0.045 * speed) * (this.surfaceTemp - ambient)) / t.heatCapacity;
-    this.coreTemp += dt * (exchange + flex - t.cooling * 0.12 * (this.coreTemp - ambient)) / t.coreCapacity;
+    this.coreTemp += dt * (exchange + flex - t.cooling * 0.55 * (this.coreTemp - ambient)) / t.coreCapacity;
     this.surfaceTemp = clamp(this.surfaceTemp, -30, 260);
     // pasada de temperatura, la goma se deshace mucho antes
     const over = Math.max(0, (this.surfaceTemp - t.optimal) / t.range);
