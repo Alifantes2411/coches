@@ -105,7 +105,7 @@ export class Vehicle {
     this.body = new RigidBody(p.mass, sprung, p.inertia);
     this.axles = [p.front, p.rear];
     this.sprungLoad = [sprung * GRAVITY * b / p.wheelbase / 2, sprung * GRAVITY * p.cgToFront / p.wheelbase / 2];
-    this.tyres = [0, 1, 2, 3].map(i => new Tyre(this.axle(i).tyre));
+    this.tyres = [0, 1, 2, 3].map(i => new Tyre(this.axle(i).tyre, !!arcade));
     this.corners = [0, 1, 2, 3].map(() => new CornerState());
     this.contacts = [0, 1, 2, 3].map(() => ({ height: 0, normal: vec3(0, 1, 0), surface: 0, water: 0, oil: 0, hint: -1 }));
     this.engine = new Engine(p.engine); this.gearbox = new Gearbox(p.gearbox); this.driveline = new Driveline(p); this.brakes = new Brakes(p.brakes);

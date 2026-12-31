@@ -11,6 +11,7 @@ const LEAN: readonly [number, number] = [0.085, 0.13]; // rad: a partir de aquí
 const LOW_SPEED_DAMPING = 0.015; // s, amortigua el muelle de la carcasa con el coche parado
 
 const FLEX = 0.9; // parte de lo que cuesta rodar que se queda en la carcasa: así cogen temperatura también las ruedas que ni tiran ni frenan
+const READY = 62; // °C a los que salen todas en arcade, como siempre
 const HOT = 1.2; // pasada de temperatura pierde antes que fría: la goma se engrasa
 /** Lo que se nota el desgaste, 0 nueva .. 1,75 acabada: hasta la mitad de su vida pierde poco a poco y desde ahí se viene abajo. */
 export const wornOut = (w: number): number => w + (w > 0.5 ? 3 * (w - 0.5) * (w - 0.5) : 0);
@@ -35,10 +36,11 @@ export class Tyre {
   private deflX = 0; private deflY = 0; // m, deformación de la carcasa
   private bx: number; private by: number;
 
-  constructor(public p: TyreParams) {
+  /** `ready`: sale ya caliente, como en la conducción arcade, donde no hay gomas frías para nadie. */
+  constructor(public p: TyreParams, readonly ready = false) {
     this.bx = solveStiffness(p.shapeX, p.curvatureX);
     this.by = solveStiffness(p.shapeY, p.curvatureY);
-    this.surfaceTemp = this.coreTemp = p.thermal.start;
+    this.surfaceTemp = this.coreTemp = ready ? Math.min(READY, p.thermal.optimal) : p.thermal.start;
   }
 
   /** Goma nueva o de otro tipo, en boxes: sale a la temperatura de los calentadores. */
@@ -49,7 +51,7 @@ export class Tyre {
 
   reset(): void {
     this.fx = this.fy = this.mz = this.slipRatio = this.slipAngle = this.slip = this.deflX = this.deflY = this.slipPower = this.floating = 0; this.wear = this.worn;
-    this.surfaceTemp = this.coreTemp = this.p.thermal.start;
+    this.surfaceTemp = this.coreTemp = this.ready ? Math.min(READY, this.p.thermal.optimal) : this.p.thermal.start;
   }
 
   /** Agarre relativo por temperatura y desgaste (1 = óptimo). */
