@@ -168,8 +168,9 @@ def noise(P, f, seed):  # ruido de valores en 3D, suave
     return o
 P3 = pos[..., :3]; front = ss(4, 7, z)
 # labios: contorno por arriba (con su arco) y por abajo
-top = np.interp(ax, [0, .55, 1.2, 2.0, 2.65], [-3.72, -3.55, -3.72, -4.08, -4.42]); bot = np.interp(ax, [0, .8, 1.6, 2.2, 2.65], [-5.42, -5.36, -5.08, -4.72, -4.42]); lips = np.where(z > 5, ss(-.03, .16, np.minimum(top - y, y - bot)), 0) * (ax < 2.75)
-flush = np.clip(.75 * np.exp(-((ax - 4.3) / 1.9) ** 2 - ((y + .6) / 1.9) ** 2) * front + .85 * np.exp(-(ax / 1.5) ** 2 - ((y + 1.0) / 1.2) ** 2) * ss(9.5, 11.5, z) + .5 * np.exp(-(ax / 1.8) ** 2 - ((y + 7.2) / 1.2) ** 2) * front + .8 * ss(6.6, 7.4, ax) * ss(-2.2, -1.4, y) * ss(3.4, 2.8, y) * ss(-1, 0, z) * ss(4, 3, z) + .35 * np.exp(-((ell(3.2, 2.3, 1.7, .95) - 1) / .35) ** 2) * front, 0, 1) * (.65 + .7 * noise(P3, 1.1, 3))
+top = np.interp(ax, [0, .55, 1.2, 2.0, 2.65], [-3.72, -3.55, -3.72, -4.08, -4.42]); bot = np.interp(ax, [0, .8, 1.6, 2.2, 2.65], [-5.42, -5.36, -5.08, -4.72, -4.42]); lips = np.where(z > 5, ss(-.10, .20, np.minimum(top - y, y - bot) + .16 * (noise(P3, 3.2, 8) - .5)), 0) * (ax < 2.75)
+flush = np.clip(.75 * np.exp(-((ax - 4.3) / 1.9) ** 2 - ((y + .6) / 1.9) ** 2) * front + .85 * np.exp(-(ax / 1.5) ** 2 - ((y + 1.0) / 1.2) ** 2) * ss(9.5, 11.5, z) + .5 * np.exp(-(ax / 1.8) ** 2 - ((y + 7.2) / 1.2) ** 2) * front + .8 * ss(6.6, 7.4, ax) * ss(-2.2, -1.4, y) * ss(3.4, 2.8, y) * ss(-1, 0, z) * ss(4, 3, z) + .35 * np.exp(-((ell(3.2, 2.3, 1.7, .95) - 1) / .35) ** 2) * front, 0, 1) * (.35 + .75 * noise(P3, 1.1, 3) + .55 * noise(P3, 3.4, 9))
+vena = np.clip(1 - np.abs(noise(P3 + .5 * noise(P3, 2, 11)[..., None], 2.6, 10) - .5) / .022, 0, 1) * ss(.45, .7, noise(P3, 1.7, 12)); flush = np.clip(flush + .5 * vena * np.exp(-((ax - 1.9) / 1.5) ** 2 - ((y + 1.4) / 1.3) ** 2) * front, 0, 1)  # venitas junto a la nariz
 spots = np.zeros((S, S), np.float32)
 im = Image.new('L', (S * 2, S * 2)); d = ImageDraw.Draw(im); w = np.clip(np.exp(-((ax - 2.6) / 2.6) ** 2 - ((y - .4) / 1.9) ** 2) * front + .22 * front * ss(-8, -5, y) * ss(9, 6, y), 0, 1); w *= (ell(3.2, 2.35, 1.5, .75) > 1) * (lips < .05); cy, cx = np.nonzero(rng.random((S, S)) < w * .022)
 for a, b in zip(cx, cy): r = rng.uniform(.5, 1.9) ** 1.3; d.ellipse([a * 2 - r, b * 2 - r, a * 2 + r, b * 2 + r], fill=int(rng.uniform(60, 235)))
@@ -180,22 +181,28 @@ save('tinte', [lips, flush, spots])
 line = np.interp(ax, [0, 2.2, 4.2, 5.6, 6.4], [8.6, 8.75, 8.3, 7.0, 5.4])  # frente
 sideback = np.minimum(y + .7 + .9 * ss(1.5, -3, z), 99)                      # por encima y detrás de la oreja
 hz = 6.6 - ss(9, 3.2, y) * 1.6; burn = np.interp(y, [-1.2, 1, 3, 4.6, 5.6], [3.6, 3.9, 4.6, 5.2, 6.8]); scalp = np.where(z > burn, y - line, np.minimum(burn - z, 99)); scalp = np.where((z > burn) & (y > 4.6), np.maximum(y - line, 0 * y - 9), scalp); scalp = np.where(y > 5.4, np.maximum(scalp, y - line), scalp); nape = y + 5.6 + 0 * z; scalp = np.minimum(scalp, np.where(z < 0.2, nape, y + 1.0)); ear = np.hypot((z - 1.6) / 1.9, (y - .6) / 2.9) - 1; scalp = np.where(ax > 6.2, np.minimum(scalp, ear * 2.2), scalp)
-cheek = np.interp(z, [2.4, 4, 6, 8, 10.5], [1.2, .2, -1.4, -2.6, -3.0]); beard = np.minimum(cheek - y, y + 10.0 + .25 * np.maximum(z - 4, 0)); beard = np.minimum(beard, z - np.interp(y, [-9, -4, -1, 1], [3.4, 1.6, 2.7, 3.0])); must = np.minimum(np.minimum(-2.35 - y, z - 7), 2.9 - ax * .9); beard = np.maximum(beard, must); beard = np.minimum(beard, np.where(ell(0, -4.55, 2.85, 1.15) < 1, (ell(0, -4.55, 2.85, 1.15) - 1) * 1.3, 9)); beard = np.where((ax > 6.3) & (y > -2.2), np.minimum(beard, 3.1 - z + 9 * (z > 3.0)), beard)
+cheek = np.interp(z, [2.4, 4, 6, 8, 10.5], [1.2, .2, -1.4, -2.6, -3.0]); beard = np.minimum(cheek - y, y + 10.0 + .25 * np.maximum(z - 4, 0)); beard = np.minimum(beard, z - np.interp(y, [-9, -4, -1, 1], [3.4, 1.6, 2.7, 3.0])); must = np.minimum(np.minimum(-2.35 - y, z - 7), 2.9 - ax * .9); beard = np.maximum(beard, must); labio = np.where(z > 5, np.maximum(np.maximum(y - top, bot - y), ax - 2.55) - .10, 9); beard = np.minimum(beard, np.where(labio < 0, labio * 1.6, np.where(labio < .9, labio * 1.1, 9))); beard = np.where((ax < 3) & (np.abs(y + 4.4) < 1.3) & (z < 10.75 - ax * ax * .24), -1.5, beard);  # rodea los labios de cerca y no entra en la boca
+beard = np.where((ax > 6.3) & (y > -2.2), np.minimum(beard, 3.1 - z + 9 * (z > 3.0)), beard)
 def blur(a, n):
     for _ in range(n * 2): a = (a * 2 + np.roll(a, 1, 0) + np.roll(a, -1, 0) + np.roll(a, 1, 1) + np.roll(a, -1, 1)) / 6
     return a
 zo = [np.clip(.5 + blur(q, 2) / 8, 0, 1) for q in (scalp, beard)]; mini = np.stack([np.clip(q.reshape(256, 4, 256, 4).mean((1, 3)) * 255, 0, 255) for q in zo], -1).astype(np.uint8); head['zona'] = [put(mini), 256]  # en pequeño, para saber dónde nace cada mechón
 save('zonas', [np.clip(.5 + blur(scalp, 2) / 8, 0, 1), np.clip(.5 + blur(beard, 2) / 8, 0, 1), ao], 92)
 # relieve: arrugas y rayitas de los labios; lo menudo (poros y pelitos) va aparte, en un cuadro que se repite
-X, Y, Z = x, y, z; AX, fr = ax, ss(4, 7, z); lines = .5 + .5 * lips * np.sin(X * 26 + 3 * noise(P3, 1.5, 4)) * (.4 + .6 * noise(P3, 3, 5))
+X, Y, Z = x, y, z; AX, fr = ax, ss(4, 7, z); qL = np.stack([X * 1.0 + .35 * (noise(P3, 2.2, 4) - .5) + .10 * np.sign(X) * (Y + 4.5) * AX, Y * .16, Z * .05], -1); pliegue = lambda f, k, s: np.clip(1 - np.abs(noise(qL, f, s) - .5) / k, 0, 1); lines = 1 - lips * np.clip(.75 * pliegue(5.5, .10, 5) + .5 * pliegue(11, .16, 6), 0, 1) * (.35 + .65 * noise(P3, 2.4, 7))  # rayitas de los labios: cada una por su lado
+hueco = (np.abs(AX - 3.15) < 1.75) & (np.abs(Y - 2.25) < 1.0) & (Z < 9.2) & (Z > 0); roza = ~hueco & (Z > 9.2) & (np.roll(hueco, 1, 0) | np.roll(hueco, -1, 0) | np.roll(hueco, 1, 1) | np.roll(hueco, -1, 1)); filo = P3[roza]; borde = np.ones((S, S), np.float32); cerca = np.argwhere((np.abs(AX - 3.15) < 2.8) & (np.abs(Y - 2.25) < 1.9) & (Z > 7) & ~hueco)
+for k in range(0, len(cerca), 500): w = cerca[k:k + 500]; borde[w[:, 0], w[:, 1]] = np.clip(np.linalg.norm(P3[w[:, 0], w[:, 1]][:, None] - filo[None], axis=-1).min(1) / .8, 0, 1)
+borde[hueco] = 0  # a cuánto queda la abertura del ojo (0, en el borde; 1, a 8 mm o más): para el filo de los párpados y las pestañas
 wob = lambda f, k, s: (noise(P3, f, s) - .5) * k; crease = lambda d, w: np.exp(-(d / w) ** 2); wr = np.zeros((S, S), np.float32)
-for i, y0 in enumerate((5.6, 6.35, 7.15, 7.9)): wr += [.8, 1, .9, .5][i] * crease(Y - y0 - .25 * np.cos(AX * .9 + i) - wob(.8, .7, 20 + i), .085) * ss(5.4, 3.2, AX + wob(1, 2, 30 + i)) * fr
-wr += .9 * crease(AX - .62 - .10 * (Y - 4.2) - wob(1, .2, 40), .07) * ss(3.0, 3.5, Y) * ss(5.3, 4.5, Y) * fr
-for i in range(5): a = -.75 + i * .38; dx, dy = AX - 4.75, Y - 2.35; along = dx * np.cos(a) + dy * np.sin(a); wr += .8 * crease(-dx * np.sin(a) + dy * np.cos(a) - wob(1.4, .22, 50 + i) - .05 * along ** 2, .055 + .012 * np.maximum(along, 0)) * ss(.1, .5, along) * ss(1.9 + .3 * (i % 2), .8, along) * fr
-for i in range(3): wr += [.9, .6, .45][i] * crease(Y - 1.35 + .33 * i - .1 * (AX - 3.2) ** 2 - wob(1.2, .2, 60 + i), .06) * ss(1.5, 2.1, AX) * ss(5.1, 4.3, AX) * fr
-nl = np.interp(Y, [-5.6, -4.4, -2.6, -1.2, -.6], [3.5, 3.35, 2.75, 1.95, 1.6]); wr += 1.1 * crease(AX - nl, .15) * ss(-5.9, -4.6, Y) * ss(-.5, -1.1, Y) * fr
+rota = lambda f, k: ss(.28, .58, noise(P3 * [1, .35, .5], f, k))  # ninguna arruga va entera de lado a lado
+for i, y0 in enumerate((5.35, 5.85, 6.5, 7.1, 7.8)): wr += [.55, .85, 1, .8, .5][i] * crease(Y - y0 - .16 * np.cos(AX * .8 + i * .3) - wob(.45, .5, 20 + i), .06 + .05 * noise(P3, .9, 25 + i)) * ss(5.2, 2.6, AX + wob(.8, 2.4, 30 + i)) * fr * (.25 + .75 * rota(.75, 120 + i))
+for i in range(9): wr += .34 * crease(Y - 5.1 - i * .36 - .12 * np.cos(AX * .7 + i) - wob(.6, .45, 130 + i), .035) * ss(4.8, 2.4, AX + wob(1, 2.5, 140 + i)) * fr * rota(1.1, 150 + i)
+wr += .7 * crease(AX - .62 - .10 * (Y - 4.2) - wob(1, .3, 40), .09) * ss(3.0, 3.5, Y) * ss(5.3, 4.5, Y) * fr
+for i in range(5): a = -.75 + i * .38; dx, dy = AX - 4.75, Y - 2.35; along = dx * np.cos(a) + dy * np.sin(a); wr += .62 * (.5 + .6 * noise(P3, 2, 90 + i)) * crease(-dx * np.sin(a) + dy * np.cos(a) - wob(1.4, .22, 50 + i) - .05 * along ** 2, .055 + .012 * np.maximum(along, 0)) * ss(.1, .5, along) * ss(1.9 + .3 * (i % 2), .8, along) * fr
+for i in range(3): wr += [.6, .42, .32][i] * crease(Y - 1.35 + .33 * i - .1 * (AX - 3.2) ** 2 - wob(1.2, .2, 60 + i), .06) * ss(1.5, 2.1, AX) * ss(5.1, 4.3, AX) * fr
+nl = np.interp(Y, [-5.6, -4.4, -2.6, -1.2, -.6], [3.5, 3.35, 2.75, 1.95, 1.6]); wr += .75 * crease(AX - nl - wob(.8, .25, 80), .10 + .10 * noise(P3, .8, 81)) * ss(-5.9, -4.6, Y) * ss(-.5, -1.1, Y) * fr
 for i, y0 in enumerate((-9.9, -10.9)): wr += .8 * crease(Y - y0 + .02 * Z * Z - wob(.7, .8, 70 + i), .09) * ss(0, 3, Z)
-save('relieve', [1 - np.clip(wr, 0, 1), lines, lines], 90)
+save('relieve', [1 - np.clip(wr, 0, 1), lines, borde], 92)
 n = 512; im = Image.new('L', (n * 2, n * 2), 0); d = ImageDraw.Draw(im)  # pelitos cortos, que casan por los bordes
 for _ in range(5200):
     a, b = rng.uniform(0, n * 2, 2); t = np.pi / 2 + rng.normal(0, .35); l = rng.uniform(26, 58); c = int(rng.uniform(110, 255)); w = int(rng.integers(2, 5))
@@ -204,19 +211,27 @@ for _ in range(5200):
 def tile(k, seed):  # ruido que casa por los bordes
     f = np.fft.fftfreq(n) * n; q = np.hypot(*np.meshgrid(f, f)); r = np.random.default_rng(seed).normal(size=(n, n)); o = np.fft.ifft2(np.fft.fft2(r) * np.exp(-((q - k) / (k * .35)) ** 2)).real; return o / o.std()
 po = .55 + .13 * tile(60, 1) + .10 * tile(28, 2); po -= .25 * np.clip(tile(44, 3) - 1.1, 0, 1); save('grano', [po, np.asarray(im.resize((n, n), Image.LANCZOS), np.float32) / 255, .5 + .2 * tile(6, 4)], 84)
+# la piel de cerca: una red de rayitas finas con poros en los cruces. R y G, hacia dónde cae la superficie; B, lo hondo (oscuro en el fondo del poro)
+def celdas(m, seed):  # distancia a los dos puntos más cercanos y al borde entre los dos, casando por los lados
+    q = np.random.default_rng(seed); g = (np.stack(np.meshgrid(np.arange(m), np.arange(m)), -1) + .5 + (q.random((m, m, 2)) - .5) * .85) * n / m; Yy, Xx = np.mgrid[0:n, 0:n]; d1 = np.full((n, n), 1e9); d2 = d1.copy(); cx, cy = Xx * m // n, Yy * m // n
+    for a in (-2, -1, 0, 1, 2):
+        for b in (-2, -1, 0, 1, 2): k = g[(cy + b) % m, (cx + a) % m] + np.stack([(cx + a) // m, (cy + b) // m], -1) * n; d = np.hypot(Xx - k[..., 0], Yy - k[..., 1]); d2 = np.where(d < d1, d1, np.minimum(d2, d)); d1 = np.minimum(d1, d)
+    return d1 * m / n, d2 * m / n
+a1, a2 = celdas(26, 21); b1, b2 = celdas(44, 22); c1, _ = celdas(17, 23); red = np.clip((a2 - a1) / .30, 0, 1) ** .6 * .55 + np.clip((b2 - b1) / .34, 0, 1) ** .7 * .35; hondo = np.exp(-(c1 / .17) ** 2) * ss(-.9, .8, tile(9, 25)); h = red + .10 * tile(34, 24) + .12 * tile(7, 26) - 1.0 * hondo
+h = np.fft.ifft2(np.fft.fft2(h) * np.exp(-(np.hypot(*np.meshgrid(np.fft.fftfreq(n), np.fft.fftfreq(n))) / .20) ** 2)).real; gx, gy = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 2, (np.roll(h, 1, 0) - np.roll(h, -1, 0)) / 2; save('poros', [.5 + gx * 2.2, .5 + gy * 2.2, np.clip(.72 + .28 * (red - .7) - .6 * hondo, 0, 1)], 86)
 # cejas: seis formas, en cajas de 6 x 3 cm (x de 0,6 a 6,6; y de 2,4 a 5,4); los tres canales son tres formas
 def brow(path, thick, dens, lng, mess):
-    K = 170; im = Image.new('L', (6 * K, 3 * K)); d = ImageDraw.Draw(im); px, py = zip(*path)
+    K = 170; im = Image.new('L', (6 * K, 3 * K)); d = ImageDraw.Draw(im); u_ = np.linspace(0, 1, 40); px, py = [np.polyval(np.polyfit(np.linspace(0, 1, len(path)), c, 3), u_) for c in zip(*path)]  # sin picos: una curva seguida
     for _ in range(int(dens)):
-        t = rng.random() ** .85; X0 = np.interp(t, np.linspace(0, 1, len(px)), px); Y0 = np.interp(t, np.linspace(0, 1, len(py)), py); w = thick * np.interp(t, [0, .12, .45, .75, 1], [.62, .95, 1, .62, .16]); s = np.clip(rng.normal(0, .42), -1, 1); X0 += rng.normal(0, .03); Y0 += s * w
+        t = rng.random() ** .85; X0 = np.interp(t, np.linspace(0, 1, len(px)), px); Y0 = np.interp(t, np.linspace(0, 1, len(py)), py); w = thick * np.interp(t, [0, .12, .45, .75, 1], [.42, .80, 1, .66, .16]); s = np.clip(rng.normal(0, .42), -1, 1); X0 += rng.normal(0, .03); Y0 += s * w
         a = np.interp(t, [0, .10, .3, .7, 1], [1.25, .75, .25, -.18, -.50]) - s * .55 * ss(0, .2, np.array(t)) + rng.normal(0, mess); l = lng * rng.uniform(.6, 1.15) * np.interp(t, [0, .2, 1], [.75, 1, .7]); bend = -.35; P_ = [(X0, Y0)]
         for k in range(4): P_.append((P_[-1][0] + np.cos(a + bend * k / 4) * l / 4, P_[-1][1] + np.sin(a + bend * k / 4) * l / 4))
-        c = int(rng.uniform(120, 255)); q = [((u - .6) * K, (5.4 - v) * K) for u, v in P_]; d.line(q[:4], fill=c, width=4); d.line(q[2:], fill=c, width=2)
-    return np.asarray(im.filter(ImageFilter.GaussianBlur(1.1)).resize((512, 256), Image.LANCZOS), np.float32) / 255
+        c = int(rng.uniform(95, 255) * np.interp(t, [0, .10, .22], [.45, .75, 1])); q = [((u - .6) * K, (5.4 - v) * K) for u, v in P_]; d.line(q[:4], fill=c, width=3); d.line(q[2:], fill=c, width=2)
+    return np.asarray(im.filter(ImageFilter.GaussianBlur(.8)).resize((512, 256), Image.LANCZOS), np.float32) / 255
 A1 = [(1.25, 3.85), (2.3, 4.05), (3.5, 4.25), (4.6, 4.08), (5.5, 3.5)]; ST = [(1.2, 3.9), (2.3, 3.98), (3.5, 4.02), (4.6, 3.88), (5.45, 3.5)]; HI = [(1.35, 3.82), (2.4, 4.08), (3.6, 4.42), (4.5, 4.22), (5.4, 3.5)]
 rows = [[brow(ST, .34, 820, .62, .16), brow(A1, .25, 620, .52, .10), brow(ST, .50, 1500, .74, .24)], [brow(HI, .17, 520, .42, .07), brow(A1, .30, 330, .55, .22), brow([(1.2, 3.75), (2.3, 4.0), (3.6, 4.28), (4.7, 4.15), (5.55, 3.65)], .36, 950, .62, .13)]]
 guarda, rng = rng, np.random.default_rng(1201)  # las seis nuevas, con sus propios dados: lo que viene después no cambia
-rows += [[brow([(1.3, 4.15), (2.4, 4.2), (3.6, 4.05), (4.7, 3.6), (5.5, 3.0)], .30, 700, .58, .14), brow([(1.2, 3.7), (2.6, 4.1), (3.9, 4.55), (4.6, 4.2), (5.3, 3.45)], .30, 900, .52, .08), brow([(1.5, 3.95), (2.3, 4.05), (3.1, 4.1), (3.8, 4.05), (4.5, 3.8)], .40, 760, .60, .20)],
+rows += [[brow([(1.3, 4.15), (2.4, 4.2), (3.6, 4.05), (4.7, 3.6), (5.5, 3.0)], .30, 700, .58, .14), brow([(1.2, 3.7), (2.6, 4.1), (3.8, 4.42), (4.6, 4.2), (5.4, 3.5)], .30, 900, .52, .08), brow([(1.5, 3.95), (2.3, 4.05), (3.1, 4.1), (3.8, 4.05), (4.5, 3.8)], .40, 760, .60, .20)],
          [brow([(.62, 3.72), (1.6, 3.85), (3.2, 4.02), (4.6, 3.9), (5.5, 3.45)], .42, 1350, .70, .26), brow(A1, .34, 950, .56, .12), brow(ST, .44, 640, .85, .55)]]
 _g = np.linspace(.6, 6.6, 512); _y = np.linspace(5.4, 2.4, 256)[:, None]; rows[3][1] = rows[3][1] * np.clip(np.abs(_g[None] - 4.45 - (_y - 4.1) * .35) / .10 - .35, 0, 1); rng = guarda  # la del corte
 Image.fromarray((np.concatenate([np.stack(r, -1) for r in rows]) * 255).astype(np.uint8)).save(OUT + '-cejas.webp', quality=86, method=6)
