@@ -1,15 +1,10 @@
 // Sonido del coche, sintetizado entero (sin grabaciones): motor por capas de régimen y de carga, escape, turbo, caja, neumáticos, firme, viento y golpes.
 // Todos los nodos se crean al arrancar y se reutilizan: conducir solo mueve parámetros, y los sonidos sueltos salen de unas cuantas voces en rotación.
 import { clamp, noise, smooth } from './motion.js';
+import { ESCAPES, voz } from './motores.js';
 
 const BASE = [900, 1700, 2800, 4000, 5200, 6400]; // rpm a las que se sintetiza cada capa; entre dos, fundido
 const TAU = 2 * Math.PI, VIEW_COCKPIT = 2;
-/** Timbre: resonancias [Hz, ancho, ganancia] y cuánto pesan los armónicos que no son del encendido. */
-const VOICE = {
-  on: l => ({ form: [[95, 60, 1], [190, 90, .9], [340, 140, .62], [620, 220, .38], [1150, 420, .20 + .14 * l], [2300, 900, .07 + .08 * l]], half: .22, odd: .10, hiss: .5 + .7 * l, uneven: 0, top: 4200 }), // con carga: admisión abierta y encendido redondo
-  off: l => ({ form: [[70, 45, 1], [135, 60, .85], [240, 90, .75], [430, 130, .50], [820, 240, .16 + .10 * l]], half: .55, odd: .30, hiss: .25, uneven: .55, top: 2300 }), // en retención: hueco, a tirones, con el escape barboteando
-};
-
 export class ProceduralVehicleAudio {
   constructor(t) { this.t = t; this.near = [null, null, null]; this.time = 0; }
   /** Los navegadores solo dejan sonar tras un gesto del usuario. `ctx`: solo para medirlo en las pruebas. */
@@ -19,8 +14,8 @@ export class ProceduralVehicleAudio {
     // mezcla: lo de fuera pasa por la carrocería cuando vas dentro
     this.cabin = this.filter('lowpass', 20000, .5, this.master); this.outside = this.gain(1, this.cabin); this.buildSpace();
     const n = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.white = n;
-    this.on = BASE.map((r, i) => this.engineLoop(r, VOICE.on(i / (BASE.length - 1)))); this.off = BASE.map((r, i) => this.engineLoop(r, VOICE.off(i / (BASE.length - 1))));
-    this.buildEngine(); this.others = this.near.map(() => this.rival()); this.buildDrivetrain(); this.buildTyres(); this.buildRoad(); this.buildVoices();
+    this.bank = new Map(); this.mine = this.hub?.traits.motor || null; [this.on, this.off] = this.voices(this.mine);
+    this.buildEngine(); this.others = this.near.map(() => this.rival()); this.buildDrivetrain(); this.buildTyres(); this.buildRoad(); this.buildVoices(); this.tune(this.pend);
   }
 
   /** El sitio: el sonido vuelve de muros, árboles y gradas. Sin esto, un motor sintetizado suena a aparato y no a coche. */
@@ -44,12 +39,26 @@ export class ProceduralVehicleAudio {
   /** Deja pasar tal cual hasta .7 y desde ahí se curva sin llegar nunca a 1. Espera la señal a la mitad (el rango útil del nodo es ±1). */
   limiter() { const N = 1025, a = new Float32Array(N); for (let i = 0; i < N; i++) { const x = (i / (N - 1) * 2 - 1) * 2, m = Math.abs(x); a[i] = m < .7 ? x : Math.sign(x) * (.7 + .26 * Math.tanh((m - .7) / .26)); } const w = this.ctx.createWaveShaper(); w.curve = a; return w; }
 
-  /** Un trozo de motor a régimen fijo que se repite sin costura: 4 cilindros, dos vueltas por ciclo. */
+  /** Bucles de un motor, con carga y en retención; se sintetizan una vez y se guardan los últimos. `few`: solo los que usa un rival. */
+  voices(m, few) {
+    const key = (few ? 'r-' : 't-') + (m ? few ? m.key : m.key + m.u : ''), B = this.bank; let q = B.get(key); if (q) { B.delete(key); B.set(key, q); return q; } const L = BASE.length - 1, one = on => BASE.map((r, i) => few && i % 2 === 0 ? null : this.engineLoop(r, voz(few && m ? { ...m, u: .5 } : m, i / L, on))); q = few ? [one(true)] : [one(true), one(false)]; B.set(key, q); if (B.size > 18) B.delete(B.keys().next().value); return q;
+  }
+  /** Cambia los bucles de unas capas que ya están sonando. */
+  swap(L, buffers) { for (const e of L) { const b = buffers[BASE.indexOf(e.r)]; if (!b || e.s.buffer === b) continue; try { e.s.stop(); e.s.disconnect?.(); } catch { } e.s = this.loop(b, e.g); } }
+  /** El motor y el escape del coche que llevas. */
+  tune(X) {
+    this.pend = X; if (!this.ctx || !X) return; if (!X.ev && X.motor && X.motor !== this.mine) { this.mine = X.motor; [this.on, this.off] = this.voices(X.motor); this.swap(this.L, this.on); this.swap(this.M, this.off); if (this.stand) this.swap(this.stand.L, this.on); }
+    const e = X.escape || ESCAPES.Exhaust_Stock, u = X.motor?.u ?? .5; this.set(this.pipe.frequency, e.hz * (.9 + .2 * u), .05); this.set(this.pipe.gain, e.db, .05); this.set(this.pipeTop.frequency, e.top, .05);
+  }
+  /** Deja hechos los timbres de los rivales, para que en carrera no haya que parar a sintetizarlos. */
+  ready(list) { if (!this.ctx) return; for (const X of list) if (X && !X.ev) this.voices(X.motor, true); }
+
+  /** Un trozo de motor a régimen fijo que se repite sin costura: un ciclo son dos vueltas y enciende tantas veces como cilindros. `voice`: lo que devuelve voz() en motores.js. */
   engineLoop(rpm, voice) {
-    const sr = 22050, f0 = rpm / 120, cyc = Math.max(4, Math.round(f0 * 1.2)), len = Math.round(cyc / f0 * sr), b = this.ctx.createBuffer(1, len, sr), d = b.getChannelData(0), f = cyc * sr / len; let seed = 7; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const sr = 22050, f0 = rpm / 120, cyc = Math.max(4, Math.round(f0 * 1.2)), len = Math.round(cyc / f0 * sr), b = this.ctx.createBuffer(1, len, sr), d = b.getChannelData(0), f = cyc * sr / len; let seed = voice.seed || 7; const C = voice.c || 4, R = () => (seed = seed * 16807 % 2147483647) / 2147483647;
     const form = h => { let a = 0; for (const [fc, bw, g] of voice.form) a += g / (1 + ((h - fc) / bw) ** 2); return a; };
-    for (let n = 1; n * f < voice.top; n++) { const main = n % 4 === 0, half = n % 2 === 0, a = form(n * f) * (main ? 1 : half ? voice.half : voice.odd) * (.8 + .4 * R()) / (1 + n * f / 5200), w = TAU * n * f / sr, ph = main ? n * .35 : R() * 6.28; if (a < .0012) continue; let s0 = Math.sin(ph - w), s1 = Math.sin(ph); const k = 2 * Math.cos(w); for (let i = 0; i < len; i++) { d[i] += a * s1; const s2 = k * s1 - s0; s0 = s1; s1 = s2; } }
-    const per = sr / (rpm / 30); let lp = 0, m = 0, fire = -1, amp = 1; for (let i = 0; i < len; i++) { const q = Math.floor(i / per); if (q !== fire) { fire = q; amp = 1 - voice.uneven * R(); } const p = i / per - q; lp += ((R() * 2 - 1) - lp) * .35; d[i] = d[i] * (voice.uneven ? amp + (1 - amp) * p : 1) + lp * Math.exp(-p * 5) * voice.hiss; m = Math.max(m, Math.abs(d[i])); } // soplido de cada explosión; en retención, unas suenan más que otras
+    for (let n = 1; n * f < voice.top; n++) { const main = n % C === 0, half = C % 2 === 0 && n % (C / 2) === 0 || voice.beat && n % voice.beat === 0, a = form(n * f) * (main ? 1 : half ? voice.half : voice.odd) * (.8 + .4 * R()) / (1 + n * f / 5200), w = TAU * n * f / sr, ph = main ? n * .35 : R() * 6.28; if (a < .0012) continue; let s0 = Math.sin(ph - w), s1 = Math.sin(ph); const k = 2 * Math.cos(w); for (let i = 0; i < len; i++) { d[i] += a * s1; const s2 = k * s1 - s0; s0 = s1; s1 = s2; } }
+    const per = sr / (rpm / 120 * C); let lp = 0, m = 0, fire = -1, amp = 1; for (let i = 0; i < len; i++) { const q = Math.floor(i / per); if (q !== fire) { fire = q; amp = 1 - voice.uneven * R(); } const p = i / per - q; lp += ((R() * 2 - 1) - lp) * .35; d[i] = d[i] * (voice.uneven ? amp + (1 - amp) * p : 1) + lp * Math.exp(-p * 5) * voice.hiss + (voice.knock ? voice.knock * Math.exp(-p * 9) * Math.sin(p * per * TAU * 1850 / sr) : 0); m = Math.max(m, Math.abs(d[i])); } // soplido de cada explosión; en retención, unas suenan más que otras
     for (let i = 0; i < len; i++) d[i] = Math.tanh(d[i] / m * 1.7) * .8; const e = 400; for (let i = 0; i < e; i++) { const t = i / e; d[len - e + i] = d[len - e + i] * (1 - t) + d[0] * t; } return b;
   }
   layers(buffers, use, to) { return use.map(i => { const g = this.gain(0, to), s = this.loop(buffers[i], g); return { s, g, r: BASE[i], a: use[use.indexOf(i) - 1] === undefined ? 0 : BASE[use[use.indexOf(i) - 1]], b: BASE[use[use.indexOf(i) + 1]] ?? 1e5 }; }); }
@@ -57,10 +66,10 @@ export class ProceduralVehicleAudio {
     const all = BASE.map((_, i) => i); this.engine = this.gain(0, this.master); this.engine.connect(this.space); this.tremor = this.gain(1, this.engine); // el corte de inyección lo parte a golpes
     this.chop = this.gain(0, this.tremor.gain); this.tone('square', 21, this.chop); this.onTone = this.filter('lowpass', 1500, .6, this.tremor); this.offTone = this.filter('lowpass', 900, .6, this.tremor); this.onBus = this.gain(0, this.onTone); this.offBus = this.gain(0, this.offTone);
     this.L = this.layers(this.on, all, this.onBus); this.M = this.layers(this.off, all, this.offBus);
-    const pipe = this.filter('peaking', 145, 1.1, this.filter('lowpass', 3200, .5, this.exhaust = this.gain(0, this.tremor))); pipe.gain.value = 9; const drive = this.curve(3.2); drive.connect(pipe); this.onBus.connect(drive); this.offBus.connect(drive); // escape deportivo: saturado y con cuerpo
+    const pipe = this.pipe = this.filter('peaking', 145, 1.1, this.pipeTop = this.filter('lowpass', 3200, .5, this.exhaust = this.gain(0, this.tremor))); pipe.gain.value = 9; const drive = this.curve(3.2); drive.connect(pipe); this.onBus.connect(drive); this.offBus.connect(drive); // escape deportivo: saturado y con cuerpo
     this.intake = this.hiss('bandpass', 420, 1.4, this.tremor);
   }
-  rival() { const out = this.gain(0), lp = this.filter('lowpass', 1500, .5, out), L = this.layers(this.on, [1, 3, 5], lp); let pan = null; if (this.ctx.createStereoPanner) { pan = this.ctx.createStereoPanner(); out.connect(pan); pan.connect(this.outside); } else out.connect(this.outside); out.connect(this.space); return { L, lp, out, pan }; }
+  rival() { const own = this.voices(null, true)[0], out = this.gain(0), lp = this.filter('lowpass', 1500, .5, out), L = this.layers(own, [1, 3, 5], lp); let pan = null; if (this.ctx.createStereoPanner) { pan = this.ctx.createStereoPanner(); out.connect(pan); pan.connect(this.outside); } else out.connect(this.outside); out.connect(this.space); return { L, lp, out, pan, m: null, o: null }; }
   /** Un motor en parado, para la exhibición (ui-actos.js): va por su cuenta, aunque lo de la pista esté en silencio. `r`: vueltas, de 0 a 1, o nada para callarlo; `gas`: 0 a 1; `pop`: petardazo. */
   rev(r, gas = 0, pop = false) {
     if (r === null) { if (this.stand) this.set(this.stand.out.gain, 0, .08); return; } if (!this.ctx) return; const S = this.stand ||= (() => { const out = this.gain(0, this.out), lp = this.filter('lowpass', 1200, .6, out), pipe = this.curve(2.6); pipe.connect(lp); return { out, lp, L: this.layers(this.on, BASE.map((_, i) => i), pipe), bang: this.hiss('bandpass', 700, .7, this.out) }; })();
@@ -92,7 +101,7 @@ export class ProceduralVehicleAudio {
 
   // ---------- avisos del coche ----------
   attach(hub) {
-    this.hub = hub; const t = this.t, X = hub.traits;
+    this.hub = hub; const t = this.t, X = hub.traits; this.tune(X);
     hub.on('backfire', k => { const v = k * t.volPops; this.crack(v * .85, 700 + Math.random() * 900, .7, .07 + .06 * k); this.crack(v * .35, 2600 + Math.random() * 1200, .8, .035); this.thud(v * .45, 120, .09); });
     hub.on('blowoff', k => this.blow(k * t.volTurbo)); hub.on('shift', (rev, up) => { this.thud(.13 + .08 * X.gearWhine, 85, .07); this.crack((.05 + .04 * X.gearWhine) * t.volImpact, 1900, 3, .022); /* el clac de la palanca */ this.crack((.05 + .10 * X.exhaust * rev) * t.volEngine, up > 0 ? 900 : 620, 1.2, .05); });
     hub.on('kerb', k => { this.thud(.28 * k * t.volImpact, 78, .11); this.crack(.09 * k * t.volImpact, 420, 1, .06); }).on('bump', k => { this.thud(.42 * k * t.volImpact, 70, .14); this.crack(.08 * k * t.volImpact, 320, .8, .07); }).on('bottom', k => { this.thud(.60 * k * t.volImpact, 62, .20); this.crack(.30 * k * t.volImpact, 1500, .6, .16); }).on('land', k => { this.thud(.75 * k * t.volImpact, 58, .26); this.crack(.2 * k * t.volImpact, 380, .7, .14); }).on('surface', k => this.crack(.16 * k * t.volImpact, 520, .7, .16)); hub.on('hit', k => this.hit(k)); return this;
@@ -121,7 +130,7 @@ export class ProceduralVehicleAudio {
     if (X.ev) this.motor(h, t, inside, load); /* un eléctrico no tiene explosiones: canta el inversor */
     const high = X.gearWhine > .5 ? .55 + .45 * smooth(2, 5, h.gear) : smooth(2.6, 4.5, h.gear), mesh = h.reverse ? h.whine * 41 : h.whine * (18 + 1.6 * Math.max(1, h.gear)); this.set(this.gearA.frequency, clamp(mesh, 60, 5000), .04); this.set(this.gearB.frequency, clamp(mesh * 2.01, 60, 9000), .04); this.set(this.gearG.gain, (h.reverse ? .026 * smooth(.4, 3, h.speed) : X.gearWhine * high * .075 * smooth(5, 24, h.speed) * (.45 + .55 * load)) * (h.shifting ? .3 : 1) * t.volTurbo * (inside ? 1.6 : .75), .05); // dentro canta la caja; fuera manda el escape
     this.tyres(h, t, go); this.ground(h, t, go, kmh, inside, T);
-    this.nearest(rivals); for (let i = 0; i < 3; i++) { const o = this.near[i], e = this.others[i]; if (!o) { this.set(e.out.gain, 0, .1); continue; } const r = o.v.rpm, thr = o.v.thr; this.mixLayers(e.L, r, clamp(1 - o.rel / 340, .85, 1.15)); this.set(e.lp.frequency, 500 + thr * 2600 + r * .28, .05); this.set(e.out.gain, .55 / (1 + (o.dist / 7) ** 1.7) * (.42 + .58 * thr) * (.6 + .4 * r / 6500), .05); if (e.pan) this.set(e.pan.pan, clamp(o.dx, -1, 1), .05); }
+    this.nearest(rivals); this.seat(); for (let i = 0; i < 3; i++) { const e = this.others[i], o = e.o; if (!o) { this.set(e.out.gain, 0, .1); continue; } const r = o.v.rpm, thr = o.v.thr, Y = o.x; if (Y?.motor && Y.motor.key !== e.m) { e.m = Y.motor.key; this.swap(e.L, this.voices(Y.motor, true)[0]); } const u = Y?.motor ? Y.motor.u - .5 : 0, open = Y?.exhaust || 0; this.mixLayers(e.L, r, clamp(1 - o.rel / 340, .85, 1.15) * (1 + u * .05)); this.set(e.lp.frequency, (500 + thr * 2600 + r * .28) * (1 + u * .3 + open * .45), .05); this.set(e.out.gain, Y?.ev ? 0 : .55 / (1 + (o.dist / 7) ** 1.7) * (.42 + .58 * thr) * (.6 + .4 * r / 6500) * (1 + open * .3), .05); if (e.pan) this.set(e.pan.pan, clamp(o.dx, -1, 1), .05); }
   }
   /** Motor eléctrico: dos notas atadas al giro y, por debajo, el zumbido con el que avisa a los peatones. */
   motor(h, t, inside, load) { const f = h.rpm / 60; this.set(this.whistleG.gain, (.006 + .030 * load) * (.35 + .65 * h.rev) * smooth(.01, .10, h.rev) * t.volEngine * (inside ? .8 : 1.1), .05); this.set(this.whistle.frequency, clamp(f * 12, 60, 9000), .03); this.set(this.whistle2.frequency, clamp(f * 16.02, 80, 9000), .03); this.set(this.blowerG.gain, (.030 * (1 - smooth(.10, .35, h.rev)) + .022 * load) * smooth(.2, 2, h.speed) * t.volEngine, .08); this.set(this.blower.frequency, 170 + f * 1.5, .05); this.set(this.blower2.frequency, 257 + f * 2.26, .05); }
@@ -149,6 +158,8 @@ export class ProceduralVehicleAudio {
     this.set(this.clatter.gain, smooth(.12, .7, h.broken) * go * (.06 + .22 * clamp(kmh / 130, 0, 1) + clamp(h.rough * 1.6, 0, .45)) * (.55 + .45 * noise(T * 1.3, 14)) * I, .05); this.set(this.clatterS.playbackRate, .8 + clamp(kmh / 160, 0, 1) * .5, .1);
     this.set(this.kerbO.frequency, clamp(h.speed / .75, 4, 90), .03); this.set(this.kerbG.gain, smooth(0, .25, h.kerb) * clamp(h.speed / 10, 0, 1) * .24 * I, .03);
   }
+  /** Cada uno de los tres sigue en su sitio mientras esté cerca: así no cambia de motor a media frase. */
+  seat() { const N = this.near, O = this.others; for (let i = 0; i < 3; i++) if (O[i].o && O[i].o !== N[0] && O[i].o !== N[1] && O[i].o !== N[2]) O[i].o = null; for (let i = 0; i < 3; i++) { const o = N[i]; if (!o || O[0].o === o || O[1].o === o || O[2].o === o) continue; for (let k = 0; k < 3; k++) if (!O[k].o) { O[k].o = o; break; } } }
   /** Los tres rivales más cercanos, sin ordenar listas ni reservar memoria. */
   nearest(list) { const N = this.near; N[0] = N[1] = N[2] = null; for (let i = 0; i < list.length; i++) { const o = list[i]; if (!o.v) continue; if (!N[0] || o.dist < N[0].dist) { N[2] = N[1]; N[1] = N[0]; N[0] = o; } else if (!N[1] || o.dist < N[1].dist) { N[2] = N[1]; N[1] = o; } else if (!N[2] || o.dist < N[2].dist) N[2] = o; } }
 }

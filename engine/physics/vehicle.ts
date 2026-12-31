@@ -39,6 +39,8 @@ export class Vehicle {
   /** Fuera de la carrera: sigue en su sitio, pero nadie choca con él. */
   absent = false;
   /** Por rueda, 0..1: aceite pegado a la goma, que se va limpiando al rodar, y aire perdido por un reventón. */
+  /** Agarre que el piloto deja de usar por ir cansado, de 0 a 1. Lo pone la carrera, igual para todos (src/fisico.js). */
+  weary = 0;
   readonly oily = [0, 0, 0, 0]; readonly flat = [0, 0, 0, 0];
   readonly body: RigidBody;
   readonly tyres: Tyre[]; readonly corners: CornerState[]; readonly contacts: GroundSample[];
@@ -155,7 +157,7 @@ export class Vehicle {
   private applyDamage(): void {
     const d = this.damage;
     d.flush();
-    const grip = this.arcade ? this.arcade.p.grip : 1;
+    const grip = (this.arcade ? this.arcade.p.grip : 1) * (1 - this.weary);
     for (let i = 0; i < 4; i++) { this.corners[i].damperScale = d.damper[i]; this.tyres[i].patch = d.grip[i] * grip * (1 - OIL_LOSS * this.oily[i]) * (1 - FLAT_LOSS * this.flat[i]); }
   }
 

@@ -1,5 +1,5 @@
 // Tu fama en el modo carrera, de 0 a 100: se gana muy poco a poco corriendo, cuesta más cuanta más tienes y se enfría si no corres. Y las entrevistas, que la suben o la bajan según lo que contestes. Sin dependencias gráficas.
-import * as M from './mundo.js'; import { ASK } from './entrevistas.js'; import * as FOE from './enemigo.js'; import { perk } from './plantilla.js';
+import * as M from './mundo.js'; import { ASK } from './entrevistas.js'; import * as FOE from './enemigo.js'; import { perk } from './plantilla.js'; import * as RIV from './rivalidades.js';
 export { ASK };
 /** Lo que da cada cosa antes de aplicar lo que cuesta subir. `race` y `event`: por ganar, por podio, por acabar en la mitad de arriba y por acabar entre los tres últimos; `cls`: cuánto se ve cada categoría; `idle`: lo que se pierde en una semana sin correr. */
 export const FAME = { race: [.55, .3, .05, -.1], event: [2.3, 1.3, .3, -.4], cup: [1.1, .5, 0, 0], cls: { P: .75, T: 1.1, X: 1.75 }, up: 5, down: -6, promo: .9, idle: .12, floor: 15 };
@@ -52,7 +52,7 @@ export function answer(C, abs, i, car) {
   const T = C.talk, q = T?.q, A = q && ASK[q.k][i + 2]; if (!A) return null; const [tone, raw] = A, K = TONES[tone], kind = ASK[q.k][0], s = C.world.seed % 65521 + q.k * 17 + i * 5 + abs, said = fill(C, q, raw).replaceAll('{c}', car || 'coche');
   const mood = ['a', 'p'].includes(tone) ? { gana: .22, copa: .15, foeg: .18, sube: .15, podio: .05, cola: -.25, baja: -.2, choque: -.12, foep: -.1 }[kind] || 0 : tone === 's' && ['cola', 'baja', 'choque'].includes(kind) ? .12 : tone === 'x' && kind === 'choque' ? .15 : 0;
   const good = hash(s, abs + 11) < K.ok + mood, pull = 1 - .3 * (kind === 'semana' ? 1 : 0), d = gain(C, lerp(good ? K.up : K.bad, hash(s, abs + 29)) * pull), text = AFTER[tone][good ? 0 : 1][Math.floor(hash(s, abs + 53) * 3)];
-  const p = FOE.foeOf(C); let foe = ''; if (p && K.foe && (/^foe/.test(kind) || tone === 'p')) { const was = C.foe.heat; C.foe.heat = Math.max(20, Math.min(100, C.foe.heat + (/^foe/.test(kind) ? K.foe : Math.round(K.foe / 2)))); if (C.foe.heat !== was) foe = C.foe.heat > was ? `${p.l} lo ha leído, y no le ha hecho gracia.` : `${p.l} baja un poco el tono.`; }
+  if (/^foe/.test(kind) || tone === 'p') RIV.spoken(C, tone); const p = FOE.foeOf(C); let foe = ''; if (p && K.foe && (/^foe/.test(kind) || tone === 'p')) { const was = C.foe.heat; C.foe.heat = Math.max(20, Math.min(100, C.foe.heat + (/^foe/.test(kind) ? K.foe : Math.round(K.foe / 2)))); if (C.foe.heat !== was) foe = C.foe.heat > was ? `${p.l} lo ha leído, y no le ha hecho gracia.` : `${p.l} baja un poco el tono.`; }
   M.report(C.world, abs, 'prensa', `${C.pilot.last}: «${said}»`, text, 'tu'); T.seen = [...T.seen.filter(k => k !== q.k), q.k]; T.q = null; return { good, d, text, foe, said };
 }
 /** No contestas: no pasa casi nada, pero no gusta. */

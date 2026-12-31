@@ -167,6 +167,41 @@ export const TOPICS = {
     ['estrella', 'Qué ver', 'Cambia arriba entre tu evolución, las carreras de la última semana, los pilotos, los tiempos, los circuitos y el palmarés.']], ''],
   'c-informe': ['El informe', 'Lo que has averiguado del próximo torneo.', [
     ['meta', 'La vuelta para ganar', 'Compárala con la tuya en las pruebas libres para saber si hay que apretar.']], ''],
+  club: ['El club', 'Lo que construyes alrededor de las carreras, temporada a temporada.', [
+    ['sede', 'La sede', 'De un garaje alquilado a una fábrica. Abarata el taller y ayuda a entrenar.'],
+    ['coche', 'Segunda mano y clásicos', 'Coches baratos con historia, y viejas glorias que se arreglan pieza a pieza.'],
+    ['pesa', 'Forma física', 'En las carreras largas, quien no entrena pierde agarre. A los rivales les pasa lo mismo.'],
+    ['copa', 'Museo y relevo', 'Tus coches y trofeos, y quién seguirá cuando dejes el volante.']], 'Nada de esto es obligatorio. Lo primero sigue siendo tener un coche que corra.'],
+  'c-sede': ['La sede', 'El sitio donde trabaja tu equipo.', [
+    ['moneda', 'Lo que cuesta', 'La mudanza se paga una vez y el mantenimiento, cada mes. Si faltan dos pagos seguidos, toca mudarse.'],
+    ['llave', 'Lo que da', 'Reparaciones y restauraciones más baratas, mejores entrenamientos y gente más contenta.'],
+    ['estrella', 'La fama', 'Cada paso pide más: nadie alquila una fábrica a un desconocido.']], ''],
+  'c-segunda': ['Segunda mano', 'Coches usados que cambian cada semana. Algunos traen averías que nadie te cuenta.', [
+    ['lupa', 'Mirarlo antes', 'Un vistazo por debajo cuesta poco. Un mecánico contratado ve más y no cobra aparte.'],
+    ['moneda', 'Regatear', 'Solo una vez por coche. Con una avería a la vista es más fácil.'],
+    ['llave', 'El motor cansado', 'Con muchos kilómetros se pierde algo de potencia. En «Reparar y revisar» se puede rehacer.']], 'Los rivales también compran aquí. Si te gusta uno, no te duermas.'],
+  'c-clasico': ['Restaurar un clásico', 'Ocho partes, una a una.', [
+    ['almacen', 'Las piezas', 'Originales, de ahora o lo que haya. Cambian el precio y la nota final.'],
+    ['reloj', 'El tiempo', 'Cada parte gasta una acción. Un mecánico experto adelanta trabajo él solo.'],
+    ['copa', 'Al acabar', 'Te lo quedas, lo expones en el museo o se lo vendes a un coleccionista.']], ''],
+  'c-fisico': ['Forma física', 'En las carreras largas, un piloto cansado lleva el coche con menos precisión.', [
+    ['pesa', 'Entrenar', 'Gasta acciones. Fuerte sube más, pero deja cansancio para el fin de semana.'],
+    ['reloj', 'Descansar', 'El cansancio baja solo cada semana, y antes si te cuidas.'],
+    ['casco', 'Los rivales', 'También se cansan, con la misma cuenta que tú.']], 'Llega descansado a los torneos importantes.'],
+  'c-rivales': ['Piques y respeto', 'Los pilotos con los que tienes historia. La cuenta no se borra, aunque pasen temporadas.', [
+    ['volante', 'En la pista', 'Pelear cerca y sin tocarse da respeto. Los golpes lo quitan.'],
+    ['sonido', 'Fuera de la pista', 'Puedes felicitar a un rival, picarle en la prensa o entrenar con él si te respeta.'],
+    ['estrella', 'El respeto', 'Quien te respeta deja de ir a por ti en las carreras.']], ''],
+  'c-fichajes': ['Mercado de fichajes', 'La gente buena no está siempre en paro.', [
+    ['gente', 'Traerte a alguien', 'Pagas su cláusula y el otro equipo se queda sin él.'],
+    ['sobre', 'Cuando te lo quitan', 'Te avisan por correo. Puedes igualar, dar una prima, cobrar la cláusula o recordarle el contrato.']], 'A quien le quitas un mecánico no se le olvida en unas cuantas carreras.'],
+  'c-museo': ['El museo', 'Los coches con los que corriste y lo que ganaste con ellos.', [
+    ['coche', 'Los coches', 'Dona uno de los tuyos o lleva un clásico restaurado. Se pueden volver a sacar.'],
+    ['copa', 'La vitrina', 'Los tres primeros de cada torneo se guardan solos.'],
+    ['moneda', 'Las visitas', 'Con un cuartel general se cobra entrada.']], ''],
+  'c-legado': ['Retirada y relevo', 'Un día dejarás el volante, y el equipo seguirá.', [
+    ['gente', 'Quedarte de jefe', 'Fichas a un piloto joven y sigues en tu categoría. Cobra cada mes.'],
+    ['casco', 'La familia', 'Alguien con tu apellido empieza desde abajo, con tu garaje.']], 'Se puede a los 33 años, o con seis temporadas corridas.'],
   mapa: ['El mapamundi', 'Los países del campeonato, con sus circuitos.', [
     ['monte', 'Moverse', 'Elige un continente y luego un país.'],
     ['copa', 'En cada país', 'Su torneo, cuándo se corre, sus copas y la historia de sus circuitos.']], ''],
@@ -175,11 +210,11 @@ export const TOPICS = {
     ['meta', 'El orden', 'Primero ruedas, dirección y frenos. La chapa puede esperar.']], ''],
 };
 /** Páginas que se explican con el tema de otra. */
-const SAME = { 'c-carta': 'c-correo', 'c-jovenes': 'c-ranking', 'c-comprar': 'c-modelos', 'c-ficha': 'c-modelos', 'c-pais': 'mapa' };
+const SAME = { 'c-usado': 'c-segunda', 'c-pique': 'c-rivales', 'c-carta': 'c-correo', 'c-jovenes': 'c-ranking', 'c-comprar': 'c-modelos', 'c-ficha': 'c-modelos', 'c-pais': 'mapa' };
 /** Pasos sueltos que ya se explican en el paso anterior o antes de crear el piloto. */
 export const PLAIN = ['c-deuda', 'c-piloto', 'c-duracion', 'c-reinicios', 'c-dificultad', 'c-candado', 'c-tutorial', 'c-gp-coche', 'c-gp-ajustes', 'c-gp-fin', 'c-copa-coche', 'c-copa-ajustes', 'c-copa-fin', 'c-crono-coche', 'c-crono-fin'];
 /** Adónde lleva cada tarjeta de la oficina que no se llama igual que su página. */
-export const TILES = { news: 'c-noticias', rank: 'c-ranking', work: 'c-tareas', spon: 'c-patro', cal: 'c-calendario', up: 'c-ascenso', car: 'c-garaje', races: 'c-carreras', team: 'c-consejos', crew: 'c-equipo', tips: 'c-consejos', jobs: 'c-auto', hire: 'c-puesto', pay: 'c-equipo', mail: 'c-correo', care: 'c-cuidado', box: 'c-almacen', parts: 'c-taller', tune: 'c-tuning', kit: 'c-vestir', buy: 'c-marcas', sell: 'c-vender', advice: 'c-asesor', crono: 'c-crono', rec: 'c-records', stat: 'c-datos', yo: 'c-rival', foe: 'c-rival', map: 'mapa' };
+export const TILES = { news: 'c-noticias', rank: 'c-ranking', work: 'c-tareas', spon: 'c-patro', cal: 'c-calendario', up: 'c-ascenso', car: 'c-garaje', races: 'c-carreras', team: 'c-consejos', crew: 'c-equipo', tips: 'c-consejos', jobs: 'c-auto', hire: 'c-puesto', pay: 'c-equipo', mail: 'c-correo', care: 'c-cuidado', box: 'c-almacen', parts: 'c-taller', tune: 'c-tuning', kit: 'c-vestir', buy: 'c-marcas', sell: 'c-vender', advice: 'c-asesor', crono: 'c-crono', rec: 'c-records', stat: 'c-datos', yo: 'c-rival', foe: 'c-rival', map: 'mapa', sede: 'c-sede', usados: 'c-segunda', fisico: 'c-fisico', clasico: 'c-clasico', piques: 'c-rivales', museo: 'c-museo', fichar: 'c-fichajes', legado: 'c-legado' };
 /** El tema de una página; en la oficina, el del apartado abierto. */
 export const topicOf = (page, tab) => page === 'c-hub' ? TOPICS[tab] ? tab : 'resumen' : TOPICS[SAME[page] || page] ? SAME[page] || page : '';
 export const newTuto = (on = false) => ({ on: !!on, seen: [] });
