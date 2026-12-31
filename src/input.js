@@ -1,5 +1,5 @@
 // Mando de PS5 (Gamepad API) y teclado, con vibración.
-const KEYS = { up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'], left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], ok: ['Enter', 'NumpadEnter', 'Space'], back: ['Backspace'], cam: ['KeyC'], pause: ['Escape', 'KeyP'], start: ['KeyP'], /* `start`: Options en el mando o la P; Escape también es «atrás» en los menús */ prev: ['KeyQ', 'PageUp'], next: ['KeyE', 'PageDown'], undo: ['KeyZ'], peek: ['KeyV'] /* deshacer y ver cómo estaba, en los talleres */ }, HELD = ['up', 'down', 'left', 'right'];
+const KEYS = { up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'], left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], ok: ['Enter', 'NumpadEnter', 'Space'], back: ['Backspace'], cam: ['KeyC'], pause: ['Escape', 'KeyP'], start: ['KeyP'], /* `start`: Options en el mando o la P; Escape también es «atrás» en los menús */ prev: ['KeyQ', 'PageUp'], next: ['KeyE', 'PageDown'], undo: ['KeyZ'], luz: ['KeyL'], peek: ['KeyV'] /* deshacer y ver cómo estaba, en los talleres */ }, HELD = ['up', 'down', 'left', 'right'];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), NOP = () => { };
 export class Input {
   constructor() {
