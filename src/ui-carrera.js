@@ -13,7 +13,7 @@ import { hurtNote, storePages } from './ui-almacen.js';
 import { weekPage } from './ui-semana.js';
 import { dorsalPage } from './ui-dorsal.js';
 import { pending } from './dorsales.js';
-import { sponsorPages } from './ui-patro.js';
+import { sponsorPages } from './ui-patro.js'; import { teamPages } from './ui-escuderia.js';
 import { staffPages, tipsRow } from './ui-equipo.js';
 import { mailPages } from './ui-correo.js'; import { forced, sellPages, sellRow } from './ui-ventas.js'; import { RESETS } from './reinicios.js'; import { levelRow, signing, startSteps } from './ui-empezar.js';
 import { before, onward } from './ui-pasos.js';
@@ -101,7 +101,7 @@ export function careerPages(ui, link, go) {
     'c-ficha': id && !C.owned[id] ? { title: o.MODELS[id].name, back: ui.buyFrom || 'c-marcas', rows: [{ kind: 'html', html: () => `<p class="origen">${flag(homeland(CR.brandOf(id)).flag)}${emblem(CR.brandOf(id), .7)}${CR.brandOf(id)}, ${o.stock(id).year}</p>${reach(C, id)}` + ui.sheet(id) }, paint('Color', () => o.view().colors[id], c => S.draft({ id, color: c })), { kind: 'go', off: CR.carPrice(id) > C.money, text: CR.carPrice(id) > C.money ? `Cuesta ${eur(CR.carPrice(id))}. Te faltan ${eur(CR.carPrice(id) - C.money)}` : `Comprar por ${eur(CR.carPrice(id))}`, act: () => { const lim = F.lim; if (!S.buy(id)) return; if (!lim) return ui.open('c-garaje'); S.use(id); ui.open('c-copa-coche'); /* se compraba para una carrera: se vuelve a ella */ } }] } : null,
     'c-garaje': has.includes(id) ? { title: 'Garaje', back: 'c-hub', rows: [{ ...own(`Coche<em>${has.indexOf(id) + 1} de ${has.length}</em>`), extra: () => `<p class="note">${CR.over(C, id) ? `<b class="ojo">Pasa de los ${CR.catOf(C.cat).max} CV de ${CR.catOf(C.cat).name}: no puede puntuar, pero sí correr las carreras por dinero que lo admitan.</b>` : `Vale para ${CR.WORLD.classText(CR.catOf(C.cat))}.`}</p>` + ui.sheet(id) }, care(id), store.toStore(ui.page), shop('c-taller'), shop('c-tuning'), sellRow(ui, id), { kind: 'go', off: C.model === id, text: C.model === id ? 'Es el coche con el que corres' : 'Correr con este coche', act: () => { S.use(id); ui.draw(); } }] } : null,
   };
-  Object.assign(P, staffPages(ui), mailPages(ui), sellPages(ui), shopPages(ui), hubPages(ui, link, go, { dots, level, week, carStep }));
+  Object.assign(P, teamPages(ui), staffPages(ui), mailPages(ui), sellPages(ui), shopPages(ui), hubPages(ui, link, go, { dots, level, week, carStep }));
   for (const k in P) if (!P[k]) delete P[k]; return P;
 }
 /** Prepara el coche que se enseña y el borrador al entrar en una página. Devuelve la página a la que de verdad se va. */

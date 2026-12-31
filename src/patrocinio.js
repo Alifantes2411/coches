@@ -1,5 +1,5 @@
 // Los patrocinadores del modo carrera: marcas con su carácter, la negociación por turnos y el contrato, con su objetivo y lo contentas que están contigo. Sin dependencias gráficas.
-import * as M from './mundo.js'; import * as C0 from './carrera.js'; import { FAME } from './fama.js'; import { stockLook, styleOf } from './aspecto.js'; import { perk } from './plantilla.js'; import { worth } from './personal.js'; import { BRANDS, MAX, NAMES, SPOTS, ZONES, adsOf, freeSpot, plays } from './patros.js'; import { LOGOS } from './logos.js';
+import * as M from './mundo.js'; import * as C0 from './carrera.js'; import { FAME } from './fama.js'; import { stockLook, styleOf } from './aspecto.js'; import { perk } from './plantilla.js'; import { worth } from './personal.js'; import { BRANDS, MAX, NAMES, SPOTS, ZONES, adsOf, freeSpot, plays } from './patros.js'; import { LOGOS } from './logos.js'; import * as ESC from './escuderias.js';
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), hash = (a, b) => { let t = Math.imul(a | 0, 0x9E3779B1) ^ Math.imul((b | 0) + 0x6D2B79F5, 0x85EBCA77); t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 2 ** 32; }, r5 = v => Math.max(0, Math.round(v / 5) * 5), many = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 export { BRANDS, NAMES, SPOTS, ZONES, plays }; export const WEEKS = [8, 12, 16];
 const RATE = { P: 1, T: 1.55, X: 2.1 }, SHARE = [1, 1, .7, .54, .42, .33, .27, .23]; // cuanto más alta la categoría, más pagan; y cuantas más pegatinas llevas ya, menos paga la siguiente marca
@@ -17,14 +17,14 @@ export function nextSlot(C, n = capOf(C)) { const q = STEPS[n - 2]; return q ? {
 
 // ---------- lo que se ve en el coche ----------
 /** Mueve la pegatina de `name` al sitio de al lado (`d`); si ya hay otra allí, se cambian. */
-export function shift(C, name, d) { const q = C.deals.find(e => e.name === name); if (!q) return false; const z = SPOTS[(SPOTS.indexOf(q.zone) + d + SPOTS.length) % SPOTS.length], o = C.deals.find(e => e.zone === z); if (o) o.zone = q.zone; q.zone = z; return true; }
+export function shift(C, name, d) { const own = ESC.pegas(C).findIndex(e => e.name === name); if (own >= 0 && !C.deals.some(e => e.name === name)) return ESC.mueve(C, own, d); const q = C.deals.find(e => e.name === name); if (!q) return false; const z = SPOTS[(SPOTS.indexOf(q.zone) + d + SPOTS.length) % SPOTS.length], was = q.zone; ESC.cambiaSitio(C, z, was); q.zone = z; return true; }
 /** Viste el coche con el vinilo de un patrocinador, o con el tuyo si `name` está vacío. */
-export function wear(C, name) { if (name && !C.deals.some(d => d.name === name)) return false; C.livery = name || ''; return true; }
+export function wear(C, name) { if (name === ESC.VINILO) return ESC.vinilo(C, true); if (name && !C.deals.some(d => d.name === name)) return false; C.livery = name || ''; ESC.vinilo(C, false); return true; }
 const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
 /** El vinilo de una marca: el dibujo y los colores los pone ella. */
 export function liveryOf(name) { const { bg, ink, ac } = LOGOS[name], light = parseInt(bg.slice(3, 5), 16) > 150; return { wrap: BRANDS[name].wrap, fondo: bg, c1: ac, c2: ink, c3: mix(bg, light ? '#101418' : '#ffffff', light ? .55 : .28), c4: ink }; }
 /** El aspecto de un coche tuyo tal como corre: con las pegatinas de tus patrocinadores y, si lo has elegido, el vinilo de uno. `own`: con tu vinilo, para verlo en el taller. */
-export function dress(C, L, own) { const ads = adsOf(C.deals || []); if (!ads) return L?.ads ? { ...L, ads: undefined } : L; const out = { ...(L || stockLook()), ads }; if (C.livery && !own) { Object.assign(out, liveryOf(C.livery)); if (out.kit === 'color') { out.kit = 'propio'; out.ck = out.fondo; } } return out; }
+export function dress(C, L, own) { const t = ESC.mia(C), ads = [adsOf([...(C.deals || []), ...ESC.pegas(C)]), t && `escudo:${ESC.clave(t.l)}`].filter(Boolean).join('|'), col = !own && !C.livery && ESC.mio(C)?.v && ESC.colores(ESC.mia(C).l); if (!ads) return L?.ads ? { ...L, ads: undefined } : L; const out = { ...(L || stockLook()), ads }; if (col) { Object.assign(out, { wrap: out.wrap && out.wrap !== 'nada' ? out.wrap : ESC.DIBUJO, fondo: col.fondo, c1: col.segundo, c2: col.detalle, c3: col.tinta, c4: col.detalle }); if (out.kit === 'color') { out.kit = 'propio'; out.ck = col.fondo; } } if (C.livery && !own) { Object.assign(out, liveryOf(C.livery)); if (out.kit === 'color') { out.kit = 'propio'; out.ck = out.fondo; } } return out; }
 
 // ---------- objetivos ----------
 /** Lo que pide cada uno. `text(n)`: cómo se dice; `top`: es un máximo que no hay que pasar; `now`: se mira en el momento en vez de ir sumando. */
@@ -85,13 +85,13 @@ const MARK_NAME = { s: 'habilidad', reg: 'regularidad', lim: 'limpieza', pel: 'p
 export function terms(C, name, m = { pay: 1, win: 1, bonus: 1, weeks: 8, lv: 0, acts: 0 }, k) { const B = BRANDS[name], u = (34 + C.fame * 1.05) * (RATE[C.cat] + RATE[B.cat]) / 2 * shareOf(C.deals.length) * C0.tiron(C), goal = k || B.goals[0]; return { ...m, name, pay: r5(u * B.mix[0] * m.pay), win: r5(u * .95 * B.mix[1] * m.win), bonus: r5(u * 2.6 * B.mix[2] * m.bonus * m.weeks / 8), goal: { k: goal, n: goalFor(C, goal, m.weeks, m.lv) }, m }; }
 function offer(C, name, old = false) { const s = C0.absOf(C) * 13 + NAMES.indexOf(name), G = BRANDS[name].goals, k = G[Math.floor(hash(s, 5) * G.length)], w = name === 'Seguros La Calma' || old ? 12 : 8, t = terms(C, name, { pay: old ? 1.1 : 1, win: 1, bonus: 1, weeks: w, lv: 0, acts: 0 }, k); return { name, k, m: t.m, old, sat: 0 }; }
 /** Marcas que te reciben: de tu categoría o de las de abajo, con fama de sobra, sin contrato contigo y sin enfado. */
-export const open = C => NAMES.filter(n => plays(n, C.cat) && BRANDS[n].fame <= C.fame && !C.deals.some(d => d.name === n) && !((C.brands[n]?.no || 0) > C0.absOf(C)));
+export const open = C => NAMES.filter(n => plays(n, C.cat) && BRANDS[n].fame <= C.fame && !C.deals.some(d => d.name === n) && !ESC.pegas(C).some(d => d.name === n) && !((C.brands[n]?.no || 0) > C0.absOf(C)));
 /** Sales a llamar puertas: hasta tres marcas distintas quieren hablar. Las mismas para una semana y una fama. */
 export function pitch(C) { const s = C0.absOf(C) * 7 + C.acts, L = open(C); return L.map((n, i) => [n, hash(s, i * 31 + NAMES.indexOf(n)) - fit(C, n).v * .3 - BRANDS[n].fame / 90]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(e => offer(C, e[0])); }
 /** ¿Cabe esta oferta? Quien ya estaba contigo puede renovar aunque hayas perdido huecos. */
 export const roomFor = (C, o) => C.deals.length < (o?.old ? MAX : capOf(C));
 /** Firma: con lo negociado (`t`, de `terms`) o, si no se dice, con la primera oferta. */
-export function sign(C, i, t) { const o = C.offers[i]; if (!o || !roomFor(C, o)) return false; const q = t || terms(C, o.name, o.m, o.k); C.deals.push({ name: o.name, weeks: q.weeks, of: q.weeks, pay: q.pay, win: q.win, bonus: q.bonus, goal: { ...q.goal }, at: 0, sat: 62, owe: q.acts || 0, zone: freeSpot(C.deals) }); C.offers.splice(i, 1); C.offers = C.offers.filter(q => roomFor(C, q)); return true; }
+export function sign(C, i, t) { const o = C.offers[i]; if (!o || !roomFor(C, o)) return false; const q = t || terms(C, o.name, o.m, o.k); C.deals.push({ name: o.name, weeks: q.weeks, of: q.weeks, pay: q.pay, win: q.win, bonus: q.bonus, goal: { ...q.goal }, at: 0, sat: 62, owe: q.acts || 0, zone: freeSpot([...C.deals, ...ESC.pegas(C)]) }); C.offers.splice(i, 1); C.offers = C.offers.filter(q => roomFor(C, q)); return true; }
 
 // ---------- la negociación ----------
 const SAY = {

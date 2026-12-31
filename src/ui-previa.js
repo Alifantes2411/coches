@@ -9,7 +9,7 @@ import { resetsText } from './reinicios.js';
 import { placeRow } from './ui-datos.js';
 import { peopleRow, wirePeople } from './ui-pilotos.js';
 import { strip, summary } from './ui-pasos.js';
-import { tipsRow } from './ui-equipo.js';
+import { insignia } from './ui-escuderia.js'; import { tipsRow } from './ui-equipo.js';
 import { wetNote } from './ui-hub.js';
 const cap = s => s[0].toUpperCase() + s.slice(1), $ = s => document.querySelector(s), W = CR.WORLD, num = v => v.toFixed(1).replace('.', ',');
 const table = (title, head, L) => `<table class="cuadro parrilla"><caption>${title}</caption><tr>${head.map(t => `<th>${t}</th>`).join('')}</tr>${L.map(([mine, ...r]) => `<tr${mine?.i ? ` data-p="${mine.i}"` : ''} class="${mine === true ? 'yo' : ''}">${r.map(t => `<td>${t}</td>`).join('')}</tr>`).join('')}</table>`;
@@ -47,7 +47,7 @@ export function report(ui) {
 /** Tabla al acabar la clasificación. */
 export function gridSheet(ui, T, best) {
   const s = T.ses, L = [...s.rivals.map(e => ({ p: e.p, t: e.times[0] })), { p: 0, t: best }].sort((a, b) => a.t - b.t), k = L.findIndex(e => !e.p) + 1, C = ui.o.cfg.career; $('#rtitle').textContent = k === 1 ? '¡Pole!' : `Sales el ${k}.º`; $('#r-rec').innerHTML = 'La clasificación ya está hecha: esta es la parrilla.'; $('#r-rec').classList.remove('nuevo');
-  $('#rtab').innerHTML = '<tr class="h"><td></td><td>Piloto</td><td>Coche</td><td>Mejor vuelta</td><td>Diferencia</td></tr>' + L.map((e, i) => `<tr class="${e.p ? '' : 'me'}"><td>${i + 1}</td><td>${flag(e.p ? e.p.n : C.pilot.nat)}${e.p ? W.nameOf(e.p) : `${C.pilot.first} ${C.pilot.last}`}</td><td>${ui.o.MODELS[e.p ? e.p.m : C.model].name}</td><td>${fmt(e.t)}</td><td>${i ? '+' + (e.t - L[0].t).toFixed(3) : ''}</td></tr>`).join('');
+  $('#rtab').innerHTML = '<tr class="h"><td></td><td>Piloto</td><td>Coche</td><td>Mejor vuelta</td><td>Diferencia</td></tr>' + L.map((e, i) => `<tr class="${e.p ? '' : 'me'}"><td>${i + 1}</td><td>${flag(e.p ? e.p.n : C.pilot.nat)}${e.p ? W.nameOf(e.p) : `${C.pilot.first} ${C.pilot.last}`}${insignia(C, e.p || CR.meIn(C))}</td><td>${ui.o.MODELS[e.p ? e.p.m : C.model].name}</td><td>${fmt(e.t)}</td><td>${i ? '+' + (e.t - L[0].t).toFixed(3) : ''}</td></tr>`).join('');
 }
 /** Aviso al dejar la carrera desde este menú. */
 export function quit(ui, T, stay, yes, no, cup) {
