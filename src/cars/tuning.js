@@ -162,14 +162,14 @@ const MAKE = {
   },
   arches: {
     rally(M, add) { MAKE.arches.anchas(M, add, 1.55); },
-    anchas(M, add, big = 1) {
+    anchas(M, add, big = 1, corte = null) { // `corte(k, e, out)`: otra sección, para las demás aletas
       const S = new Soup(), B = new Soup(); for (const A of M.T.spec.arch) {
         const e2 = 2 / (A.n || 2), pw = v => Math.sign(v) * Math.abs(v) ** e2, at = a => [A.x + A.rx * pw(Math.cos(a)), A.y + A.ry * pw(Math.sin(a))], Q = []; for (let i = 0; i <= 60; i++) { const a = -.36 + (PI + .72) * i / 60, [x, y] = at(a), q = v => Math.sign(v) * Math.abs(v) ** (2 - e2), nx = q(Math.cos(a)) / A.rx, ny = q(Math.sin(a)) / A.ry, l = Math.hypot(nx, ny), n = [nx / l, ny / l], lip = r => M.side.at(x + n[0] * r, y + n[1] * r), near = [.012, .022, .034].map(lip).filter(v => v !== null); let z = lip(.055); if (near.length) z = Math.max(z ?? -9, Math.max(...near) - .012); if (y < M.yS - .03 || z === null) continue;
           // con el capó a ras del paso de rueda, la aleta se estrecha para no doblarse sobre él
           let k = .098; while (k > .040 && (lip(k) ?? -9) < z - .045) k -= .004; Q.push({ x, y, n, z, a, k: k / .098 }); }
         for (let r = 0; r < 5; r++) for (let i = 1; i < Q.length - 1; i++) Q[i].z = (Q[i - 1].z + Q[i].z * 2 + Q[i + 1].z) / 4; for (let r = 0; r < 6; r++) { const K = Q.map(q => q.k); for (let i = 0; i < Q.length; i++) Q[i].k = Math.min(K[i], (K[Math.max(0, i - 1)] + K[i] + K[Math.min(K.length - 1, i + 1)]) / 3); } const out = (q, r) => (M.side.at(q.x + q.n[0] * r, q.y + q.n[1] * r) ?? q.z) - q.z;
-        sweep(S, Q.map(q => ({ p: [q.x, q.y, q.z], o: [0, 0, 1], u: [q.n[0], q.n[1], 0] })), (t, i) => { const e = .62 + .38 * ends(t, .10, .10), k = Q[i].k; return [[Math.max(-.06, Math.min(-.002, out(Q[i], .098 * k))) - .004, .098 * k], [Math.max(-.05, out(Q[i], .090 * k)) + .003, .090 * k], [(big > 1 ? .040 : .020) * e, .066 * k], [.036 * e * big, .036 * k], [.043 * e * big, .012], [.043 * e * big, .001], [.034 * e * big, -.004], [-.09, -.003]]; });
-        for (let i = 6; i < Q.length - 5; i += 7) { const q = Q[i], e = .62 + .38 * ends(i / (Q.length - 1), .10, .10), g = [q.x + q.n[0] * .055 * q.k, q.y + q.n[1] * .055 * q.k, q.z + (big > 1 ? .046 : .026) * e]; disc(B, g, .0085, .005, true); }
+        sweep(S, Q.map(q => ({ p: [q.x, q.y, q.z], o: [0, 0, 1], u: [q.n[0], q.n[1], 0] })), (t, i) => { const e = .62 + .38 * ends(t, .10, .10), k = Q[i].k; if (corte) return corte(k, e, r => out(Q[i], r)); return [[Math.max(-.06, Math.min(-.002, out(Q[i], .098 * k))) - .004, .098 * k], [Math.max(-.05, out(Q[i], .090 * k)) + .003, .090 * k], [(big > 1 ? .040 : .020) * e, .066 * k], [.036 * e * big, .036 * k], [.043 * e * big, .012], [.043 * e * big, .001], [.034 * e * big, -.004], [-.09, -.003]]; });
+        if (!corte) for (let i = 6; i < Q.length - 5; i += 7) { const q = Q[i], e = .62 + .38 * ends(i / (Q.length - 1), .10, .10), g = [q.x + q.n[0] * .055 * q.k, q.y + q.n[1] * .055 * q.k, q.z + (big > 1 ? .046 : .026) * e]; disc(B, g, .0085, .005, true); }
       } add(S.mirror(), 'kit', 0); add(B.mirror(), 'metal', 0); },
   },
 };

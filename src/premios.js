@@ -19,7 +19,7 @@ export function prizeOf(C) {
 /** Cómo viene ese coche: {color, build, look, hp}. El tuneado trae las piezas, el vinilo y los accesorios de un rival bien preparado de la categoría, con tu dorsal. */
 export function carOf(C, q) {
   const r = rnd(C, q.w, 2), i = 1 + Math.floor(r() * 9e4), v = 4 + Math.floor(r() * 2), num = C.pilot?.num || 0, color = some(M.PAINTS, r); if (!q.t) return { color, look: { ...stockLook(), num }, hp: C0.powerOf(q.id) };
-  const p = { i, m: q.id, k: q.k, v, d: num, c: color }, build = PARTS.cleanBuild(q.id, M.carOf(p).build), look = fitLook(q.id, { ...stockLook(), ...M.lookFor(p), ads: undefined }); for (let t; (t = roce(q.id, look, build));) look[t.slot] = LOOK[t.slot].list[0].id; return { color, build, look, hp: C0.powerOf(q.id, build) };
+  const p = { i, m: q.id, k: q.k, v, d: num, c: color }, build = PARTS.cleanBuild(q.id, M.carOf(p).build), look = fitLook(q.id, { ...stockLook(), ...M.lookFor(p), ads: undefined, rear: 'serie', roof: 'serie' }); for (let t; (t = roce(q.id, look, build));) look[t.slot] = LOOK[t.slot].list[0].id; return { color, build, look, hp: C0.powerOf(q.id, build) };
 }
 /** Las piezas y accesorios que lleva puestos: al ganarlo son tuyos. Las ruedas van aparte (almacen.js). */
 const partsOf = (id, { build, look }) => { const a = partIds(CARS[id]), b = partIds(CARS[id], build); return [...PARTS.ROWS.map(([s]) => s).filter(s => s !== 'tyres' && b[s] && a[s] !== b[s]).map(s => b[s]), ...SLOTS.filter(s => look[s] !== LOOK[s].list[0].id).map(s => `${s}:${look[s]}`)]; };
