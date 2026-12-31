@@ -292,7 +292,7 @@ Qué hay en cada archivo: [`MAPA.md`](MAPA.md), que se hace solo. Cómo se traba
 - `engine/`: motor de física en TypeScript, separado del render. Diseño, contratos y notas en [`engine/README.md`](engine/README.md).
 - `src/`: juego (Three.js, mando, menús, rivales). La conducción arcade está en `engine/physics/assists/arcade.ts` y sus ajustes en `src/conduccion.js`; `tools/huella-fisica.mjs` comprueba que un cambio en ella no toca la realista.
 - `src/feel/`: sensaciones al volante, en módulos sueltos que solo leen la física. Arquitectura, parámetros y rendimiento en [`src/feel/README.md`](src/feel/README.md).
-- `escritorio/`: el programa de Windows (Electron) y su instalador (NSIS). GitHub lo crea y lo prueba en un Windows real cuando cambia, actualización incluida. `guardado.cjs` escribe las partidas en su archivo. `actualizar.cjs` mira la última versión publicada en las «Releases» de `Alifantes2411/coches-descargas`, un repositorio público que solo tiene los instaladores.
+- `escritorio/`: el programa de Windows (Electron) y su instalador (NSIS). GitHub lo crea y lo prueba en un Windows real cuando cambia, actualización incluida. `guardado.cjs` escribe las partidas en su archivo. `actualizar.cjs` mira la última versión publicada en las «Releases» de `Alifantes2411/coches`, este mismo repositorio, que tiene que ser público para que funcione.
 - `tools/`: pruebas en navegador, simulaciones, capturas y preparación de las texturas.
 
 ```bash

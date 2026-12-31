@@ -1,6 +1,6 @@
 // Actualiza el programa desde las versiones publicadas en GitHub: mira cuál es la última, la baja, comprueba que es el archivo original y abre su instalador
 const fs = require('fs'), path = require('path'), { createHash } = require('crypto'), { spawn } = require('child_process');
-const REPO = 'Alifantes2411/coches-descargas', NOMBRE = 'Coches-Instalador.exe', VALE = /^(?:Coches|The-Last-Tenth-\d+\.\d+\.\d+)-Instalador\.exe$/, nums = v => String(v).replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+const REPO = 'Alifantes2411/coches', NOMBRE = 'Coches-Instalador.exe', VALE = /^(?:Coches|The-Last-Tenth-\d+\.\d+\.\d+)-Instalador\.exe$/, nums = v => String(v).replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
 /** ¿Es `a` posterior a `b`? Compara número a número: 1.10.0 es posterior a 1.9.0. */
 const posterior = (a, b) => { const A = nums(a), B = nums(b); for (let i = 0; i < 3; i++) if ((A[i] || 0) !== (B[i] || 0)) return (A[i] || 0) > (B[i] || 0); return false; };
 class Actualizador {
