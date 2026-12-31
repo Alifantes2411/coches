@@ -29,7 +29,7 @@ function along(r: ReadonlyArray<readonly [number, number]>, t: number): number {
   const a = r[i]!, b = r[i + 1];
   return b ? lerp(a[1], b[1], clamp((t - a[0]) / (b[0] - a[0]), 0, 1)) : a[1];
 }
-const LINE_DRY = 72, COVER_TAU = 80, MELT_TAU = 210, LINE_CLEAR = 95; // s: en secarse la trazada, en cuajar una nevada fuerte, y en irse la nieve de la calzada y de la trazada cuando ya no cae
+const SOAK_LIVE = 26, LINE_DRY = 72, COVER_TAU = 80, MELT_TAU = 210, LINE_CLEAR = 95; // s: en empaparse la pista en una carrera de verdad, en secarse la trazada, en cuajar una nevada fuerte, y en irse la nieve de la calzada y de la trazada cuando ya no cae
 const near = (v: number, to: number, dt: number, tau: number): number => { const n = v + (to - v) * lowPass(dt, tau); return to < 0.02 && n < 0.02 ? 0 : n; }; // al final se seca del todo, no a medias para siempre
 
 export class Weather {
@@ -68,7 +68,7 @@ export class Weather {
       const l = on ? Math.min(0.85, 0.1 + 0.75 * f) : 0; this.lineCover = Math.min(this.cover, near(this.lineCover, l, dt, on && this.lineCover < l ? t * 1.25 : LINE_CLEAR));
       this.wet = near(this.wet, this.cover > 0.05 ? spec.wet : 0, dt, DRY_TAU); this.lineWet = near(this.lineWet, this.lineCover > 0.05 ? spec.wet : 0, dt, LINE_DRY); return; // la que se derrite deja agua
     }
-    const target = rain > 0.02 ? Math.min(1, rain * 1.25) : 0, tau = SOAK_TAU / Math.max(0.3, rain);
+    const target = rain > 0.02 ? Math.min(1, rain * 1.25) : 0, tau = SOAK_LIVE / Math.max(0.3, rain);
     this.wet = near(this.wet, target, dt, target > this.wet ? tau : DRY_TAU); this.lineWet = Math.min(this.wet, near(this.lineWet, target * 0.94, dt, target * 0.94 > this.lineWet ? tau : LINE_DRY));
   }
   private apply(): void {

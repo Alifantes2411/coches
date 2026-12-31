@@ -19,10 +19,10 @@ export function cielo(id, { seed = 1, secs = 300, guion } = {}) {
   const base = WEATHER[id] || WEATHER.despejado, G = GUION[id]; if (!G) return base; const r = dado(seed), u = (a, b) => a + (b - a) * r(); let q = r(), k = G[0][0]; for (const [n, p] of G) { k = n; if ((q -= p) < 0) break; } if (G.some(g => g[0] === guion)) k = guion;
   const T = Math.max(150, secs), ramp = cap(T * .08, 18, 45), at = L => { const O = [[0, L[0][1]]]; for (const [t, v] of L.slice(1)) O.push([Math.max(O.at(-1)[0] + 1, t), v]); return O; }, out = { ...base, live: true, guion: k, secs: T };
   if (id === 'cambiante') {
-    const a = u(.14, .34) * T, f = u(.5, .95);
+    const a = u(.12, .27) * T, f = u(.55, .95);
     if (k === 'llega') out.rain = at([[0, 0], [a, 0], [a + ramp, f], [T * .8, f * u(.6, 1)]]); else if (k === 'amago') out.rain = at([[0, 0], [a, 0], [a + 12, .05], [a + 40, .05], [a + 55, 0]]);
     else if (k === 'chubasco') { const b = a + u(.18, .28) * T; out.rain = at([[0, 0], [a, 0], [a + ramp * .7, f], [b, f], [b + ramp, 0]]); }
-    else { const b = u(.10, .30) * T; out.wet = .72; out.rain = at([[0, f * .8], [b, f * .8], [b + ramp, 0]]); }
+    else { const b = u(.10, .30) * T; out.wet = .8; out.rain = at([[0, f * .8], [b, f * .8], [b + ramp, 0]]); }
   } else if (id === 'lluvia') {
     const b = u(.28, .5) * T; out.rain = k === 'sigue' ? at([[0, .6], [T * .3, u(.42, .75)], [T * .6, u(.42, .75)], [T, .6]]) : k === 'escampa' ? at([[0, .6], [b, .55], [b + ramp, 0]]) : at([[0, .5], [b, .5], [b + ramp, u(.9, 1)], [T, .85]]);
   } else if (id === 'tormenta') { const b = u(.4, .65) * T; out.rain = k === 'oleadas' ? at([[0, 1], [T * .25, .7], [T * .45, 1], [T * .7, .75], [T, 1]]) : at([[0, 1], [b, .95], [b + ramp, .35]]); }
@@ -35,7 +35,7 @@ export function cielo(id, { seed = 1, secs = 300, guion } = {}) {
 /** El tiempo de una carrera, listo para correr. */
 export const hazCielo = spec => new Weather(spec, materials, SOAKED);
 /** Cómo está el suelo por donde se rueda: seco, mojado o nieve. */
-export const suelo = w => w.lineCover > .34 ? 'nieve' : w.lineWet > .36 ? 'mojado' : 'seco';
+export const suelo = w => w.lineCover > .34 ? 'nieve' : w.lineWet > .30 ? 'mojado' : 'seco';
 export const SUELO = { seco: 'Pista seca', mojado: 'Pista mojada', nieve: 'Pista nevada' };
 /** Cómo se dice lo que cae: [nombre, icono]. */
 export const cae = (w, spec) => spec.snow ? w.fall > .05 ? ['Nieva', 'nieve'] : ['No nieva', 'viento'] : w.rain > .8 ? ['Tormenta', 'tormenta'] : w.rain > .08 ? ['Llueve', 'lluvia'] : ['Seco', spec.live ? 'cambiante' : 'despejado'];
