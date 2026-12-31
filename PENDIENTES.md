@@ -65,6 +65,11 @@ Estado: ⬜ por hacer · 🔧 en marcha · 🧪 programado y probado, sale en la
 | 58 | Todas las carreras de la semana se disputan, y récords más difíciles según la dificultad | medio | ✅ 1.19.1 |
 | 59 | Rueda reventada a boxes o abandono, accidentes al pisar piezas sueltas, aceite con rodadas y arena, y ambulancia, asistencia y mecánicos en cada avería | complejo | ✅ 1.19.3 |
 | 60 | Dos utilitarios deportivos nuevos, de 95 y 89 CV, que llegan a 280 y 365 | medio | ✅ 1.19.3 |
+| 61 | Calidad que se ajusta sola y nada que se prepare en plena carrera | complejo | ✅ 1.20.1 |
+| 62 | Moto sanitaria y grúa pequeña donde no cabe la ambulancia | medio | ✅ 1.20.1 |
+| 63 | Rivales con menos golpes y salidas, y cada carácter con su forma de correr | complejo | ✅ 1.20.1 |
+| 64 | Dinero del modo carrera equilibrado, también para los rivales | complejo | ✅ 1.20.1 |
+| 65 | Caras más variadas, pelo más natural y mecánicos con cara propia | complejo | ✅ 1.20.1 |
 | 3D-1 | Piloto de 3 coches rehechos en Blender: el doble de polígonos o más, texturas de verdad, puertas, capó y portón que se abren, y deformación según el golpe | modelos 3D | ✅ 1.17.0 |
 | 3D-2 | Los otros 125 coches, en lotes y con registro de errores. Los 128 ocupan 117 MB; el tope eran 400 | modelos 3D | ✅ 1.17.0 |
 | 3D-3 | Meter los coches nuevos y su destrucción en el juego | modelos 3D | ✅ 1.17.0 |

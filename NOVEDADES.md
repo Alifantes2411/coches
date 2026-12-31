@@ -1,5 +1,43 @@
 # Novedades
 
+## 1.20.1
+
+**Sin tirones**
+- **La calidad se ajusta sola.** En la primera carrera el juego cronometra tu equipo detrás de la pantalla de carga y elige la mejor imagen que va fluida. Lo recuerda para la próxima vez. Corriendo solo baja si hace falta, y de una vez; entre carreras, si sobra tarjeta gráfica, prueba a subir.
+- **Nada se prepara tarde.** Antes de la salida se deja listo todo lo que puede aparecer: humo, gente, conos, retrovisores y sombras. Antes había parones la primera vez que salía cada cosa; el más largo, al pasar a la cámara interior.
+- Está en «Imagen», con la calidad en Automática. Si prefieres una fija, se elige ahí como siempre.
+
+**Asistencia en calles estrechas**
+- Donde no cabe la ambulancia, o solo cabe lejos, acude una **moto sanitaria**. Donde no cabe la furgoneta, una **grúa pequeña** con su brazo.
+
+**Rivales en pista**
+- **Muchos menos golpes tontos.** Desde la segunda vuelta, los rivales miran dónde va a estar el de al lado, no se cruzan delante de quien llega más rápido y no embisten por detrás. En normal se dan unas cinco veces menos golpes, y en difícil menos de la mitad.
+- **Casi no se salen en difícil.** Llegaban pasados al centro de las curvas; ahora frenan cuando toca. De unos 38 segundos fuera por carrera, entre todos, a unos 5.
+- **Se adelantan más de verdad**, sin esperar a que el otro falle, y el pelotón va más junto. La salida sigue igual de movida.
+- **Cada carácter conduce distinto.** El agresivo y el temerario se tiran por dentro en las frenadas; el fino y el calculador guardan distancia y esperan, y el calculador ataca en la última vuelta.
+- **Quien vuelve a la pista deja pasar** antes de meterse en la trazada, y en tierra entran mejor a boxes.
+- El ganador tarda casi lo mismo que antes: la dificultad no cambia.
+
+**Caras más variadas**
+- **Muchos más pilotos distintos.** 25 rasgos nuevos de cara (forma, nariz, boca, orejas, párpados, mandíbula, hoyuelos), 18 peinados, 7 barbas, 6 cejas, 6 marcas, sombra de barba, raya, volumen, mechas y pendientes. Los rivales ya no salen casi iguales: cada uno lleva además algún rasgo que lo distingue.
+- Todo eso se puede elegir también en «Tu piloto». Tu cara de una partida anterior no cambia; las de los rivales sí se renuevan esta vez.
+- **Pelo más natural.** Sigue la forma de la cabeza, cae por los hombros, se separa en mechones y marca bien la raya. Las barbas son más finas y ya no asoman puntos por la boca ni las mejillas.
+- **Mecánicos con cara.** En boxes ya no llevan capucha. Cada persona que contratas tiene siempre su propia cara, trabaja siempre en el mismo sitio de la parada y conserva la cara aunque cambie de equipo. Los rivales también llevan a su gente.
+- **Foto en las fichas del equipo**, tanto de tus empleados como de quien busca trabajo.
+- Arreglado: el del extintor se metía en el sitio del que cambia la rueda.
+
+**Dinero del modo carrera, equilibrado**
+- Crecer cuesta más, sobre todo en Élite: quien ganaba casi siempre ingresaba unos 300.000 € al año y ahora, unos 150.000.
+- **Apuestas:** el tope baja a 500 € en Turismos y a 1.500 € en Élite. En Amateur sigue en 250 €.
+- **Patrocinadores:** en Turismos y Élite pagan algo menos, y cada marca de más suma menos. El premio por ganar se cobra entero en los torneos que puntúan y un tercio en las demás carreras; el contrato lo dice. Los contratos ya firmados mantienen lo que pagan cada semana.
+- **Coches de premio:** se revenden por menos. Los que ya tenías ganados valen lo mismo que antes.
+- **Equipo:** los maestros y las leyendas cobran más.
+- **Para quien empieza:** del sexto puesto hacia abajo se cobra algo más en las carreras sueltas y en los torneos de la semana.
+- **Rivales:** tienen los mismos topes de apuesta, los mismos sueldos y la misma reventa. Ya no amontonan dinero con los años: a quien le sobra, lo gasta en su equipo.
+- Arreglado: al cambiar entre marcas reales e inventadas podía quedar una noticia con un coche del otro catálogo.
+- **Dominar Amateur sin subir ya no hace rico:** desde el séptimo torneo de nivel 1 ganado en un año, las carreras sueltas, la eliminación, los torneos de la semana y los contratos nuevos con marcas pagan cada vez menos, hasta la mitad. Los torneos que puntúan pagan igual, y al subir a Turismos se vuelve a cobrar todo. Lo avisa el correo, y a los rivales les pasa lo mismo con sus premios.
+- Arreglado: la eliminación decía «ocho coches» y son doce.
+
 ## 1.20.0
 
 **Caras, cascos y ropa**
