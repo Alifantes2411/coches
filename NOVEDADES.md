@@ -1,5 +1,26 @@
 # Novedades
 
+## Sin publicar: la pista (rama `pista`)
+
+**Conducción**
+- El peso se nota: al frenar agarran más las ruedas de delante, y si sueltas gas de golpe en plena curva la trasera se va. Las gomas frías agarran poco y las gastadas patinan.
+- La vibración es distinta para un bordillo, la grava, un bloqueo o un golpe. Las ayudas se suben y se bajan.
+
+**Tiempo**
+- Gomas de lluvia desde la salida y en boxes. Días que rompen a llover, escampan o traen chubascos, con previsión. Niebla, viento y calor cambian lo que se ve o lo que agarra.
+
+**Carrera**
+- Banderas amarillas, coche de seguridad y comisarios que sancionan a todos. Ingeniero por radio.
+- Clasificación con tráfico, rebufo y gomas blandas. Duración «Resistencia»: de día a noche, con dos paradas.
+- Los rivales hacen todo lo anterior. En mojado frenan antes y se nota quién es bueno.
+
+**Roturas y taller**
+- Lunas, faros, pilotos y retrovisores se rompen donde toca el golpe. Prueba de taller «Sacar bollos».
+
+**Fotos y repeticiones**
+- «Modo foto» en la pausa: girar, acercar, otro coche, color, luz y fondo borroso.
+- «Ver las mejores jugadas» al acabar: hasta cinco, con cámaras de televisión y cámara lenta.
+
 ## 1.20.1
 
 **Sin tirones**
