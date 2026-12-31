@@ -31,6 +31,7 @@ export interface SurfaceMaterial {
   wet: number; // 0 seco .. 1 empapado: manda en lo que pierde cada goma y en lo que se enfría
   air: number; // °C del aire
   snow: number; // 0 limpio .. 1 cubierto de nieve: cualquier firme se porta como uno suelto
+  rail?: SurfaceMaterial[]; // el mismo firme cada vez más cerca de la trazada, que se seca y se limpia antes: lo rellena el clima
 }
 
 /** Resultado de consultar el suelo bajo un punto. Lo rellena quien implemente `GroundQuery`. */
@@ -40,6 +41,7 @@ export interface GroundSample {
   surface: number; // índice en la tabla de materiales
   water: number; // mm de agua encharcada
   oil: number; // 0 limpio .. 1 aceite recién derramado
+  rail?: number; // 0 fuera de la trazada .. 3 de lleno en ella: qué entrada de `rail` del firme toca
   hint: number; // índice opaco para acelerar la siguiente consulta
 }
 export interface GroundQuery {
@@ -48,6 +50,7 @@ export interface GroundQuery {
 }
 
 export interface TyreParams {
+  id?: string; // qué goma del catálogo es, si sale de él
   muX: number; muY: number; // coeficiente máximo a la carga nominal
   loadSensitivity: number; // caída de μ por cada múltiplo de carga nominal
   nominalLoad: number; // N

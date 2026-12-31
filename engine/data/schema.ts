@@ -44,6 +44,9 @@ export interface WeatherSpec {
   wind: number; heading: number; gust: number; // m/s, rad hacia donde sopla, rachas 0..1
   fog: number; cloud: number; // solo aspecto, 0..1
   snow?: number; // nieve en el suelo y cayendo, 0..1
+  live?: boolean; // el suelo cambia de verdad en carrera: se moja, se seca, se cubre y se limpia, y la trazada antes que lo demás
+  fall?: [number, number][]; // segundos de carrera y nieve que cae, 0..1
+  cover?: number; // nieve en la calzada al empezar, 0..1
 }
 /** `monte`: bajo una colina; `galeria`: abierto por un lado, contra los aludes; `madera`: puente cubierto de tablas. */
 export type TunnelKind = 'monte' | 'galeria' | 'madera';

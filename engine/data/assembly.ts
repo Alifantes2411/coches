@@ -119,7 +119,7 @@ export function assemble(c: CarData, build: Build = {}): VehicleParams {
   const sprung = mass - 2 * (c.front.unsprungMass + c.rear.unsprungMass), box = (a: number, b: number, k: number): number => k * mass * (a * a + b * b) / 12;
   const engine = engineSpec(c, set), a = set.engine, lag = set.turbo, si = (p: Points): Curve => new Curve(p.map(([r, t]) => [r * RPM_TO_RAD, t] as const));
   const response = (lag.throttleResponseTime ?? a.throttleResponseTime) * (set.airFilter.responseFactor ?? 1) * (set.ecu.responseFactor ?? 1);
-  const tyre = toTyre(set.tyres, c.mass * GRAVITY / 4 * K.tyreLoadMargin); // el tamaño lo pone el peso de fábrica: aligerar da agarre
+  const tyre: TyreParams = { ...toTyre(set.tyres, c.mass * GRAVITY / 4 * K.tyreLoadMargin), id: partIds(c, build).tyres }; // el tamaño lo pone el peso de fábrica: aligerar da agarre
   const g = set.gearbox, diff = set.differential, driven = adjust.preloadNm ? { ...diff.driven, preload: adjust.preloadNm.value } : diff.driven;
   const b = set.brakes, bias = adjust.frontBias?.value ?? c.brakes.frontBias, front = b.forceFactor * bias, rear = b.forceFactor * (1 - bias) * b.rearForceFactor;
   return {

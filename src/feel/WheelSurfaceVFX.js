@@ -29,7 +29,7 @@ export class WheelSurfaceVFX {
   }
   wheel(dt, h, id, i, V, B) {
     const { fx, t } = this, g = h.sim.contacts[i], q = h.sim.hub[i], x = B.position.x + q.x, z = B.position.z + q.z, y = g.height, sf = h.surface[i], slip = h.slip[i], lock = h.lock4[i], spin = h.spin4[i], press = clamp(h.weight[i], 0, 1.6), go = clamp(h.speed / 4, 0, 1), alive = Math.max(go, spin);
-    let rate = 0, dense = 0, size = 1, kind = PUFF.rubber; const wet = h.wet, snow = h.weather?.spec.snow || 0, pool = snow ? .55 * snow : clamp(h.water[i] / 2.2, 0, 1), fast = clamp(h.speed / 26, 0, 1);
+    let rate = 0, dense = 0, size = 1, kind = PUFF.rubber; const wet = h.wet, snow = h.weather?.spec.snow ? sf < 2 ? h.weather.lineCover ?? h.weather.spec.snow : h.weather.spec.snow : 0, pool = snow ? .55 * snow : clamp(h.water[i] / 2.2, 0, 1), fast = clamp(h.speed / 26, 0, 1);
     if (sf < 2 && wet > .12) {
       // mojado: ni humo ni goma; cortina de agua que crece con la velocidad, y un golpe al pisar un charco
       fx.skid(id, x, y + .012, z, 0, 0, .1, 0, MARK.rubber); kind = PUFF.spray; const k = press < .06 ? 0 : clamp(wet * fast * fast * 1.1 + pool * Math.min(1, fast * 1.8), 0, 1.3); if (k > .05) { rate = (i > 1 ? 34 : 18) * k + 40 * pool * fast; dense = clamp((.07 + .13 * k + .14 * pool) * t.dust, 0, .5); size = .7 + .75 * k + .5 * pool; }

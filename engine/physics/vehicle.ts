@@ -271,7 +271,7 @@ export class Vehicle {
   private solveTyres(dt: number, ground: GroundQuery): void {
     const { body, dir, side, t0: r, t1: v } = this, heave = this.arcade ? 0 : this.rearToe(dt);
     for (let i = 0; i < 4; i++) {
-      const g = this.contacts[i], c = this.corners[i], a = this.axle(i), n = g.normal, surf = ground.materials[g.surface], F = this.force[i];
+      const g = this.contacts[i], c = this.corners[i], a = this.axle(i), n = g.normal, base = ground.materials[g.surface], surf = g.rail ? base.rail?.[g.rail - 1] ?? base : base, F = this.force[i];
       const angle = i < 2 ? this.steerAngles[i] : this.damage.toe[i] + sign0(i) * heave, radius = a.wheelRadius - Math.max(0, c.tyreDeflection);
       set(dir, 0, 0, 0); addScaled(dir, body.fwd, Math.cos(angle)); addScaled(dir, body.right, Math.sin(angle));
       addScaled(dir, n, -dot(dir, n)); normalize(dir); cross(side, dir, n);

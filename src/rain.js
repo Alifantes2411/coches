@@ -18,7 +18,7 @@ export class Rain {
   light(haze) { this.haze = haze; const s = this.w?.spec.snow; this.u.tint.value.setRGB(...haze.map(v => s ? v * 1.7 + .30 : v * 1.5 + .05), THREE.LinearSRGBColorSpace); }
   /** `inside`: vista interior; las gotas no entran en el habitáculo. */
   update(dt, cam, inside) {
-    const w = this.w, sn = w?.spec.snow || 0, k = w ? w.rain || sn : 0, fall = sn ? 1.5 : FALL; this.m.visible = k > .02; const P = cam.position; if (!this.m.visible) { this.last.copy(P); this.fresh = true; return; }
+    const w = this.w, sn = w?.spec.snow || 0, k = w ? sn ? w.fall ?? sn : w.rain : 0, fall = sn ? 1.5 : FALL; this.m.visible = k > .02; const P = cam.position; if (!this.m.visible) { this.last.copy(P); this.fresh = true; return; }
     if (this.fresh || dt <= 0) this.cv.set(0, 0, 0); else { const f = 1 - Math.exp(-dt * 12); this.cv.x += ((P.x - this.last.x) / dt - this.cv.x) * f; this.cv.y += ((P.y - this.last.y) / dt - this.cv.y) * f; this.cv.z += ((P.z - this.last.z) / dt - this.cv.z) * f; if (this.cv.lengthSq() > 8100) this.cv.setLength(90); } this.fresh = false; this.last.copy(P);
     const o = this.u.off.value, wx = w.wind.x * .8, wz = w.wind.z * .8; o.x = (o.x + wx * dt) % BOX.x; o.y = (o.y - fall * dt) % BOX.y; o.z = (o.z + wz * dt) % BOX.z; this.u.vel.value.set(wx - this.cv.x, -fall - this.cv.y, wz - this.cv.z); this.u.near.value = inside ? 2.2 : .8; this.g.instanceCount = Math.min(this.top, Math.ceil(this.top * k));
   }
