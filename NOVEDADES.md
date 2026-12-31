@@ -1,5 +1,43 @@
 # Novedades
 
+## 1.22.0
+
+Escuderías con las que firmar, mucho más tuning y caras más reales. Tus partidas de antes se abren igual.
+
+**Escuderías**
+- **56 escuderías distintas en cada partida**, con su nombre, su logotipo, sus colores, su jefe, su fama y su historia. Cada una lleva cinco pilotos. Los que nadie ficha quedan libres.
+- **Te fichan, si te quieren.** Llegan ofertas por correo o por teléfono, y también puedes pedir plaza tú. Miran tu coche, tus resultados en los torneos oficiales y tu prestigio, y te dicen qué te falta. El coche siempre lo pones tú.
+- **El contrato se negocia** cara a cara: sueldo, parte del reparto, prima, duración y objetivo, con cuatro argumentos y la paciencia del jefe en contra.
+- **Campeonato de escuderías** en cada categoría, con los puntos de los cinco. Hay clasificación general con la escudería de cada piloto, otra de escuderías y otra entre los cinco compañeros.
+- **Dinero:** un sueldo pequeño cada mes, sobre todo en Amateur, y un reparto a final de año según cómo quede la escudería y lo que aportes tú.
+- **Dos patrocinadores más**, los de la escudería, que van cambiando. Sus pegatinas se suman a las tuyas y eliges entre diez sitios. También puedes llevar sus colores.
+- **Los rivales juegan a lo mismo:** cobran, renuevan, los despiden, dicen que no y cambian de escudería al acabar el año.
+
+**Mucho más tuning: 54 piezas nuevas**
+- **13 alerones** (había 21): labio dentado, partido y con cuernos, visera con ventanas, en flecha, de orillas, aletas en uve, puente de dos pisos, de persiana, ala de gaviota, doble ranura, triplano y el de subida de montaña.
+- **10 faldones** (había 16): lama de sierra, de tres pisos, de tiburón, de tres bocas, lama de canto alto, con tubo a la vista, de persiana, con costillas, de turismos y ondulado.
+- **6 delanteras y 6 traseras**, **5 capós**, **3 piezas de techo**, **3 juegos de faros** y **2 aletas**: perfil fino y de bloque.
+- **6 embellecedores de rueda**: fino, negro de todocamino, de dos pasos, metálico, con salidas de aire y atornillado. Rodean la rueda y, si llevas faldón, bajan hasta él y se unen.
+- **Los faldones ya no acaban en un corte recto junto a la rueda.** Se afinan y terminan en una moldura que sube por el paso de rueda. También los de antes, menos los estribos de tubo. Las aletas anchas también se unen al faldón.
+- **Los alerones, los faldones y los embellecedores están modelados en Blender**, con sus tornillos, soportes, bocas y tapas caladas.
+- Cada una se hace a la medida de cada coche. La que no encaja bien en uno no se vende para él.
+- **No corren más que las de antes.** Para cada pieza nueva ya había otra con las mismas cifras o mejores y al mismo precio o menos: se eligen por gusto.
+- **Los rivales también las llevan**, y ahora montan además traseras, piezas de techo y todas las aletas y embellecedores. En las carreras sueltas ya no salen siempre los mismos alerones.
+- Los coches de rivales de una partida empezada cambian de aspecto esta vez. El tuyo no.
+
+**Caras más reales**
+- **La piel es piel.** Poros y rayitas finas de cerca, tonos repartidos como en una persona (mejillas y nariz más rojas, frente más clara, ojeras), y el borde de las sombras tira a cálido. Se acabó el aspecto de cera.
+- **Ojos con vida.** Parpadean, cada uno a su ritmo, y mueven la mirada. El iris tiene fondo, el blanco ya no es de porcelana y los párpados tienen su filo húmedo.
+- **Pestañas.** Estaban hechas, pero por un fallo nunca se llegaban a dibujar. Ahora se ven, en ellos más cortas.
+- **Labios** con sus rayitas, cada una por su lado, y sin borde de pegatina.
+- **Barbas y bigotes pelo a pelo**, más finos, que rodean los labios sin caer sobre la boca. La barba de unos días se difumina en la mejilla.
+- **Cejas** sin picos, que empiezan poco a poco.
+- **La edad se nota.** Las arrugas ya no son líneas dibujadas: se cortan, cambian de grosor y se marcan más con los años.
+- **Menos caricaturas.** Los rasgos muy exagerados se quedan en lo que se ve por la calle. Tu piloto y los rivales se siguen reconociendo.
+- **Cuellos de la ropa** con el borde limpio: de cerca salían con dientes de sierra.
+
+En las partidas guardadas cada cara es la misma, con el aspecto nuevo.
+
 ## 1.21.0
 
 La carrera se vive más, dentro y fuera de la pista. Tus partidas de antes se abren igual.
@@ -59,15 +97,6 @@ La carrera se vive más, dentro y fuera de la pista. Tus partidas de antes se ab
 La conducción, las carreras y los rivales no cambian respecto a la 1.20.1.
 
 ## 1.20.1
-
-**Escuderías**
-- **56 escuderías distintas en cada partida**, con su nombre, su logotipo, sus colores, su jefe, su fama y su historia. Cada una lleva cinco pilotos. Los que nadie ficha quedan libres.
-- **Te fichan, si te quieren.** Llegan ofertas por correo o por teléfono, y también puedes pedir plaza tú. Miran tu coche, tus resultados en los torneos oficiales y tu prestigio, y te dicen qué te falta. El coche siempre lo pones tú.
-- **El contrato se negocia** cara a cara: sueldo, parte del reparto, prima, duración y objetivo, con cuatro argumentos y la paciencia del jefe en contra.
-- **Campeonato de escuderías** en cada categoría, con los puntos de los cinco. Hay clasificación general con la escudería de cada piloto, otra de escuderías y otra entre los cinco compañeros.
-- **Dinero:** un sueldo pequeño cada mes, sobre todo en Amateur, y un reparto a final de año según cómo quede la escudería y lo que aportes tú.
-- **Dos patrocinadores más**, los de la escudería, que van cambiando. Sus pegatinas se suman a las tuyas y eliges entre diez sitios. También puedes llevar sus colores.
-- **Los rivales juegan a lo mismo:** cobran, renuevan, los despiden, dicen que no y cambian de escudería al acabar el año.
 
 **Sin tirones**
 - **La calidad se ajusta sola.** En la primera carrera el juego cronometra tu equipo detrás de la pantalla de carga y elige la mejor imagen que va fluida. Lo recuerda para la próxima vez. Corriendo solo baja si hace falta, y de una vez; entre carreras, si sobra tarjeta gráfica, prueba a subir.
