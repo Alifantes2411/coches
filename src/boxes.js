@@ -65,7 +65,7 @@ export class Pits {
     const fuera = !Q.kerbside && P.phase === 'out' && s > Q.wall + 4 && s < Q.end && v.pr.lat * Q.side < Q.inner - 1.2; /* lo han recolocado en la pista: ya no está en boxes */ if (fuera || P.phase === 'out' && s >= Q.leave - 4 && s < Q.leave + 200) { c.pit = null; c.want = false; c.plan = null; if (c.ai) { c.ai.off = v.pr.lat; c.ai.mp = v.prog; c.ai.mt = R.t; c.ai.stuck = c.ai.rev = 0; } v.sim.absent = false; this.log.push({ c, k: 'sale' }); }
     if (!Q.kerbside && P.phase === 'in' && s > Q.wall + 5 && s < Q.end && v.pr.lat * Q.side < Q.inner - 1.2) { c.pit = null; v.sim.absent = false; return null; } // se ha pasado la entrada: sigue en la pista y lo intenta en la vuelta siguiente
     P.still = v.speed < .8 && tv > 1.5 ? (P.still || 0) + dt : 0; if (P.still > 2.5) { P.still = 0; const x = s + (s < Q.wall ? Q.wall + 4 - s : 5); v.place((v.pr.s + x - s) % this.T.len, lane(x) * Q.side, 6); } // clavado contra el muro: los mecánicos lo empujan hasta el carril
-    const e = tv - v.vx; return { throttle: clamp(.25 + e * .5, 0, 1) * (e > -.2 ? 1 : 0), brake: e < -.4 ? clamp(-e * .35, 0, 1) : 0, delta };
+    const e = tv - v.vx; return { throttle: clamp(.25 + e * .5, 0, 1) * (e > -.2 ? 1 : 0), brake: e < -.4 ? clamp(-e * .35, 0, 1) * (v.arcade || s > Q.wall ? 1 : clamp(1.4 - Math.abs(beta) * 4, .35, 1)) : 0, delta }; // si la cola se va al frenar, suelta freno hasta que vuelve;
   }
   /** Parado en su box. */
   serve(c, dt) {
