@@ -50,7 +50,7 @@ const SUITS = {
 }, STRIPED = ['canesu', 'retro', 'flecha', 'puntas'];
 const legMid = (y, i) => { const L = LEGS[i], up = y > L.knee[1], a = up ? L.knee : L.foot, b = up ? L.hip : L.knee, t = (y - a[1]) / (b[1] - a[1]); return [a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t]; };
 function trunk(add, sex, suit, libre) {
-  const body = BODY[sex], B = [-.20, .09, -.30, .20, 1.54, .30]; add(SUIT, geo((x, y, z) => max(body(x, y, z), y - 1.506), B, .0125), CLOTH); const over = (f, k = .0020) => (x, y, z) => { const d = body(x, y, z) - k; return d > .02 ? d : smax(d, f(x, y, z), .0022); };
+  const body = BODY[sex], B = [-.20, .09, -.30, .20, 1.54, .30]; add(SUIT, geo((x, y, z) => smax(body(x, y, z), y - 1.505, .016) /* el canto del cuello, redondeado: a pico salía con dientes de sierra */, B, .0125), CLOTH); const over = (f, k = .0020) => (x, y, z) => { const d = body(x, y, z) - k; return d > .02 ? d : smax(d, f(x, y, z), .0022); };
   for (const [part, f, k, b, cell] of SUITS[suit]) add(part, geo(over(f, k), b, cell), CLOTH);
   if (STRIPED.includes(suit)) LEGS.forEach((L, i) => { const s = i ? 1 : -1; add(TRIM, geo(over((x, y, z) => { const [cx, cz] = legMid(y, i); return max(abs(x - cx) - .026, (cz - z * 1) * s + .02, y - 1.0); }), [-.10, .09, i ? .04 : -.26, .14, 1.01, i ? .26 : -.04], .0115), CLOTH); add(MARK, geo(over((x, y, z) => { const [cx, cz] = legMid(y, i); return max(abs(abs(x - cx) - .030) - .0055, (cz - z) * s + .02, y - 1.0); }, .0034), [-.10, .09, i ? .04 : -.26, .14, 1.01, i ? .26 : -.04], .0060), CLOTH); });
   if (suit === 'bandas') add(TRIM, geo(over((x, y) => abs(y - .635) - .035, .0024), [-.12, .58, -.26, .16, .69, .26], .0105), CLOTH);

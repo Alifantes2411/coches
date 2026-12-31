@@ -101,9 +101,11 @@ export function caraAlAzar({ nat = 'es', sex = 'h', edad = 26, r = Math.random, 
 /** La misma cara con otra edad: así los rivales envejecen sin dejar de ser ellos. */
 export function conEdad(code, edad, sex) { const k = clamp((edad - 22) / 45, 0, 1), o = rasgosDe(code), azar = Math.abs(o.narAncho * 7 + o.bocaAncho * 3 + o.ojoSep * 5) % 1; let c = pone(code, 'edad', k); c = pone(c, 'arrugas', clamp((edad - 28) / 35, 0, 1) * (.6 + azar * .6)); c = pone(c, 'canas', clamp((edad - 34) / 26, 0, 1) * (.3 + azar * .7)); if (sex !== 'm') c = pone(c, 'entradas', clamp((edad - 26) / 30, 0, 1) * azar * 1.2); return c; }
 /** Lo que se le suma a la malla de control: {deformación: cuánto}. */
+const SUMAN = [...new Set(R.flatMap(r => r[4] ? Object.keys(r[4]) : []))];
 export function pesos(q, sex) {
   const s = sex === 'm' ? 'f' : 'm', o = {}, ed = q.edad, y = 1 - ed, af = q.af, as = Math.min(1 - af * .999, q.as), tot = Math.max(1, af + as), w = { af: af / tot, as: as / tot }; w.ca = Math.max(0, 1 - w.af - w.as); for (const k of ['ca', 'af', 'as']) { o[`${k}_${s}_y`] = w[k] * y; o[`${k}_${s}_o`] = w[k] * ed; }
   const f = q.peso * .8, u = f < 0 ? 'min' : 'max'; o[`u_${s}_y_${u}`] = Math.abs(f) * y; o[`u_${s}_o_${u}`] = Math.abs(f) * ed; o['f_' + q.forma] = .55 * (1 + q.formaF); if (q.oreja !== 'normal') o['o_' + q.oreja] = .8; o.m_pico = q.pico * .8;
   for (const [id, , , , d] of R) if (d) for (const k in d) o[k] = clamp((o[k] || 0) + d[k] * q[id], -1.2, 1.2);
+  for (const k of SUMAN) { const v = o[k], a = Math.abs(v); if (a > .5) o[k] = Math.sign(v) * (.5 + .36 * (1 - Math.exp(-(a - .5) / .36))); } // los extremos se quedan en lo que se ve por la calle: la cara se reconoce, pero no es una caricatura
   const a = q.asim * .55, h = Math.sin(q.narAncho * 91 + q.ojoTam * 47 + q.bocaAncho * 71 + q.pomulos * 33) * 1e3, bit = n => (Math.floor(Math.abs(h) * (n + 3) * 7.31) % 100) / 100; ['brown-1-l', 'brown-2-r', 'eye-3-l', 'eye-7-r', 'jaw-1-l', 'jaw-1-r', 'mouth-1-l', 'mouth-2-r', 'nose-1-l', 'nose-1-r', 'cheek-1-r'].forEach((k, i) => { o['a_' + k] = a * bit(i); }); return o;
 }
