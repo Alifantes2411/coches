@@ -5,5 +5,5 @@
   "lluvia": { "name": "Lluvia", "note": "Asfalto mojado con charcos y tierra blanda", "rain": [[0, 0.6]], "wet": 0.75, "air": 12, "wind": 5, "heading": 2.4, "gust": 0.35, "fog": 0.35, "cloud": 1 },
   "tormenta": { "name": "Tormenta", "note": "Aguacero, barro, charcos hondos y rachas", "rain": [[0, 1]], "wet": 1, "air": 10, "wind": 11, "heading": 1.2, "gust": 0.6, "fog": 0.6, "cloud": 1 },
   "cambiante": { "name": "Cambiante", "note": "Puede romper a llover o secarse en plena carrera", "rain": [[0, 0], [45, 0], [95, 0.75], [600, 0.75]], "wet": 0, "air": 15, "wind": 6, "heading": 2.9, "gust": 0.4, "fog": 0.25, "cloud": 0.85 },
-  "nieve": { "name": "Nieve", "note": "Pista blanca y resbaladiza. Mandan las ruedas de tacos", "rain": [[0, 0]], "wet": 0.6, "snow": 0.8, "air": -3, "wind": 4, "heading": 2.1, "gust": 0.35, "fog": 0.4, "cloud": 1 }
+  "nieve": { "name": "Nieve", "note": "Pista blanca y resbaladiza. Mandan las cadenas y, sin ellas, las ruedas de tacos", "rain": [[0, 0]], "wet": 0.6, "snow": 0.8, "air": -3, "wind": 4, "heading": 2.1, "gust": 0.35, "fog": 0.4, "cloud": 1 }
 }
