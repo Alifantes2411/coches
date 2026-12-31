@@ -1,14 +1,15 @@
 // Piezas del taller de tuning de la 1.22: más alerones, faldones, delanteras, traseras, capós, techos, faros y aletas. Los alerones y los faldones están modelados en Blender; las demás se generan a la medida de cada coche con las herramientas de tuning.js, tuning-mas.js y tuning-bajas.js.
 import { fitAla, fitTira } from './piezas.js';
+import { fitPaso } from './embellece.js';
 const PI = Math.PI, lerp = (a, b, t) => a + (b - a) * t;
 /** `H`: las herramientas de los otros tres archivos. Devuelve las piezas por hueco, como MAKE. El principio del nombre importa: src/cars/encaja.js mide igual todas las que empiezan por «labio», «bajo», «difusor»… */
 export function nuevasPiezas(H) {
   const { PART, Soup, sweep, plate, round, bumper, sill, ends, foil, tilt, tube, disc3, disc, patch, roof, rearSkirt, lamps, pipesOf, smooth, clamp, make, along, cut, skin, slat, post, fin, blade, tope, tray, holeAtPipes, wing, endplate, strut, deckAt, vent, room, finita, hondo, piel, escapes, curva, hoja, aleta, orilla } = H;
   const F = PART.front, B = PART.rear, C = PART.hood, H0 = M => M.deck ? .09 : 0, half = M => M.T.spec.halfWidth, wide = M => M.edge.at(-1)[2], edge = (t, v) => smooth(0, .10, v) * smooth(0, .12, 1 - v) * smooth(0, .05, 1 - t);
   // ---------- alerones y faldones: modelados en Blender (tools/blender/tuning.py); aquí se dice por dónde van ----------
-  const ala = id => (M, add) => fitAla(M, add, id), labio = id => (M, add) => fitTira(M, add, id, roof(M)), faldon = (id, y = .015) => (M, add) => fitTira(M, add, id, sill(M, M.yS + y));
+  const ala = id => (M, add) => fitAla(M, add, id), labio = id => (M, add) => fitTira(M, add, id, roof(M)), faldon = (id, y = .015) => (M, add) => fitTira(M, add, id, sill(M, M.yS + y), 0, .20);
   /** Faldón hondo: baja lo que deje el suelo y va por delante de los bajos que asoman. */
-  const hondon = id => (M, add) => { const b = hondo(M, M.yS, .104), y = M.yS + .010; fitTira(M, add, id, orilla(M, () => b, y), y - b); };
+  const hondon = id => (M, add) => { const b = hondo(M, M.yS, .104), y = M.yS + .010; fitTira(M, add, id, orilla(M, () => b, y), y - b, .22); };
   const spoiler = {
     labiopicos: labio('labiopicos'), // borde de atrás en dientes
     labiopartido: labio('labiopartido'), // dos mitades altas con hueco en medio
@@ -98,6 +99,7 @@ export function nuevasPiezas(H) {
   const arches = {
     finas(M, add) { make.arches.anchas(M, add, 1, (k, e, out) => [[Math.max(-.05, out(.046 * k)) - .004, .046 * k], [Math.max(-.05, out(.040 * k)) + .003, .040 * k], [.013 * e, .028 * k], [.021 * e, .012], [.021 * e, .001], [.014 * e, -.004], [-.09, -.003]]); },
     bloque(M, add) { make.arches.anchas(M, add, 1.55, (k, e, out) => [[Math.max(-.06, Math.min(-.002, out(.098 * k))) - .004, .098 * k], [Math.max(-.05, out(.092 * k)) + .003, .092 * k], [.052 * e, .084 * k], [.060 * e, .074 * k], [.062 * e, .001], [.052 * e, -.004], [-.09, -.003]]); },
+    ...Object.fromEntries(['mfina', 'mnegra', 'mdoble', 'mmetal', 'mlamas', 'mpernos'].map(id => [id, (M, add) => fitPaso(M, add, id)])), // embellecedores, modelados en Blender
   };
   return { front, skirts, rear, spoiler, hood, roof: techo, lights, arches };
 }

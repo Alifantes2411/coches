@@ -42,17 +42,19 @@ export function fitAla(M, add, id) {
   for (const [m, g] of Object.entries(q.mallas)) add({ geo: () => moved(g, at) }, m, 0);
 }
 /** Faldón o labio modelado en Blender a lo largo de un camino de la carrocería (`camino`: [{p, o}], de una punta a otra), y su reflejo. `baja`: metros que puede bajar, en los hondos. */
-export function fitTira(M, add, id, camino, baja = 0) {
+export function fitTira(M, add, id, camino, baja = 0, afina = 0) { // `afina`: metros en los que se estrecha hacia cada punta, para no acabar en un corte
   const q = P?.tiras?.[id]; if (!q) return; const n = camino.length - 1, k = q.hondo ? baja / q.hondo : 1, unit = v => { const l = Math.hypot(...v) || 1; return v.map(c => c / l); }, C = Array.from({ length: n + 1 }, (_, i) => unit(camino[Math.min(n, i + 1)].p.map((v, j) => v - camino[Math.max(0, i - 1)].p[j])));
-  const m0 = camino[n >> 1].o, d0 = C[n >> 1], gira = -d0[2] * m0[0] + d0[0] * m0[2] < 0; // el costado se recorre al revés que el dibujo: hay que dar la vuelta a los triángulos
+  const medida = camino.reduce((s, c, i) => i ? s + Math.hypot(...c.p.map((v, j) => v - camino[i - 1].p[j])) : 0, 0), m0 = camino[n >> 1].o, d0 = C[n >> 1], gira = -d0[2] * m0[0] + d0[0] * m0[2] < 0; // el costado se recorre al revés que el dibujo: hay que dar la vuelta a los triángulos
   for (const [m, g] of Object.entries(q.mallas)) add({ geo: () => {
     const A = g.attributes.position.array, N = g.attributes.normal.array, I = g.index?.array, nv = A.length / 3, c = I ? I.length : nv, V = new Float32Array(nv * 6), p = new Float32Array(c * 6), v = new Float32Array(c * 6);
-    for (let i = 0; i < nv; i++) { const f = clamp(A[i * 3] / q.largo, 0, 1) * n, h = Math.min(n - 1, Math.floor(f)), t = f - h, a = camino[h], b = camino[h + 1], ox = a.o[0] + (b.o[0] - a.o[0]) * t, oz = a.o[2] + (b.o[2] - a.o[2]) * t, dx = C[h][0] + (C[h + 1][0] - C[h][0]) * t, dz = C[h][2] + (C[h + 1][2] - C[h][2]) * t, y = A[i * 3 + 1], z = A[i * 3 + 2], nx = N[i * 3], ny = N[i * 3 + 1], nz = N[i * 3 + 2], ex = dx * nx + ox * nz, ez = dz * nx + oz * nz, l = Math.hypot(ex, ny, ez) || 1, w = i * 6;
-      V[w] = a.p[0] + (b.p[0] - a.p[0]) * t + ox * z; V[w + 1] = a.p[1] + (b.p[1] - a.p[1]) * t + (y < 0 ? y * k : y); V[w + 2] = a.p[2] + (b.p[2] - a.p[2]) * t + oz * z; V[w + 3] = ex / l; V[w + 4] = ny / l; V[w + 5] = ez / l; }
+    for (let i = 0; i < nv; i++) { const f = clamp(A[i * 3] / q.largo, 0, 1) * n, h = Math.min(n - 1, Math.floor(f)), t = f - h, a = camino[h], b = camino[h + 1], ox = a.o[0] + (b.o[0] - a.o[0]) * t, oz = a.o[2] + (b.o[2] - a.o[2]) * t, dx = C[h][0] + (C[h + 1][0] - C[h][0]) * t, dz = C[h][2] + (C[h + 1][2] - C[h][2]) * t, y = A[i * 3 + 1], z = A[i * 3 + 2], ny = N[i * 3 + 1]; let nx = N[i * 3], nz = N[i * 3 + 2], e = 1; if (afina && z > 0) { const u = A[i * 3] / q.largo * medida, s = Math.min(u, medida - u), v = clamp(s / afina, 0, 1), de = v < 1 ? .62 * 6 * v * (1 - v) / afina * (u < medida - u ? 1 : -1) : 0; e = .38 + .62 * v * v * (3 - 2 * v); nx -= nz * z * de / e; nz /= e; } const zz = z > 0 ? z * e : z, ex = dx * nx + ox * nz, ez = dz * nx + oz * nz, l = Math.hypot(ex, ny, ez) || 1, w = i * 6;
+      V[w] = a.p[0] + (b.p[0] - a.p[0]) * t + ox * zz; V[w + 1] = a.p[1] + (b.p[1] - a.p[1]) * t + (y < 0 ? y * k : y); V[w + 2] = a.p[2] + (b.p[2] - a.p[2]) * t + oz * zz; V[w + 3] = ex / l; V[w + 4] = ny / l; V[w + 5] = ez / l; }
     for (let i = 0; i < c; i++) for (let s = 0; s < 2; s++) { const j = i % 3, w = (i - j + (gira === !s && j ? 3 - j : j) + c * s) * 3, e = (I ? I[i] : i) * 6, z = s ? -1 : 1; p[w] = V[e]; p[w + 1] = V[e + 1]; p[w + 2] = V[e + 2] * z; v[w] = V[e + 3]; v[w + 1] = V[e + 4]; v[w + 2] = V[e + 5] * z; }
     const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(p, 3)); G.setAttribute('normal', new THREE.BufferAttribute(v, 3)); return G; } }, m, 0);
 }
 
+/** Mallas de una tira de Blender; las de los pasos de rueda las coloca src/cars/embellece.js. */
+export const tiraDe = id => P?.tiras?.[id];
 /** Dónde sale cada tubo, de lado a lado, con la cola de escape elegida o con la de serie. */
 export const pipesOf = (s, tips) => tips === 'central' ? [-.045, .045] : tips === 'cuatro' ? [-.455, -.365, .365, .455] : tips === 'doble' ? [s.exhaust[2] - .045, s.exhaust[2] + .045] : s.bocas ? s.bocas : (s.twin ? [-s.twin, s.twin] : [0]).map(d => s.exhaust[2] + d);
 const TIPS = { bote: ['bote', s => [s.exhaust[2]]], doble: ['doble', s => [s.exhaust[2]]], central: ['doble', () => [0]], cuatro: ['doble', () => [-.41, .41]] };

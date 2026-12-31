@@ -1,10 +1,10 @@
-# Alerones y faldones del taller de tuning, modelados en Blender. Hace la escena «Tuning» y guarda las mallas para tools/blender/tuning.mjs, que las mete en src/assets/piezas.bin.
+# Alerones, faldones y embellecedores de rueda del taller de tuning, modelados en Blender. Hace la escena «Tuning» y guarda las mallas para tools/blender/tuning.mjs, que las mete en src/assets/piezas.bin.
 #   blender -b --factory-startup --python tools/blender/tuning.py -- salida.json [pieza,…]
 # También se puede ejecutar dentro de un Blender abierto: solo toca su propia escena.
-# Alerones: X, a lo ancho; Y, hacia atrás; Z, hacia arriba desde la chapa; en metros, con media envergadura de MEDIA. Tiras (faldones y labios): X, a lo largo; -Y, hacia fuera; Z, hacia arriba.
+# Alerones: X, a lo ancho; Y, hacia atrás; Z, hacia arriba desde la chapa; en metros, con media envergadura de MEDIA. Tiras (faldones, labios y embellecedores): X, a lo largo; -Y, hacia fuera; Z, hacia arriba. Los embellecedores se dibujan estirados: X empieza en el faldón y da la vuelta a la rueda, y Z se aleja de ella.
 import bpy, sys, json, math
 from mathutils import Matrix, Vector
-PI, MEDIA, LARGO, BORDE, HONDO = math.pi, .68, 1.75, .58, .115   # media envergadura, largo de un faldón, medio borde de techo y lo que baja un faldón hondo
+PI, MEDIA, LARGO, BORDE, HONDO, PASO = math.pi, .68, 1.75, .58, .115, 1.50   # media envergadura, largo de un faldón, medio borde de techo, lo que baja un faldón hondo y largo de un embellecedor
 ESCENA = 'Tuning'
 
 
@@ -17,7 +17,7 @@ def puntas(u, a=.06): return min(1, smooth(0, a, u), smooth(0, a, 1 - u))
 
 # ---------- la escena ----------
 class Pieza:
-    """Una pieza del taller: un vacío con sus mallas dentro. Cada malla lleva su acabado: kit (color de los accesorios), metal o dark (fondo oscuro)."""
+    """Una pieza del taller: un vacío con sus mallas dentro. Cada malla lleva su acabado: kit (color de los accesorios), metal, negro o dark (fondo oscuro)."""
     def __init__(self, esc, tipo, nombre, **datos):
         self.tipo, self.nombre, self.datos, self.esc = tipo, nombre, datos, esc
         self.col = bpy.data.collections.new(f'{tipo}.{nombre}'); esc.collection.children.link(self.col)
@@ -74,7 +74,7 @@ def hacia_fuera(me):
     b = bmesh.new(); b.from_mesh(me); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(me); b.free()
 
 
-COLORES = {'kit': ((.80, .52, .02, 1), .30, .0), 'metal': ((.55, .57, .60, 1), .28, 1.), 'dark': ((.004, .004, .005, 1), .85, .0)}
+COLORES = {'kit': ((.80, .52, .02, 1), .30, .0), 'metal': ((.55, .57, .60, 1), .28, 1.), 'dark': ((.004, .004, .005, 1), .85, .0), 'negro': ((.03, .03, .035, 1), .55, 0.)}
 def acabado(n):
     m = bpy.data.materials.get('Tuning ' + n)
     if m: return m
@@ -271,11 +271,10 @@ def hmuralla(p):  # pared lisa con costillas de pie y canto grueso
     H = HONDO; tira(p, lambda u: [(-.08, .062), (.003, .062), (.018 * puntas(u) + .004, .040), (.016 * puntas(u) + .004, -H + .034), (.030 * puntas(u) + .008, -H + .020), (.054 * puntas(u) + .008, -H + .016), (.060 * puntas(u) + .008, -H + .008), (.054 * puntas(u) + .008, -H), (-.09, -H)], F, n=18)
     for i in range(9): costilla(p, lerp(.17, F - .17, i / 8), [(.0, -H + .008), (.058, -H + .010), (.054, -H + .030), (.034, -.020), (.016, .038), (.0, .042)], .008, .014, cae=.22)
 
-def hturismo(p):  # cajón de turismos: hoja larga, salida de aire y tapas
+def hturismo(p):  # cajón de turismos: hoja larga y salida de aire
     H = HONDO; o = .040; B = [(-.150, -H + .040), (.115, -H + .040), (.165, .022), (-.085, .022)]; x = .46; panel(p, 0, [(.040, -H + .012), (F - .040, -H + .012), (F - .040, .036), (.040, .036)], o, [suave([(x + a, b) for a, b in B], .012)], .007, r=.010); p.placa('dark', encoge(B, 1.08), (x, -(o - .018), 0), (1, 0, 0), (0, 0, 1), .003, .0005)
     for i in range(5): a = -.105 + .050 * i; p.placa('kit', suave([(a, -H + .030), (a + .010, -H + .030), (a + .068, .030), (a + .058, .030)], .002), (x, -(o - .003), 0), (1, 0, 0), (0, 0, 1), .014, .002)
     tira(p, lambda u: [(-.08, .064), (.003, .064), (.030, .050), (.0435, .038), (.0365, .030), (.0, .046)], F, .018, .982); hoja(p, F, [(.030, -.09), (.045, .070), (.10, .098), (F - .10, .098), (F - .045, .070), (F - .030, -.09)], -H + .006, .011, .020)
-    for x, s in ((.135, 1), (F - .135, -1)): p.placa('kit', suave([(-.085 * s, -H + .008), (.055 * s, -H + .008), (.055 * s, .008), (.028 * s, .010)][::s], .010), (x, -.090, 0), (1, 0, 0), (0, 0, 1), .009, .0025); costilla(p, x + .050 * s, [(.036, -H + .008), (.090, -H + .008), (.090, .004), (.036, .024)], .004, .008)
     for x in (.036, F - .036): costilla(p, x, [(-.02, -H + .008), (.042, -H + .008), (.042, .040), (.0, .062), (-.02, .062)], .004)
 
 def hondulado(p):  # el borde de abajo sube y baja tres veces
@@ -300,11 +299,40 @@ def labiovisera(p):  # visera con ventanas abiertas y alerilla detrás
     for u, w in ((.0, .010), (.33, .013), (.66, .013), (.975, .010)): x, q = T * u, k(u); p.loft('kit', [[(x + d * w * (1.7 if i in (0, 6) else 1), -lerp(.018, .128 * q, i / 6), z + .012) for d, z in ((-1, -.006), (1, -.006), (1, .004), (-1, .004))] for i in range(7)] if u else [[(d * w * (1.7 if i in (0, 6) else 1), -lerp(.018, .128 * q, i / 6), z + .012) for d, z in ((0, -.006), (1, -.006), (1, .004), (0, .004))] for i in range(7)])
 
 
+def moldura(p, C, w=1., n=46, mat='kit', r=0.):
+    """Tira que da la vuelta al paso de rueda: sección [fuera, desde la rueda], más fina en las dos puntas. `w`: ancho, o función del recorrido."""
+    e = lambda u: .30 + .70 * min(1, smooth(0, .022, u), smooth(0, .10, 1 - u)); k = w if callable(w) else lambda u: w
+    tira(p, lambda u: [(a * e(u) if a > 0 else a, b * k(u) * (.55 + .45 * e(u)) if b > .010 else b) for a, b in C], PASO, n=n, mat=mat, r=r)
+DENTRO = [(-.055, -.003), (-.055, .0)]   # la vuelta hacia dentro del paso de rueda
+
+def mfina(p):  # media caña fina
+    moldura(p, [(-.006, .038), (.005, .035), (.012, .025), (.015, .013), (.012, .002), (.004, -.003), *DENTRO])
+
+def mnegra(p):  # plástico ancho de todocamino, con ranura y clips
+    moldura(p, [(-.006, .080), (.007, .077), (.012, .070), (.012, .052), (.008, .050), (.008, .046), (.013, .044), (.016, .012), (.012, .002), (.003, -.003), *DENTRO], mat='negro')
+    for i in range(6): x = PASO * (.14 + i * .144); p.tubo('negro', [(x, -.010, .062), (x, -.0145, .062), (x, -.016, .062)], lambda t: .0075 if t < .9 else .0055, 7)
+
+def mdoble(p):  # dos pasos, el de dentro más salido
+    moldura(p, [(-.006, .074), (.006, .071), (.010, .064), (.010, .044), (.022, .037), (.025, .014), (.020, .003), (.007, -.003), *DENTRO])
+
+def mmetal(p):  # cordón de metal sobre una base negra
+    moldura(p, [(-.006, .048), (.004, .046), (.007, .040), (.007, .006), (.003, -.003), *DENTRO], mat='negro'); moldura(p, [(.004, .030), (.012, .028), (.016, .021), (.012, .014), (.004, .012)], mat='metal')
+
+def mlamas(p):  # se ensancha por encima del faldón y lleva tres salidas de aire
+    w = lambda u: 1 + 1.05 * smooth(.13, .20, u) * (1 - smooth(.36, .48, u)); moldura(p, [(-.006, .050), (.012, .0475), (.0165, .042), (.018, .014), (.014, .003), (.005, -.003), *DENTRO], w, 48)
+    for i in range(4): x = .325 + i * .052; C = suave([(-.013, .028), (.010, .028), (.019, .066), (-.004, .066)], .005, 1); p.placa('dark', C, (x, -.0178, 0), (1, 0, 0), (0, 0, 1), .003, .0006); p.placa('kit', [(.010, .026), (.017, .026), (.026, .068), (.019, .068)], (x, -.0195, 0), (1, 0, 0), (0, 0, 1), .012, .002)
+
+def mpernos(p):  # labio redondeado con tornillos a la vista
+    moldura(p, [(-.006, .068), (.007, .064), (.014, .055), (.016, .036), (.026, .024), (.028, .012), (.022, .001), (.008, -.004), *DENTRO])
+    for i in range(9): p.tornillo((PASO * (.115 + i * .096), -.0145, .046), (0, -1, .1), .0062, .005)
+
+
 # ---------- qué es cada una ----------
 # under: altura, en metros, por debajo de la que el alerón se estira hasta tocar la chapa; apoyo: medio ancho que tiene que caber en el techo o el maletero, en los que se sujetan por las orillas; baja: no sube más en los coches con maletero
 ALAS = {bajodelta: dict(under=.090), bajoflotante: dict(under=.146, apoyo=.535), gemelosuve: dict(under=.030, apoyo=.500, baja=1), puentedoble: dict(under=.130, apoyo=.545), ranurapersiana: dict(under=.074), onduladogaviota: dict(under=.120), ranuradoble: dict(under=.150), biplano3: dict(under=.110), gigantesubida: dict(under=.200)}
 FALDONES = {sierra: 0, triple: 0, tiburon: 0, trestomas: 0, canto: 0, tubolateral: 0, hpersiana: HONDO, hmuralla: HONDO, hturismo: HONDO, hondulado: HONDO}
 LABIOS = [labiopicos, labiopartido, labiocuernos, labiovisera]
+MOLDURAS = [mfina, mnegra, mdoble, mmetal, mlamas, mpernos]
 
 
 def haz(solo=None):
@@ -317,6 +345,7 @@ def haz(solo=None):
     for f, d in ALAS.items(): L.append((f, Pieza(esc, 'wing', f.__name__, **d)) if not solo or f.__name__ in solo else None)
     for f, h in FALDONES.items(): L.append((f, Pieza(esc, 'strip', f.__name__, via='faldon', largo=LARGO, hondo=h)) if not solo or f.__name__ in solo else None)
     for f in LABIOS: L.append((f, Pieza(esc, 'strip', f.__name__, via='techo', largo=BORDE)) if not solo or f.__name__ in solo else None)
+    for f in MOLDURAS: L.append((f, Pieza(esc, 'strip', f.__name__, via='paso', largo=PASO)) if not solo or f.__name__ in solo else None)
     L = [q for q in L if q]
     for i, (f, p) in enumerate(L): f(p); p.raiz.location = ((i % 5) * 2.1, (i // 5) * 1.1, 0) if p.tipo == 'wing' else ((i % 5) * 2.1 - .8, (i // 5) * 1.1, .15)
     esc.view_layers[0].update(); return esc, [p for _, p in L]
