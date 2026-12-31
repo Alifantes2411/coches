@@ -1,5 +1,6 @@
-// El trabajo en el taller: encargos de la semana y los diez oficios que hay detrás (cuatro, en pruebas.js), cada uno con su reloj y su nota. Aquí solo está el juego, sin pantalla ni sonido; ui-oficio.js lo pinta.
+// El trabajo en el taller: encargos de la semana y los once oficios que hay detrás (cuatro, en pruebas.js, y los bollos, en bollos.js), cada uno con su reloj y su nota. Aquí solo está el juego, sin pantalla ni sonido; ui-oficio.js lo pinta.
 import { Crane, Desk, Paint, Wires } from './pruebas.js';
+import { Dent } from './bollos.js';
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), seq = s => () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }, mix = (r, n = 4) => { const L = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
 /** Tipos de encargo. `how`: lo que hay que hacer, en una frase; `from`: buenos trabajos que hacen falta para que te lo confíen. */
 export const TRADES = {
@@ -9,6 +10,7 @@ export const TRADES = {
   soldar: { name: 'Soldar el escape', icon: 'rayo', what: 'Un tubo de escape partido en dos', how: 'El soplete avanza solo. Llévalo a izquierda y derecha, como el volante, para no salirte de la junta.' },
   reglar: { name: 'Poner a punto el motor', icon: 'ajustes', what: 'Un motor que gira a trompicones', how: 'Mueve la gasolina, el aire y la chispa hasta que la aguja llegue al verde, y da el trabajo por bueno.' },
   montar: { name: 'Montar de memoria', icon: 'almacen', what: 'Un motor desmontado en cuatro cajas', how: 'Mira en qué orden se encienden las cajas y repítelo. Si pone «al revés», empieza por la última.' },
+  bollos: { name: 'Sacar bollos', icon: 'bollo', what: 'Una puerta abollada con la pintura sana', how: 'Las luces se tuercen donde la chapa está hundida. Pon la palanca justo detrás y empuja con tacto: si te pasas o fallas el sitio, sale un bulto.', from: 1 },
   mostrador: { name: 'Atender el mostrador', icon: 'gente', what: 'Una cola que llega hasta la calle', how: 'Lee qué le pasa a cada coche y mándalo a su puerta con la cruceta, antes de que el cliente se canse.', from: 1 },
   cables: { name: 'Rehacer los cables', icon: 'rayo', what: 'Un faro muerto y un nido de cables', how: 'Gira los trozos de cable hasta que la corriente llegue de la batería al faro.', from: 2 },
   pintar: { name: 'Pintar un panel', icon: 'pincel', what: 'Una puerta recién enderezada', how: 'La pistola se mueve sola. Aprieta el gatillo más cuando corre y menos cuando va despacio, y suelta en los cristales.', from: 3 },
@@ -118,4 +120,4 @@ export class Build {
   press(d) { if (this.done || this.phase !== 'montar') return null; if (d === 'ok') { this.cur.peek++; this.show(); return true; } const i = DIRS.indexOf(d); if (i < 0) return null; if (i !== this.want) { if (++this.cur.miss > 2) this.close(0); return false; } if (++this.at >= this.L.length) this.close(clamp(1 - .25 * this.cur.miss - .25 * this.cur.peek)); return true; }
   get q() { return this.R.reduce((n, e) => n + (e.q || 0), 0) / 3; }
 }
-export const play = job => new ({ par: Torque, rueda: Wheels, averia: Fault, soldar: Weld, reglar: Tune, montar: Build, mostrador: Desk, cables: Wires, pintar: Paint, grua: Crane })[job.k](job);
+export const play = job => new ({ par: Torque, rueda: Wheels, averia: Fault, soldar: Weld, reglar: Tune, montar: Build, mostrador: Desk, cables: Wires, pintar: Paint, grua: Crane, bollos: Dent })[job.k](job);

@@ -8,6 +8,8 @@ import { magic, solveStiffness } from './magicFormula.ts';
 
 const MAX_NORMALISED_SLIP = 8; // más allá la curva ya es plana; evita que el retardo se "enrolle"
 const LEAN: readonly [number, number] = [0.085, 0.13]; // rad: a partir de aquí la rueda apoya de canto, y cuánto más hasta perder la mitad del agarre
+const CLIFF: readonly [number, number] = [0.6, 0.6]; // desgaste desde el que la goma cae de golpe, y cuánto agarre de más pierde entonces, en veces lo que perdía
+const VENT: readonly [number, number] = [92, 40]; // °C desde los que la goma suelta calor mucho más deprisa, y cuántos más hacen falta para el doble: así no se dispara sola
 const LOW_SPEED_DAMPING = 0.015; // s, amortigua el muelle de la carcasa con el coche parado
 
 /** Lo que se defiende una goma en un firme. Con nieve encima cuenta cómo va en suelo suelto: los tacos muerden y la lisa patina. */
@@ -25,6 +27,7 @@ export class Tyre {
   mu = 0; slipPower = 0; // W disipados en la huella
   floating = 0; // 0..1: parte de la huella que flota sobre el agua (aquaplaning)
   patch = 1; // × agarre por mal apoyo de la huella (dirección o suspensión dobladas)
+  side = 1; // × agarre de costado: baja en las de atrás cuando el peso se va de golpe hacia delante
   surfaceTemp: number; coreTemp: number; wear = 0; // °C, °C, 0..1
   worn = 0; // 0..1, desgaste con el que sale
   private deflX = 0; private deflY = 0; // m, deformación de la carcasa
@@ -50,8 +53,12 @@ export class Tyre {
   /** Agarre relativo por temperatura y desgaste (1 = óptimo). */
   condition(): number {
     const t = this.p.thermal, d = (0.6 * this.surfaceTemp + 0.4 * this.coreTemp - t.optimal) / t.range;
-    return Math.max(t.coldGrip, 1 - (1 - t.coldGrip) * d * d) * (1 - this.p.wear.gripLoss * this.wear);
+    return Math.max(t.coldGrip, 1 - (1 - t.coldGrip) * d * d) * this.tread();
   }
+  /** Lo que queda de agarre por desgaste: baja poco a poco y, pasada la mitad larga de su vida, cae de golpe y patina. */
+  tread(): number { return 1 - this.p.wear.gripLoss * (this.wear + CLIFF[1] * smoothstep(CLIFF[0], 1, this.wear)); }
+  /** Pone la goma entera a una temperatura: en la parrilla salen frías, y más cuanto más fresco está el día. */
+  warmTo(celsius: number): void { this.surfaceTemp = this.coreTemp = celsius; }
 
   /**
    * @param vLong velocidad del cubo en la dirección de la rueda (m/s)
@@ -95,7 +102,7 @@ export class Tyre {
     const sx = this.slipRatio / kp, sy = tan / ap, s = Math.sqrt(sx * sx + sy * sy);
     this.slip = s;
     const k = s > 1e-6 ? 1 / s : 0;
-    const dx = p.muX * grip * load, dy = p.muY * grip * load;
+    const dx = p.muX * grip * load, dy = p.muY * grip * load * this.side;
     const secantX = s > 1e-6 ? magic(s, this.bx, p.shapeX, p.curvatureX) * k : this.bx * p.shapeX;
     const secantY = s > 1e-6 ? magic(s, this.by, p.shapeY, p.curvatureY) * k : this.by * p.shapeY;
     this.fx = dx * secantX * sx;
@@ -110,7 +117,7 @@ export class Tyre {
   }
 
   private heat(dt: number, speed: number, slipV: number, vLat: number, load: number, surf: SurfaceMaterial): void {
-    const t = this.p.thermal, ambient = surf.air, soak = 1 + 1.6 * surf.wet; // el agua se lleva el calor
+    const t = this.p.thermal, ambient = surf.air, soak = (1 + 1.6 * surf.wet) * (1 + Math.max(0, this.surfaceTemp - VENT[0]) / VENT[1]); // el agua se lleva el calor
     this.slipPower = Math.abs(this.fx * slipV) + Math.abs(this.fy * vLat);
     const q = this.slipPower * 0.55 * surf.heat * this.p.heatGain, flex = this.p.rollingResistance * load * speed * 0.5;
     const exchange = t.conduction * (this.surfaceTemp - this.coreTemp);

@@ -32,6 +32,9 @@ const DIG = [0, 0.15, 0.55, 1.05, 0]; // fuerza de costado de más, en veces el 
 const OIL_LOSS = 0.62, FLAT_LOSS = 0.4, FLAT_DRAG = 9; // parte del agarre que se lleva el aceite en la goma y la que pierde una rueda reventada, y cuánto más cuesta hacerla rodar
 const LOOSE = 2, HANDS = 0.3; // desde la hierba, suelo suelto; y lo que se ayuda a quien no lleva ESP
 
+/** Reparto del peso: lo que pierde de costado la goma de atrás cuando la trasera se aligera de golpe, cuánto alivio hace falta para casi todo, s que tarda el coche en asentarse, s que se filtran los baches y parte que perdona el freno, que ya reparte el peso él solo. */
+const LIFT = { loss: 0.17, full: 0.055, settle: 0.9, bump: 0.05, brake: 0.75 };
+
 /** Salida: s que dura el tirón, m/s a los que se acaba, m/s² de empuje de más con la salida clavada (realista y arcade), régimen al que patina el embrague, en partes del rojo, y parte del agarre que se usa. */
 const GO = { time: 2.6, speed: 24, push: [2.2, 3], revs: 0.55, grip: 0.98 };
 
@@ -58,6 +61,10 @@ export class Vehicle {
   wake = 0;
   /** Aire revuelto, 0..1, y el que llega de costado ahora mismo dentro de la estela (m/s, + derecha). */
   turbulence = 0; eddy = 0;
+  /** Lo ligera que se ha quedado la trasera ahora mismo, 0..1: al soltar el gas o frenar de golpe el peso se va hacia delante y las de atrás agarran menos de costado hasta que el coche se asienta. */
+  light = 0; private unload = 0; private rested = 0;
+  /** 1 mientras lo lleva el equipo por la calle de boxes, tuyo o de un rival: conduce tan suave que el peso nunca lo descoloca. */
+  calm = 0;
   /** Viento en ejes mundo (m/s). Lo comparte todo el mundo y lo cambia el clima. */
   wind: Readonly<Vec3> = vec3();
   throttle = 0; brake = 0; handbrake = 0; tcLevel = 1; hold = 0; // valores aplicados tras las ayudas
@@ -137,7 +144,7 @@ export class Vehicle {
     const at = (g: number): number => Math.abs(this.driveline.inputSpeed(this.wheelSpin, this.gearbox.ratioOf(g)));
     while (gear < this.gearbox.count && at(gear) > this.params.engine.redline * 0.8) gear++;
     this.gearbox.force(gear); this.engine.speed = Math.max(this.params.engine.idle, at(gear)); this.engine.cutting = false; this.engine.fill = 0; this.brakes.reset();
-    this.go = 0; this.tumbling = false; this.stun = this.tripped = this.settled = 0; this.oily.fill(0); this.autoShift.reset(); this.arcade?.reset(); this.steer.angle = 0; this.tcLevel = 1;
+    this.go = 0; this.light = this.unload = this.rested = 0; this.tumbling = false; this.stun = this.tripped = this.settled = 0; this.oily.fill(0); this.autoShift.reset(); this.arcade?.reset(); this.steer.angle = 0; this.tcLevel = 1;
     this.updateLocalVelocity();
   }
 
@@ -189,7 +196,7 @@ export class Vehicle {
     const { params: p, assists: a, gearbox: box } = this;
     if (this.arcade) this.steerArcade(dt, input, this.arcade);
     else if (input.steerAngle !== null) this.steer.angle = approach(this.steer.angle, clamp(input.steerAngle, -p.steering.lock, p.steering.lock), 5 * dt);
-    else if (a.steeringAssist > 0) assistSteering(p, this.steer, input.steer, this.vx, this.vy, this.yawRight, dt, 1 - 0.8 * this.stun);
+    else if (a.steeringAssist > 0) assistSteering(p, this.steer, input.steer, this.vx, this.vy, this.yawRight, dt, (1 - 0.8 * this.stun) * (a.catch ?? 1), 1 - (a.catch ?? 1));
     else this.steer.angle = approach(this.steer.angle, clamp(input.steer, -1, 1) * p.steering.lock, 3 * dt);
     wheelAngles(this.steer.angle, p.wheelbase, p.front.track, p.steering.ackermann, this.steerAngles);
     this.steerAngles[0] += this.damage.toe[0]; this.steerAngles[1] += this.damage.toe[1];
@@ -204,7 +211,7 @@ export class Vehicle {
     } else this.tcLevel = 1;
     if (this.go > 0) { this.goTime += dt; if (this.goTime > GO.time || this.vx > GO.speed || this.goTime > 0.4 && this.throttle < 0.2 || this.brake > 0.2 || this.tumbling) this.go = 0; }
     // en asfalto, el control de estabilidad evita el trompo; sin él, a quien lleva mando o teclado se le ayuda un poco, porque no nota la trasera en el cuerpo. En tierra se deja derrapar
-    const loose = this.contacts[2].surface >= LOOSE || this.contacts[3].surface >= LOOSE ? 0.3 : 1; this.hold = this.arcade || this.tumbling || this.handbrake > 0.1 ? 0 : (a.stability > 0 ? a.stability : input.steerAngle === null && a.steeringAssist > 0 ? HANDS : 0) * loose * (1 - this.stun);
+    const loose = this.contacts[2].surface >= LOOSE || this.contacts[3].surface >= LOOSE ? 0.3 : 1; this.hold = this.arcade || this.tumbling || this.handbrake > 0.1 ? 0 : (a.stability > 0 ? a.stability : input.steerAngle === null && a.steeringAssist > 0 ? a.hands ?? HANDS : 0) * loose * (1 - this.stun);
     if (this.hold > 0.6 && a.stability > 0) this.throttle *= slideCut(this.vx, this.vy);
     for (let i = 0; i < 4; i++) this.absLevel[i] = a.abs && this.brake > 0 ? absFactor(this.absLevel[i], this.tyres[i], this.speed, dt, a.pulse) : 1;
 
@@ -228,6 +235,7 @@ export class Vehicle {
   private substep(dt: number, clutchPedal: number, ground: GroundQuery): void {
     this.sampleGround(dt, ground);
     this.solveSuspension();
+    this.shiftWeight(dt);
     this.solveTyres(dt, ground);
     if (this.arcade) this.steerCourse(dt, ground, this.arcade);
     this.solveTransfer();
@@ -256,6 +264,16 @@ export class Vehicle {
   private solveSuspension(): void {
     solveAxle(this.axles[0], this.corners[0], this.corners[1], this.sprungLoad[0]);
     solveAxle(this.axles[1], this.corners[2], this.corners[3], this.sprungLoad[1]);
+  }
+
+  /** 3b. Peso: qué parte se ha ido de repente del eje de atrás al de delante. Solo cuenta lo brusco: al asentarse el coche, la trasera vuelve a agarrar. */
+  private shiftWeight(dt: number): void {
+    const C = this.corners, back = C[2].load + C[3].load, all = back + C[0].load + C[1].load, k = (this.assists.weight ?? 1) * (1 - this.calm);
+    if (this.arcade || this.tumbling || all < 1 || k <= 0) { this.light = 0; this.tyres[2].side = this.tyres[3].side = 1; return; }
+    this.unload += (1 - back / all * this.params.wheelbase / this.params.cgToFront - this.unload) * Math.min(1, dt / LIFT.bump);
+    this.rested += (this.unload - this.rested) * Math.min(1, dt / LIFT.settle);
+    this.light = 1 - Math.exp(-Math.max(0, this.unload - this.rested) / LIFT.full);
+    this.tyres[2].side = this.tyres[3].side = 1 - LIFT.loss * k * this.light * (1 - LIFT.brake * this.brake);
   }
 
   /** 4. Neumáticos: velocidades de la huella → fuerzas en el mundo. */

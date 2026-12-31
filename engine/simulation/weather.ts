@@ -8,6 +8,8 @@ import type { SurfaceMaterial, TyreParams } from '../physics/types.ts';
 const SOAK_TAU = 38, DRY_TAU = 170; // s: lo que tarda el suelo en empaparse con aguacero y en secarse
 /** Agarre de cada firme cubierto de nieve pisada, respecto al mismo sin ella. */
 const SNOWY: Record<string, number> = { asphalt: 0.66, kerb: 0.62, grass: 0.8, gravel: 0.88, dirt: 0.8 };
+/** Asfalto ardiendo: suelta aceites y agarra algo menos, calienta más la goma que roza y está más caliente que el aire. */
+export const HOT = { grip: 0.98, heat: 1.04, road: 0 };
 const PUDDLE = 3; // mm en lo hondo de un charco con el suelo empapado y aguacero
 
 /** Hondura relativa del charco en un punto, 0..1. El render usa la misma fórmula (src/ground.js), así que se ve donde se nota. */
@@ -24,6 +26,8 @@ function gusts(t: number): number {
 }
 
 export class Weather {
+  /** °C que ha refrescado desde la salida: en las carreras que acaban de noche. */
+  cool = 0;
   t = 0; rain: number; wet: number; water: number; // s, 0..1, 0..1, mm en los charcos
   readonly wind: Vec3 = vec3(); // m/s en ejes mundo
   /** Tabla de firmes ya mojados; se actualiza en el sitio. */
@@ -46,13 +50,14 @@ export class Weather {
   }
   private apply(): void {
     const { spec, wet, t, wind } = this;
-    const snow = spec.snow ?? 0; this.water = snow ? 0 : PUDDLE * smoothstep(0.35, 1, wet) * (0.45 + 0.55 * this.rain);
+    const snow = spec.snow ?? 0, hot = spec.hot ?? 0; this.water = snow ? 0 : PUDDLE * smoothstep(0.35, 1, wet) * (0.45 + 0.55 * this.rain);
     const g = spec.gust, blow = spec.wind * Math.max(0, 1 + g * (1.35 * gusts(t) - 0.26 + 0.38 * drift(t / 7.3 + 40) + 0.13 * drift(t / 0.9 + 80))), a = spec.heading + g * (0.34 * drift(t / 8.1 + 120) + 0.12 * drift(t / 1.6 + 160));
     wind.x = Math.cos(a) * blow; wind.z = Math.sin(a) * blow;
     for (let i = 0; i < this.materials.length; i++) {
       const m = this.materials[i], d = this.dry[i], s = this.soaked[d.id];
-      m.wet = wet; m.air = spec.air;
+      m.wet = wet; m.air = spec.air - this.cool + HOT.road * hot * (1 - wet);
       if (s) { m.grip = d.grip * lerp(1, s.grip, wet); m.slipScale = d.slipScale * lerp(1, s.slipScale, wet); m.rolling = d.rolling * lerp(1, s.rolling, wet); m.drag = d.drag + s.drag * wet; }
+      if (hot && (d.id === 'asphalt' || d.id === 'kerb')) { const k = hot * (1 - wet); m.grip *= lerp(1, HOT.grip, k); m.heat = d.heat * lerp(1, HOT.heat, k); }
       m.snow = snow; if (snow) { m.grip *= lerp(1, SNOWY[d.id] ?? 1, snow); m.slipScale *= 1 + 0.35 * snow; }
     }
   }

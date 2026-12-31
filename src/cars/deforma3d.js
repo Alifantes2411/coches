@@ -99,7 +99,7 @@ export function nucleo(responde) {
   const W = [0, 0, 0], de = (K, p) => K.porPieza[p] ?? [];
   function mueve(K, p, c, T, g) { for (const [q, t] of de(K, p)) { const P = q.P, [ox, oy, oz] = t.off; for (let i = t.v; i < t.v + t.nv; i++) { const j = i * 3; gira(g, P[j] + ox - c[0], P[j + 1] + oy - c[1], P[j + 2] + oz - c[2], W); P[j] = W[0] + c[0] + T[0] - ox; P[j + 1] = W[1] + c[1] + T[1] - oy; P[j + 2] = W[2] + c[2] + T[2] - oz; } q.sucia = true; } }
   /** Marca de rotura en una óptica o una luna. */
-  function rompe(K, p, g) { if ((K.rotas[p] ?? 0) >= g) return false; K.rotas[p] = g; const k = LUNA.test(p) && p !== 'Glass_Windshield' ? 0 : 2; for (const [q, t] of de(K, p)) { for (let i = t.v; i < t.v + t.nv; i++) q.D[i * 4 + k] = max(q.D[i * 4 + k], g * 255); q.sucia = true; } return true; }
+  function rompe(K, p, g, l = 0) { const id = l ? p + l : p; if ((K.rotas[id] ?? 0) >= g) return false; K.rotas[id] = g; const k = LUNA.test(p) && p !== 'Glass_Windshield' ? 0 : 2; for (const [q, t] of de(K, p)) { for (let i = t.v; i < t.v + t.nv; i++) if (!l || (q.P0[i * 3] + t.off[0]) * l > 0) q.D[i * 4 + k] = max(q.D[i * 4 + k], g * 255); q.sucia = true; } return true; }
 
   function pieza(K, C, p, rotas) {
     if (RIGIDAS.test(p)) {

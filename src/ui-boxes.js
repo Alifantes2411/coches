@@ -1,13 +1,19 @@
 // El panel de boxes en carrera: gasolina, estado de las gomas y lo que se va a hacer en la parada. Solo dos botones, sin soltar el volante: L1 (o Q) pasa a la línea siguiente y R1 (o E) la cambia. Parado o en la calle de boxes también vale la cruceta.
 import { FIXES, TIME, graveOf } from './boxes.js';
-import { SHORT } from './tyres.js';
+import { SHORT } from './tyres.js'; import { tyreOf } from './gomas.js';
 const $ = s => document.querySelector(s), SHOW = 7, num = (v, d = 1) => v.toFixed(d).replace('.', ','), eur = v => `${Math.round(v)}\u00a0€`;
 const SAY = { entra: 'Entrando en boxes: conduce el equipo', cerrado: 'Boxes cerrados: en esta carrera solo se para por una avería grave', para: '', listo: 'Listo', sale: 'De vuelta a la pista: el coche es tuyo', pieza: 'Avería arreglada para acabar la carrera' };
 export class PitPanel {
   /** `o`: {shoes(): [{t, w, price, build, i}], pay(q), usingPad(), ping(ok), toast(texto), sound(), fixed()} */
   constructor(R, me, o) { Object.assign(this, { R, me, P: R.pits, o, row: 0, open: 0, html: '', warned: new Set(), list: [] }); me.plan = null; this.touched = false; $('#boxes').className = 'off'; $('#depo').classList.toggle('off', !this.P?.long); }
   /** Plan de ahora: el que aconseja el equipo hasta que tú tocas algo. */
-  plan() { const c = this.me; if (!this.touched && !(c.pit?.phase === 'stop')) { const a = this.P.advice(c); this.shoe = a.tyres && this.list.length ? this.best() : -1; c.plan = this.dress(a); } return c.plan; }
+  plan() { const c = this.me; if (!this.touched && !(c.pit?.phase === 'stop')) { const a = this.P.advice(c), k = this.other(); this.shoe = k >= 0 ? k : a.tyres && this.list.length ? this.best() : -1; c.plan = this.dress(a); } return c.plan; }
+  /** Otra goma que vaya mejor con el agua que hay o la que viene: su sitio en la lista, o -1. Se mira una vez por segundo. `this.when`: vueltas que conviene esperar, o -1. */
+  other() {
+    const c = this.me, P = this.P, R = this.R; if (R.t < (this.lookAt || 0) && this.lookOf === this.list) return this.otherK; this.lookAt = R.t + 1; this.lookOf = this.list; this.otherK = this.when = -1; this.gain = 0;
+    const L = this.list.filter(q => q.ok && q.main), left = P.left(c); if (R.state !== 'race' || L.length < 2 || left < .7 || !P.gomas(c)) return -1; const now = tyreOf(c.v.id, c.v.build), q = P.shoe(c, L), p = P.plan(c, L); if (p.k >= 0 && p.to.t !== now) { this.when = p.k; this.gain = p.gain; this.goma = p.to.t; }
+    return this.otherK = q.t !== now ? this.list.indexOf(q) : -1;
+  }
   best() { const now = this.me.v.sim.tyres[0].p.name, L = this.list; let k = L.findIndex(q => !q.price && q.w < .3 && q.same); if (k < 0) k = L.findIndex(q => q.same && q.ok); return k < 0 && now ? L.findIndex(q => q.ok) : k; }
   dress(p) { const q = this.list[this.shoe]; return Object.assign(p, { tyres: !!q, build: q?.build, worn: q?.w || 0, shoe: q }); }
   rows() {
@@ -34,7 +40,7 @@ export class PitPanel {
   /** Avisos del muro, una vez cada uno: poca gasolina, gomas gastadas y avería grave. */
   advise() {
     const { P, me: c } = this, once = (k, t) => { if (this.warned.has(k) || c.pit) return; this.warned.add(k); this.o.toast(t); this.open = SHOW; this.o.sound(); }, B = this.o.usingPad() ? 'L1' : 'Q', left = P.left(c), f = P.lapsOf(c); if (c.want) return;
-    if (graveOf(c) && left > .6) return once('grave' + c.stops, `Avería grave: puedes entrar en boxes con ${B}`); if (!P.long) return; const w = c.v.sim.tyres.reduce((n, t) => n + t.wear, 0) / 4;
+    if (graveOf(c) && left > .6) return once('grave' + c.stops, `Avería grave: puedes entrar en boxes con ${B}`); if (P.gomas(c) && !this.when && this.gain > 4 && left > 1) once('agua' + this.goma + c.stops, `Toca poner ${SHORT[this.goma].toLowerCase() === 'lluvia' ? 'las de lluvia' : `las ${SHORT[this.goma].toLowerCase()}`}: entra en boxes (${B})`); if (!P.long) return; const w = c.v.sim.tyres.reduce((n, t) => n + t.wear, 0) / 4;
     if (f <= 0) return once('seco' + c.stops, 'Sin gasolina: llega como puedas a boxes'); if (f < left && f < 1.4) return once('gas' + c.stops, `Gasolina para ${num(f)} vueltas: entra en boxes (${B})`); if (w > .7 && left > 1.5) once('goma' + c.stops, `Neumáticos muy gastados: entra en boxes (${B})`);
   }
   event(e) { const t = SAY[e.k]; if (e.k === 'entra' && this.P.long && this.me.plan) { const c = this.me, p = c.plan; if (this.P.lapsOf(c) + p.fuel * this.P.cap < Math.min(this.P.left(c), 1.3)) { p.fuel = Math.max(p.fuel, this.P.need(c)); this.o.toast('El equipo te echa gasolina: con la que llevas no das otra vuelta'); return; } } if (e.k === 'listo') { this.touched = false; this.warned.delete('grave' + (this.me.stops - 1)); if (e.p.shoe) this.o.pay(e.p.shoe); this.o.toast(`Listo en ${num(this.me.pit.t)} segundos`); this.o.sound(true); return; } if (e.k === 'pieza') this.o.fixed(); if (t) this.o.toast(t); }

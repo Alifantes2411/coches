@@ -1,4 +1,5 @@
 // Puente entre el juego y el motor de física (engine/): traduce mandos a DriverInput y el estado SI a lo que usan IA, HUD, sonido y render.
+import { assistsFor } from './ayudas.js';
 import { CARS, SIMULATION, engineSpec, partIds, partSet, SURFACE, TrackGround, Vehicle as Sim, arcadeLimit, materials, steerLimit, vehicleAssists, vehicleParams } from '../engine/index.ts';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, RPM = 30 / Math.PI, G = 9.81;
 /** Ficha de un coche con sus piezas: lo que enseñan el garaje y el cuentavueltas. */
@@ -22,9 +23,9 @@ export const GREEN = [.60, .955]; const LOW = .36, HIGH = .985, REV = { up: .85,
 export const launchOf = r => r <= GREEN[0] ? clamp((r - LOW) / (GREEN[0] - LOW), 0, 1) : clamp((HIGH - r) / (HIGH - GREEN[1]), 0, 1);
 
 export class Vehicle {
-  constructor(id, track, ground, build, arcade = null, edge = null) { // arcade: ajustes de esa conducción (conduccion.js), o nada en la realista; edge: lo que un coche de los rivales da de más en Élite, {grip, power}
+  constructor(id, track, ground, build, arcade = null, edge = null, aids = null) { // arcade: ajustes de esa conducción (conduccion.js), o nada en la realista; edge: lo que un coche de los rivales da de más en Élite, {grip, power}; aids: las ayudas que ha elegido el jugador (ayudas.js), o nada: las del coche
     this.edge = edge;
-    this.id = id; this.T = track; this.ground = ground || new TrackGround(track, materials); this.sim = new Sim(sharper(vehicleParams(id, build), edge), arcade ? { ...vehicleAssists(id), abs: true, stability: 0 } : vehicleAssists(id), arcade); this.in = neutral(); this.build = build; this.info = build ? specOf(id, build) : SPECS[id];
+    this.id = id; this.T = track; this.ground = ground || new TrackGround(track, materials); this.sim = new Sim(sharper(vehicleParams(id, build), edge), arcade ? { ...vehicleAssists(id), abs: true, stability: 0 } : aids ? assistsFor(id, aids) : vehicleAssists(id), arcade); this.in = neutral(); this.build = build; this.info = build ? specOf(id, build) : SPECS[id];
     const q = this.sim.params; this.p = { a: q.cgToFront, L: q.wheelbase, tw: q.front.track, twR: q.rear.track, R: q.front.wheelRadius, m: q.mass, h: q.cgHeight, half: q.halfLength, drop: q.rideDrop, ...paceOf(q), surfaceGrip: q.front.tyre.surfaceGrip, wetGrip: q.front.tyre.wetGrip, tread: q.front.tyre.tread };
     if (arcade) { this.p.grip *= arcade.grip; this.p.stop *= arcade.brake; } this.arcade = this.sim.arcade;
     this.warm = warm(q.front.tyre); this.pr = null; this.prog = 0; this.hold = false; this.revs = 0; this.mul = 1; this.hit = 0; this.hitSide = 0; this.ax = this.ay = 0; this.thr = this.brk = 0; this.shifted = 0; this.abs = 0; this.off = false; this.rev = false; this.surf = [0, 0, 0, 0]; this.onPlace = null;
@@ -39,11 +40,18 @@ export class Vehicle {
   get drag() { return this.sim.draft; } set drag(v) { this.sim.draft = v; } get wake() { return this.sim.wake; } get turb() { return this.sim.turbulence; } set power(v) { this.sim.powerScale = v; } set stopping(v) { this.sim.brakeScale = v; }
   /** Agarre de las gomas ahora mismo respecto al que dan en temperatura y nuevas. */
   get tyreState() { const t = this.sim.tyres; return (t[0].condition() + t[1].condition() + t[2].condition() + t[3].condition()) / 4 / this.warm; }
+  /** Lo mismo del eje que peor está: es el que manda en una curva. */
+  get axleState() { const t = this.sim.tyres; return Math.min(t[0].condition() + t[1].condition(), t[2].condition() + t[3].condition()) / 2 / this.warm; }
+  /** Lo pasadas de temperatura que van las gomas del eje más caliente, 0 en su punto y 1 ardiendo. */
+  get cooked() { const t = this.sim.tyres, k = (a, b) => ((a.surfaceTemp + b.surfaceTemp) / 2 - a.p.thermal.optimal) / a.p.thermal.range; return clamp((Math.max(k(t[0], t[1]), k(t[2], t[3])) - .25) / .75, 0, 1); }
   /** Otras gomas, puestas en boxes. `build`: las piezas con el tipo nuevo; sin ella, las mismas. */
   shoes(build = this.build, worn = 0) { const q = sharper(vehicleParams(this.id, build), this.edge), P = paceOf(q), a = this.arcade ? this.sim.arcade.p : null; this.sim.refit(q, worn); this.build = build; Object.assign(this.p, { grip: P.grip * (a ? a.grip : 1), stop: P.stop * (a ? a.brake : 1), surfaceGrip: q.front.tyre.surfaceGrip, wetGrip: q.front.tyre.wetGrip, tread: q.front.tyre.tread }); this.warm = warm(q.front.tyre); }
   steerLimit() { return this.arcade ? arcadeLimit(this.sim.params, this.vx, this.arcade.accel) : steerLimit(this.sim.params, this.vx); }
   world() { const v = this.sim.body.velocity; return [v.x, v.z]; }
-  place(s, lat, speed = 0) { const q = this.T.at(s, lat); this.sim.place(q.x, q.z, Math.atan2(q.tz, q.tx), this.ground, speed); this.pr = this.T.project(q.x, q.z); this.ax = this.ay = this.hit = 0; this.rev = false; this.onPlace?.(); }
+  /** Cambia las ayudas en marcha, desde la pausa. */
+  setAids(aids) { if (!this.arcade) Object.assign(this.sim.assists, assistsFor(this.id, aids)); }
+  /** `keep`: vuelve a la pista con las gomas como las llevaba, no con unas nuevas. */
+  place(s, lat, speed = 0, keep = false) { const q = this.T.at(s, lat), T = keep && this.sim.tyres.map(t => [t.surfaceTemp, t.coreTemp, t.wear]); this.sim.place(q.x, q.z, Math.atan2(q.tz, q.tx), this.ground, speed); if (T) this.sim.tyres.forEach((t, i) => { [t.surfaceTemp, t.coreTemp, t.wear] = T[i]; }); this.pr = this.T.project(q.x, q.z); this.ax = this.ay = this.hit = 0; this.rev = false; this.onPlace?.(); }
   /** Se apaga el semáforo: devuelve lo buena que ha sido la salida (0..1). `q`: la de un rival, que la trae decidida. */
   go(q = launchOf(this.rpm / this.info.red)) { this.hold = false; this.sim.launch(q); return q; }
   // c: {throttle, brake, steer(-1..1) | delta, hand} → entrada del motor

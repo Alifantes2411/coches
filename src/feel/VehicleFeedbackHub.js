@@ -33,7 +33,7 @@ export class VehicleFeedbackHub {
     // motor y transmisión
     this.rpm = 0; this.rev = 0; /* 0 parado .. 1 corte */ this.load = 0; /* gas de verdad, con el corte del cambio */ this.idle = 0; this.nearCut = 0; this.cutting = 0; this.boost = 0; this.gear = 1; this.shifting = false; this.whine = 0; /* giro de la salida de la caja, vueltas/s */
     // agarre: 1 = máximo del neumático
-    this.slipFront = 0; this.slipRear = 0; this.limit = 0; this.under = 0; this.over = 0; this.spin = 0; this.lock = 0; this.abs = 0; this.slide = 0;
+    this.slipFront = 0; this.slipRear = 0; this.limit = 0; this.under = 0; this.over = 0; this.spin = 0; this.lock = 0; this.abs = 0; this.slide = 0; this.light = 0; /* lo ligera que va la trasera tras soltar el gas o frenar de golpe, 0..1 */
     this.slip = new Float32Array(4); this.lock4 = new Float32Array(4); this.spin4 = new Float32Array(4); this.weight = new Float32Array(4); this.heat = new Float32Array(4); // deslizamiento, bloqueo, patinazo, carga (1 = reposo) y calor de la goma
     // firme y suspensión
     this.surface = new Uint8Array(4); this.kerb = 0; this.grass = 0; this.gravel = 0; this.dirt = 0; this.rough = 0; this.squash = new Float32Array(4); this.airborne = 0;
@@ -98,6 +98,6 @@ export class VehicleFeedbackHub {
     this.slipFront = near(dt, this.slipFront, Math.max(this.slip[0], this.slip[1]), .035); this.slipRear = near(dt, this.slipRear, Math.max(this.slip[2], this.slip[3]), .035);
     const f = this.slipFront, r = this.slipRear; this.limit = smooth(.62, 1.35, Math.max(f, r)) * go; this.under = smooth(.85, 1.35, f) * smooth(-.05, .25, f - r) * go; this.over = smooth(.85, 1.35, r) * smooth(-.05, .25, r - f) * go;
     this.slide = smooth(.04, .30, Math.abs(Math.atan2(s.vy, Math.max(4, Math.abs(s.vx))))) * go;
-    this.brake = v.brk; this.abs = near(dt, this.abs, v.brk > .25 && !v.hold && this.speed > 2.5 && abs < .8 ? 1 : 0, .05); this.impact = Math.max(0, this.impact - dt * 4); this.draft = 1 - clamp(v.drag, 0, 1);
+    this.light = near(dt, this.light, s.light || 0, .03); this.brake = v.brk; this.abs = near(dt, this.abs, v.brk > .25 && !v.hold && this.speed > 2.5 && abs < .8 ? 1 : 0, .05); this.impact = Math.max(0, this.impact - dt * 4); this.draft = 1 - clamp(v.drag, 0, 1);
   }
 }
