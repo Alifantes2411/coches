@@ -10,6 +10,10 @@ const MAX_NORMALISED_SLIP = 8; // más allá la curva ya es plana; evita que el 
 const LEAN: readonly [number, number] = [0.085, 0.13]; // rad: a partir de aquí la rueda apoya de canto, y cuánto más hasta perder la mitad del agarre
 const LOW_SPEED_DAMPING = 0.015; // s, amortigua el muelle de la carcasa con el coche parado
 
+const HOT = 1.2; // pasada de temperatura pierde antes que fría: la goma se engrasa
+/** Lo que se nota el desgaste, 0 nueva .. 1,75 acabada: hasta la mitad de su vida pierde poco a poco y desde ahí se viene abajo. */
+export const wornOut = (w: number): number => w + (w > 0.5 ? 3 * (w - 0.5) * (w - 0.5) : 0);
+
 /** Lo que se defiende una goma en un firme. Con nieve encima cuenta cómo va en suelo suelto, salvo que tenga su propio dato para la nieve (las cadenas): los tacos muerden y la lisa patina. */
 export function biteOn(on: TyreParams['surfaceGrip'], m: Pick<SurfaceMaterial, 'id' | 'snow'>): number { const own = on[m.id] ?? 1; return m.snow > 0 ? own + ((on.snow ?? on.dirt ?? 1) - own) * m.snow : own; }
 
@@ -49,8 +53,8 @@ export class Tyre {
 
   /** Agarre relativo por temperatura y desgaste (1 = óptimo). */
   condition(): number {
-    const t = this.p.thermal, d = (0.6 * this.surfaceTemp + 0.4 * this.coreTemp - t.optimal) / t.range;
-    return Math.max(t.coldGrip, 1 - (1 - t.coldGrip) * d * d) * (1 - this.p.wear.gripLoss * this.wear);
+    const t = this.p.thermal, off = (0.6 * this.surfaceTemp + 0.4 * this.coreTemp - t.optimal) / t.range, d = off > 0 ? off * HOT : off;
+    return Math.max(t.coldGrip, 1 - (1 - t.coldGrip) * d * d) * (1 - this.p.wear.gripLoss * wornOut(this.wear));
   }
 
   /**

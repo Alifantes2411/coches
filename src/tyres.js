@@ -8,7 +8,7 @@ export const NOTE = {
 };
 export const SHORT = { Tire_Eco_Hard: 'Económica', Tire_AllSeason: '4 estaciones', Tire_Comfort_Standard: 'Calle', Tire_Sport_Street: 'Deportiva', Tire_SemiSlick_Track: 'Semi-slick', Tire_Slick_Race: 'Slick', Tire_Rally_Gravel: 'Rally', Tire_Rain: 'Lluvia', Tire_Snow_Chains: 'Cadenas' };
 const all = Object.values(COMPONENTS).filter(p => p.slot === 'tyres'), span = f => { const v = all.map(f); return [Math.min(...v), Math.max(...v)]; };
-const lasting = p => -Math.log(p.wearRate * p.heatGain), start = p => 1 - (1 - p.coldGrip) * ((62 - p.optimalTempC) / p.tempRangeC) ** 2, loose = p => p.gripLat * (2 * (p.surfaceGrip.dirt ?? 1) + (p.surfaceGrip.grass ?? 1) + (p.surfaceGrip.gravel ?? 1)), rain = p => p.gripLat * p.wetGrip * (.8 + .2 * p.tread);
+const lasting = p => -Math.log(p.wearRate * p.heatGain), start = p => 1 - (1 - p.coldGrip) * ((p.startTempC - p.optimalTempC) / p.tempRangeC) ** 2, loose = p => p.gripLat * (2 * (p.surfaceGrip.dirt ?? 1) + (p.surfaceGrip.grass ?? 1) + (p.surfaceGrip.gravel ?? 1)), rain = p => p.gripLat * p.wetGrip * (.8 + .2 * p.tread);
 const BARS = [['Agarre', p => p.gripLat], ['En frío', start], ['Duración', lasting], ['Mojado', rain], ['Tierra', loose], ['Nieve', p => p.gripLat * (p.surfaceGrip.snow ?? p.surfaceGrip.dirt ?? 1)]].map(([n, f]) => [n, f, span(f)]);
 /** Tarjeta con las cualidades de la goma montada. */
 export function tyreCard(id, build) { const k = choices(id, build, 'tyres').now, p = COMPONENTS[k]; return `<div class="tyre">${BARS.map(([n, f, [a, b]]) => `<span>${n}</span><i style="--v:${(.12 + .88 * (f(p) - a) / (b - a)).toFixed(2)}"></i>`).join('')}</div><p class="note">${NOTE[k]}</p>`; }

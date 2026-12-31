@@ -34,7 +34,7 @@ export interface DiffPart extends Part { driven: DiffParams; centre: DiffParams;
 export interface SuspensionPart extends Part { rideHeightMm: number; stiffnessFactor: number; bumpRatio: number; reboundRatio: number; antiRollFactor: number; travelFactor: number; camberShiftDeg: number }
 export interface TyrePart extends Part {
   gripLat: number; gripLong: number; slipAnglePeakDeg: number; slipRatioPeak: number; shapeY: number;
-  optimalTempC: number; tempRangeC: number; coldGrip: number; wearRate: number; wearGripLoss: number; rollingResistance: number;
+  optimalTempC: number; tempRangeC: number; startTempC: number; /* a la que sale a pista: las de competición, con calentadores */ coldGrip: number; wearRate: number; wearGripLoss: number; rollingResistance: number;
   heatGain: number; // × calor que genera la mezcla al deslizar: las blandas entran antes en temperatura
   surfaceGrip: Partial<Record<string, number>>; // × agarre en cada firme que no es asfalto (id de surfaces.json)
   wetGrip: number; tread: number; // × agarre con el suelo empapado; 0 lisa .. 1 dibujo que desaloja toda el agua
