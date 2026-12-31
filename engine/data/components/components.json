@@ -920,6 +920,42 @@
         "rollingResistance": 0.0168,
         "heatGain": 1.15,
         "wetGrip": 0.98, "tread": 0.9, "surfaceGrip": { "kerb": 1.06, "grass": 1.55, "gravel": 1.7, "dirt": 1.36 }
+      },
+      "Tire_Rain": {
+        "name": "De lluvia",
+        "tier": "Stock",
+        "slot": "tyres",
+        "gripLat": 0.96,
+        "gripLong": 0.985,
+        "slipAnglePeakDeg": 8.0,
+        "slipRatioPeak": 0.112,
+        "shapeY": 1.4,
+        "optimalTempC": 42,
+        "tempRangeC": 52,
+        "coldGrip": 0.8,
+        "wearRate": 2.6,
+        "wearGripLoss": 0.24,
+        "rollingResistance": 0.0135,
+        "heatGain": 1.35,
+        "wetGrip": 1.1, "tread": 1.0, "surfaceGrip": { "kerb": 1.06, "grass": 1.1, "gravel": 1.05, "dirt": 1.04 }
+      },
+      "Tire_Snow_Chains": {
+        "name": "Con cadenas para nieve",
+        "tier": "Stock",
+        "slot": "tyres",
+        "gripLat": 0.88,
+        "gripLong": 0.91,
+        "slipAnglePeakDeg": 10.5,
+        "slipRatioPeak": 0.15,
+        "shapeY": 1.32,
+        "optimalTempC": 40,
+        "tempRangeC": 80,
+        "coldGrip": 0.88,
+        "wearRate": 5.0,
+        "wearGripLoss": 0.3,
+        "rollingResistance": 0.026,
+        "heatGain": 1.1,
+        "wetGrip": 0.96, "tread": 0.9, "surfaceGrip": { "asphalt": 0.78, "kerb": 0.75, "grass": 1.25, "gravel": 1.2, "dirt": 1.05, "snow": 1.75 }
       }
     },
     "brake_kits": {

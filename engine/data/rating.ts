@@ -46,7 +46,7 @@ export function ratingOf(p: VehicleParams): number {
 export const buildRating = (c: CarData, build?: Build): number => ratingOf(assemble(c, build));
 
 /** Gomas que un rival no monta por su cuenta: las de fuera del asfalto, nunca; las slick, solo si tú las llevas. */
-function special(id: string, start: Build): boolean { const t = COMPONENTS[id] as TyrePart; return (t.surfaceGrip.grass ?? 1) > 1.1 || (t.gripLat > 1.2 && start.parts?.tyres !== id); }
+function special(id: string, start: Build): boolean { const t = COMPONENTS[id] as TyrePart; return (t.surfaceGrip.grass ?? 1) > 1.1 || t.wetGrip > 1 /* las de lluvia y las cadenas se ponen por el tiempo, no por correr más */ || (t.gripLat > 1.2 && start.parts?.tyres !== id); }
 
 /** Huecos en los que solo hay piezas de última hora: no entran en el primer intento. */
 const LATE_SLOTS: Slot[] = ['internals', 'camshaft', 'cooling', 'clutch'];

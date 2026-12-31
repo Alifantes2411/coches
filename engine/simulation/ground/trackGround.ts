@@ -28,13 +28,17 @@ export function relief(surface: number, s: number, lat: number, beyond: number):
 /** Lo que hay tirado en la pista: aceite y piezas. `touch` añade al punto consultado el aceite y el bulto que haya. */
 export interface Litter { touch(i: number, x: number, z: number, out: GroundSample): void }
 
+/** De 3, por donde pasan los coches, a 0: a esa distancia (m) de la trazada el suelo ya no se ha secado ni limpiado. */
+export const railAt = (d: number): number => Math.round(3 * Math.min(1, Math.max(0, (2.7 - Math.abs(d)) / 1.3)));
+
 export class TrackGround implements GroundQuery {
   private readonly p = newProjection(); litter: Litter | null = null;
   /** `film.water`: mm de agua en lo hondo de los charcos; lo cambia el clima. */
-  constructor(readonly track: Corridor, readonly materials: ReadonlyArray<SurfaceMaterial>, readonly film: { water: number } = { water: 0 }) {}
+  constructor(readonly track: Corridor, readonly materials: ReadonlyArray<SurfaceMaterial>, readonly film: { water: number; live?: boolean } = { water: 0 }) {}
   sample(x: number, z: number, hint: number, out: GroundSample): void {
     const p = this.track.project(x, z, hint, this.p), sf = this.track.surface(p), g = p.grade, l = 1 / Math.sqrt(1 + g * g);
     out.surface = sf; out.water = this.film.water > 0 && (sf === SURFACE.asphalt || sf === SURFACE.dirt) ? this.film.water * puddle(x, z) : 0; out.hint = p.i; out.height = p.y + relief(sf, p.s, p.lat, Math.abs(p.lat) - this.track.half);
+    out.rail = this.film.live && (sf === SURFACE.asphalt || sf === SURFACE.dirt) ? railAt(p.lat - this.track.racing.off[p.i]!) : 0;
     out.oil = 0; if (this.litter !== null) this.litter.touch(p.i, x, z, out);
     set(out.normal, -g * p.tx * l, l, -g * p.tz * l);
   }

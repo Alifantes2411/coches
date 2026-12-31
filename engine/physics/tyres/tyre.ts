@@ -10,8 +10,8 @@ const MAX_NORMALISED_SLIP = 8; // más allá la curva ya es plana; evita que el 
 const LEAN: readonly [number, number] = [0.085, 0.13]; // rad: a partir de aquí la rueda apoya de canto, y cuánto más hasta perder la mitad del agarre
 const LOW_SPEED_DAMPING = 0.015; // s, amortigua el muelle de la carcasa con el coche parado
 
-/** Lo que se defiende una goma en un firme. Con nieve encima cuenta cómo va en suelo suelto: los tacos muerden y la lisa patina. */
-export function biteOn(on: TyreParams['surfaceGrip'], m: Pick<SurfaceMaterial, 'id' | 'snow'>): number { const own = on[m.id] ?? 1; return m.snow > 0 ? own + ((on.dirt ?? 1) - own) * m.snow : own; }
+/** Lo que se defiende una goma en un firme. Con nieve encima cuenta cómo va en suelo suelto, salvo que tenga su propio dato para la nieve (las cadenas): los tacos muerden y la lisa patina. */
+export function biteOn(on: TyreParams['surfaceGrip'], m: Pick<SurfaceMaterial, 'id' | 'snow'>): number { const own = on[m.id] ?? 1; return m.snow > 0 ? own + ((on.snow ?? on.dirt ?? 1) - own) * m.snow : own; }
 
 export class Tyre {
   // salidas del último cálculo (N, N·m)

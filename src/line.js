@@ -13,12 +13,12 @@ export class GuideLine {
   }
   setTrack(T) { this.T = T; this.setCar(this.car); }
   /** `p`: gomas y frenos del coche; `w`: clima de la carrera. Se rehace cuando el suelo se moja o se seca. */
-  setCar(p, w) { this.car = p; this.w = w; this.wet = w?.wet ?? 0; const map = p && w && (this.T.data.rally || w.wet > 0) ? this.map = gripMap(this.T, p, w, this.map?.length === this.T.N ? this.map : undefined) : undefined; this.prof = speedProfile(this.T, .90 * (p?.grip ?? 1), .74 * (p?.stop ?? 1), 75, map); }
+  setCar(p, w) { this.car = p; this.w = w; this.wet = w?.mark ?? 0; const map = p && w && (this.T.data.rally || w.mark > 0 || p.surfaceGrip?.asphalt) ? this.map = gripMap(this.T, p, w, this.map?.length === this.T.N ? this.map : undefined) : undefined; this.prof = speedProfile(this.T, .90 * (p?.grip ?? 1), .74 * (p?.stop ?? 1), 75, map); }
   hide() { this.m.visible = false; }
   // nivel 0..1 en un punto a `d` metros: 0 a fondo, ~0,5 levantar, 1 frenar
   level(i, d, v) { const arrive = Math.sqrt(v * v + 1.2 * d); return clamp((arrive / this.prof[i] - .97) / .10, 0, 1); }
   update(v, mode) {
-    this.m.visible = mode !== 'off'; if (!this.m.visible) return; if (this.w && Math.abs(this.w.wet - this.wet) > .04) this.setCar(this.car, this.w); const T = this.T, P = this.P.array, C = this.C.array, s0 = Math.ceil((v.pr.s + 5) / GAP) * GAP, sp = Math.max(0, v.vx);
+    this.m.visible = mode !== 'off'; if (!this.m.visible) return; if (this.w && Math.abs(this.w.mark - this.wet) > .04) this.setCar(this.car, this.w); const T = this.T, P = this.P.array, C = this.C.array, s0 = Math.ceil((v.pr.s + 5) / GAP) * GAP, sp = Math.max(0, v.vx);
     for (let k = 0; k < COUNT; k++) {
       const s = s0 + k * GAP, d = s - v.pr.s, i = Math.floor(s / T.ds) % T.N, q = T.at(s, T.racing.off[i]), e = T.at(s + 1.5, T.racing.off[(i + 1) % T.N]), l = this.level(i, d, sp), o = k * 12; let dx = e.x - q.x, dz = e.z - q.z; const n = Math.hypot(dx, dz) || 1; dx /= n; dz /= n;
       const a = l < .5 ? GREEN : AMBER, b = l < .5 ? AMBER : RED, t = l < .5 ? l * 2 : l * 2 - 1, fade = clamp((d - 4) / 8, 0, 1) * clamp((COUNT * GAP - d) / 50, 0, 1), al = fade * (mode === 'brake' ? clamp((l - .15) / .3, 0, 1) : .62 + .3 * l);

@@ -24,9 +24,13 @@ export class Pits {
   left(c) { return this.R.laps - c.v.prog / this.T.len; }
   /** Gasolina que hace falta añadir para acabar, en parte del depósito, con un poco de reserva. */
   need(c) { return clamp((this.left(c) + .35) / this.cap - c.fuel, 0, 1 - c.fuel); }
-  allowed(c) { return this.long || graveOf(c); }
+  /** En las cortas y en las medias, solo con una avería grave o cuando el tiempo cambia en carrera: entonces se abren para cambiar gomas. */
+  allowed(c) { return this.long || graveOf(c) || this.porTiempo(); }
+  porTiempo() { return !!this.R.gomas?.abre; }
+  /** Las gomas que pide el tiempo para un rival que ya va a parar o que entra por eso. */
+  delTiempo(c) { const G = this.R.gomas; if (!G || c.player || !c.juegos) return null; if (c.toca) return c.toca; const q = G.compara(c, c.juegos.filter(t => t !== c.puestas).map(t => ({ t, w: 0 })), .8)[0]; return q && q.gana > 4 ? q : null; }
   /** Lo que el equipo haría: es lo que hacen los rivales y lo que sale elegido para ti. */
-  advice(c) { const w = c.v.sim.tyres.reduce((n, t) => n + t.wear, 0) / 4; return { fuel: this.long ? this.need(c) : 0, tyres: this.long && w > .22 && this.left(c) > 1.2, build: undefined, worn: 0, fix: hurtOf(c) ? graveOf(c) ? 'grave' : this.long && c.v.sim.damage.partLevel('body') > .3 ? 'todo' : 'grave' : 'no' }; }
+  advice(c) { const w = c.v.sim.tyres.reduce((n, t) => n + t.wear, 0) / 4; const q = this.delTiempo(c); return { fuel: this.long ? this.need(c) : 0, tyres: !!q || this.long && w > .22 && this.left(c) > 1.2, build: q ? this.R.gomas.build(c, q.t) : undefined, tipo: q?.t, worn: 0, fix: hurtOf(c) && (this.long || graveOf(c)) ? graveOf(c) ? 'grave' : this.long && c.v.sim.damage.partLevel('body') > .3 ? 'todo' : 'grave' : 'no' }; }
   /** Segundos parado con ese plan. */
   time(c, p) { const d = c.v.sim.damage, L = k => d.partLevel(k) > .02 ? 1.5 + TIME[k] * d.partLevel(k) : 0; return Math.max(TIME.least, p.fuel * TIME.fuel, p.tyres ? TIME.tyres : 0) + (p.fix === 'no' ? 0 : L('engine') + L('suspension') + (p.fix === 'todo' ? L('body') : 0) + (c.broken ? TIME.broken : 0)); }
   boxAt(c) { return this.Q.first - c.idx * this.Q.pitch; }
@@ -38,6 +42,7 @@ export class Pits {
   /** Un rival decide si entra en la próxima pasada. */
   decide(c) {
     const left = this.left(c), fuel = this.lapsOf(c); if (left < .9 && fuel > left) return false; if (c.averia?.k === 'reventon' && c.broken) return left > .9; /* con una rueda reventada se entra siempre, aunque quede una sola vuelta */ if (graveOf(c) && left > 1.4) return true;
+    if (left > 1 && (this.long || this.porTiempo()) && (c.toca = this.R.gomas?.quiere(c) || null)) return true;
     return this.long && (fuel < Math.min(left, 1.3) || !c.stops && c.laps + 1 >= c.when && fuel < left);
   }
   /** Mandos del coche mientras lo lleva el equipo, o nada si conduce quien toca. */
@@ -65,7 +70,7 @@ export class Pits {
   serve(c, dt) {
     const P = c.pit, p = c.plan, v = c.v; P.t += dt; if (p.fuel) c.fuel = Math.min(1, P.fuel0 + p.fuel * Math.min(1, P.t / Math.max(.1, p.fuel * TIME.fuel)));
     if (P.t < P.need) return { throttle: 0, brake: 1, delta: 0 };
-    if (!P.done) { P.done = true; if (p.tyres) { v.shoes(p.build || v.build, p.worn || 0); c.shod = p; } if (p.fix !== 'no') this.mend(c, p.fix); c.stops++; this.log.push({ c, k: 'listo', p }); }
+    if (!P.done) { P.done = true; if (p.tyres) { v.shoes(p.build || v.build, p.worn || 0); c.shod = p; c.toca = null; c.puestas = v.sim.tyres[0].p.id; if (c.ai) this.R.pace(c); /* con otras gomas, otro ritmo */ } if (p.fix !== 'no') this.mend(c, p.fix); c.stops++; this.log.push({ c, k: 'listo', p }); }
     if (!this.Q.kerbside && P.t < P.need + 4 && this.R.cars.some(o => { if (o === c || !o.pit || o.pit.phase === 'stop') return false; const g = this.rel(o.v.pr.s) - this.rel(v.pr.s); return g < 3 && g > -17; })) return { throttle: 0, brake: 1, delta: 0 }; // deja pasar al que viene
     P.phase = 'out'; v.hold = false; return { throttle: .3, brake: 0, delta: 0 };
   }
