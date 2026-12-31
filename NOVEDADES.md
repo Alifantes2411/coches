@@ -1,5 +1,13 @@
 # Novedades
 
+## 1.20.2
+
+**Actualizaciones**
+- **El juego ya encuentra las versiones nuevas.** «Opciones → Actualizar» buscaba en una página donde no había ninguna. Ahora mira en la página del propio juego, que es pública.
+- **Esta versión hay que instalarla a mano.** Si tienes la 1.20.1 o una anterior, descarga el instalador y ábrelo sin desinstalar nada: tus partidas y ajustes se quedan como están. Las siguientes ya se podrán actualizar desde el juego.
+
+La conducción, las carreras y los rivales no cambian respecto a la 1.20.1.
+
 ## 1.20.1
 
 **Sin tirones**
