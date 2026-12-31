@@ -571,4 +571,3 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `tools/viewer.js` 30 l.
 - `tools/vistas.mjs` 12 l. Vistas fijas sin marcador para comparar la imagen antes y después: node tools/vistas.mjs <carpeta> <vista,vista…> [calidad]
 - `tools/voz.mjs` 13 l. Pruebas de las voces de las llamadas, sin navegador: cada persona, siempre la suya y distinta de las demás; qué voz del equipo le toca; y el murmullo cuando no hay ninguna. node…
-- `tools/zz-puesto.mjs` 6 l. Temporal: en qué puesto acaba el coche del jugador llevado por el piloto automático, y a cuánto del primero

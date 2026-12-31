@@ -4,7 +4,7 @@ Antes de cambiar nada, lee las [normas del juego](NORMAS.md).
 
 ## [⬇ Descargar el juego para Windows](https://github.com/Alifantes2411/coches/releases/latest)
 
-Se abre la última versión, con su número y sus novedades. Abajo, en **Assets**, pulsa el archivo que acaba en `Instalador.exe`. Hace falta haber entrado en GitHub con una cuenta que vea este repositorio.
+Se abre la última versión, con su número y sus novedades. Abajo, en **Assets**, pulsa el archivo que acaba en `Instalador.exe`. No hace falta tener cuenta.
 
 Juego de carreras 3D para PC con mando de PS5 o teclado: 128 coches de 16 marcas inventadas, 88 circuitos en 24 países, 16 de ellos por las calles de una ciudad, rally con clima, 44 torneos para elegir y un modo carrera en el que llevas a un piloto por medio mundo, de Amateur a Élite.
 
@@ -52,6 +52,9 @@ Juego de carreras 3D para PC con mando de PS5 o teclado: 128 coches de 16 marcas
 | Veldrand | Sudáfrica | Todoterrenos duros: Springhaas, Duiker, Koppie, Sandveld, Kokerboom, Meerkat |
 | Wexcombe | Reino Unido | Clásicos y cupés: Pipit, Linnet, Curlew, Plover, Fieldfare, Dunlin, Whinchat, Peregrine, Wren |
 | Zalmora | España | Utilitarios deportivos: Farruca, Zambra, Bulería, Sardana, Petenera, Verdial, Alegría, Soleá |
+- **Carreras vivas:** gomas de lluvia, tiempo que cambia con previsión, banderas y coche de seguridad, comisarios, ingeniero por radio, clasificación con tráfico y resistencia de día a noche. Los rivales juegan con las mismas reglas.
+- **Modo foto** en la pausa y **mejores jugadas** al acabar la carrera.
+- **Club**, en el modo carrera: una sede que crece y se recorre por dentro, segunda mano, clásicos por restaurar, forma física, fichajes, museo y relevo.
 - **Marcas reales**, en Opciones → Juego: apagada de serie. Al encenderla salen los diez coches de antes en lugar de los inventados. Cada catálogo recuerda tu coche, sus piezas y sus colores.
 - **Personalizar**, gratis en el Garaje y pagando en el taller de tuning del modo carrera, todo en una pantalla: a la izquierda, qué parte del coche tocas; abajo, cómo la quieres; y el coche en medio, que cambia al momento. Encima se lee «Pintando: capó» y de qué color está ahora. Tiene cinco apartados: Pintar, con todos los colores del coche juntos; Vinilos y dorsal; Piezas; Ruedas; y Luces y cristales. Se puede deshacer y comparar con cómo estaba. Cada pieza se ajusta a la carrocería de cada coche:
   - **Carrocería:** 21 alerones, 15 frontales, defensas, 11 faldones, difusores, aletas, 14 capós, barras, cofre y tomas de techo y colas de escape. Si llevan color, sale justo debajo. Lo que no encaja bien en un coche sale apagado y no se puede poner.
