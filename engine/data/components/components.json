@@ -903,6 +903,24 @@
         "heatGain": 2.0,
         "wetGrip": 0.5, "tread": 0, "surfaceGrip": { "kerb": 0.95, "grass": 0.66, "gravel": 0.72, "dirt": 0.68 }
       },
+      "Tire_Rain": {
+        "name": "De lluvia",
+        "tier": "Sport",
+        "slot": "tyres",
+        "gripLat": 0.95,
+        "gripLong": 0.96,
+        "slipAnglePeakDeg": 9.2,
+        "slipRatioPeak": 0.125,
+        "shapeY": 1.34,
+        "optimalTempC": 46,
+        "tempRangeC": 44,
+        "coldGrip": 0.78,
+        "wearRate": 1.7,
+        "wearGripLoss": 0.2,
+        "rollingResistance": 0.0152,
+        "heatGain": 1.5,
+        "wetGrip": 1.04, "tread": 1, "surfaceGrip": { "kerb": 1, "grass": 0.95, "gravel": 0.95, "dirt": 0.95 }
+      },
       "Tire_Rally_Gravel": {
         "name": "Rally, para tierra",
         "tier": "Sport",

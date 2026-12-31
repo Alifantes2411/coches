@@ -1,9 +1,10 @@
 {
   "despejado": { "name": "Despejado", "note": "Pista seca y sin viento", "rain": [[0, 0]], "wet": 0, "air": 22, "wind": 0, "heading": 0, "gust": 0, "fog": 0, "cloud": 0 },
   "viento": { "name": "Viento fuerte", "note": "Seco, con rachas que empujan el coche de lado", "rain": [[0, 0]], "wet": 0, "air": 17, "wind": 12, "heading": 1.9, "gust": 0.5, "fog": 0.1, "cloud": 0.35 },
+  "calor": { "name": "Calor", "note": "Sol a plomo y asfalto ardiendo: las gomas se calientan y se gastan antes", "rain": [[0, 0]], "wet": 0, "air": 34, "hot": 1, "wind": 1.5, "heading": 0.9, "gust": 0.25, "fog": 0.12, "cloud": 0 },
   "niebla": { "name": "Niebla", "note": "Se ve poco y el suelo está húmedo", "rain": [[0, 0]], "wet": 0.28, "air": 9, "wind": 1, "heading": 0.6, "gust": 0.2, "fog": 1, "cloud": 0.9 },
   "lluvia": { "name": "Lluvia", "note": "Asfalto mojado con charcos y tierra blanda", "rain": [[0, 0.6]], "wet": 0.75, "air": 12, "wind": 5, "heading": 2.4, "gust": 0.35, "fog": 0.35, "cloud": 1 },
   "tormenta": { "name": "Tormenta", "note": "Aguacero, barro, charcos hondos y rachas", "rain": [[0, 1]], "wet": 1, "air": 10, "wind": 11, "heading": 1.2, "gust": 0.6, "fog": 0.6, "cloud": 1 },
-  "cambiante": { "name": "Cambiante", "note": "Empieza en seco y rompe a llover en carrera", "rain": [[0, 0], [45, 0], [95, 0.75], [600, 0.75]], "wet": 0, "air": 15, "wind": 6, "heading": 2.9, "gust": 0.4, "fog": 0.25, "cloud": 0.85 },
+  "cambiante": { "name": "Cambiante", "note": "El cielo no para quieto: puede romper a llover, escampar o caer un chubasco. Mira la previsión", "rain": [[0, 0], [45, 0], [95, 0.75], [600, 0.75]], "wet": 0, "air": 15, "wind": 6, "heading": 2.9, "gust": 0.4, "fog": 0.25, "cloud": 0.85 },
   "nieve": { "name": "Nieve", "note": "Pista blanca y resbaladiza. Mandan las ruedas de tacos", "rain": [[0, 0]], "wet": 0.6, "snow": 0.8, "air": -3, "wind": 4, "heading": 2.1, "gust": 0.35, "fog": 0.4, "cloud": 1 }
 }

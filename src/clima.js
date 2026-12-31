@@ -18,11 +18,11 @@ const placeOf = id => SPOTS[id] || LANDS[landOf(id)?.id] || LANDS.ES, mix = (a, 
 const summer = week => (1 - Math.cos((week - 2.5) / YEAR * 2 * Math.PI)) / 2;
 /** Temperatura media de un circuito en una semana, en °C. */
 export const tempOf = (id, week) => { const p = placeOf(id); return Math.round(mix(p[0], p[1], summer(week))); };
-/** Cuánto probable es cada cielo en un circuito una semana: {nieve, lluvia, cambiante, niebla, viento}; lo que falta hasta 1, despejado. En Amateur hace mejor tiempo y en Élite, peor. */
+/** Cuánto probable es cada cielo en un circuito una semana: {nieve, lluvia, cambiante, niebla, viento, calor}; lo que falta hasta 1, despejado. En Amateur hace mejor tiempo y en Élite, peor. */
 export function oddsOf(id, week, cls = 'T') {
   const p = placeOf(id), s = summer(week), t = mix(p[0], p[1], s), rain = mix(p[2], p[3], s) * ({ P: .75, X: 1.3 }[cls] || 1), cold = cap((4.5 - t) / 5), lying = cap((1 - t) / 9) * .45 * ({ P: .8 }[cls] || 1); // con mucho frío, la nieve sigue en el suelo aunque no caiga
   const nieve = Math.min(.85, rain * cold + lying), agua = rain * (1 - cold), damp = t < 13 && p[2] + p[3] > .25 ? .06 + .05 * (1 - Math.abs(2 * s - 1)) : 0;
-  const o = { nieve, lluvia: agua * .55, cambiante: agua * .45, niebla: damp * ({ P: .4, X: 1.6 }[cls] || 1), viento: .10 * ({ P: .6, X: 1.5 }[cls] || 1) };
+  const o = { nieve, lluvia: agua * .55, cambiante: agua * .45, niebla: damp * ({ P: .4, X: 1.6 }[cls] || 1), viento: .10 * ({ P: .6, X: 1.5 }[cls] || 1), calor: cap((t - 21) / 9) * .32 * (1 - agua) };
   const sum = Object.values(o).reduce((q, v) => q + v, 0); if (sum > .88) for (const q in o) o[q] *= .88 / sum; return o; // ni en lo peor del invierno falta algún día bueno
 }
 /** El cielo de una semana. `r`: un número de 0 a 1 ya sorteado, para que el calendario salga siempre igual. */

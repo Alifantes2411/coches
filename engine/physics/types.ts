@@ -125,4 +125,10 @@ export interface AssistParams {
   abs: boolean; tractionControl: boolean; autoClutch: boolean; autoBlip: boolean;
   stability: number; // 0..1 momento corrector de guiñada
   steeringAssist: number; // 0..1 límite por velocidad y contravolante para mando
+  /** Lo que se ayuda a quien lleva mando y no tiene ESP, 0..1. Sin decir nada, lo normal. */
+  hands?: number;
+  /** Cuánto contravolantea solo el volante del mando, 0..1. Sin decir nada, todo. */
+  catch?: number;
+  /** Cuánto se nota que el peso se vaya hacia delante al soltar el gas o frenar de golpe, 1 lo normal. */
+  weight?: number;
 }

@@ -71,17 +71,26 @@ const DETALLE = `
   if (uDirt > 0. && vCls < 6.5) { float d = polvo(.8) * smoothstep(1.1, .5, vObj.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.215, .172, .125) * .8, d); roughnessFactor = mix(roughnessFactor, .92, d); metalnessFactor *= 1. - d; }
   if (vDano.x + vDano.y + vDano.z > .004) { vec4 m = texture2D(tDesgaste, vCoche.zy * 1.6 + vCoche.x * .9); float g = clamp(max(vDano.x, max(vDano.y * .8, vDano.z)), 0., 1.), r = smoothstep(.12, .6, m.r) * g;
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .55 + vec3(.10, .097, .092), r * .7); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.060, .052, .043), smoothstep(.35, 1., g * .8 + m.a * .4) * .5); roughnessFactor = mix(roughnessFactor, .85, max(r, g * .5)); }`;
-// cristal: z > 0 = luna laminada (parabrisas) que se agrieta y se queda; x > 0 = templado, que se cuartea y salta dejando dientes en la goma. xy del centro del golpe en uGolpe
+// Una luna laminada se rompe en telaraña alrededor de cada golpe: el centro molido, rayos de distinto largo, anillos partidos entre rayo y rayo, y cada trozo refleja un poco torcido.
+// d: metros desde el golpe, a lo largo del cristal; g: fuerza, que también es lo que han corrido las grietas. Devuelve lo blanco de la grieta, lo velado y lo que se tuerce el reflejo.
+const TELARANA = `
+  vec4 telarana(vec2 d, float g, float z) {
+    float r = length(d), n = 13. + floor(h3(vec3(z, 1., 2.) + 9.) * 8.), a = (atan(d.y, d.x) / 6.2831853 + .5) * n, k = floor(a), fw = max(.0004, length(vec2(fwidth(d.x), fwidth(d.y)))), cerca = 1e3, largo = 0., pasa = 0., t0 = r * 15., q0 = floor(t0), f0 = t0 - q0;
+    for (int i = -1; i <= 1; i++) { float s = mod(k + float(i) + n, n), h = h3(vec3(s, z, 7.) + 9.), l = g * (.10 + 1.30 * h * h) + .03, j = mix(h3(vec3(s, q0, z + 21.) + 9.), h3(vec3(s, q0 + 1., z + 21.) + 9.), f0) - .5;       // cada rayo va a quiebros
+      float t = abs(a - (k + float(i) + .5 + (h3(vec3(s, z, 13.) + 9.) - .5) * .8 + j * .42 * min(1., r * 9.))) / n * 6.2831853 * r; if (t < cerca) { cerca = t; largo = l; } if (i == 0) pasa = l; }
+    float w = .0006 + .0011 * exp(-r * 14.) + fw * .26, aa = fw * .5 + .0002, tenue = clamp(.0036 / fw, .35, 1.);
+    float rayo = (1. - smoothstep(w, w + aa, cerca)) * (1. - smoothstep(largo * .80, largo, r)) * mix(.55, 1., exp(-r * 4.));
+    float rp = r * cos((fract(a) - .5) * 6.2831853 / n), q = floor(log2(rp / .020) / .50 + .5), hr = h3(vec3(k, q, z) + 9.), R = .020 * exp2(.50 * (q + (hr - .5) * .34)), anillo = (1. - smoothstep(w, w + aa, abs(rp - R))) * step(.26 + .50 * r / (g + .05), h3(vec3(k, q, z + 11.) + 9.)) * (1. - smoothstep(pasa * .55, pasa * .85, r)) * .8;
+    vec2 t = teselas(d * 120. + z); float nucleo = .014 + .045 * g, molido = 1. - smoothstep(nucleo * .5, nucleo, r + (t.y - .5) * nucleo * .7), polvo = (1. - smoothstep(.03, .18, t.x)) * molido;
+    float dentro = 1. - smoothstep(g * .5, g * .95 + .04, r), blanco = max(max(rayo, anillo) * tenue, max(polvo * .9, molido * (.25 + .5 * t.y)));
+    return vec4(blanco, exp(-r * r / (.006 + .035 * g * g)), (vec2(hr, h3(vec3(k, q, z + 5.) + 9.)) - .5) * .26 * dentro * min(1., g * 1.6)); }\n`;
+// cristal: z > 0 = luna laminada (parabrisas) que se agrieta y se queda; x > 0 = templado, que se cuartea y salta dejando dientes en la goma. Los golpes del parabrisas, en uGolpe: x hacia la izquierda, alto, fuerza y semilla
 const CRISTAL = `
-  { float q = vMapUv.y > .5 ? .80 : .30, ser = clamp((diffuseColor.a - q) / (1. - q), 0., 1.); bool fr = abs(vCls - 3.) < .5; float op = fr ? uLuna.z : uLuna.x, film = fr ? uLuna.w : uLuna.y;       // láminas del taller: el borde serigrafiado se queda
+  { float q = vMapUv.y > .5 ? .80 : .30, ser = clamp((diffuseColor.a - q) / (1. - q), 0., 1.); gSer = ser; bool fr = abs(vCls - 3.) < .5; float op = fr ? uLuna.z : uLuna.x, film = fr ? uLuna.w : uLuna.y;       // láminas del taller: el borde serigrafiado se queda
     if (op >= 0.) { diffuseColor.rgb = mix(mix(diffuseColor.rgb, uCol, film), vec3(.008), ser); diffuseColor.a = mix(op, 1., ser); } if (fr) { float b = smoothstep(uFranja - .07, uFranja, vObj.y); diffuseColor.rgb = mix(diffuseColor.rgb, uCol, b * (1. - ser)); diffuseColor.a = max(diffuseColor.a, .86 * b); } }
   { float g = vDano.z, s = vDano.x;
-    if (g > .01) { vec2 d = vec2(vCoche.x, (vCoche.y - uGolpe.y) * 1.5) - vec2(uGolpe.x, 0.); float r = length(d), a = atan(d.y, d.x), fw = fwidth(r) + .0006;
-      float alcance = g * 1.1 + .08, dentro = 1. - smoothstep(alcance * .55, alcance, r + (h3(vec3(floor(a * 6.), 1., 2.)) - .5) * .25);
-      float rayo = abs(fract(a * 2.9 + sin(r * 9.) * .10 + h3(vec3(floor(a * 2.9), 3., 1.)) * .3) - .5) * r * 2.1, anillo = abs(fract(r * 6.5 + sin(a * 5.) * .22) - .5) * .30; vec2 t = teselas(d * 34.);
-      float web = max((1. - smoothstep(fw, fw * 2.4 + .0015, rayo)) * .9, (1. - smoothstep(fw, fw * 2.4 + .001, anillo)) * step(.42, h3(vec3(floor(a * 3.), floor(r * 6.5), 4.))) * .8) * dentro;
-      web = max(web, (1. - smoothstep(.02, .10, t.x)) * (1. - smoothstep(.10, .24 * g + .12, r))); web = max(web, .5 * (1. - smoothstep(.0, .09, r)));
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.74, .80, .80), web); diffuseColor.a = max(diffuseColor.a, web * .72); roughnessFactor = mix(roughnessFactor, .7, web); }
+    if (g > .01) { vec4 T = vec4(0.); for (int i = 0; i < 3; i++) { vec4 q = uGolpe[i]; if (q.z > .01) { vec4 w = telarana(vec2(-vObj.z - q.x, (vObj.y - q.y) * 1.9), q.z, q.w); T = vec4(max(T.xy, w.xy), T.zw + w.zw); } }
+      gVidrio = vec3(T.z, T.w, 0.); float marco = 1. - smoothstep(0., .5, gSer); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80, .86, .86), T.x * marco); diffuseColor.a = max(diffuseColor.a, max(T.x * .82, T.y * .30) * marco); roughnessFactor = mix(roughnessFactor, .65, max(T.x, T.y * .6)); }
     if (s > .01) { vec2 p = abs(vNormal.x) > 2. ? vCoche.xy : vec2(vCoche.x + vCoche.z, vCoche.y); vec2 t = teselas(p * 58.), b = teselas(p * 21. + 9.); float borde = vMapUv.y > .5 ? (vMapUv.y - .5) * 2. : vMapUv.y * 2.; if (vCls < .5 && borde > .757 && borde < .98) borde = (borde - .76) * 4.5;
       if (s > .5 && borde > .34 + .5 * b.y * b.y - (s - .5) * .5) discard; float web = 1. - smoothstep(.03, .14, t.x); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.66, .74, .73), web * .85 + .1); diffuseColor.a = max(diffuseColor.a, .30 + .5 * web); roughnessFactor = .5; } }`;
 // tulipas de faros y pilotos: grietas y trozos que faltan
@@ -98,7 +107,9 @@ const ATLAS_LENTE = `
   { float k = floor((vTes.x + 128.) / 256.); if (k < -.5) uvD = vec2(vTes.x + 256., vTes.y); else { vec2 t = .03 + (1. - abs(mod(vec2(vTes.x - 256. * k, vTes.y), 2.) - 1.)) * .94; uvD = .5 * (vec2(mod(k, 2.), floor(k / 2.)) + vec2(t.x, 1. - t.y)); gX *= .47; gY *= .47; } float g = 512. * max(length(gX), length(gY)); if (g > 7.) { gX *= 7. / g; gY *= 7. / g; } }`;
 // el dibujo se repite en espejo: la nitidez se elige con las coordenadas sin doblar (si no, en cada doblez salen puntos brillantes) y sin pasar del margen de cada dibujo
 const NITIDEZ = [['map_fragment', 'texture2D( map, vMapUv )', 'map'], ['roughnessmap_fragment', 'texture2D( roughnessMap, vRoughnessMapUv )', 'roughnessMap'], ['metalnessmap_fragment', 'texture2D( metalnessMap, vMetalnessMapUv )', 'metalnessMap'], ['normal_fragment_maps', 'texture2D( normalMap, vNormalMapUv )', 'normalMap']];
-const LUZ = `\n  totalEmissiveRadiance *= 1. - smoothstep(.12, .30, max(vDano.z, vDano.y * .8));
+// una óptica tocada parpadea antes de apagarse del todo
+const PARPADEO = `float parpadeo(float d) { float t = floor(uTm * 13.), h = fract(sin(t * 12.9898 + floor(vObj.z * 2.)) * 43758.5453), lento = fract(sin(floor(uTm * 1.7) * 78.233 + floor(vObj.z * 2.)) * 12543.123); return (1. - smoothstep(.24, .42, d)) * mix(1., step(.38, h) * step(.30, lento), smoothstep(.06, .12, d)); }\n`;
+const LUZ = `\n  totalEmissiveRadiance *= parpadeo(max(vDano.z, vDano.y * .8));
   #ifdef PILOTO
   totalEmissiveRadiance *= vec3(1., .25, .30);
   totalEmissiveRadiance *= abs(vColor.a * 255. - 252.) < .6 ? uTras.y * 3.2 : max(uTras.x * .8, uTras.y * 3.2);       // la tercera luz solo con el freno
@@ -108,19 +119,20 @@ function dañable(m, tipo, T, U = {}, atlas = false) {
   m.onBeforeCompile = s => {
     s.uniforms.tDesgaste = { value: T.desgaste }; Object.assign(s.uniforms, U, m.userData.golpe ? { uGolpe: m.userData.golpe } : null);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + CABEZA_V).replace('#include <begin_vertex>', CUERPO_V);
-    let f = s.fragmentShader.replace('#include <common>', '#include <common>\n' + ({ cristal: 'uniform vec2 uGolpe; uniform vec4 uLuna; uniform float uFranja, uEspejo; uniform vec3 uCol;\n', lente: 'uniform vec3 uTras, uHaz; float gClara = 0., gRoja = 0., gCara = 0.;\n', luz: 'uniform vec3 uTras;\n' }[tipo] ?? '') + (tipo === 'pintura' ? `${CABEZA_F.replace(' uniform vec4 uFit;', '')} ${PIGMENT} float gCarb = 0.; vec3 gBend = vec3(0.);`.replace('// polvo:', () => DRESS + '\n  // polvo:') : tipo === 'detalle' && atlas ? CABEZA_F.replace(' uniform vec4 uFit;', '').replace('// polvo:', () => DRESS + '\n  // polvo:') : CABEZA_F));
+    let f = s.fragmentShader.replace('#include <common>', '#include <common>\n' + ({ cristal: 'uniform vec4 uGolpe[3]; uniform vec4 uLuna; uniform float uFranja, uEspejo; uniform vec3 uCol;\n', lente: 'uniform vec3 uTras, uHaz; float gClara = 0., gRoja = 0., gCara = 0.;\n', luz: 'uniform vec3 uTras;\n' }[tipo] ?? '') + (tipo === 'pintura' ? `${CABEZA_F.replace(' uniform vec4 uFit;', '')} ${PIGMENT} float gCarb = 0.; vec3 gBend = vec3(0.);`.replace('// polvo:', () => DRESS + '\n  // polvo:') : tipo === 'detalle' && atlas ? CABEZA_F.replace(' uniform vec4 uFit;', '').replace('// polvo:', () => DRESS + '\n  // polvo:') : CABEZA_F) + (tipo === 'cristal' ? 'vec3 gVidrio = vec3(0.); float gSer = 0.;' + TELARANA : tipo === 'lente' || tipo === 'luz' ? PARPADEO : ''));
     if (tipo === 'detalle' && atlas) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n varying vec2 vTes;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTes = uv;'); f = f.replace('#include <uv_pars_fragment>', '#include <uv_pars_fragment>\n varying vec2 vTes; vec2 uvD;\n#define vMapUv uvD\n#define vNormalMapUv uvD\n#define vRoughnessMapUv uvD\n#define vMetalnessMapUv uvD').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + ATLAS); }
     if (tipo === 'lente' || tipo === 'luz') { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n varying vec2 vTes;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTes = uv;'); f = f.replace('#include <uv_pars_fragment>', '#include <uv_pars_fragment>\n varying vec2 vTes; vec2 uvD;\n#define vNormalMapUv uvD').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + ATLAS_LENTE).replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace(NITIDEZ[3][1], 'textureGrad( normalMap, uvD, gX, gY )')); }
     const tras = '#include <metalnessmap_fragment>';     // aquí ya existen color, rugosidad y metal
     f = f.replace(tras, tras + ({ pintura: PINTURA, detalle: atlas ? TECHO + DETALLE : DETALLE, cristal: CRISTAL, lente: LENTE, luz: '' }[tipo] ?? ''));
     if (tipo === 'detalle' && atlas) for (const [k, de, t] of NITIDEZ) f = f.replace(`#include <${k}>`, THREE.ShaderChunk[k].replace(de, `textureGrad( ${t}, uvD, gX, gY )`));
+    if (tipo === 'cristal') f = f.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  if (gVidrio.x != 0. || gVidrio.y != 0.) normal = normalize(normal + (viewMatrix * vec4(0., gVidrio.y, gVidrio.x, 0.)).xyz);');
     if (tipo === 'luz') f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + LUZ);
     if (tipo === 'pintura') f = f.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n  #ifdef USE_CLEARCOAT\n material.clearcoat *= (1. - gPelado) * (1. - gDirt * .92);\n #endif').replace('#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>
       #ifdef USE_CLEARCOAT
       if (uWet > .3 && uMojado > .5) { vec3 fw = fwidth(vObj); clearcoatNormal = normalize(clearcoatNormal + (viewMatrix * vec4(beads(max(fw.x, max(fw.y, fw.z))), 0.)).xyz * 1.05 * smoothstep(.3, .7, uWet) * (1. - gDirt)); }
       #endif
       if (gCarb > .01) normal = normalize(normal + (viewMatrix * vec4(gBend, 0.)).xyz * gCarb);`);
-    if (tipo === 'lente') f = f.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n  float viva = 1. - smoothstep(.12, .30, max(vDano.z, vDano.y * .8)), cara = pow(clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.);      // la tulipa entera se enciende, más vista de frente
+    if (tipo === 'lente') f = f.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n  float viva = parpadeo(max(vDano.z, vDano.y * .8)), cara = pow(clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.);      // la tulipa entera se enciende, más vista de frente
     vec2 celda = vec2(vObj.z, vObj.y) * 62.; float fino = clamp(1.4 - 2.2 * max(fwidth(celda.x), fwidth(celda.y)), 0., 1.); celda = abs(fract(celda) - .5) * 2.; float prisma = mix(1., .45 + 1.25 * (1. - celda.x * celda.x) * (1. - celda.y * celda.y), fino);
     totalEmissiveRadiance += viva * (vec3(1., .95, .86) * uTras.z * 1.6 * gClara + vec3(1., .012, .010) * gRoja * prisma * (.55 + .45 * cara) * max(uTras.x * .10, uTras.y * .62) + (max(uHaz.r, uHaz.b) > 0. ? normalize(uHaz) * 1.4 : vec3(1., .97, .90)) * uTras.x * gCara * (.55 + 2.4 * cara * cara));
     diffuseColor.a = max(diffuseColor.a, .75 * min(1., uTras.z) * gClara);`);
@@ -142,6 +154,15 @@ export function comun(T, U) {
   C.Detail.normalScale.y = C.Tire.normalScale.y = -1; if (U) Object.defineProperty(U, 'C', { value: C }); else deTodos.set(T, C); return C;
 }
 
+/** El espejo de un retrovisor rajado: grietas desde un canto y trozos que miran cada uno a un sitio. `m`: su material sano, con o sin imagen. */
+export function rajado(m) {
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n varying vec3 vEsp;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vEsp = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n varying vec3 vEsp;\n ${CABEZA_F.slice(CABEZA_F.indexOf('float h3('))} float gRaja = 0.; vec2 gTuerce = vec2(0.);`)
+      .replace('#include <map_fragment>', `{ vec2 p = vEsp.xy * 13. + 40.; vec2 t = teselas(p + vec2(sin(p.y * 1.3), sin(p.x * 1.1)) * .5), f = teselas(p * 3.7); gRaja = max(1. - smoothstep(.02, .02 + fwidth(p.x) * 1.6 + .02, t.x), (1. - smoothstep(.02, .10, f.x)) * step(.72, t.y)); gTuerce = (vec2(t.y, fract(t.y * 7.3)) - .5) * .16; }\n${THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, clamp(vMapUv + gTuerce, .01, .99) )')}\n diffuseColor.rgb = mix(diffuseColor.rgb * .92, vec3(.62, .68, .70), gRaja * .85);`);
+  }; m.customProgramCacheKey = () => 'rajado'; return m;
+}
+let unRajado = null; export const espejoRoto = () => unRajado ||= rajado(new THREE.MeshStandardMaterial({ color: '#aab4b8', metalness: 1, roughness: .10 }));
 /** Pintura y plásticos para las piezas del taller, que se hacen al vuelo y pueden tener la cara vuelta: se ven por los dos lados. La pintura comparte el color del coche. */
 export function delTaller(paint, def, T, U) {
   const Paint = material(def, T, U), Detail = dañable(new THREE.MeshStandardMaterial({ name: 'Detail', map: T.detalle_c, normalMap: T.detalle_n, roughnessMap: T.detalle_orm, metalnessMap: T.detalle_orm, roughness: 1, metalness: 1 }), 'detalle', T, U, true); Detail.normalScale.y = -1; Paint.side = Detail.side = THREE.DoubleSide; Paint.color = paint.color; return { Paint, Detail };
@@ -155,7 +176,7 @@ export function material(def, T, U) {
     const cc = def.extensions?.KHR_materials_clearcoat; tipo = n === 'Rim' ? 'detalle' : 'pintura';
     m = new THREE.MeshPhysicalMaterial({ ...o, normalMap: n === 'Rim' ? T.barniz_n : T.pintura_n, clearcoat: cc?.clearcoatFactor ?? 0, clearcoatRoughness: cc?.clearcoatRoughnessFactor ?? 0, clearcoatNormalMap: cc ? T.barniz_n : null });
     if (cc) m.clearcoatNormalScale.set(.6, -.6);
-  } else if (n === 'Glass') { m = new THREE.MeshStandardMaterial({ ...o, map: T.cristal, transparent: true, side: THREE.DoubleSide, depthWrite: false }); m.userData.golpe = { value: new THREE.Vector2(0, 1.1) }; return dañable(m, 'cristal', T, U); }
+  } else if (n === 'Glass') { m = new THREE.MeshStandardMaterial({ ...o, map: T.cristal, transparent: true, side: THREE.DoubleSide, depthWrite: false }); m.userData.golpe = { value: [0, 1, 2].map(() => new THREE.Vector4()) }; return dañable(m, 'cristal', T, U); }
   else if (n === 'Lens') { m = new THREE.MeshStandardMaterial({ ...o, normalMap: T.lente_n, transparent: true, depthWrite: false }); tipo = 'lente'; }
   else { m = new THREE.MeshStandardMaterial({ ...o, normalMap: T.lente_n, emissive: new THREE.Color().setRGB(...(def.extras?.emite ?? [0, 0, 0])), emissiveIntensity: 0 }); tipo = 'luz'; if (n === 'Emissive_Tail') { m.defines = { ...m.defines, PILOTO: 1 }; m.emissiveIntensity = 1; } }
   if (n.startsWith('Paint')) m.defines = { ...m.defines, VINILO: 1 }; const e = def.extras?.normal ?? 1; m.normalScale.set(e, -e); return dañable(m, tipo, T, U);

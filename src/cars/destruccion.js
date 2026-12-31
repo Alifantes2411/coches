@@ -89,9 +89,15 @@ export class Destruccion {
   /** Manda de una vez lo que se haya pedido sobre los vértices (roturas, piezas de un coche ligero que se mueven o se desprenden). */
   manda() { const L = this.ops; this.ops = null; if (L?.length) this.cola.unshift({ envia: () => this.puerto.envia({ t: 'ops', c: this.c, L }) }); }
   op(...a) { if (this.ops) this.ops.push(a); else { this.ops = [a]; this.manda(); this.recoge(this.puerto.directo); } }
-  avisa(p, g) { const antes = this.rotas[p] ?? 0; if (antes >= g) return false; this.rotas[p] = g; if (antes < .5 && g >= .5) { const b = this.caja[p]; this.o.alRomper?.(LUNA.test(p) ? 'cristal' : 'optica', p, [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2], b); } return true; }
-  /** Rompe una óptica o una luna. `g` 0..1. */
-  rompe(p, g) { if (this.caja[p] && this.avisa(p, g)) this.op('rompe', p, g); }
+  avisa(n, g, p = n) { const antes = this.rotas[n] ?? 0; if (antes >= g) return false; this.rotas[n] = g; if (antes < .5 && g >= .5) { const b = this.caja[p]; this.o.alRomper?.(LUNA.test(p) ? 'cristal' : 'optica', p, [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2], b); } return true; }
+  /** Rompe una óptica o una luna. `g` 0..1. Las ventanillas de atrás de un tres puertas son una sola pieza: con «:L» o «:R» se rompe solo la de ese lado. */
+  rompe(n, g) { const [p, l] = n.split(':'); if (this.caja[p] && this.avisa(n, g, p)) this.op('rompe', p, g, l ? l === 'L' ? 1 : -1 : 0); }
+  /** El retrovisor cede: se pliega hacia atrás, se descuelga un poco y se le raja el espejo. El siguiente golpe se lo lleva. */
+  pliega(p, mudo) {
+    if (this.sueltas.has(p) || this.torcida[p]) return; const b = this.caja[p], s = p.endsWith('L') ? 1 : -1, ang = .65 + .5 * AZAR[(this.golpes.length * 31 + 9) & 4095], an = [s > 0 ? b[0] : b[3], b[1] + .04, (b[2] + b[5]) / 2]; this.rotas[p] = 1; this.o.alRomper?.('espejo', p);
+    if (this.ligero) { this.torcida[p] = { meta: ang }; this.mueve(p, an, EJE(0, s, 0, ang).multiply(EJE(0, 0, -s, ang * .5))); return; }
+    if (!this.coche.pivotes[p]) return; const c = { p, a: 0, v: 5, meta: ang, k: 60, c: 5, ancla: an, eje: [0, s, 0], eje2: [0, 0, -s], ya: mudo }; this.torcida[p] = c; this.colgando.push(c); if (mudo) this.mece(0);
+  }
   mueve(p, c, q, T = [0, 0, 0]) { this.op('mueve', p, [...c], T, q.toArray()); }
   /** Consecuencias del golpe en cada pieza: cierres que saltan, paragolpes que cuelgan, ruedas torcidas, cristales. */
   piezas(C) {
@@ -104,9 +110,9 @@ export class Destruccion {
     // puertas y sus lunas: solo estalla la del sitio golpeado, y con un golpe fuerte
     for (const p of ['Door_FL', 'Door_FR', 'Door_RL', 'Door_RR']) { const b = this.caja[p]; if (!b) continue; const lx = p.endsWith('L') ? b[3] : b[0], h = max(hay(lx, .55, b[2] + .1), hay(lx, .6, (b[2] + b[5]) / 2), hay(lx, .55, b[5] - .1)), del = C.fr > .5 ? h * .9 : h; if (h > .42 && C.la > .6) this.suelta(p, C); else if (del > .18) this.entreabre(p, cl(.02 + del * .42 * az_(p.charCodeAt(5)) + .03, 0, .5), C.mudo); else if (del > .03) this.descuadra(p, del); if (lunas && C.la > .35 && h > .21 && C.dv > 8.5 && C.c[2] > b[2] - .15 && C.c[2] < b[5] + .15) this.rompe('Glass_' + p.slice(5), min(1, .45 + h * 1.6)); }
     // retrovisores
-    for (const p of ['SideMirror_L', 'SideMirror_R']) { const c = cen(p); if (c && (hay(...c) > .055 || (C.la > .5 && sign(C.n[0]) === -sign(c[0]) && abs(c[2] - C.c[2]) < C.S.a + .1 && C.dv > 4.5))) this.suelta(p, C); }
+    for (const p of ['SideMirror_L', 'SideMirror_R']) { const c = cen(p); if (!c) continue; const h = hay(...c), lado = C.la > .5 && sign(C.n[0]) === -sign(c[0]) && abs(c[2] - C.c[2]) < C.S.a + .1 ? C.dv : 0, ya = this.torcida[p]; if (h > .055 || lado > (ya ? 2.2 : 6)) this.suelta(p, C); else if (h > .018 || lado > 2.2) this.pliega(p, C.mudo); }
     // cristales: el parabrisas se agrieta cuando se tuerce su marco o el golpe de frente es muy fuerte; los demás estallan al deformarse su hueco
-    const M = this.marcos, ed = lunas && C.dv > 7 ? 1 : 0, w = ed * (max(0, (M.Glass_Windshield ?? 0) - .035) * 7 + (C.front && C.fr > .5 ? sm(.27, .60, C.tot) * .95 : 0)); if (w > .22) { const G = this.coche.mat.Glass?.userData.golpe; if (G && !this.rotas.Glass_Windshield) { const o = this.mallas.find(q => q.trozos.some(t => t.pieza === 'Glass_Windshield'))?.trozos[0].off ?? [0, 0, 0]; G.value.set(cl(C.c[0], -.45, .45) * .8 + .08 * (az_(5) - .5) - o[0], m.cintura + (m.alto - m.cintura) * (.32 + .3 * az_(6)) - o[1]); } this.rompe('Glass_Windshield', min(1, w)); }
+    const M = this.marcos, ed = lunas && C.dv > 7 ? 1 : 0, w = ed * (max(0, (M.Glass_Windshield ?? 0) - .035) * 7 + (C.front && C.fr > .5 ? sm(.27, .60, C.tot) * .95 : 0)); if (w > .22) { const G = this.coche.mat.Glass?.userData.golpe; if (G && !this.rotas.Glass_Windshield) G.value[0].set(cl(C.c[0], -.45, .45) * .8 + .08 * (az_(5) - .5), m.cintura + (m.alto - m.cintura) * (.32 + .3 * az_(6)), min(1, w), 1 + az_(7) * 90); this.rompe('Glass_Windshield', min(1, w)); }
     if (ed) for (const p in M) if (p !== 'Glass_Windshield' && M[p] > (p === 'Glass_Rear' ? .085 : .075) && (C.fr > .5 || p === 'Glass_Rear' || p.endsWith('L') === C.n[0] < 0)) this.rompe(p, min(1, .50 + M[p] * 2.5));
     // ruedas: se tuercen y, en golpes muy fuertes de esquina, se arrancan
     if (this.o.ruedas !== false) for (const w of ['FL', 'FR', 'RL', 'RR']) { const sx = w[1] === 'L' ? 1 : -1, sz = w[0] === 'F' ? 1 : -1, h = [sx * m.W * .92, m.R, sz * m.eje + (C.fr > .5 ? sz * m.R * .7 : 0)], G = giro(K, C, h, .62, .35); if (G.d < .015) continue; const T = this.torcida['Wheel_' + w] ??= { x: 0, z: 0, conv: 0, caida: 0 }; T.x += G.T[0]; T.z += G.T[2]; T.conv = cl(T.conv + sx * sz * G.d * (C.fr > .5 ? -1.0 : 1.2) * (.7 + .6 * az_(8)), -.42, .42); T.caida = cl(T.caida + sx * G.d * .9, -.30, .30); if (G.d > .30 && C.dv > 17) this.suelta('Wheel_' + w, C); else this.rueda(w); }

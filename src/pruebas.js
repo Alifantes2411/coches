@@ -1,5 +1,6 @@
 // Más juegos de fuera de la pista, sin pantalla ni sonido: grúa, cables, pintura y mostrador (taller); trompos y anuncio (actos); y las pruebas de una sola acción: pasear clientes, la salida en karts, frenar en la raya, regatear y el concurso de radio. ui-pruebas.js los pinta.
 import { DIRS, clamp, mix, seq } from './oficio.js';
+import { Dent } from './bollos.js';
 const sum = L => L.reduce((a, b) => a + b, 0), lerp = (a, b, t) => a + (b - a) * t;
 
 // ---------- taller ----------
@@ -153,5 +154,5 @@ export const TRIALS = {
   paseo: { name: 'Pasear a clientes', icon: 'volante', how: 'Dirección para seguir la carretera y gas para la velocidad que le gusta a cada uno.' }, salida: { name: 'Clase de salidas', icon: 'casco', how: 'Pulsa en cuanto se apaguen las cinco luces rojas. Si solo parpadean, quieto.' },
   frenada: { name: 'Probar frenos', icon: 'disco', how: 'Frena con cualquiera de los dos gatillos y para en la raya. A fondo se bloquean las ruedas.' }, regateo: { name: 'Regatear', icon: 'moneda', how: 'Elige tu oferta y dila. Si le ofendes, se cansa; si no aprietas, pagas de más.' }, radio: { name: 'Concurso en la radio', icon: 'sonido', how: 'Contesta antes de que se acabe el tiempo. Muchas preguntas son sobre ti.' },
 };
-export const GAMES = { grua: Crane, cables: Wires, pintar: Paint, mostrador: Desk, trompos: Spin, anuncio: Clap, paseo: Ride, salida: Lights, frenada: Brakes, regateo: Haggle, radio: Quiz };
+export const GAMES = { bollos: Dent, grua: Crane, cables: Wires, pintar: Paint, mostrador: Desk, trompos: Spin, anuncio: Clap, paseo: Ride, salida: Lights, frenada: Brakes, regateo: Haggle, radio: Quiz };
 export const tryOut = job => new GAMES[job.k](job);

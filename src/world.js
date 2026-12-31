@@ -235,7 +235,7 @@ export function buildWorld(T, renderer, skyTex, TH, kit) { const Z = TH.zone;
   const circo = buildCirco({ T, TH, G, items: circus, posts, height, far: onMesh, upd, gear: STREET ? null : gear, FACE, SUN, WIDE, MX, MZ, STREET, real: city?.real, voces: Z ? MARCAS.map((_, i) => Z.t[4 + i]) : undefined }); if (circo.folk.length) crowd(G, circo.folk);
   // ---------- cielo ----------
   const sky = makeSky(renderer, skyTex, SUN);
-  let beam; if (TH.night) { beam = new THREE.SpotLight('#fff0d8', 0, 90, .36, 1, .8); G.add(beam, beam.target); } // faros del coche del jugador
+  let beam; if (TH.night || TH.anochece) { beam = new THREE.SpotLight('#fff0d8', 0, TH.night ? 90 : 150, TH.night ? .36 : .50, 1, .8); /* en resistencia no hay farolas: los faros llegan más lejos y abren más */ G.add(beam, beam.target); } // faros del coche del jugador
   const casas = (Z?.homes || (pueblo?.list || []).map(q => [q[0], q[1], q[2]])).map(q => [q, Math.abs(T.project(q[0], q[1]).lat)]).sort((a, b) => a[1] - b[1]).map(q => q[0]);
   const ruedas = new Muro3D(G, pilas, height);
   return { vida, casas, ruedas, group: G, sky: sky.cube, skyMat: sky.mat, skyScene: sky.scene, haze, lights, mats: M, tex: X, height, theme: TH, fine, city, beam, circus, board: circo.board, vivos: circo.vivos, update(cam, back) { VEG.uTime.value = performance.now() * .001 % 3600; for (const f of upd) f(cam, back); }, setQuality(q) { circo?.lean(!!q.lean); OJO.cerca = q.lean ? 45 : 60 + 35 * q.grass; city?.quality(q.city ?? 1); VEG.uGrass.value = 40 + 55 * q.grass; G.userData.grass.density(.35 + .65 * q.grass); },

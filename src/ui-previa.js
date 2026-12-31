@@ -10,7 +10,7 @@ import { placeRow } from './ui-datos.js';
 import { peopleRow, wirePeople } from './ui-pilotos.js';
 import { strip, summary } from './ui-pasos.js';
 import { tipsRow } from './ui-equipo.js';
-import { wetNote } from './ui-hub.js';
+import { wetNote } from './ui-hub.js'; import { RAIN, lapK } from './gomas.js'; import { damp, durOf, outlook as cielo, seedOf } from './pronostico.js';
 const cap = s => s[0].toUpperCase() + s.slice(1), $ = s => document.querySelector(s), W = CR.WORLD, num = v => v.toFixed(1).replace('.', ',');
 const table = (title, head, L) => `<table class="cuadro parrilla"><caption>${title}</caption><tr>${head.map(t => `<th>${t}</th>`).join('')}</tr>${L.map(([mine, ...r]) => `<tr${mine?.i ? ` data-p="${mine.i}"` : ''} class="${mine === true ? 'yo' : ''}">${r.map(t => `<td>${t}</td>`).join('')}</tr>`).join('')}</table>`;
 /** Los seis u ocho que interesan de una tabla larga: la cabeza y los que tienes alrededor. */
@@ -27,12 +27,15 @@ export function previa(ui) {
     : table(pts ? `Clasificación de ${T.cup.the}`.replace("de el ", "del ") : 'Sus mejores vueltas aquí', ['', 'Piloto', ...(pts ? ['Puntos'] : []), pts ? 'Mejor vuelta aquí' : 'Tiempo'], F.map((e, i) => [e.p || true, `${i + 1}.º`, name(e.p), ...(pts ? [pts.get(e.p)[1]] : []), lap(e.p) ? fmt(lap(e.p)) : 'Sin tiempo']));
   const odds = table('Previsión según los coches', ['', 'Coche', 'Potencia', 'Valoración'], near(L, k).map(([e, i]) => [!e.p, `${i + 1}.º`, e.p ? `${o.MODELS[e.m].name}<small>${W.shortOf(e.p)}</small>` : `${o.MODELS[e.m].name}<small>Tú</small>`, `${e.hp} CV`, `${e.pr} PR`])), goal = T.gp && CR.scouted(C, T.gp.ev.abs) && Math.min(...Q.field.filter(e => e.p).map(e => W.expectLap(Q.round, e.p, o.cfg.level, CR.arcadeIn(C)))), start = grid && table('Parrilla de salida', ['', 'Piloto', 'Tiempo'], grid.map((e, i) => [!e.p, `${i + 1}.º`, name(e.p), e.t ? i ? '+' + (e.t - grid[0].t).toFixed(3) : fmt(e.t) : 'Sin tiempo']));
   const crowd = F.map((e, i) => ({ p: e.p, n: i + 1, x: pts ? pts.get(e.p)[1] : tt ? '' : lap(e.p) ? fmt(lap(e.p)) : '' }));
+  // con agua a la vista: lo que se espera y, si no llevas las de lluvia, cómo conseguirlas sin salir de aquí
+  const id = Q.round.track, agua = damp(Q.round.weather) && !o.track(id).rally, puesta = CR.BOX.mounted(C, C.model), lluvia = ty.some(q => q.t === RAIN && q.w < .9), dice = agua ? cielo(Q.round.weather, seedOf(C.week, id), durOf(o.laps(id), o.length(id))) : '', moja = agua && !/^Sale en seco|húmedo/.test(dice), peor = lapK(puesta.t, .75) > lapK(RAIN, .75) * 1.02;
+  const gomas = !agua ? [] : [...(!lluvia ? [{ kind: 'link', tarea: true, hot: moja && peor, text: 'Ruedas de lluvia', sub: `No llevas ningún juego. ${moja ? 'Hoy se sale con agua y con las tuyas pierdes mucho.' : 'Si llueve, en boxes solo podrás comprar uno.'} ${eur(CR.STAFF.tyrePrice(C, RAIN))}`, act: () => { ui.view = C.model; ui.tyreFrom = 'c-previa'; ui.open('c-gomas'); } }] : [])];
   const fixUp = careRow(ui); // si el coche está mal, repararlo es lo primero de la lista
-  const rows = [{ kind: 'html', html: () => `${careNote(C, false)}<p class="note">${outlook(L, k)}</p>${!tt && !T.cup.bet && T.resets ? `<p class="note">${resetsText(T)}</p>` : ''}` },
+  const rows = [{ kind: 'html', html: () => `${careNote(C, false)}<p class="note">${outlook(L, k)}</p>${dice ? `<p class="note">${moja && peor && puesta.t !== RAIN ? `<b class="ojo">${dice}.${lluvia ? ' Tienes las de lluvia: móntalas en «Neumáticos».' : ''}</b>` : `${dice}.`}</p>` : ''}${!tt && !T.cup.bet && T.resets ? `<p class="note">${resetsText(T)}</p>` : ''}` },
     ...(fixUp.hot ? [fixUp] : []),
     { kind: 'link', tarea: true, text: 'Pruebas libres', sub: `Sin límite de vueltas y las veces que quieras. ${T.best && T.bestAt === T.round ? `Tu mejor vuelta de hoy: ${fmt(T.best)}` : 'No gastan el coche'}`, act: () => S.session('libre') },
-    ...(tt ? [] : [{ kind: 'link', tarea: true, text: 'Clasificación', off: !!grid, dim: !!grid, sub: grid ? `Hecha: sales el ${spot}.º` : `Solo una vez: tres vueltas y cuenta la mejor. Si no la haces, cuentan tu coche y tu ritmo: sales el ${spot}.º`, act: () => S.session('clasif') }]),
-    ...(fixUp.hot ? [] : [fixUp]),
+    ...(tt ? [] : [{ kind: 'link', tarea: true, text: 'Clasificación', off: !!grid, dim: !!grid, sub: grid ? `Hecha: sales el ${spot}.º` : `Solo una vez: tres vueltas y cuenta la mejor. ${o.track(Q.round.track).rally ? '' : 'Hay tráfico, se puede coger rebufo y llevas gomas blandas, que duran poco. '}Si no la haces, cuentan tu coche y tu ritmo: sales el ${spot}.º`, act: () => S.session('clasif') }]),
+    ...gomas, ...(fixUp.hot ? [] : [fixUp]),
     ...(ty.length > 1 ? [{ label: 'Neumáticos', kind: 'pick', slim: true, text: () => CR.BOX.tyreText(CR.BOX.mounted(C, C.model)), move: d => { S.turnTyre(d); } }] : []),
     ...(tt ? [] : [tipsRow(ui, { name: T.cup.name, rounds: [Q.round], list: Q.field.map(e => e.p).filter(Boolean), abs: C.week, back: 'c-previa', live: true })]), ...placeRow(ui, Q.round.track, 'c-previa'), ...(crowd.length > 1 ? [peopleRow(ui, crowd.length > 2 ? 'Fichas de los pilotos' : 'Ficha de tu rival', T.cup.name, crowd)] : []),
     { kind: 'go', text: tt ? 'Empezar la contrarreloj' : 'Empezar carrera', act: () => S.go() }];
