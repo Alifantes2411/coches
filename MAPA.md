@@ -154,7 +154,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `src/firma.js` 62 l. La firma de la licencia al empezar el modo carrera: el acto en 3D, con el piloto en la mesa, el contrato donde se va dibujando su firma y la licencia en la mano. La cuenta por tiempo; los… **Tiene:** SHOTS, strokes, Signing
 - `src/fluidez.js` 42 l. Fluidez automática: mide cuántos fotogramas llegan tarde y por qué (tarjeta gráfica o procesador), y elige el escalón de calidad que tu equipo aguanta. Cuentas sin gráficos: las aplica… **Tiene:** TIERS, escalera, cabe, Fluidez, RelojGPU
 - `src/fx.js` 83 l. Humo, polvo, chispas, restos de los golpes, piezas desprendidas y marcas de neumático. **Tiene:** PUFF, MARK, FX
-- `src/gomas.js` 72 l. Qué gomas lleva cada piloto a una carrera y cuándo le conviene cambiarlas por el tiempo: lluvia, nieve o pista que se seca. Las mismas cuentas para los rivales, para lo que te aconseja el… **Tiene:** LLUVIA, PESO, calor, agarre, agarreDe, mejorAhora, fotos, media, Gomas, salida, esRara
+- `src/gomas.js` 74 l. Qué gomas lleva cada piloto a una carrera y cuándo le conviene cambiarlas por el tiempo: lluvia, nieve o pista que se seca. Las mismas cuentas para los rivales, para lo que te aconseja el… **Tiene:** LLUVIA, PESO, calor, agarre, agarreDe, mejorAhora, fotos, media, Gomas, salida, esRara
 - `src/grados.js` 26 l. Grados de las piezas: qué se puede montar en cada categoría y cuándo. Vale para ti y para los rivales. Sin dependencias gráficas. **Tiene:** GRADES, gradeOf, RISE, topGrade, gradeAt, needFor, partNeed
 - `src/graficos.js` 32 l. Opciones gráficas sueltas: antialias, resolución interna, relieve, sombras, hierba… Lo que está en automático lo decide la calidad de imagen. **Tiene:** GRAFICOS, GRAF0, cleanGraf, mezcla, ritmo
 - `src/ground.js` 151 l. Suelos y obra: materiales fotográficos sin repetición visible, proyectados en coordenadas del mundo. **Tiene:** NOISE, SOIL, made, WALL, dryOf, groundMats, grime, seaMat, WATER
@@ -346,7 +346,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 
 ## Herramientas y pruebas (`tools/`)
 
-- `tools/_mz.mjs` 3 l.
+- `tools/_mz.mjs` 8 l. provisional
 - `tools/actos.mjs` 21 l. Pruebas de los actos con público: que atender bien se note, que no baste con un botón, que lo que preguntan salga de tu carrera y que la fama y el dinero vayan con la nota. node…
 - `tools/actualizar.mjs` 19 l. Prueba la descarga de actualizaciones contra un servidor de mentira: node tools/actualizar.mjs
 - `tools/ambicion.mjs` 35 l. Pruebas de la ambición de los rivales y de la semana disputada de verdad: parrillas de doce, coches con sentido, metas, compras, plazas, premios y partidas de antes. node tools/run.mjs…
@@ -423,7 +423,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `tools/dificultad.mjs` 14 l. Mide lo difícil que es cada circuito, de 0 a 100, y lo guarda en src/assets/dificultad.json: con eso se reparten los torneos por categorías (src/mundo.js). node tools/run.mjs dificultad
 - `tools/dinero.mjs` 57 l. El dinero del modo carrera, cuenta a cuenta: un jugador que aprovecha todo lo que da dinero (patrocinadores, premios, apuestas, coches de premio, ventas y equipo) vive varias temporadas en… **Tiene:** CUENTAS, vida
 - `tools/dorsales.mjs` 29 l. Pruebas de los dorsales por temporada y de lo que no encaja en cada coche: node tools/run.mjs dorsales
-- `tools/e2e.mjs` 437 l. Prueba del juego con un mando de PS5 simulado: node tools/e2e.mjs a (menús y mando) | t (música y sonidos) | b [circuito] [easy|normal|hard] [clima] (carrera completa con gatillos y stick)…
+- `tools/e2e.mjs` 450 l. Prueba del juego con un mando de PS5 simulado: node tools/e2e.mjs a (menús y mando) | t (música y sonidos) | b [circuito] [easy|normal|hard] [clima] (carrera completa con gatillos y stick)…
 - `tools/economia.mjs` 40 l. Equilibrio del modo carrera: jugadores que conducen siempre a un nivel fijo viven varias temporadas con las reglas de verdad (tienda, grados, almacén, neumáticos, golpes, torneos y premios). **Tiene:** life
 - `tools/eje.mjs` 4 l. node tools/run.mjs eje <pista.json>: el eje que de verdad traza el motor con esa pista, un punto cada dos metros. Lo usa recursos/zaragoza.py para medir los anchos donde caen y no donde los…
 - `tools/encaje-pagina.js` 6 l. La página de tools/encaje.mjs: carga un coche como el juego y prueba en él cada pieza.
