@@ -209,6 +209,6 @@ export class Race {
     if (v.prog > (ai.mp ?? -1e9) + 4) { ai.mp = v.prog; ai.mt = this.t; } if (this.t - (ai.mt ?? this.t) > 9 && this.t > 8) { const s = S + 14, o = T.racing.off[Math.floor(s / T.ds) % T.N]; if (!this.cars.some(q => { if (q === c) return false; const g = ((q.v.pr.s - s + L * 1.5) % L) - L / 2; return Math.abs(g) < 12; })) { v.place(s % L, o, 8, true); v.prog += 14; c.lastS = v.pr.s; ai.mp = v.prog; ai.mt = this.t; ai.off = o; ai.rev = ai.stuck = 0; } }
     if (v.speed < 1.2 && this.t > 4) ai.stuck += dt; else ai.stuck = Math.max(0, ai.stuck - dt * 2); if (ai.stuck > 1.6) { ai.rev = 1.6; ai.stuck = 0; } if (ai.rev > 0) { ai.rev -= dt; return { throttle: 0, brake: 0.8, delta: -delta }; }
     if (v.gear < 0 && v.vx < -0.3) return { throttle: 1, brake: 0, delta };
-    return { throttle, brake, delta };
+    return { throttle: Math.min(throttle, c.ahorra ?? 1), brake, delta }; // va justo de gasolina: levanta un poco (boxes.js)
   }
 }
