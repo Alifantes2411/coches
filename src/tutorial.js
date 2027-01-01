@@ -81,7 +81,7 @@ export const TOPICS = {
     ['escudo', 'Lo que te piden', 'En los torneos oficiales, tu escudería dice qué puesto espera y cómo vas en el campeonato.']], ''],
   pista: ['En la pista', 'Lo básico para conducir. Vale para todas las carreras.', [
     ['mando', 'Los mandos', 'R2 acelera, L2 frena, Cuadrado es el freno de mano y Triángulo cambia la cámara. Con teclado: flechas o WASD, Espacio y C.'],
-    ['ajustes', 'A tu manera', 'Los botones se cambian en Opciones, Mando y teclas. Ahí también se ajusta un volante con pedales. Cuánta hierba se ve se elige en Opciones, Imagen, en «Gráficos avanzados». Si el juego no va fluido, baja en Imagen la «Calidad de imagen»: en Alta y Ultra los coches y el suelo llevan más detalle.'],
+    ['ajustes', 'A tu manera', 'En Opciones, Mando y teclas, cambias los botones o ajustas un volante con pedales. Cuánta hierba se ve, en Imagen, «Gráficos avanzados». Si va a tirones, baja la calidad de imagen.'],
     ['rueda', 'Tus neumáticos', 'Son los cuatro cuadros junto al cuentavueltas: azul, fríos; verde, en su punto; rojo, pasados. Fríos agarran poco.'],
     ['volante', 'El peso se nota', 'Frena en línea recta y suelta antes de girar. Si levantas el pie de golpe en plena curva, la trasera se va.'],
     ['sonido', 'La radio y la música', 'Tu ingeniero te canta distancias y gomas. La canción sale abajo, en el centro. En Opciones eliges la lista.'],

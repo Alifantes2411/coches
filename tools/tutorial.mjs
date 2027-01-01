@@ -40,8 +40,8 @@ dice('pista', 'R2 acelera, L2 frena, Cuadrado es el freno de mano y Triángulo c
 // ---------- cada novedad, contada ----------
 /** Dónde se cuenta cada frase de NOVEDADES.md desde la 1.21.0: [cómo empieza, tema, trozo del tutorial que la cuenta] o, si no hay nada que explicar, [cómo empieza, '', por qué]. Al publicar algo nuevo se pone en el tutorial y se apunta aquí. */
 const CONTADO = [
-  ['Menos parones en carrera', '', 'Se nota corriendo, no hay nada que hacer'], ['Lo que no ves no se dibuja', '', 'Se nota corriendo, no hay nada que hacer'], ['Las luces, los carteles y los bordes', '', 'Solo cambia el dibujo'], ['Los reflejos de los focos', '', 'Solo cambia el dibujo'],
-  ['Pintura de los coches con más resolución', 'pista', 'en Alta y Ultra los coches'], ['Asfalto, hierba y grava más nítidos', 'pista', 'el suelo llevan más detalle'],
+  ['Menos parones en carrera', 'pista', 'Si va a tirones, baja la calidad de imagen'], ['Lo que no ves no se dibuja', '', 'Se nota corriendo, no hay nada que hacer'], ['Las luces, los carteles y los bordes', '', 'Solo cambia el dibujo'], ['Los reflejos de los focos', '', 'Solo cambia el dibujo'],
+  ['Pintura de los coches con más resolución', '', 'Solo cambia el dibujo'], ['Asfalto, hierba y grava más nítidos', '', 'Solo cambia el dibujo'],
   ['Pantallas de carga nuevas', '', 'Se ven solas'], ['Se abre antes', '', 'No hay nada que hacer'], ['Ya no se ve el coche parado', '', 'Se ve solo'], ['Al cambiar de coche en el menú', '', 'El aviso se explica solo'],
   ['El césped junto a la pista tiene hojas de verdad', 'pista', 'Cuánta hierba se ve'], ['Los montes ya no parecen de escamas', '', 'Solo cambia el dibujo'], ['Prados, laderas y roca', '', 'Solo cambia el dibujo'], ['La grava', '', 'Solo cambia el dibujo'], ['Árboles más naturales', '', 'Solo cambia el dibujo'], ['En la arena del desierto', '', 'Solo cambia el dibujo'],
   ['Los 136 coches hechos en Blender tienen la chapa más fina', null, 'solo cambia cómo se ven'],
