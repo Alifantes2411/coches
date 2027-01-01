@@ -11,6 +11,10 @@
 - **Previsión de dinero** hasta fin de año: sueldos, marcas, premios y gastos fijos.
 - Si tienes un contrato de antes, acabas el año con tu objetivo y toda su prima. Los tres llegan la temporada siguiente.
 
+**Música**
+- **Diez canciones nuevas con voz**, en una lista que se llama «Fiesta»: latino, ska, reggae, disco y house. Se elige en Opciones → Sonido → Lista de canciones, y también suenan en «Todas». Ya son treinta y cinco.
+- **El nombre de la canción ya no tapa los tiempos.** En carrera sale pequeño, abajo y en el centro, y se va a los cuatro segundos. En los menús sigue arriba a la derecha.
+
 ## 1.22.2
 
 El modo carrera está más equilibrado, los rivales de Élite ya no llevan ventaja en el coche y los compañeros de escudería se ayudan en la pista. Tus partidas de antes se abren igual.

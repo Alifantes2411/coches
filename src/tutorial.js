@@ -85,6 +85,7 @@ export const TOPICS = {
     ['rueda', 'Tus neumáticos', 'Son los cuatro cuadros junto al cuentavueltas: azul, fríos; verde, en su punto; rojo, pasados. Fríos agarran poco.'],
     ['volante', 'El peso se nota', 'Frena en línea recta y suelta antes de girar. Si levantas el pie de golpe en plena curva, la trasera se va.'],
     ['sonido', 'La radio', 'Tu ingeniero te canta distancias, gomas y lluvia. Con más gente contratada, más avisos.'],
+    ['sonido', 'La música', 'Al empezar una canción, su nombre sale unos segundos abajo, en el centro. En Opciones, Sonido, eliges la lista, pasas de canción y cambias el volumen en carrera.'],
     ['escudo', 'Las ayudas', 'Frenos, tracción, estabilidad y volante. Se cambian en la pausa, cuando quieras, y a los rivales no les afecta.']], 'Pegado a la trasera de otro coche vas a rebufo y corres más en recta. En la pausa hay un modo foto y, al acabar, puedes ver tus mejores jugadas.'],
   normas: ['Las normas de la carrera', 'Son las mismas para ti y para los rivales.', [
     ['bandera', 'Bandera amarilla', 'Hay un accidente cerca y en esa zona no se adelanta. Si pasas a alguien, tienes 12 segundos para devolverle el puesto. Si no, 5 segundos de sanción.'],

@@ -1,9 +1,9 @@
-// Música y sonidos de la interfaz. Las canciones son de dominio público (CC0) o propias (las de la lista urbana, hechas con tools/recursos/musica): van en la carpeta musica/, junto a coches.html, y se leen de una en una.
+// Música y sonidos de la interfaz. Las canciones son de dominio público (CC0), con licencia CC BY (las de la lista Fiesta, que obliga a nombrar a sus autores: salen en Créditos) o propias (las de la lista urbana, hechas con tools/recursos/musica): van en la carpeta musica/, junto a coches.html, y se leen de una en una.
 // Suenan con un <audio> normal y no por la mesa del coche: abierto como archivo, el navegador no deja mezclarlas. Si falta la carpeta, el juego sigue sin música.
 import SONGS from '../assets/musica/canciones.json';
 export { SONGS };
 /** Listas que se pueden elegir en Opciones: [id, nombre, de qué va]. */
-export const LISTS = [['todas', 'Todas', 'Todo mezclado.'], ['urbana', 'Urbano flamenco', 'Reguetón, rumba, trap y dembow con guitarra y palmas. Canciones propias del juego.'], ['electronica', 'Electrónica', 'Europop, house y trance de los años 2000.'], ['rock', 'Rock y funk', 'Guitarras, punk y metal.']];
+export const LISTS = [['todas', 'Todas', 'Todo mezclado.'], ['urbana', 'Urbano flamenco', 'Reguetón, rumba, trap y dembow con guitarra y palmas. Canciones propias del juego.'], ['fiesta', 'Fiesta', 'Latino, ska, reggae, disco y house, todas con voz, para cantar en la grada.'], ['electronica', 'Electrónica', 'Europop, house y trance de los años 2000.'], ['rock', 'Rock y funk', 'Guitarras, punk y metal.']];
 export const inList = (s, id) => id === 'todas' || s.list === id, cleanList = id => LISTS.some(l => l[0] === id) ? id : 'todas';
 
 /** Sonidos de los menús: [onda, notas en Hz, segundos entre notas, duración de cada una, volumen]. */

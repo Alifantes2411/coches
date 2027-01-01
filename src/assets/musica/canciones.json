@@ -23,5 +23,15 @@
   {"id": "gitanilla", "name": "Gitanilla de Balcón", "author": "The Last Tenth", "style": "Reguetón flamenco", "list": "urbana"},
   {"id": "salymar", "name": "Sal y Mar", "author": "The Last Tenth", "style": "Afrobeat", "list": "urbana"},
   {"id": "enrojo", "name": "Me Dejaste en Rojo", "author": "The Last Tenth", "style": "Reguetón triste", "list": "urbana"},
-  {"id": "campeones", "name": "Palmas pa los Campeones", "author": "The Last Tenth", "style": "Rumba de fiesta", "list": "urbana"}
+  {"id": "campeones", "name": "Palmas pa los Campeones", "author": "The Last Tenth", "style": "Rumba de fiesta", "list": "urbana"},
+  {"id": "wayo", "name": "Wayo Wayo", "author": "unreal_dm y Andres Franco", "style": "Ska latino", "url": "https://ccmixter.org/files/unreal_dm/21293", "list": "fiesta", "lic": "CC BY 3.0", "corte": true},
+  {"id": "playa", "name": "La Playa", "author": "L4M, Cris Supra y Andres Franco", "style": "Latino de verano", "url": "https://ccmixter.org/files/L4M/41593", "list": "fiesta", "lic": "CC BY 3.0", "corte": true},
+  {"id": "baila", "name": "Por Favor Baila Conmigo", "author": "Nc Fx y Down With Ben", "style": "House en español", "url": "https://ccmixter.org/files/Official_Nc_Fx/30597", "list": "fiesta", "lic": "CC BY 3.0"},
+  {"id": "babylon", "name": "Beat Down Babylon", "author": "reiswerk e i_rebel", "style": "Reggae con trompetas", "url": "https://ccmixter.org/files/Reiswerk/51905", "list": "fiesta", "lic": "CC BY 3.0"},
+  {"id": "brake", "name": "Brake Dance", "author": "Alex Beroza, Jiggy Drama y Andres Franco", "style": "Dancehall", "url": "https://ccmixter.org/files/AlexBeroza/34746", "list": "fiesta", "lic": "CC BY 3.0", "corte": true},
+  {"id": "hanging", "name": "Hanging Eleven", "author": "Kara Square y Blue Wave Theory", "style": "Rock surfero", "url": "https://ccmixter.org/files/mindmapthat/54335", "list": "fiesta", "lic": "CC BY 3.0"},
+  {"id": "inside", "name": "Come Inside (My House)", "author": "musikpirat y Snowflake", "style": "House", "url": "https://ccmixter.org/files/musikpirat/70247", "list": "fiesta", "lic": "CC BY 3.0"},
+  {"id": "rescue", "name": "Rescue Me", "author": "L4M y Kaer Trouz", "style": "Dance", "url": "https://ccmixter.org/files/L4M/19218", "list": "fiesta", "lic": "CC BY 3.0"},
+  {"id": "nervioso", "name": "Estoy Nervioso", "author": "Sr. Privado y Brad Sucks", "style": "Latino con acordeón", "url": "https://ccmixter.org/files/Sr_Privado/15820", "list": "fiesta", "lic": "CC BY 2.5"},
+  {"id": "toolate", "name": "Too Late", "author": "Stefan Kartenberg y Azoora", "style": "Disco", "url": "https://ccmixter.org/files/JeffSpeed68/51988", "list": "fiesta", "lic": "CC BY 3.0"}
 ]
