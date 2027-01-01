@@ -15,14 +15,14 @@ import * as FAMA from './fama.js';
 import * as FOE from './enemigo.js';
 import * as CARE from './mantenimiento.js';
 import * as BOX from './almacen.js'; import * as PRIZE from './premios.js'; import * as TEAM from './familia.js'; import { cleanResets } from './reinicios.js'; import { cleanTuto, newTuto } from './tutorial.js'; import * as STAFF from './personal.js'; import * as MAIL from './correo.js'; import * as TIPS from './consejos.js'; import * as SELL from './ventas.js'; import * as DEBT from './apuros.js'; import * as PHONE from './llamadas.js'; import * as PRESS from './prensa.js'; import { special } from './semanas.js'; import * as CLUB from './club.js';
-import * as TAR from './tareas.js'; import * as SPON from './patrocinio.js'; import * as ESC from './escuderias.js'; import * as JEFE from './jefe.js';
+import * as TAR from './tareas.js'; import * as SPON from './patrocinio.js'; import * as ESC from './escuderias.js'; import * as JEFE from './jefe.js'; import * as PREV from './prevision.js';
 import { GRADES, NEED, RISE, gradeAt, gradeOf, needFor, partNeed } from './grados.js';
 import { YEAR, dateOf, from48 } from './calendario.js'; import * as CAL from './calendario.js';
 import { careerLength } from './duracion.js';
 import { CLASSES, catOf, classOf, classText, nextCat, prevCat } from './mundo.js';
 export { NOTE as TYRE_NOTE } from './tyres.js';
 export { TASKS, TRADE_OF, act, actGain, aimName, costOf, endJob, jobs, scout, scouted, startJob, taskBlocked, tasksNow, trialJob, junkWorth, wage } from './tareas.js';
-export { CLUB, ESC, JEFE, PRIZE, SELL, DEBT, PHONE, special, STAFF, MAIL, TIPS, TEAM, BOX, CARE, DOR, CLASSES, YEAR, catOf, classOf, classText, nextCat, prevCat };
+export { CLUB, ESC, PREV, JEFE, PRIZE, SELL, DEBT, PHONE, special, STAFF, MAIL, TIPS, TEAM, BOX, CARE, DOR, CLASSES, YEAR, catOf, classOf, classText, nextCat, prevCat };
 export { START }; // € para empezar: da para elegir entre cinco coches
 export { carPrice, limitOf, maxOf, brandOf, brands };
 M.setShop(limitOf, listPrice); // la economía de los rivales va aparte de la tuya
@@ -215,7 +215,7 @@ export function levelNow(C, abs = absOf(C)) { const G = levels(C, abs), lv = M.l
 export function lastYear(C, abs, lv, size) { const was = M.yearAgo(C.pts, abs), same = was?.cls === C.cat; return { was, same, goal: same ? M.placeFor(C.cat, lv, size, was.pts) : size, most: M.mostOf(C.cat, lv) }; }
 /** Los que corren contigo esta semana. */
 export const field = C => levelNow(C).list;
-export function enterEvent(C) { if (eventBlocked(C)) return null; const G = levels(C), lv = M.levelIn(G), gp = { ev: M.named(event(C), lv), cls: C.cat, G, lv }; C.acts -= RACING; C.ran.push('gp'); C.form.q = []; return gp; }
+export function enterEvent(C) { if (eventBlocked(C)) return null; const G = levels(C), lv = M.levelIn(G), gp = { ev: M.named(event(C), lv), cls: C.cat, G, lv }; if (C.esc) ESC.apunta(C); C.acts -= RACING; C.ran.push('gp'); C.form.q = []; return gp; }
 const countryIn = ev => ev.the.replace(/^el (?:Torneo|Gran Trofeo|Gran Premio) (de la|del|de) /, (_, a) => a === 'de la' ? 'la ' : a === 'del' ? 'el ' : '').replace(/ \d+ cat$/, ''); // «Japón», sin la cat
 const fullName = C => `${C.pilot.first} ${C.pilot.last}`;
 /** Acaba el torneo: reparte los puntos de tu nivel, corre los demás y te paga la general. `T`: la clasificación, [{p, pts, places}], con p = 0 para ti. Devuelve lo que has ganado y cómo quedas en tu categoría y en el mundo. */

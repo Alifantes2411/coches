@@ -26,7 +26,7 @@ export const TOPICS = {
     ['volante', 'Tu rival', 'Con el que más te peleas en la pista. Aparece solo, a base de carreras.'],
     ['reloj', 'Contra tu fantasma', 'Tú solo en un circuito, contra tu mejor vuelta. No gasta acciones.']], ''],
   escuderia: ['Escudería', 'Cinco pilotos que corren para el mismo nombre. Puedes fichar por una y seguir llevando tu coche.', [
-    ['escudo', 'Tu contrato', 'Sueldo cada mes, reparto a final de año y un objetivo con prima. Se negocia, y pueden decirte que no.'],
+    ['escudo', 'Tu contrato', 'Sueldo cada mes, reparto a final de año y tres objetivos con prima. Se negocia, y pueden decirte que no.'],
     ['copa', 'El campeonato', 'Cada escudería suma los puntos de sus cinco pilotos en los torneos oficiales.'],
     ['gente', 'Los cinco', 'También compites con tus compañeros: quien más puntos pone, más se lleva del reparto.'],
     ['moneda', 'Dos patrocinadores más', 'Son de la escudería y van cambiando. Sus pegatinas se suman a las tuyas, en el sitio que elijas.']], 'Para que te quieran cuentan tu coche, tus resultados en los torneos oficiales y tu prestigio.'],
@@ -77,7 +77,8 @@ export const TOPICS = {
     ['meta', 'Clasificación', 'Una sola vez: tres vueltas y cuenta la mejor. Hay tráfico, y las gomas blandas duran poco. Si no la corres, deciden tu coche y tu ritmo.'],
     ['rueda', 'Neumáticos', 'Mira la previsión y monta los que tocan. Si puede llover y no tienes de lluvia, los compras aquí mismo.'],
     ['llave', 'Reparar el coche', 'Si está golpeado o gastado, arréglalo aquí antes de salir.'],
-    ['lupa', 'Preguntar a tu equipo', 'Qué gomas llevar, dónde frenar y a quién vigilar en esta carrera.']], ''],
+    ['lupa', 'Preguntar a tu equipo', 'Qué gomas llevar, dónde frenar y a quién vigilar en esta carrera.'],
+    ['escudo', 'Lo que te piden', 'En los torneos oficiales, tu escudería dice qué puesto espera y cómo vas en el campeonato.']], ''],
   pista: ['En la pista', 'Lo básico para conducir. Vale para todas las carreras.', [
     ['mando', 'Los mandos', 'R2 acelera, L2 frena, Cuadrado es el freno de mano y Triángulo cambia la cámara. Con teclado: flechas o WASD, Espacio y C.'],
     ['ajustes', 'A tu manera', 'Los botones se cambian en Opciones, Mando y teclas. Ahí también se ajusta un volante con pedales.'],
@@ -202,11 +203,22 @@ export const TOPICS = {
     ['lupa', 'La bandeja', 'Con L1 y R1, o con Q y E, ves todo, lo que no has leído o lo que espera respuesta.']], 'Échale un ojo antes de pasar de semana.'],
   'c-escuderia': ['Tu escudería', 'Aquí se firma, se cobra y se responde ante el jefe.', [
     ['moneda', 'Dos pagos', 'El sueldo llega cada mes. El reparto, al acabar la temporada, si la escudería ha ganado dinero.'],
-    ['meta', 'El objetivo', 'Uno por temporada. Si lo cumples, cobras la prima. Si no, el jefe pierde la confianza.'],
+    ['meta', 'Tres objetivos', 'Cada temporada te piden tres cosas. Cada una que cumplas paga un tercio de la prima. Si no cumples ninguna, el jefe pierde la confianza.'],
     ['estrella', 'Los encargos', 'Algunas semanas el jefe te pide algo para el torneo. Es dinero extra, y casi no enfada si no sale.'],
-    ['gente', 'Cómo te ve el jefe', 'Contento, te renueva. Si se harta de tus resultados, te echa antes de tiempo y te paga dos meses.'],
+    ['gente', 'Cómo te ve el jefe', 'Contento, te renueva. Si se harta, te echa antes de tiempo y te paga dos meses.'],
     ['gente', 'El ambiente', 'Cambia con lo que les contestas al teléfono. Si es bueno, te pasan notas del próximo torneo. Si es malo, el jefe se cansa.'],
     ['escudo', 'Acabar el contrato', 'En las últimas doce semanas del último año renuevas o firmas con otra. Romperlo antes cuesta cuatro meses de sueldo. Si subes de categoría se acaba, te despiden con dos sueldos y buscas otra.']], 'Faltar a un torneo oficial es lo que peor sienta.'],
+  'c-elegir': ['Tus tres ofertas', 'Antes de empezar, tres escuderías te ponen un contrato delante.', [
+    ['moneda', 'Lo que pagan', 'Un sueldo al mes y una prima por los tres objetivos. La ambiciosa paga más; la modesta, menos.'],
+    ['meta', 'Lo que piden', 'Tres objetivos para el año, escritos en cada oferta. Cuanto más paga, más difíciles son.'],
+    ['coche', 'El coche', 'Lo pones tú, elijas la que elijas. Esta primera oferta no se negocia y dura una temporada.'],
+    ['volante', 'Por libre', 'También puedes no firmar. Más adelante podrás pedir plaza en otra.']], ''],
+  'c-objetivos': ['Objetivos', 'Todo lo que te piden y lo que se prevé, en una sola página.', [
+    ['copa', 'Lo que pide en cada torneo', 'Un puesto, según tu coche y tus últimos torneos. Lo ves antes de cada carrera, y cumplirlo contenta al jefe.'],
+    ['escudo', 'De tu escudería', 'Sus tres objetivos del año, con lo que llevas, lo que te falta y lo que paga cada uno.'],
+    ['moneda', 'De tus patrocinadores', 'El objetivo de cada marca, su premio y las semanas que quedan.'],
+    ['coche', 'Según tu coche', 'Compara el tuyo con los que corren contigo y cuenta tus tres últimos torneos. De ahí sale dónde acabarías el próximo y la general.'],
+    ['moneda', 'Dinero hasta fin de año', 'Sueldos, marcas, premios y gastos fijos que quedan. No cuenta piezas, reparaciones, carreras por dinero ni trabajos.']], 'Es una previsión, no una promesa: si cambias de coche o de resultados, cambia.'],
   'c-escuderias': ['Campeonato de escuderías', 'Todas las de tu categoría, y también las de las demás.', [
     ['lupa', 'Pedir plaza', 'Entra en la ficha de una y pide sitio. Gasta una acción y verás antes lo que piensan de ti.'],
     ['gente', 'Con cinco no caben más', 'Si están completos, tienes que rendir más que el peor de los suyos para ocupar su lugar.'],
@@ -300,7 +312,7 @@ export const GROUPS = [
   ['coches', 'Los coches', ['garaje', 'c-marcas', 'c-modelos', 'c-asesor', 'c-segunda', 'c-garaje', 'c-vender', 'c-taller', 'c-tuning', 'c-cuidado', 'c-almacen', 'c-clasico']],
   ['rivales', 'Los demás', ['liga', 'c-ranking', 'c-rival', 'c-rivales', 'mundo', 'c-noticias', 'mapa', 'c-records', 'c-datos']],
   ['equipo', 'Tu equipo', ['equipo', 'c-equipo', 'c-puesto', 'c-auto', 'c-consejos', 'c-fichajes', 'c-patro', 'c-pegas']],
-  ['escuderia', 'La escudería', ['escuderia', 'c-escuderia', 'c-escuderias', 'c-libres']],
+  ['escuderia', 'La escudería', ['escuderia', 'c-elegir', 'c-escuderia', 'c-objetivos', 'c-escuderias', 'c-libres']],
   ['club', 'El club', ['club', 'c-sede', 'c-fisico', 'c-museo', 'c-legado']],
 ];
 /** Lo que se explica al salir a la pista: el primero que falte por ver y venga a cuento. `agua`: hoy puede llover; `larga`: hay que parar a repostar; `sola`: sin rivales o de eliminación, donde no hay ni normas ni boxes. */
@@ -310,7 +322,7 @@ const SAME = { 'c-usado': 'c-segunda', 'c-pique': 'c-rivales', 'c-plantel': 'c-e
 /** Pasos sueltos que ya se explican en el paso anterior o antes de crear el piloto. */
 export const PLAIN = ['c-deuda', 'c-piloto', 'c-duracion', 'c-reinicios', 'c-dificultad', 'c-candado', 'c-tutorial', 'c-gp-coche', 'c-gp-ajustes', 'c-gp-fin', 'c-copa-coche', 'c-copa-ajustes', 'c-copa-fin', 'c-crono-coche', 'c-crono-fin'];
 /** Adónde lleva cada tarjeta de la oficina que no se llama igual que su página. */
-export const TILES = { news: 'c-noticias', rank: 'c-ranking', work: 'c-tareas', spon: 'c-patro', cal: 'c-calendario', up: 'c-ascenso', car: 'c-garaje', races: 'c-carreras', team: 'c-consejos', crew: 'c-equipo', tips: 'c-consejos', jobs: 'c-auto', hire: 'c-puesto', pay: 'c-equipo', mail: 'c-correo', care: 'c-cuidado', box: 'c-almacen', parts: 'c-taller', tune: 'c-tuning', kit: 'c-vestir', buy: 'c-marcas', sell: 'c-vender', advice: 'c-asesor', crono: 'c-crono', rec: 'c-records', stat: 'c-datos', yo: 'c-rival', foe: 'c-rival', map: 'mapa', sede: 'c-sede', usados: 'c-segunda', fisico: 'c-fisico', clasico: 'c-clasico', piques: 'c-rivales', museo: 'c-museo', fichar: 'c-fichajes', legado: 'c-legado', esc: 'c-escuderia', esct: 'c-escuderias', escc: 'c-escuderia', escm: 'c-libres', escp: 'c-pegas', escr: 'c-ranking' };
+export const TILES = { news: 'c-noticias', rank: 'c-ranking', work: 'c-tareas', spon: 'c-patro', metas: 'c-objetivos', cal: 'c-calendario', up: 'c-ascenso', car: 'c-garaje', races: 'c-carreras', team: 'c-consejos', crew: 'c-equipo', tips: 'c-consejos', jobs: 'c-auto', hire: 'c-puesto', pay: 'c-equipo', mail: 'c-correo', care: 'c-cuidado', box: 'c-almacen', parts: 'c-taller', tune: 'c-tuning', kit: 'c-vestir', buy: 'c-marcas', sell: 'c-vender', advice: 'c-asesor', crono: 'c-crono', rec: 'c-records', stat: 'c-datos', yo: 'c-rival', foe: 'c-rival', map: 'mapa', sede: 'c-sede', usados: 'c-segunda', fisico: 'c-fisico', clasico: 'c-clasico', piques: 'c-rivales', museo: 'c-museo', fichar: 'c-fichajes', legado: 'c-legado', esc: 'c-escuderia', esct: 'c-escuderias', escc: 'c-escuderia', escm: 'c-libres', escp: 'c-pegas', escr: 'c-ranking' };
 /** El tema de una página; en la oficina, el del apartado abierto. */
 export const topicOf = (page, tab) => page === 'c-hub' ? TOPICS[tab] ? tab : 'resumen' : TOPICS[SAME[page] || page] ? SAME[page] || page : '';
 export const newTuto = (on = false) => ({ on: !!on, seen: [] });

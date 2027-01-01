@@ -1,5 +1,16 @@
 # Novedades
 
+## 1.22.3
+
+**Contratos y objetivos**
+- **Al empezar una partida eliges entre tres escuderías:** una modesta, una mediana y una ambiciosa. Ves lo que paga cada una y lo que te pide. También puedes correr por libre.
+- **Tres objetivos por temporada**, en vez de uno: de tu clasificación, del equipo y de los torneos. Cada uno que cumplas paga un tercio de la prima.
+- **En cada torneo te dicen qué puesto esperan**, antes de cada carrera, y al acabar si lo has cumplido. Sale de tu coche, de tus últimos torneos y de lo grande que es la escudería, y el jefe te juzga por eso.
+- **Página nueva «Objetivos»**, en Resumen y en Escudería: los de tu equipo y los de tus patrocinadores, con lo que llevas y lo que pagan.
+- **Previsión según tu coche:** dónde es normal que acabes el próximo torneo y la general.
+- **Previsión de dinero** hasta fin de año: sueldos, marcas, premios y gastos fijos.
+- Si tienes un contrato de antes, acabas el año con tu objetivo y toda su prima. Los tres llegan la temporada siguiente.
+
 ## 1.22.2
 
 El modo carrera está más equilibrado, los rivales de Élite ya no llevan ventaja en el coche y los compañeros de escudería se ayudan en la pista. Tus partidas de antes se abren igual.

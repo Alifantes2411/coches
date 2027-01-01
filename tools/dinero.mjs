@@ -18,6 +18,7 @@ export function vida(hands, seed, years, level, club = false) {
   /** Una carrera: `F`, los rivales con su PR. */
   const race = (F, q) => { const K = F.map(([p]) => M.timed(M.handsOf(p, level, r, q.track).k, level)), T = F.map(([p]) => M.timed(M.handsOf(p, level, () => .5, q.track).k, level)), k = hands === 'medio' ? avg(T) : Math.max(...T) * (hands === 'crack' ? 1.07 : 1), t = (pr, k) => M.lapOf(q.track, pr, k) * (1 + (r() + r() + r() - 1.5) * .004 + (r() < .06 ? .01 + r() * .03 : 0)), me = t(mine(), k), o = [...F.map(([p, pr], i) => [p, t(pr, K[i])]), [null, me]].sort((a, b) => a[1] - b[1]).map(e => e[0]);
     C.CARE.drive(G, G.model, 6.5); B.roll(G, G.model, 6.5); if (r() < .8) { const D = B.damageOf(G, G.model); D.hit(1, 0, 1.5 + r() ** 3 * 8, r() < .7 ? -1 : 1, 0); B.setDamage(G, G.model, D.save()); } return o; };
+  C.ESC.ofrece(G); C.ESC.elige(G, hands === 'medio' ? 1 : 2); // los tres contratos del principio: elige según lo bien que corre
   for (let w = 0; w < years * Y; w++) {
     const y = G.season, cat = G.cat, next = C.nextCat(G.cat), save = next && G.week > 30 && !G.lic.includes(next.id) ? C.LICENSE[next.id] : 0;
     cta('reparar', () => { for (const k of ['engine', 'suspension', 'body', 'glass']) if (B.partOf(G, G.model, k)?.level > .03) B.repair(G, G.model, k); }); cta('revisar', () => C.CARE.serviceAll(G, G.model)); if (B.mounted(G, G.model).w > .75) cta('neumáticos', () => { const t = B.mounted(G, G.model).t; B.buySet(G, G.model, t, C.partPrice(t), true); });
