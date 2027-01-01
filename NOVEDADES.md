@@ -21,7 +21,9 @@ Son 23 piezas nuevas, todas modeladas en Blender.
 - **Seis capós nuevos:** doble lomo abierto detrás, toma de dos fosas, malla de rombos, de resistencia con guías de aire, escalones en flecha y trompetas de admisión a la vista.
 - **Cinco piezas de techo nuevas:** cinco quillas, toma ancha con lamas, cuatro focos de rally, baca de aventura y tabla de surf.
 - **Seis llantas nuevas:** acero con agujeros, cinco radios hendidos, tres aspas, hélice de siete radios, panal y diez palas.
-- Las rejillas de capó de serie ya no atraviesan el capó del taller: se quitan donde la pieza las tapa y vuelven con el de serie.
+- Las rejillas de capó de serie ya no atraviesan el capó del taller: se quitan donde la pieza las tapa y vuelven con el de serie. En los coches que las llevan hundidas en la chapa, los capós nuevos que las pisan no se ofrecen.
+- La antena de serie ya no atraviesa la baca, la tabla de surf ni el cofre: se quita mientras los lleves y vuelve después.
+- En los coches muy cortos por detrás, los ensanches acaban antes de la esquina del parachoques.
 - Los rivales también llevan las piezas nuevas. Ninguna corre más ni sale más barata que las que ya había.
 
 **Música**

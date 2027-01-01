@@ -18,6 +18,7 @@ import { crestMat, mat as comunes } from './mats.js';
 import { neonLight } from './neon.js';
 import { flakeOf, lively, packMaterial } from './paint.js';
 import { fitRim, salidas } from './piezas.js';
+import { cruza, cubierto, grupos, huecos, toca, trozos } from './rejillas.js';
 import { buildKit, neonPath, sacaCola, tipsOf } from './tuning.js';
 import { wrapTexture } from './vinilos.js';
 import { rimMaterial, rimPaint } from './wheel.js';
@@ -98,18 +99,6 @@ function convierte(L, off) {
 const cifraN = (x, y, z) => { const l = Math.abs(x) + Math.abs(y) + Math.abs(z) || 1; x /= l; y /= l; if (z < 0) { const a = (1 - Math.abs(y)) * (x >= 0 ? 1 : -1), b = (1 - Math.abs(x)) * (y >= 0 ? 1 : -1); x = a; y = b; } return Math.round((x + 1) * 31) * 64 + Math.round((y + 1) * 31); };
 /** Aletines de serie de las esquinas del paragolpes delantero, uno a uno y a cada lado: [caja en los ejes del juego, triángulos]. Son trozos sueltos de `Detail`; `o` es el centro de la pieza (nivel 0). */
 function aletinesDe(g, t, o, spec) { const A = spec.arch[0]; return trozos(g, t, o).filter(({ b }) => b[1] - b[0] > .14 && b[3] - b[2] < .085 && b[0] - A.x - A.rx < .35 && Math.max(Math.abs(b[4]), Math.abs(b[5])) > spec.halfWidth * .80); }
-/** Trozos sueltos de un tramo de malla: { b: caja en los ejes del juego, L: triángulos }. */
-function trozos(g, t, o) {
-  const P = g.attributes.position.array, I = g.index.array, W = new Map(), F = [], cabo = i => { while (F[i] !== i) i = F[i] = F[F[i]]; return i; }, id = v => { const k = [0, 1, 2].map(c => Math.round(P[v * 3 + c] * 5e3)).join(); let q = W.get(k); if (q === undefined) { W.set(k, q = F.length); F.push(q); } return q; }, fin = t.ni < 0 ? I.length : t.i + t.ni, D = new Map();
-  for (let i = t.i; i < fin; i += 3) { const p = cabo(id(I[i])); F[cabo(id(I[i + 1]))] = p; F[cabo(id(I[i + 2]))] = cabo(p); }
-  for (let i = t.i; i < fin; i += 3) { const k = cabo(id(I[i])); let c = D.get(k); if (!c) D.set(k, c = { b: [9, -9, 9, -9, 9, -9], L: [] }); c.L.push(i); for (let j = 0; j < 3; j++) { const v = I[i + j] * 3; [P[v + 2] + o[2], P[v + 1] + o[1], -P[v] - o[0]].forEach((x, e) => { c.b[e * 2] = Math.min(c.b[e * 2], x); c.b[e * 2 + 1] = Math.max(c.b[e * 2 + 1], x); }); } }
-  return [...D.values()];
-}
-/** ¿El capó del taller cubre esa rejilla o ese adorno del de serie? Mira si hay pieza en la mayor parte de su sitio. */
-function cubierto(kit, b) {
-  const S = []; for (const x of [.1, .5, .9]) for (const z of [.1, .5, .9]) S.push([b[0] + (b[1] - b[0]) * x, b[4] + (b[5] - b[4]) * z, 0]);
-  for (const [g, i0, n, p] of kit ?? []) if (p === 'Hood') { const P = g.attributes.position.array, I = g.index?.array; for (let i = i0; i < i0 + n; i++) { const v = (I ? I[i] : i) * 3; if (P[v] < b[0] - .03 || P[v] > b[1] + .03 || P[v + 2] < b[4] - .03 || P[v + 2] > b[5] + .03) continue; for (const q of S) if (!q[2] && Math.hypot(P[v] - q[0], P[v + 2] - q[1]) < .030) q[2] = 1; } } return S.filter(q => q[2]).length > 4;
-}
 /** ¿Alguna pieza del taller pasa por donde está ese aletín? Mira su mitad de delante, donde no llega la moldura de la rueda. */
 function tapado(kit, b) {
   const x0 = b[0] + (b[1] - b[0]) * .5, x1 = b[1] + .02, za = Math.min(Math.abs(b[4]), Math.abs(b[5])) - .05, zb = Math.max(Math.abs(b[4]), Math.abs(b[5])) + .05; let y0 = 9, y1 = -9;
@@ -158,12 +147,12 @@ export function crearCoche(M, color) {
     for (const e of R.ala) e.malla.visible = !LK || LK.spoiler === 'serie'; const suya = LK && LK.tips !== 'serie' && !!tipsOf(M, LK.tips); for (const e of R.boca) e.malla.visible = !suya; for (const e of R.cola) { e.malla.visible = !suya; cambia(R, e.malla, engorda(M, e.malla.userData.g, tuberia, R.n ? [0, 0, 0] : R.c.piezas[e.pieza].centro.toArray())); }
     for (const q of R.llantas) q.visible = !llanta; for (const q of R.frenos) q.geometry = freno ? pinza(M, q.userData.g, freno) : q.userData.g; if (R.kitKey !== kitKey) { equipa(R); aletines(R); }
   }
-  /** Quita los aletines y las rejillas de capó de serie que quedarían atravesando la pieza del taller, y los devuelve al volver a la de serie. */
+  /** Quita los aletines, las rejillas de capó y la antena de serie que atravesarían la pieza del taller, y los devuelve al volver a la de serie. */
   function aletines(R) {
-    const canard = !!byId[id]?.ad?.canard, capo = !!LK && LK.hood !== 'serie' || !!R.capo; if (!canard && !capo) return; if (capo && !R.capo) { R.capo = true; R.aletines = null; }
-    const piezas = [canard && 'Bumper_Front', capo && 'Hood'].filter(p => p && (R.n || R.c.piezas[p])), de = (q, p, t) => { const o = R.n ? [0, 0, 0] : R.c.piezas[p].centro.toArray(); return p === 'Hood' ? trozos(q.geometry, t, o).filter(({ b }) => b[1] - b[0] < .42 && b[5] - b[4] < .42).map(e => ({ ...e, capo: 1 })) : q.material.name === 'Detail' ? aletinesDe(q.geometry, t, o, spec) : []; };
-    const L = R.aletines ??= (R.n ? R.c.cuerpo.map(q => [q, piezas]) : piezas.flatMap(p => R.c.piezas[p].mallas.map(q => [q, [p]]))).filter(([q]) => q.material.name === 'Detail' || capo && q.material.name === 'Paint').map(([q, ps]) => ({ q, g: R.serie?.get(q) ?? q.geometry, A: ps.flatMap(p => { const t = R.n ? q.userData.tramos.find(t => t.pieza === p) : { i: 0, ni: -1 }; return t ? de(q, p, t) : []; }) })); if (!R.serie) R.serie = new Map(); for (const { q, g } of L) if (!R.serie.has(q)) R.serie.set(q, g);
-    for (const { q, g, A } of L) { const fuera = A.map(e => (e.capo ? cubierto : tapado)(kit, e.b)), k = `${R.n}|aletines|${capo ? 'c' : ''}|${g.uuid}|${fuera.map(Number).join('')}`; let h = g; if (fuera.some(Boolean)) { const V = a.var ??= new Map(); let r = V.get(k); if (!r) { h = new THREE.BufferGeometry(); for (const n in g.attributes) h.setAttribute(n, g.attributes[n]); const J = g.index.array.slice(); A.forEach((e, i) => { if (fuera[i]) for (const t of e.L) J[t + 1] = J[t + 2] = J[t]; }); h.setIndex(new THREE.BufferAttribute(J, 1)); Object.assign(h.userData, g.userData); V.set(k, r = { resto: h, sale: null }); } h = r.resto; } cambia(R, q, h); }
+    const canard = !!byId[id]?.ad?.canard, capo = !!LK && LK.hood !== 'serie' || !!R.capo, techo = !!LK && LK.roof !== 'serie' || !!R.techo; if (!canard && !capo && !techo) return; if (capo && !R.capo || techo && !R.techo) { R.capo = capo; R.techo = techo; R.aletines = null; }
+    const piezas = [canard && 'Bumper_Front', capo && 'Hood', techo && 'Chassis_Core'].filter(p => p && (R.n || R.c.piezas[p])), de = (q, p, t) => { const o = R.n ? [0, 0, 0] : R.c.piezas[p].centro.toArray(); const g = R.serie?.get(q) ?? q.geometry; return p === 'Hood' ? grupos(trozos(g, t, o).filter(({ b }) => b[1] - b[0] < .42 && b[5] - b[4] < .42 && b[3] - b[2] < .065)).map(e => ({ ...e, hondo: huecos(a).some(h => e.grupo.some(q => toca(q.b, h))), mira: cubierto })) : p === 'Chassis_Core' ? grupos(trozos(g, t, o, (x, y, z) => y > spec.height * .78 && Math.abs(z) < .05).filter(({ b }) => b[1] - b[0] < .36 && b[3] - b[2] > .02 && b[3] - b[2] < .30 && b[4] < 0 && b[5] > 0 && b[5] - b[4] < .09 && b[3] > spec.height * .9)).map(e => ({ ...e, mira: cruza })) : q.material.name === 'Detail' ? aletinesDe(g, t, o, spec) : []; };
+    const L = R.aletines ??= (R.n ? R.c.cuerpo.map(q => [q, piezas]) : piezas.flatMap(p => R.c.piezas[p].mallas.map(q => [q, [p]]))).filter(([q]) => q.material.name === 'Detail' || (capo || techo) && q.material.name === 'Paint').map(([q, ps]) => ({ q, g: R.serie?.get(q) ?? q.geometry, A: ps.flatMap(p => { const t = R.n ? q.userData.tramos.find(t => t.pieza === p) : { i: 0, ni: -1 }; return t ? de(q, p, t) : []; }) })); if (!R.serie) R.serie = new Map(); for (const { q, g } of L) if (!R.serie.has(q)) R.serie.set(q, g);
+    for (const { q, g, A } of L) { const fuera = A.map(e => e.mira ? e.mira(kit, e) : tapado(kit, e.b)), k = `${R.n}|aletines|${capo ? 'c' : ''}${techo ? 't' : ''}|${g.uuid}|${fuera.map(Number).join('')}`; let h = g; if (fuera.some(Boolean)) { const V = a.var ??= new Map(); let r = V.get(k); if (!r) { h = new THREE.BufferGeometry(); for (const n in g.attributes) h.setAttribute(n, g.attributes[n]); const J = g.index.array.slice(); A.forEach((e, i) => { if (fuera[i]) for (const t of e.L) J[t + 1] = J[t + 2] = J[t]; }); h.setIndex(new THREE.BufferAttribute(J, 1)); Object.assign(h.userData, g.userData); V.set(k, r = { resto: h, sale: null }); } h = r.resto; } cambia(R, q, h); }
   }
   /** Cambia la malla de partida de una pieza, también para los golpes. */
   const cambia = (R, q, g) => { const o = R.d?.mallas.find(x => x.malla === q); if (o) { if (o.g0 === g) return; o.g0 = g; if (o.g) return; } q.geometry = g; };

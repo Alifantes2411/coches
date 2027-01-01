@@ -3,6 +3,7 @@ import { TALLER, sacaCola, tipsOf } from './tuning.js';
 import { embocaduras, mallas0, mallasN, variante } from './coche3d.js';
 import { marcaDe } from './formato3d.js';
 import { pipesOf } from './piezas.js';
+import { huecos, tapa } from './rejillas.js';
 const CELL = .012;
 /** Muestras repartidas por la superficie de una pieza: [x, y, z] de seguido. */
 function samples(P, I) {
@@ -31,6 +32,8 @@ export function encaja(T, slot, id) {
     const go = [...V.values()].filter(o => o.t); for (const o of go) o.seen = true; while (go.length) { const o = go.pop(); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let d = -1; d < 2; d++) { const q = V.get(key(o.c[0] + a, o.c[1] + b, o.c[2] + d)); if (q && !q.seen) { q.seen = true; go.push(q); } } } let off = 0; for (const o of V.values()) if (!o.seen) off++; if (off > Math.max(6, V.size * .01)) return 'suelta'; }
   if (slot === 'hood' || slot === 'roof') { // vista desde arriba: sobre chapa de verdad, y sin que la chapa asome por encima
     const H = new Map(); each((x, y, z) => { const n = Math.round(x / CELL) * 4096 + Math.round(Math.abs(z) / CELL), o = H.get(n); if (!o || o[1] < y) H.set(n, [x, y, Math.abs(z)]); }); let none = 0, poke = 0; for (const [x, y, z] of H.values()) { const t = M.top.at(x, z); if (slot === 'hood' && t !== null && y > t + .17) return 'capó'; if (t === null) none++; else if (t > y + .007) poke++; } if (none > H.size * .03 && !['cofre', 'barras', 'visera', 'tbaca', 'ttabla', 'tfocos'].includes(id)) return 'chapa'; if (poke > H.size * .06 && !['cofre', 'barras', 'led', 'tbaca', 'ttabla', 'tfocos'].includes(id)) return 'asoma';
+    // una rejilla hundida es un hueco en la chapa: por debajo del capó nuevo asomaría o lo deformaría. Solo para los capós desde la 1.22.3: quien ya lleve uno de antes no lo pierde
+    if (/^h(cobra|fosas|malla|resistencia|flechas|trompetas)$/.test(id) && T.a) { const kit = G.map(([g]) => [g, 0, g.index ? g.index.count : g.attributes.position.count, 'Hood']); if (huecos(T.a).some(b => tapa(kit, b) > .03)) return 'rejilla'; }
     if (slot === 'hood') { const c = T.P.hoodX[0]; if (each(x => x < c - .02) > N * .01) return 'capó'; } else if ((M.top.at(M.roof[1] - .1, .1) ?? 0) < S.height * .80 || M.roof[1] - M.roof[0] < .45) return 'techo'; }
   if (slot === 'spoiler') { const e = M.edge; if (!/^(labio|gurney)/.test(id) && S.warpK?.tail === 'pickup') return 'apoyo'; if (M.deck && !/^(labio|gurney|puente|bajo|biplano|ranura|ondulado|gemelos|gigante)/.test(id) && (M.top.at(e[0][0] + .22, .30) === null || M.top.at(e[0][0] + .22, .30) < e[0][1] - .10)) return 'apoyo'; if (M.deck ? 0 : e[0][1] < S.height * .72) return 'borde'; let turn = 0; for (let i = 2; i < e.length; i++) turn = Math.max(turn, Math.abs(e[i][0] - 2 * e[i - 1][0] + e[i - 2][0]) + Math.abs(e[i][1] - 2 * e[i - 1][1] + e[i - 2][1])); if (turn > .05 || Math.max(...e.map(q => q[1])) - Math.min(...e.map(q => q[1])) > .08) return 'borde'; if (e.at(-1)[2] < .30) return 'borde'; const n = each((x, y, z) => { const t = M.top.at(x, Math.abs(z)); return t !== null && y < t - .045; }); if (n > N * .16) return 'asoma'; }
   if (['front', 'rear', 'skirts'].includes(slot)) { // en cada sitio, su parte más saliente queda por fuera de la chapa que tiene al lado

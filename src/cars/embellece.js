@@ -64,10 +64,13 @@ export function remata(M, H, L, add, lado = 0, part = 0) {
   if (S.p.length) add(S.mirror(), 'kit', part);
 }
 
+/** Con el coche tan corto que la chapa dobla la esquina del parachoques a menos de cinco centímetros de la rueda, el camino `L` acaba antes de la esquina: si la doblara, el parachoques asomaría por la punta. `L` acaba en la punta libre. */
+function esquina(M, i, L) { const A = M.T.spec.arch[i], n = L.findLastIndex(q => (M.side.at(q.x + q.n[0] * .05, q.y + q.n[1] * .05) ?? -9) >= q.z - .07) + 1; /* un hueco suelto, como el de un faro, no cuenta: la chapa vuelve más abajo */ return n > cima(L) + 4 && n < L.length && L[n].y > A.y + .08 ? L.slice(0, n) : L; }
+
 /** Paso de rueda para una aleta o una moldura: si hay faldón, delantera o trasera, baja hasta esa pieza y no se afina por ese lado; si hay algo, empieza por el lado del faldón. Cada punto trae `e`, el grueso que le toca, y `mas`, lo que sale de más para tapar la punta del faldón. */
 export function borde(M, i) {
-  const u = M.union?.[i], v = M.topes?.[i], Q = pasos(M)[i], ends = (t, a) => smooth(0, a, t); if (!u && !v) return Q.map((q, j) => { const t = j / (Q.length - 1); return { ...q, f: 0, e: .62 + .38 * Math.min(1, ends(t, .10), ends(1 - t, .10)), mas: 0 }; });
-  const s = i ? 1 : -1; let R = u ? camino(M, i, u) : (i ? [...Q] : [...Q].reverse()).map(q => ({ ...q, f: 0 })); if (v) { const B = camino(M, i, v, -s); R = [...R.slice(0, cima(R)), ...B.slice(0, cima(B) + 1).reverse().map(q => ({ ...q, tope: v }))]; } R = mide(R);
+  const u = M.union?.[i], v = M.topes?.[i], Q = !u && !v ? i ? esquina(M, i, pasos(M)[i]) : esquina(M, i, [...pasos(M)[i]].reverse()).reverse() : pasos(M)[i], ends = (t, a) => smooth(0, a, t); if (!u && !v) return Q.map((q, j) => { const t = j / (Q.length - 1); return { ...q, f: 0, e: .62 + .38 * Math.min(1, ends(t, .10), ends(1 - t, .10)), mas: 0 }; });
+  const s = i ? 1 : -1; let R = u ? camino(M, i, u) : (i ? [...Q] : [...Q].reverse()).map(q => ({ ...q, f: 0 })); if (v) { const B = camino(M, i, v, -s); R = [...R.slice(0, cima(R)), ...B.slice(0, cima(B) + 1).reverse().map(q => ({ ...q, tope: v }))]; } else R = esquina(M, i, R); R = mide(R);
   const D = R.at(-1).d, punta = (d, hay) => hay ? .80 + .20 * smooth(0, .03, d) : lerp(.62, 1, ends(d / D, .10)); return R.map(q => ({ ...q, e: punta(q.d, u) * punta(D - q.d, v), mas: q.f * Math.max(0, (q.tope ? v.en(q, .03) : u?.z ?? 0) + .003 - q.z) }));
 }
 
