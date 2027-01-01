@@ -1,7 +1,7 @@
 // Los compañeros de escudería en la pista: no se tiran por dentro el uno al otro, se dan rebufo, el de atrás cubre al de delante y el equipo ordena dejar pasar a quien va más rápido. Las reglas son las mismas para todas las escuderías, la tuya incluida. Sin dependencias gráficas.
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-/** `cada`: segundos entre una mirada y otra; `cerca`: a cuántos segundos se cuenta que va pegado; `pegado`: lo que tiene que ir así para que haya orden; `harto`: lo que aguanta detrás antes de correr por su cuenta; `plazo`: lo que se espera a que se cumpla; `cubre`: lo que dura cubrirte cuando lo pides. */
-export const ORDEN = { cada: .5, cerca: 1.1, pegado: 8, harto: 30, plazo: 40, cubre: 60, arranca: 45, mejor: .15 };
+/** `cada`: segundos entre una mirada y otra; `cerca`: a cuántos segundos se cuenta que va pegado; `pegado`: lo que tiene que ir así para que haya orden; `harto`: lo que aguanta detrás antes de correr por su cuenta; `plazo`: lo que se espera a que se cumpla; `cubre`: lo que dura cubrirte cuando lo pides; `mejor`: lo que tiene que bajar la vuelta del otro; `seguro`: si lleva más de esto pegado, basta con que su vuelta sea mejor, porque el de delante lo está frenando. */
+export const ORDEN = { cada: .5, cerca: 1.1, pegado: 8, harto: 30, plazo: 40, cubre: 60, arranca: 45, mejor: .15, seguro: 60 };
 
 export class Companeros {
   /** `R`: la carrera. Cada coche lleva su escudería en `c.team`; `corto(c)`: el nombre corto de un piloto. */
@@ -13,8 +13,8 @@ export class Companeros {
   fuera(c) { return c.done || c.out || !!c.pit || !!c.retired; }
   hueco(a, b) { return (a.v.prog - b.v.prog) / Math.max(12, b.v.vx); }
   /** ¿Le conviene al equipo que `b` pase a `a`? Si va más rápido y hay a quién alcanzar por delante o de quién escapar por detrás. */
-  conviene(a, b) {
-    const { R } = this, goma = c => Math.max(...c.v.sim.tyres.map(t => t.wear)), rapido = a.last && b.last && b.last < a.last - ORDEN.mejor || goma(b) < goma(a) - .2; if (!rapido) return false;
+  conviene(a, b, pega = 0) {
+    const { R } = this, goma = c => Math.max(...c.v.sim.tyres.map(t => t.wear)), rapido = a.last && b.last && b.last < a.last - (pega > ORDEN.seguro ? 0 : ORDEN.mejor) || goma(b) < goma(a) - .2; if (!rapido) return false;
     const i = R.order.indexOf(a), up = R.order[i - 1], down = R.order[R.order.indexOf(b) + 1]; return !!(up && !this.fuera(up) && this.hueco(up, a) < 6 || down && !this.fuera(down) && this.hueco(b, down) < 1.8);
   }
   /** En la última vuelta ya no se cambian los puestos. */
@@ -30,7 +30,7 @@ export class Companeros {
         if (R.t - O.t > ORDEN.plazo || this.final(O.a) || g > 4) { p.orden = null; p.hecho = true; p.pega = 0; if (O.a.player && g < 2) { p.roto = true; this.di.push(`${this.corto(O.b)} no espera más. Ahora corre por su cuenta.`); } } continue;
       }
       if (p.va !== a) { p.va = a; p.pega = 0; } /* han cambiado de orden: se empieza a contar otra vez */ p.pega = g < ORDEN.cerca && R.t > ORDEN.arranca ? p.pega + k : Math.max(0, p.pega - k * 2);
-      if (!p.hecho && !p.roto && p.pega > ORDEN.pegado && g > .12 && !this.final(a) && !R.dire?.sc && this.conviene(a, b)) this.manda(p, a, b);
+      if (!p.hecho && !p.roto && p.pega > ORDEN.pegado && g > .12 && !this.final(a) && !R.dire?.sc && this.conviene(a, b, p.pega)) this.manda(p, a, b);
     }
   }
   /** A quién tiene que dejar pasar un rival ahora mismo, o null. */
