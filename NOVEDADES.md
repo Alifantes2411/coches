@@ -10,6 +10,7 @@ Una versión dedicada al rendimiento: menos parones en carrera, luces y carteles
 
 **Imagen**
 - **Las luces, los carteles y los bordes lejanos ya no tiemblan:** las líneas finas se quedan quietas y las superficies que van casi pegadas no se pelean por salir delante.
+- **Los reflejos de los focos en el suelo mojado se quedan quietos**, sin el hormigueo de antes, de noche y con lluvia.
 - **Pintura de los coches con más resolución:** en calidad Alta y Ultra, los dibujos, los números y los patrocinadores tienen el doble de detalle, en tu coche y en los de los rivales.
 - **Asfalto, hierba y grava más nítidos** de cerca y vistos de lado, también en Alta y Ultra.
 
