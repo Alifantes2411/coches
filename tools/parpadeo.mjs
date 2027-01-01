@@ -18,4 +18,4 @@ for (const id of ids.split(',')) {
   const media = r.reduce((a, q) => a + q.ppm, 0) / r.length; peor = Math.max(peor, media); console.log(`${id} ${clima} ${cal}: ${media.toFixed(0)} puntos por millón tiemblan; por sitio ${r.map(q => q.ppm.toFixed(0)).join(' ')}`);
   if (fotos) for (const q of r) for (const t of 'am') writeFileSync(`${fotos}/${id}-${clima}-${q.k}${t}.png`, Buffer.from(q[t], 'base64'));
 }
-await b.close(); process.exit(0);
+if (peor > 2000) console.log('MAL: tiembla más de 2.000 puntos por millón (la 1.22.4 estaba en 4.274; la 1.22.5, en 894)'); await b.close(); process.exit(peor > 2000 ? 1 : 0);

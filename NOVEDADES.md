@@ -1,5 +1,24 @@
 # Novedades
 
+## 1.22.5
+
+Una versión dedicada al rendimiento: menos parones en carrera, luces y carteles que ya no tiemblan, y pantallas de carga nuevas. La conducción no cambia, ni para ti ni para los rivales.
+
+**Fluidez**
+- **Menos parones en carrera:** las sombras lejanas se hacen poco a poco, en seis fotogramas, en vez de todas de golpe, y el juego ya no repite trabajo con los cristales y las hojas en cada fotograma.
+- **Lo que no ves no se dibuja:** lo que queda tapado por un edificio, una grada o un monte deja de gastar. Vuelve en cuanto asoma.
+
+**Imagen**
+- **Las luces, los carteles y los bordes lejanos ya no tiemblan:** las líneas finas se quedan quietas y las superficies que van casi pegadas no se pelean por salir delante.
+- **Pintura de los coches con más resolución:** en calidad Alta y Ultra, los dibujos, los números y los patrocinadores tienen el doble de detalle, en tu coche y en los de los rivales.
+- **Asfalto, hierba y grava más nítidos** de cerca y vistos de lado, también en Alta y Ultra.
+
+**Cargas**
+- **Pantallas de carga nuevas:** la foto del circuito a toda pantalla, el trazado que se va llenando y consejos que van cambiando.
+- **Se abre antes:** el juego tarda menos en arrancar y en preparar cada circuito.
+- **Ya no se ve el coche parado mientras carga lo demás:** al entrar en una carrera hay siempre pantalla de carga hasta que está todo listo. Repetir la misma carrera sigue siendo inmediato.
+- **Al cambiar de coche en el menú**, un aviso te dice cuál está llegando si tarda.
+
 ## 1.22.4
 
 Los coches y los circuitos se ven más reales: chapa y pintura nuevas, césped de hojas junto a la pista y montes más naturales. La conducción no cambia, ni para ti ni para los rivales.
