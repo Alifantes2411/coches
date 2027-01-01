@@ -15,6 +15,7 @@ export class Oculta {
   /** Las piezas del escenario nuevo. Fuera queda lo que se mueve o cambia de forma (se sabe porque nunca se descarta por estar fuera de plano) y lo que ocupa medio circuito. */
   mundo(g) {
     this.todo(); for (const e of this.L) if (e.q) this.gl.deleteQuery(e.q); this.L = []; g.updateMatrixWorld(true);
+    g.traverse(o => { if (o.isMesh && !o.renderOrder && o.material.customProgramCacheKey?.().startsWith('suelo-')) o.renderOrder = .5; }); // el suelo, el último de lo opaco: es lo más caro por punto, y así no se calcula donde luego lo tapa un coche, una grada o un edificio
     g.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || !o.frustumCulled || !(o.layers.mask & 1) || o.userData.sinTapar) return; const e = this.ficha(o); if (this.caja(e) && e.r < 420) this.L.push(e); });
   }
   caja(e) { const o = e.o, G = o.geometry; if (!G.attributes.position) return false; if (G.isInstancedBufferGeometry) { const s = e.s = G.boundingSphere; if (!s || !(s.radius > 0)) return false; s.getBoundingBox(_b); e.sx = s.center.x; e.sz = s.center.z; e.sr = s.radius; } /* árboles, público y hierba se colocan en la tarjeta: la malla suelta solo mide uno, y la esfera abarca todos */ else if (o.isInstancedMesh) { if (!o.count) return false; if (!o.boundingBox) o.computeBoundingBox(); _b.copy(o.boundingBox); } else { if (!G.boundingBox) G.computeBoundingBox(); _b.copy(G.boundingBox); } if (_b.isEmpty() || !isFinite(_b.min.x + _b.max.x + _b.min.y + _b.max.y)) return false; _b.applyMatrix4(o.matrixWorld); _b.getCenter(e.c); _b.getSize(e.h).multiplyScalar(.5); e.r = e.h.length(); const k = 1.2 + .04 * e.r; e.h.addScalar(k); e.v = o.instanceMatrix?.version; e.x = o.matrixWorld.elements[12]; e.z = o.matrixWorld.elements[14]; e.y = o.matrixWorld.elements[13]; return true; }
@@ -38,7 +39,7 @@ export class Oculta {
   }
   /** Con la escena ya pintada: una caja por pregunta. */
   pregunta(m) {
-    const L = this.pide; if (!L?.length) return; this.pide = null; const gl = this.gl, pr = gl.getParameter(gl.CURRENT_PROGRAM); if (this.pr !== pr) { this.pr = pr; this.uC = gl.getUniformLocation(pr, 'uC'); this.uH = gl.getUniformLocation(pr, 'uH'); }
+    const L = this.pide; if (!L?.length) return; this.pide = null; const gl = this.gl, pr = gl.getParameter(gl.CURRENT_PROGRAM); if (!pr) return; if (this.pr !== pr) { this.pr = pr; this.uC = gl.getUniformLocation(pr, 'uC'); this.uH = gl.getUniformLocation(pr, 'uH'); } if (!this.uC) { this.pr = null; return; } // el sombreador de las cajas aún no está listo: se pregunta en el siguiente fotograma
     for (const e of L) { e.q ||= gl.createQuery(); gl.uniform3f(this.uC, e.c.x, e.c.y, e.c.z); gl.uniform3f(this.uH, e.h.x, e.h.y, e.h.z); gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, e.q); gl.drawElements(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0); gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE); e.espera = true; }
     gl.uniform3f(this.uC, 0, -9e5, 0); gl.uniform3f(this.uH, .01, .01, .01);
   }

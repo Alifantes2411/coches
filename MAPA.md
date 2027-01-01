@@ -206,7 +206,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `src/numeros.js` 21 l. Los números de tu carrera: podios, poles, rachas, remontadas, el cara a cara con cada rival y tu puesto semana a semana. Se guardan con la partida, en listas cortas, y son la base de la… **Tiene:** newStat, race, week, cleanStat, form
 - `src/obra.js` 157 l. Obra de las ciudades: el material de las fachadas y las piezas con relieve (ventanas, balcones, tiendas, portales, cornisas) que ciudad.js repite por las calles. **Tiene:** P, CITY, Bag, cityMat, windowPiece, shopPiece, doorPiece, topPiece, dormer, curtain, porchPiece, PIECES, MADE
 - `src/obras-pista.js` 107 l. Túneles, galerías, puentes cubiertos y puentes sobre barrancos por los que pasa la pista: el hueco en el terreno, la obra y su luz. **Tiene:** silleria, planObras, buildObras
-- `src/oculta.js` 46 l. Lo que está tapado no se dibuja: cada pieza del escenario y cada rival lleva una caja invisible, y la tarjeta dice si se vería algún punto de ella detrás de lo que ya hay pintado. La… **Tiene:** CAPA_TAPADO, Oculta
+- `src/oculta.js` 47 l. Lo que está tapado no se dibuja: cada pieza del escenario y cada rival lleva una caja invisible, y la tarjeta dice si se vería algún punto de ella detrás de lo que ya hay pintado. La… **Tiene:** CAPA_TAPADO, Oculta
 - `src/oficio.js` 124 l. El trabajo en el taller: encargos de la semana y los once oficios que hay detrás (cuatro, en pruebas.js, y los bollos, en bollos.js), cada uno con su reloj y su nota. Aquí solo está el… **Tiene:** clamp, TRADES, TWISTS, twistPay, LEVELS, payFor, offers, verdict, GOOD, Torque, DIRS, Wheels, FAULTS, Fault, Weld, SCREWS, Tune, Build, play
 - `src/paisaje.js` 71 l. Qué tiene de propio cada país: suelo, roca, plantas, cielo, casas, monumentos, pianos y rótulos. Solo datos; lo levanta src/zonas.js. **Tiene:** TONE, OBRA, zoneOf
 - `src/paises.js` 88 l. Los 24 países del campeonato, en el orden de la temporada: uno cada dos semanas, con tres circuitos cada uno. Sin dependencias gráficas. **Tiene:** COUNTRIES, NEW, URBAN, URBS, baseOf, landOf, PINS, homeOf, countryOf, mapX, boxOf
@@ -385,6 +385,8 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 ## Herramientas y pruebas (`tools/`)
 
 - `tools/_mz.mjs` 3 l.
+- `tools/_reparto.mjs` 10 l.
+- `tools/_suelo.mjs` 6 l.
 - `tools/actos.mjs` 21 l. Pruebas de los actos con público: que atender bien se note, que no baste con un botón, que lo que preguntan salga de tu carrera y que la fama y el dinero vayan con la nota. node…
 - `tools/actualizar.mjs` 19 l. Prueba la descarga de actualizaciones contra un servidor de mentira: node tools/actualizar.mjs
 - `tools/ambicion.mjs` 35 l. Pruebas de la ambición de los rivales y de la semana disputada de verdad: parrillas de doce, coches con sentido, metas, compras, plazas, premios y partidas de antes. node tools/run.mjs…
