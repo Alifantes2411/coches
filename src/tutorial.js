@@ -45,7 +45,7 @@ export const TOPICS = {
   'c-tareas': ['Qué hacer esta semana', 'Aquí se gastan las acciones. Arriba están las carreras; abajo, lo que se hace fuera de la pista.', [
     ['estrella', 'Lo que cuesta', 'Cada tarjeta dice cuántas acciones gasta. Las que ponen «Gratis» no gastan ninguna.'],
     ['llave', 'Trabajar en el taller', 'Hay once oficios, de cambiar ruedas a sacar bollos, y cada vez eliges entre tres encargos. Lo haces tú: cuanto mejor, más cobras.'],
-    ['casco', 'Actos con aficionados', 'Firmas, exhibiciones o trompos. Dan fama, y con más fama llegan mejores patrocinadores. Muchos seguidos rinden menos.'],
+    ['casco', 'Actos con aficionados', 'Firmas, exhibiciones o trompos. Dan fama, y con más fama llegan mejores patrocinadores. Muchos seguidos rinden menos. En Amateur la fama llega hasta 62 y en Turismos hasta 84.'],
     ['meta', 'Estudiar, clases y entrenar', 'Preparan el próximo torneo: a quién vigilar, un reto con premio y tu forma física.'],
     ['moneda', 'Otros trabajos', 'Desguace, radio, karts, pasear a clientes o probar frenos. Cada semana salen dos, y los karts siempre si empezaste allí.']], 'Si algo sale apagado, la propia tarjeta dice por qué no se puede.'],
   'c-calendario': ['El calendario', 'El año tiene 52 semanas y aquí se ve mes a mes.', [
@@ -57,7 +57,7 @@ export const TOPICS = {
     ['copa', 'Los puntos caducan', 'Cada resultado cuenta 52 semanas. Al volver al mismo torneo un año después, el nuevo sustituye al viejo.'],
     ['meta', 'Lo que defiendes', 'Si pone «Defiendes», son los puntos que perderás esa semana si no los repites.']], ''],
   'c-gp': ['Un torneo oficial', 'Tres carreras y una clasificación general. Es lo que da puntos.', [
-    ['gente', 'Tu cat', 'Se corre en grupos de doce, por orden de clasificación. La 1 cat es la de los mejores y la que más puntos reparte.'],
+    ['gente', 'Tu cat', 'Se corre en grupos de doce, por orden de clasificación. La 1 cat es la de los mejores y la que más puntos reparte. También paga entero: la 2 paga un 12 % menos, y de la 3 para abajo, casi una cuarta parte menos.'],
     ['llave', 'Los daños siguen', 'Lo que se rompa en una carrera pasa a la siguiente. Entre ellas se arregla con tus recambios, que gastan horas, o pagando al taller del circuito.'],
     ['volante', 'El límite de potencia', 'Tu coche no puede pasar de los caballos de tu categoría. En Élite no hay límite.'],
     ['estrella', 'Abandonar', 'Lo que ya has corrido cuenta. En las carreras que te falten sumas cero puntos.']], 'Antes de apuntarte, mira los consejos de tu equipo: dicen qué ruedas llevar para el tiempo que va a hacer.'],
@@ -102,8 +102,8 @@ export const TOPICS = {
     ['volante', 'El equipo conduce', 'En la calle de boxes el coche va solo hasta su plaza y vuelve a salir. Tú recuperas el volante en la pista.'],
     ['moneda', 'La factura', 'Lo que arreglan en boxes te sirve para acabar la carrera. El golpe sigue en el coche y se repara después.']], ''],
   'c-ascenso': ['Subir y bajar', 'Hay tres categorías: Amateur, Turismos y Élite. En cada una se corre con más potencia y se cobra más.', [
-    ['copa', 'Clasificarte', 'En la última semana del año, los 24 primeros de la tabla van a la fase de ascenso y suben diez.'],
-    ['moneda', 'La licencia', 'Para subir hay que comprarla: 12.000 € la de Turismos y 45.000 € la de Élite. Vale para siempre, aunque bajes.'],
+    ['copa', 'Clasificarte', 'En la última semana del año, los 24 primeros de la tabla van a la fase de ascenso y suben diez. El campeón del año sube solo con correrla.'],
+    ['moneda', 'La licencia', 'Para subir hay que comprarla: 12.000 € la de Turismos y 45.000 € la de Élite. Vale para siempre, aunque bajes. Al subir recibes 3.000 € en Turismos y 12.000 € en Élite para el coche.'],
     ['meta', 'La fase final', 'Tres contrarrelojes. Se suma tu mejor vuelta de cada circuito y suben los más rápidos.'],
     ['bajar', 'El descenso', 'Los 24 últimos de Turismos y de Élite se juegan la permanencia igual, y bajan diez. Si te toca y no la corres, bajas.']], 'Empieza a ahorrar para la licencia a mitad de temporada.'],
   'c-marcas': ['El concesionario', 'Primero se elige la marca y después el coche.', [
@@ -158,7 +158,8 @@ export const TOPICS = {
     ['moneda', 'Cuál comprar', 'De cada tipo ves el agarre, cómo va en frío, lo que dura y qué tal en mojado y en tierra. Cuanto más agarra, antes se gasta.']], ''],
   'c-vestir': ['Tu piloto', 'Su cara, el peinado, el casco, el mono y la ropa de calle. Es gratis y no cambia nada en la pista.', [
     ['casco', 'Diez apartados', 'Con L1 y R1, o con Q y E, pasas de la cabeza a los ojos, la nariz, el pelo, el casco o la ropa. Cada uno enseña de cerca lo que cambias, y con el stick derecho le das la vuelta.'],
-    ['imagen', 'Se ve en todas partes', 'En el podio, en la firma y en tu ficha se le ve la cara. Dentro del coche lleva siempre el casco y el mono.']], ''],
+    ['imagen', 'Se ve en todas partes', 'En el podio, en la firma y en tu ficha se le ve la cara. Dentro del coche lleva siempre el casco y el mono.'],
+    ['escudo', 'El mono de tu escudería', 'Al firmar, tú y tus mecánicos lleváis sus colores. Para ponerte el tuyo: Mono de carreras, Tu mono.']], ''],
   'c-crono': ['Contra tu fantasma', 'Tú solo en el circuito, contra tu mejor vuelta.', [
     ['volante', 'Para entrenar', 'No gasta acciones ni estropea el coche.'],
     ['copa', 'Medallas', 'Cada circuito da una nota y medallas de bronce, plata y oro. Mil puntos es igualar el tiempo de referencia.']], 'Es la mejor forma de aprender un circuito antes de un torneo.'],
@@ -225,6 +226,7 @@ export const TOPICS = {
     ['volante', 'Sirven para correr', 'Si un rival tiene el coche roto o viene en racha, sale aquí.']], ''],
   'c-ranking': ['La clasificación', 'Todos los pilotos de cada categoría, por puntos.', [
     ['copa', 'La raya', 'Los que están por encima van a la fase de ascenso. Por debajo de la otra, a la de descenso.'],
+    ['moneda', 'El premio del año', 'Al acabar cobran los diez primeros. El campeón, 2.000 € en Amateur, 6.500 € en Turismos y 30.000 € en Élite. Con la dificultad sube o baja.'],
     ['casco', 'Las fichas', 'Pulsa un piloto para ver su carácter, su coche y su historia.'],
     ['gente', 'Los más jóvenes', 'Hay otra tabla con los Sub-21 y los Sub-25 de todas las categorías. Es solo para mirar.']], ''],
   'c-rival': ['La ficha de un piloto', 'Cómo es, qué coche lleva y qué ha ganado.', [

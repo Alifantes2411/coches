@@ -14,6 +14,19 @@ Tus partidas de antes se abren igual.
 - **El ambiente con tus compañeros** se ve en «Tu escudería» y tiene consecuencias.
 - **A las escuderías les pasan cosas**, a la tuya y a las demás: inversores, robos, jefes nuevos y pilotos que se van dando un portazo.
 
+**Modo carrera más equilibrado**
+- **Los torneos pagan según el nivel en que corres.** El nivel 1 paga entero; el 2, un 12 % menos; del 3 para abajo, casi una cuarta parte menos.
+- **Premio por la general.** Al acabar el año cobran los diez primeros de tu categoría. El campeón, 2.000 € en Amateur, 6.500 € en Turismos y 30.000 € en Élite.
+- **Si ganas la general, subes solo con correr la fase de ascenso.** Sigue haciendo falta la licencia.
+- **Ayuda al subir:** 3.000 € para Turismos y 12.000 € para Élite.
+- **La fama tiene un tope en cada categoría:** 62 en Amateur y 84 en Turismos. Si ya tenías más, no la pierdes de golpe.
+- Los rivales cobran, suben y se hacen famosos con las mismas reglas.
+
+**Caras y colores del equipo**
+- **Las bocas se mueven al hablar**, con dientes y lengua, en las llamadas, la prensa y la sede.
+- **Pelo rizado de verdad** y bordes de la ropa más limpios.
+- **Tu mono y el de tus mecánicos llevan los colores de tu escudería.** Si prefieres el tuyo, se cambia en el vestuario.
+
 **Colas de escape**
 - **Las colas de escape encajan en todos los coches y con todas las traseras.** Al poner otra, los tubos de serie desaparecen enteros: antes quedaban trozos.
 - Las traseras abren el hueco a la medida de la cola que lleves y solo donde sale un tubo. El silencioso deportivo ya no queda tapado ni roza la rueda.
