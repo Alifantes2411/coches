@@ -6,6 +6,7 @@ import { stageDoor } from './ui-actos.js';
 import { fotoAnuncio, svgLogo } from './anuncios-patro.js';
 import { stockLook } from './aspecto.js';
 import { develop } from './ui-hub.js';
+import { filaUniforme } from './ui-vestir.js';
 const $ = s => document.querySelector(s), S = CR.SPON, B = S.BRANDS, eur = v => String(v).replace(/\B(?=(\d{3})+$)/g, '.') + ' €', many = (n, a, b) => `${n} ${n === 1 ? a : b}`, low = s => s[0].toLowerCase() + s.slice(1);
 /** Lo que paga una marca por ganar una carrera que no puntúa, si no es lo mismo. */
 const tercio = d => (v => v < d.win ? `<em>${eur(v)} si no puntúa</em>` : '')(S.winOf(d, false));
@@ -64,6 +65,7 @@ export function sponsorPages(ui) {
 function stickerPage(ui, C) {
   const o = ui.o, X = CR.ESC, back = ui.pegaFrom || 'c-patro', team = X.mia(C), own = X.pegas(C), all = [...C.deals, ...own], V = C.livery || (X.mio(C)?.v ? X.VINILO : ''), W = ['', ...(team ? [X.VINILO] : []), ...C.deals.map(d => d.name)], turned = ok => o.ping(ok ? false : null), car = C.model && { ...stockLook(), ...C.looks[C.model] };
   const rows = [{ kind: 'pick', label: 'Vinilo del coche', eye: 'wrap', text: () => V === X.VINILO ? team.co : V || 'El tuyo', move: d => { const n = W[(W.indexOf(V) + d + W.length) % W.length]; turned(o.career.wear(n)); }, extra: () => `<p class="note">${V === X.VINILO ? 'Los colores son los de tu escudería. Te paga un 10 % más de sueldo mientras los lleves.' : C.livery ? 'El dibujo y los colores son suyos. Te paga un 15 % más mientras lo lleves.' : `El que hayas elegido en el taller. Si llevas el de una marca, esa te paga un 15 % más.${team ? ' Los colores de tu escudería suben el sueldo un 10 %.' : ''}`}</p>` },
+    ...(team ? [filaUniforme(C, () => turned(o.career.uniforme()))] : []),
     ...all.map(d => ({ kind: 'pick', slim: true, label: d.esc ? `${d.name}<br><em style="margin:0">De ${team.co}</em>` : d.name, eye: S.ZONES[d.zone].eye, zone: d.zone, text: () => S.ZONES[d.zone].name, move: v => turned(o.career.sticker(d.name, v)) })), { kind: 'go', text: 'Volver', eye: 'cartel', act: () => ui.open(back) }];
   const at = () => ui.def?.rows?.[ui.row] || rows[0], wall = () => `<div class="patro pegas">${car ? '<div class="foto-pega"><canvas></canvas></div>' : '<p>Cuando tengas coche, aquí verás cómo quedan.</p>'}<ul class="sitios">${S.SPOTS.map(z => { const d = all.find(e => e.zone === z); return `<li class="${at().zone === z ? 'on' : ''}${d ? '' : ' vacio'}"><small>${S.ZONES[z].name}</small>${d ? logo(d.name) : '<b>Libre</b>'}</li>`; }).join('')}</ul></div>`;
   const ready = () => { const e = document.querySelector('#lienzo .foto-pega'), c = e?.querySelector('canvas'); if (ui.pegaFoto && c) e.prepend(ui.pegaFoto); /* la foto de antes se queda debajo hasta que sale la nueva */ ui.pegaFoto = c; if (c) develop(ui, [[{ querySelector: () => c }, { shot: { model: C.model, car: S.dress(C, car), color: C.colors[C.model], slot: at().eye || 'side', big: true } }]]); };

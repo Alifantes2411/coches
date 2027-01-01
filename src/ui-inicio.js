@@ -2,8 +2,7 @@
 import { dress } from './patrocinio.js';
 import { levelRow, manualPage, tutoRows } from './ui-empezar.js';
 import { version } from '../package.json'; // la del juego, que sale en la portada
-import { mySolo } from './ui-vestir.js';
-import { garbOf } from './equipacion.js';
+import { mySolo, wornBy } from './ui-vestir.js';
 import { LINE_MODES } from './line.js';
 import { LEVELS } from './race.js';
 import { LENGTHS } from './duracion.js'; import { damp } from './pronostico.js';
@@ -31,7 +30,7 @@ export function gallery(ui, q) {
 const medal = n => n ? `<span class="medalla m${Math.min(n, 4)}">${n}.º</span>` : '';
 /** Entra en una partida del modo carrera. Si el hueco está libre, se empieza creando al piloto. */
 function play(ui, i) { const S = ui.o.career; S.load(i); ui.view = ui.pilot = ui.gp = ui.filters = ui.recCat = ui.stocks = null; ui.seen = undefined; ui.pick = 0; ui.brand = ui.brandCar = 0; ui.news = ui.hubTab = ''; ui.seat['c-hub'] = 0; S.enter(true); ui.show('menu', ui.o.cfg.career.pilot ? 'c-hub' : 'c-piloto'); }
-const nameOf = C => C.pilot ? `${C.pilot.first} ${C.pilot.last}` : 'Sin piloto', faceOf = C => C.model ? { shot: { model: C.model, car: dress(C, { ...stockLook(), ...C.looks[C.model] }), color: C.colors[C.model], slot: 'cartel', big: true } } : C.pilot ? { shot: { solo: mySolo(C.pilot), big: true } } : { track: 'costa' };
+const nameOf = C => C.pilot ? `${C.pilot.first} ${C.pilot.last}` : 'Sin piloto', faceOf = C => C.model ? { shot: { model: C.model, car: dress(C, { ...stockLook(), ...C.looks[C.model] }), color: C.colors[C.model], slot: 'cartel', big: true } } : C.pilot ? { shot: { solo: mySolo(C.pilot, C), big: true } } : { track: 'costa' };
 export function startPages(ui, link, go, K) {
   const o = ui.o, cfg = o.cfg, C = cfg.career, U = ui.up, P = {}, on = ui.page, wins = cfg.medals || {}, num = (v, d) => v.toFixed(d).replace('.', ','), mine = big => ({ shot: { model: cfg.model, car: { ...stockLook(), ...cfg.looks[cfg.model] }, color: cfg.colors[cfg.model], slot: 'cartel', big } });
   if (on === 'home') {
@@ -53,7 +52,7 @@ export function startPages(ui, link, go, K) {
         : tile('p' + i, { icon: 'mas', tag: `Partida ${i + 1}`, name: 'Hueco libre', text: 'Empieza una carrera nueva desde cero, con otro piloto.', cta: 'Crear piloto', act: () => play(ui, i) })),
       ...L.flatMap((c, i) => c ? [tile('b' + i, { icon: 'borrar', tag: '', name: 'Borrar', act: () => { ui.erase = i; ui.open('borrar'); } })] : [])] };
   }
-  if (on === 'borrar') { const i = ui.erase, c = o.career.saves()[i], out = () => ui.open('partidas'); P.borrar = c ? { title: `¿Borrar la partida ${i + 1}?`, back: 'partidas', medio: true, who: () => ({ nat: c.pilot?.nat || 'es', garb: c.pilot && garbOf(c.pilot.nat, c.pilot.garb), pose: 'firme', close: true }), rows: [{ kind: 'html', html: () => `<p class="note">${c.pilot ? flag(c.pilot.nat) + ' ' : ''}<b>${nameOf(c)}</b>, ${CR.catOf(c.cat).name}, temporada ${c.season}. Tiene ${eur(c.money)}${c.model ? ` y ${many(CR.garage(c).length, 'coche', 'coches')}` : ''}, con ${many(c.wins, 'victoria', 'victorias')} en ${many(c.races, 'carrera', 'carreras')}.</p><p class="note"><b class="ojo">Se pierde todo: el piloto, los coches, el dinero, los puntos y los récords de esa carrera. No se puede deshacer.</b> Las otras partidas, tus torneos y tu garaje libre no cambian.</p>` },
+  if (on === 'borrar') { const i = ui.erase, c = o.career.saves()[i], out = () => ui.open('partidas'); P.borrar = c ? { title: `¿Borrar la partida ${i + 1}?`, back: 'partidas', medio: true, who: () => ({ nat: c.pilot?.nat || 'es', garb: c.pilot && wornBy(c.pilot, c), pose: 'firme', close: true }), rows: [{ kind: 'html', html: () => `<p class="note">${c.pilot ? flag(c.pilot.nat) + ' ' : ''}<b>${nameOf(c)}</b>, ${CR.catOf(c.cat).name}, temporada ${c.season}. Tiene ${eur(c.money)}${c.model ? ` y ${many(CR.garage(c).length, 'coche', 'coches')}` : ''}, con ${many(c.wins, 'victoria', 'victorias')} en ${many(c.races, 'carrera', 'carreras')}.</p><p class="note"><b class="ojo">Se pierde todo: el piloto, los coches, el dinero, los puntos y los récords de esa carrera. No se puede deshacer.</b> Las otras partidas, tus torneos y tu garaje libre no cambian.</p>` },
     go('No, volver', out), { kind: 'go', plain: true, text: 'Sí, borrar la partida', act: () => { o.career.erase(i); ui.seat.partidas = null; out(); } }] } : { title: 'Tus partidas', back: 'home', rows: [go('Volver', out)] }; }
   if (on === 'torneos') {
     const now = ui.cupKind ||= cupOf(ui.cupId || cfg.lastCup).kind, L = CUPS.filter(c => c.kind === now);

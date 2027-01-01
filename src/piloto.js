@@ -1,7 +1,7 @@
 // Pilotos de pie: mono ignífugo con pliegues, cinturón, botas, guantes y casco integral con visera de espejo. Cada país tiene su equipación, que también llevan puesta dentro del coche.
 import * as THREE from 'three';
 import { smooth } from './cars/body.js';
-import { malla } from './malla.js';
+import { malla, parche } from './malla.js';
 import { pack, packMaterial } from './cars/paint.js';
 import { flag } from './drivers.js';
 export { kitOf } from './equipacion.js';
@@ -13,7 +13,7 @@ const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; retu
 const seg = (x, y, z, a, b, r0, r1 = r0) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], t = max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / (dx * dx + dy * dy + dz * dz))); return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t, z - a[2] - dz * t) - r0 - (r1 - r0) * t; };
 const bx = (x, y, z, a, b, c, r) => { const u = abs(x) - a + r, v = abs(y) - b + r, w = abs(z) - c + r; return Math.hypot(max(u, 0), max(v, 0), max(w, 0)) + Math.min(max(u, v, w), 0) - r; };
 const egg = (x, y, z, a, b, c) => (Math.hypot(x / a, y / b, z / c) - 1) * Math.min(a, b, c);
-let fine = 1; /* más pequeño, malla más fina: solo para lo que se ve de muy cerca */ const geo = (f, b, c, e = .002, n = 2) => { const m = malla(f, b, c * fine, e * fine, n), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(m.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(m.N, 3)); g.setIndex(m.T); return g; };
+let fine = 1; /* más pequeño, malla más fina: solo para lo que se ve de muy cerca */ const geo = (f, b, c, e = .002, n = 2) => { const m = malla(f, b, c * fine, e * fine, n), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(m.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(m.N, 3)); g.setIndex(m.T); return g; }, /* un dibujo recortado en la propia tela `M`, `k` por encima */ pega = (M, g, k, b) => { const A = M.attributes, m = parche({ P: A.position.array, N: A.normal.array, T: M.index.array }, g, k, b, .0065 * fine), o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(m.P, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(m.N, 3)); o.setIndex(m.T); return o; };
 // canales de color: mono, segundo color, ribetes, casco, dibujo, filo, visera, guantes, pelo, piel, prenda, adornos, pantalón, calzado; lo demás tiene color fijo
 const SUIT = 0, TRIM = 1, MARK = 2, H1 = 3, H2 = 4, H3 = 5, VISOR = 6, GLOVE = 7, HAIR = 8, SKIN = 9, TELA = 10, ADORNO = 11, PANT = 12, SHOE = 13, FIX = 14, CLOTH = { rough: .82 }, GLOSS = { rough: .08 };
 
@@ -50,12 +50,12 @@ const SUITS = {
 }, STRIPED = ['canesu', 'retro', 'flecha', 'puntas'];
 const legMid = (y, i) => { const L = LEGS[i], up = y > L.knee[1], a = up ? L.knee : L.foot, b = up ? L.hip : L.knee, t = (y - a[1]) / (b[1] - a[1]); return [a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t]; };
 function trunk(add, sex, suit, libre) {
-  const body = BODY[sex], B = [-.20, .09, -.30, .20, 1.54, .30]; add(SUIT, geo((x, y, z) => smax(body(x, y, z), y - 1.505, .016) /* el canto del cuello, redondeado: a pico salía con dientes de sierra */, B, .0125), CLOTH); const over = (f, k = .0020) => (x, y, z) => { const d = body(x, y, z) - k; return d > .02 ? d : smax(d, f(x, y, z), .0022); };
-  for (const [part, f, k, b, cell] of SUITS[suit]) add(part, geo(over(f, k), b, cell), CLOTH);
-  if (STRIPED.includes(suit)) LEGS.forEach((L, i) => { const s = i ? 1 : -1; add(TRIM, geo(over((x, y, z) => { const [cx, cz] = legMid(y, i); return max(abs(x - cx) - .026, (cz - z * 1) * s + .02, y - 1.0); }), [-.10, .09, i ? .04 : -.26, .14, 1.01, i ? .26 : -.04], .0115), CLOTH); add(MARK, geo(over((x, y, z) => { const [cx, cz] = legMid(y, i); return max(abs(abs(x - cx) - .030) - .0055, (cz - z) * s + .02, y - 1.0); }, .0034), [-.10, .09, i ? .04 : -.26, .14, 1.01, i ? .26 : -.04], .0060), CLOTH); });
-  if (suit === 'bandas') add(TRIM, geo(over((x, y) => abs(y - .635) - .035, .0024), [-.12, .58, -.26, .16, .69, .26], .0105), CLOTH);
-  add(TRIM, geo(over((x, y) => abs(y - 1.052) - .021, .0062), [-.17, 1.02, -.22, .17, 1.085, .22], .0085), CLOTH); add(FIX, geo((x, y, z) => bx(x - .128, y - 1.052, z, .010, .017, .026, .004), [.10, 1.02, -.04, .15, 1.085, .04], .006), { color: '#9da1a5', rough: .28, metal: .9 });
-  add(MARK, geo((x, y, z) => { const r = Math.hypot((x + .004) * .97, z) - (sex === 'm' ? .066 : .073) - .003 * sin(y * 60); return smax(max(abs(r) - .0055, 1.470 - y, y - 1.540 + .010 * smooth(.0, .06, x)), .007 - (x > 0 ? abs(z) : 9), .003); }, [-.11, 1.45, -.11, .11, 1.56, .11], .0060), CLOTH); add(FIX, geo(over((x, y, z) => max(abs(z) - .0042, 1.075 - y, y - 1.49, -x), .0030), [.02, 1.07, -.02, .18, 1.50, .02], .0050), { color: '#0d0e10', rough: .4 }); if (!libre) add(FIX, geo((x, y, z) => seg(x, y, z, [.0, 1.50, 0], [.012, 1.60, 0], .060), [-.09, 1.50, -.09, .10, 1.60, .09], .012), { color: '#d8dadc', rough: .8 });
+  const body = BODY[sex], B = [-.20, .09, -.30, .20, 1.54, .30]; const tela = geo((x, y, z) => smax(body(x, y, z), y - 1.505, .016) /* el canto del cuello, redondeado: a pico salía con dientes de sierra */, B, .0125), R = sex === 'm' ? .066 : .079, cuello = (x, z) => Math.hypot((x + .004) * .97, z) - R, over = (f, k, b) => pega(tela, (x, y, z) => max(f(x, y, z), Math.min(y - 1.468, .005 - cuello(x, z))), k, b); add(SUIT, tela, CLOTH); /* los dibujos se recortan en la tela y no pisan el cuello */
+  for (const [part, f, k, b] of SUITS[suit]) add(part, over(f, k, b), CLOTH);
+  if (STRIPED.includes(suit)) LEGS.forEach((L, i) => { const s = i ? 1 : -1; add(TRIM, over((x, y, z) => { const [cx, cz] = legMid(y, i); return max(abs(x - cx) - .026, (cz - z * 1) * s + .02, y - 1.0); }, .0020, [-.10, .09, i ? .04 : -.26, .14, 1.01, i ? .26 : -.04]), CLOTH); add(MARK, over((x, y, z) => { const [cx, cz] = legMid(y, i); return max(abs(abs(x - cx) - .030) - .0055, (cz - z) * s + .02, y - 1.0); }, .0034, [-.10, .09, i ? .04 : -.26, .14, 1.01, i ? .26 : -.04]), CLOTH); });
+  if (suit === 'bandas') add(TRIM, over((x, y) => abs(y - .635) - .035, .0024, [-.12, .58, -.26, .16, .69, .26]), CLOTH);
+  add(TRIM, over((x, y) => abs(y - 1.052) - .021, .0062, [-.17, 1.02, -.22, .17, 1.085, .22]), CLOTH); add(FIX, geo((x, y, z) => bx(x - .128, y - 1.052, z, .010, .017, .026, .004), [.10, 1.02, -.04, .15, 1.085, .04], .006), { color: '#9da1a5', rough: .28, metal: .9 });
+  add(MARK, geo((x, y, z) => { const r = cuello(x, z) - .003 * sin(y * 60) - .004 * smooth(1.50, 1.47, y); return smax(max(abs(r) - .0055, 1.470 - y, y - 1.540 + .010 * smooth(.0, .06, x)), .007 - (x > 0 ? abs(z) : 9), .003); }, [-.11, 1.45, -.11, .11, 1.56, .11], .0060), CLOTH); add(FIX, over((x, y, z) => max(abs(z) - .0042, 1.075 - y, y - 1.49, -x), .0044, [.02, 1.07, -.02, .18, 1.50, .02]), { color: '#0d0e10', rough: .4 }); if (!libre) add(FIX, geo((x, y, z) => seg(x, y, z, [.0, 1.50, 0], [.012, 1.60, 0], .060), [-.09, 1.50, -.09, .10, 1.60, .09], .012), { color: '#d8dadc', rough: .8 });
   botas(add);
 }
 /** Botas de piloto. */
@@ -78,12 +78,12 @@ const PEN = [[.020, 1.160, .300], [.235, 1.050, .170], [.70, -.45, -.35]], POSES
 function arm(add, s, [E0, W0, D], sex, suit, ropa) {
   const q = SHAPE[sex], m = q.arm, S = [-.014, 1.418, s * (q.sh + .010)], E = [E0[0], E0[1], E0[2] * q.wide], W = [W0[0], W0[1], W0[2] * q.wide], arts = { canesu: 1, flecha: 1, mitades: s > 0 ? 2 : 0, bandas: 3, retro: 4, costados: 1, rombos: 0, cuartos: s > 0 ? 4 : 1, aros: 3, puntas: 1, cuadros: 3 }[suit] || 0, box = (P, r) => [0, 1, 2].map(i => Math.min(...P.map(p => p[i])) - r).concat([0, 1, 2].map(i => max(...P.map(p => p[i])) + r)), len = Math.hypot(...E.map((v, i) => v - S[i])), low = Math.hypot(...W.map((v, i) => v - E[i])), U = E.map((v, i) => (v - S[i]) / len), F = W.map((v, i) => (v - E[i]) / low), on = (p, o, d) => (p[0] - o[0]) * d[0] + (p[1] - o[1]) * d[1] + (p[2] - o[2]) * d[2];
   const f = (x, y, z) => { const near = exp(-(((x - E[0]) ** 2 + (y - E[1]) ** 2 + (z - E[2]) ** 2) / .0075)), t = on([x, y, z], S, U), u = on([x, y, z], E, F); return smin(seg(x, y, z, S, E, .064 * m, .053 * m), seg(x, y, z, E, W, .052 * m, .041 * m), .028) + .0042 * near * sin((t + u) * 150 + x * 30) + .0020 * sin(t * 88 + z * 30) * sin(u * 70 + x * 40); }, b = box([S, E, W], .085), up = (x, y, z) => on([x, y, z], S, U);
-  const bU = box([S, E], .075), half = len * .50; if (ropa) { const q0 = ropa.split('/'); return manga({ geo, seg, bx, smin, box, on, up, f, b, bU, len, half, low, S, E, W, F, D, m, s, abs, max, CLOTH, SKIN, TELA, ADORNO, SUIT, FIX }, add, ...q0); }
-  add(SUIT, geo((x, y, z) => max(f(x, y, z), on([x, y, z], W, F) - .004), b, .0105), CLOTH);
-  if (arts === 1) { add(TRIM, geo((x, y, z) => max(f(x, y, z) - .0022, up(x, y, z) - half), bU, .0105), CLOTH); add(MARK, geo((x, y, z) => max(f(x, y, z) - .0034, abs(up(x, y, z) - half) - .0105, abs(on([x, y, z], S, U)) - len), bU, .0058), CLOTH); }
-  if (arts === 2) add(TRIM, geo((x, y, z) => max(f(x, y, z) - .0022, on([x, y, z], W, F) + .002), b, .0105), CLOTH);
-  if (arts === 3) { add(TRIM, geo((x, y, z) => max(f(x, y, z) - .0022, abs(up(x, y, z) - half) - .030), bU, .0095), CLOTH); add(MARK, geo((x, y, z) => max(f(x, y, z) - .0032, abs(abs(up(x, y, z) - half) - .040) - .0055), bU, .0056), CLOTH); }
-  if (arts === 4) add(TRIM, geo((x, y, z) => max(f(x, y, z) - .0022, .02 - on([x, y, z], E, F), on([x, y, z], W, F) + .002), box([E, W], .08), .0105), CLOTH);
+  const bU = box([S, E], .075), half = len * .50; if (ropa) { const q0 = ropa.split('/'); return manga({ geo, pega, seg, bx, smin, box, on, up, f, b, bU, len, half, low, S, E, W, F, D, m, s, abs, max, CLOTH, SKIN, TELA, ADORNO, SUIT, FIX }, add, ...q0); }
+  const tela = geo((x, y, z) => max(f(x, y, z), on([x, y, z], W, F) - .004), b, .0105); add(SUIT, tela, CLOTH);
+  if (arts === 1) { add(TRIM, pega(tela, (x, y, z) => up(x, y, z) - half, .0022), CLOTH); add(MARK, pega(tela, (x, y, z) => max(abs(up(x, y, z) - half) - .0105, abs(on([x, y, z], S, U)) - len), .0034, bU), CLOTH); }
+  if (arts === 2) add(TRIM, pega(tela, (x, y, z) => on([x, y, z], W, F) + .002, .0022), CLOTH);
+  if (arts === 3) { add(TRIM, pega(tela, (x, y, z) => abs(up(x, y, z) - half) - .030, .0022, bU), CLOTH); add(MARK, pega(tela, (x, y, z) => abs(abs(up(x, y, z) - half) - .040) - .0055, .0032, bU), CLOTH); }
+  if (arts === 4) add(TRIM, pega(tela, (x, y, z) => max(.02 - on([x, y, z], E, F), on([x, y, z], W, F) + .002), .0022, box([E, W], .08)), CLOTH);
   // guante: puño cerrado con nudillos, pulgar y manguito
   const L = Math.hypot(...D), d = D.map(v => v / L), X = new THREE.Vector3(...d), Y = new THREE.Vector3(0, 1, 0); if (abs(X.y) > .8) Y.set(1, 0, 0); const Z = new THREE.Vector3().crossVectors(X, Y).normalize(); Y.crossVectors(Z, X); const H = W.map((v, i) => v + d[i] * .058), hand = (x, y, z) => { const a = x - H[0], q = y - H[1], c = z - H[2], u = a * X.x + q * X.y + c * X.z, v = a * Y.x + q * Y.y + c * Y.z, w = a * Z.x + q * Z.y + c * Z.z; const palm = bx(u, v, w, .048, .044, .032, .024) - .0030 * Math.cos(v / .0215 * Math.PI * 2) * smooth(.0, .035, u), thumb = seg(u, v, w, [-.022, .032, .018], [.026, .030, .036], .0145, .012); return smin(palm, thumb, .010); }, bH = box([H], .072);
   add(GLOVE, geo(hand, bH, .0060), { rough: .6 }); add(MARK, geo((x, y, z) => { const a = x - H[0], q = y - H[1], c = z - H[2], w = a * Z.x + q * Z.y + c * Z.z, u = a * X.x + q * X.y + c * X.z; return max(hand(x, y, z) - .0018, w + .012, abs(u - .004) - .020); }, bH, .0060), { rough: .5 }); const C = W.map((v, i) => v - F[i] * .040); add(GLOVE, geo((x, y, z) => seg(x, y, z, C, W.map((v, i) => v + d[i] * .016), .0455, .036), box([C, H], .06), .0085), { rough: .6 }); add(TRIM, geo((x, y, z) => max(seg(x, y, z, C, W, .0475, .044), abs(on([x, y, z], C, F) - .012) - .009), box([C, W], .06), .0070), { rough: .5 });
@@ -154,7 +154,7 @@ function mane(kind) {
 const parts = new Map(), once = (k, f) => { let L = parts.get(k); if (!L) { if (parts.size > 60) { const o = parts.keys().next().value; for (const [g] of parts.get(o)) g.dispose(); parts.delete(o); } L = []; f((part, g, o) => L.push([g, { color: '#808080', ...o, part }])); parts.set(k, L); } return L; }, made = new Map(), painted = new Map(), flags = {}; let mat = null;
 const place = (L, yaw, nod = 0) => L.map(([g, o]) => [g.clone().rotateZ(-nod).rotateY(yaw).translate(...HEAD), { color: '#808080', ...o }]), keep = (M, k, v, n) => { if (M.size >= n) { const o = M.keys().next().value; (M.get(o).geo || M.get(o)).dispose(); M.delete(o); } M.set(k, v); return v; };
 /** Malla de una figura sin pintar: cuerpo y mono, brazos en su postura, casco y pelo. */
-const KIT3D = { geo, seg, bx, egg, smin, smax, LEGS, BODY, TELA, ADORNO, PANT, SHOE, SKIN, SUIT, TRIM, FIX, legMid, botas, fold }, calle = q => q.ropa !== 'mono', mangas = q => calle(q) ? `${q.ropa}/${q.dibujo}` : undefined;
+const KIT3D = { geo, pega, seg, bx, egg, smin, smax, LEGS, BODY, TELA, ADORNO, PANT, SHOE, SKIN, SUIT, TRIM, FIX, legMid, botas, fold }, calle = q => q.ropa !== 'mono', mangas = q => calle(q) ? `${q.ropa}/${q.dibujo}` : undefined;
 /** Con el casco bajo el brazo, la postura de brazos en jarras cambia; en las demás, el casco se guarda. */
 const postura = (pose, q) => q.casco === 'mano' && ['jarras', 'cruzados', 'firme'].includes(pose) ? 'mano' : pose;
 function figure(pose, q) {
@@ -179,15 +179,15 @@ const badges = {}, badgeMat = nat => badges[nat] ||= new THREE.MeshStandardMater
 /** Piloto de pie, listo para poner en la escena. `garb`: su equipación o solo un país; `pose`: jarras, cruzados, gana o firme. */
 export class Pilot extends THREE.Group {
   constructor() { super(); mat ||= packMaterial({ uFlake: { value: 0 }, uDirt: { value: 0 } }); this.m = new THREE.Mesh(undefined, mat); this.m.castShadow = this.m.receiveShadow = true; this.b = new THREE.Mesh(undefined, undefined); this.b.receiveShadow = true; this.add(this.m, this.b); }
-  set(garb, pose = 'jarras') {
-    const q = full(garb), key = pose + keyOf(q); if (this.key === key) return this; this.key = key; this.k = q.sex; const p = postura(pose, q), P = POSES[p], cara = q.casco !== 'puesto' && !P.alone; this.m.geometry = painting(p, q); this.b.geometry = badgeGeo(q.sex, q.ropa); this.b.material = badgeMat(q.nat); this.b.visible = !['atado', 'abrigo'].includes(q.ropa);
-    if (cara) { if (!this.h) this.add(this.h = new Cabeza()); this.h.set(q.cara, { sex: q.sex, gesto: GESTO[pose], colores: q.ropa === 'mono' ? [q.c1, q.c2] : [q.r1, q.r2] }); this.h.rotation.set(0, P.yaw, -(P.nod || 0) * .8, 'YZX'); } if (this.h) this.h.visible = cara; return this.escala(SHAPE[q.sex].tall);
+  set(garb, como = 'jarras') { // «jarras~1», «jarras~2»: lo mismo con la boca a medias o abierta, para las fotos de quien habla
+    const [pose, boca] = como.split('~'), q = full(garb), key = como + keyOf(q); if (this.key === key) return this; this.key = key; this.k = q.sex; const p = postura(pose, q), P = POSES[p], cara = q.casco !== 'puesto' && !P.alone; this.m.geometry = painting(p, q); this.b.geometry = badgeGeo(q.sex, q.ropa); this.b.material = badgeMat(q.nat); this.b.visible = !['atado', 'abrigo'].includes(q.ropa);
+    if (cara) { if (!this.h) this.add(this.h = new Cabeza()); this.h.set(q.cara, { sex: q.sex, gesto: GESTO[pose], colores: q.ropa === 'mono' ? [q.c1, q.c2] : [q.r1, q.r2] }); if (boca) this.h.labios(boca / 2 * .9); this.h.rotation.set(0, P.yaw, -(P.nod || 0) * .8, 'YZX'); } if (this.h) this.h.visible = cara; return this.escala(SHAPE[q.sex].tall);
   }
   /** Tamaño de la figura entera. */
   escala(k) { this.m.scale.setScalar(k); this.b.scale.setScalar(k); if (this.h) { const m = this.k === 'm'; this.h.scale.setScalar(k * (m ? 1.09 : 1.05)); this.h.position.set(HEAD[0], HEAD[1] - NUCA - (m ? .010 : 0), HEAD[2]).add(new THREE.Vector3(0, NUCA, 0).applyEuler(this.h.rotation)).multiplyScalar(k); } return this; }
 }
 /** Dónde gira la cabeza sin casco, por debajo de su centro, y la cara que pone en cada postura. */
-const NUCA = .125, GESTO = { gana: { risa: .75, cejas: .3 }, muestra: { risa: .5 }, mano: { risa: .25 }, jarras: { risa: .22 }, firma: { risa: .12, parpado: .30 } };
+const NUCA = .125, GESTO = { gana: { risa: .80, cejas: .3, boca: .17 }, muestra: { risa: .5, boca: .05 }, mano: { risa: .25 }, jarras: { risa: .22 }, firma: { risa: .12, parpado: .30 } };
 /** Medidas para firmar: el hombro y la mano del brazo que firma, sin escalar, y lo alto que es. */
 export function penArm(garb) { const q = full(garb), s = SHAPE[q.sex], W = [PEN[1][0], PEN[1][1], PEN[1][2] * s.wide], L = Math.hypot(...PEN[2]); return { tall: s.tall, sex: q.sex, shoulder: [-.014, 1.418, s.sh + .010], hand: W.map((v, i) => v + PEN[2][i] / L * .058) }; }
 /** Se cumple cuando la bandera del pecho está pintada. */

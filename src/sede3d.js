@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Pilot } from './piloto.js';
+import { boquea } from './cabeza.js';
+import { silabas, vozDe } from './voz.js';
 const F = '"Barlow Condensed","Bahnschrift","Roboto Condensed","Arial Narrow",Arial,sans-serif', PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /** Medidas de cada sede, en metros: largo, ancho, alto, plazas de coche delante y peanas de museo al fondo. Van con SEDES de sede.js. */
 export const NAVES = [{ L: 9.4, W: 8.4, H: 3.0, bays: 2, museo: 0 }, { L: 13.6, W: 10, H: 3.9, bays: 3, museo: 0 }, { L: 20, W: 13, H: 5.4, bays: 4, museo: 0 }, { L: 27, W: 15, H: 5.6, bays: 5, museo: 2 }, { L: 37, W: 18, H: 7, bays: 6, museo: 3 }];
@@ -83,7 +85,9 @@ export class Nave {
   /** Coloca la cámara a la altura de los ojos. */
   view(cam, at) { const M = this.me, y = 1.64 + Math.sin(M.bob * 4.4) * .014; cam.up.set(0, 1, 0); cam.near = .06; cam.fov = cam.aspect < 1 ? 74 : 60; cam.clearViewOffset(); cam.position.set(at.x + M.x, at.y + y, at.z + M.z); cam.lookAt(at.x + M.x + Math.cos(M.a) * Math.cos(M.p), at.y + y + Math.sin(M.p), at.z + M.z + Math.sin(M.a) * Math.cos(M.p)); cam.updateProjectionMatrix(); this.G.position.set(at.x, at.y, at.z); }
   /** Alguien de tu equipo, de pie en su sitio. Se gira hacia ti cuando te acercas. */
-  person(garb, pose, x, z, face, spot) { const p = new Pilot(); p.set(garb, pose); p.position.set(x, 0, z); p.rotation.y = -face; this.G.add(p); this.solid(x, z, .42, .42); const bulto = new THREE.Mesh(this.sombra ||= this.silueta(), this.nada ||= this.guarda(new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }))); bulto.castShadow = true; p.add(bulto); this.people.push({ p, bulto, face, now: face, x, z, cerca: null }); this.spots.push({ x, z, r: 1.9, at: [x, 1.4, z], ...spot }); return p; }
+  person(garb, pose, x, z, face, spot) { const p = new Pilot(); p.set(garb, pose); p.position.set(x, 0, z); p.rotation.y = -face; this.G.add(p); this.solid(x, z, .42, .42); const bulto = new THREE.Mesh(this.sombra ||= this.silueta(), this.nada ||= this.guarda(new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }))); bulto.castShadow = true; p.add(bulto); this.people.push({ p, bulto, face, now: face, x, z, cerca: null }); this.spots.push({ x, z, r: 1.9, at: [x, 1.4, z], quien: p, ...spot }); return p; }
+  /** Quien tienes delante te dice lo suyo moviendo los labios; los demás se callan. `e`: lo que devuelve look(). */
+  habla(e) { if (e === this.dice) return; this.dice?.quien?.h?.hablaCon(null); this.dice = e; if (!e?.quien?.h || !e.say) return; e.quien.h.hablaCon(boquea(silabas(e.say, vozDe(e.t?.[0] || '', { sex: e.quien.k })), performance.now() / 1000 + .25)); }
   guarda(e) { this.own.push(e); return e; }
   /** Un muñeco sencillo que hace la sombra de quien está lejos: la figura de verdad la dibujaría dos veces, pelo a pelo. */
   silueta() { const P = [new THREE.CapsuleGeometry(.17, .42, 3, 10).scale(.75, 1, 1.15).translate(0, 1.22, 0), new THREE.SphereGeometry(.11, 10, 8).translate(0, 1.66, 0), ...[-1, 1].map(k => new THREE.CylinderGeometry(.075, .06, .92, 8).translate(0, .47, k * .1))].map(g => g.toNonIndexed()), g = mergeGeometries(P); P.forEach(e => e.dispose()); return this.guarda(g); }
