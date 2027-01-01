@@ -152,6 +152,7 @@ export const TOPICS = {
     ['moneda', 'Dos pagos', 'El sueldo llega cada mes. El reparto, al acabar la temporada, si la escudería ha ganado dinero.'],
     ['meta', 'El objetivo', 'Uno por temporada. Si lo cumples, cobras la prima. Si no, el jefe pierde la confianza.'],
     ['meta', 'Los encargos', 'Algunas semanas el jefe te pide algo para el torneo. Es dinero extra, y casi no enfada si no sale.'],
+    ['gente', 'Compañeros en carrera', 'No se te tiran por dentro y te cubren si van detrás. Con Círculo, o Retroceso en el teclado, pides paso o que te cubran. Si te ordenan dejar pasar y no lo haces, tu compañero correrá por su cuenta.'],
     ['escudo', 'Acabar el contrato', 'En las últimas doce semanas del año puedes renovar o firmar con otra para el siguiente. Romperlo antes cuesta dinero.']], 'Faltar a un torneo oficial es lo que peor sienta.'],
   'c-escuderias': ['Campeonato de escuderías', 'Todas las de tu categoría, y también las de las demás.', [
     ['lupa', 'Pedir plaza', 'Entra en la ficha de una y pide sitio. Gasta una acción y verás antes lo que piensan de ti.'],
