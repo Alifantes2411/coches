@@ -9,12 +9,9 @@ export const PUSH = 1.28;
 /** Y en difícil llevan el coche algo mejor preparado que el tuyo, en PR. */
 export const PREP = 1.08;
 /** Lo mejor preparado que va el coche de un rival según la dificultad. */
-export const prepOf = level => ({ hard: PREP, elite: 1.10 })[level] || 1;
-/** Dificultades en las que los rivales van al límite: Élite es Difícil y algo más. */
+export const prepOf = level => ({ hard: PREP, elite: 1.16 })[level] || 1;
+/** Dificultades en las que los rivales van al límite: Élite es Difícil con más oficio (pilotaje.js) y mejores piezas. Nadie lleva más agarre ni más motor que tú: desde la 1.22.2 todos los coches dan lo mismo con las mismas piezas. */
 export const hardish = level => level === 'hard' || level === 'elite';
-/** Desde la 1.19.2, Élite es un 15 % menos difícil: lo que le sacan por vuelta a Normal (agarre, empuje y preparación) baja de un 10,1 a un 8,6 %. Se mide con tools/medir-elite.mjs; al tocarlo, hay que rehacer SHARP y los récords. */
-/** En Élite los rivales ya van al límite, así que para que bajen los tiempos de verdad sus coches agarran y empujan algo más que el tuyo. */
-export const EDGE = { grip: 1.108, power: 1.098 };
 const RAD = Math.PI / 180;
 /** Conducción arcade a partir de los ajustes de Sensaciones. Con `out`, reutiliza el objeto: el coche lo lee en marcha. */
 export const arcadeFrom = (v, out = {}) => Object.assign(out, FAIR, { steer: v.arcSteer, angle: v.arcAngle * RAD, ease: v.arcEase, recover: v.arcRecover });

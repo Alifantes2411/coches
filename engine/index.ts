@@ -20,6 +20,7 @@ export type { CollisionStage, Contact } from './simulation/collision/types.ts';
 export { VehicleStage } from './simulation/collision/vehicleStage.ts';
 export { WallStage } from './simulation/collision/wallStage.ts';
 export { FixedLoop } from './simulation/fixedLoop.ts';
+export { arcadeCorner, brakeLimit, cornerLimit, floatOn, ownProfile, puddlesOn } from './simulation/limits.ts';
 export { FlatGround } from './simulation/ground/flatGround.ts';
 export { KERB_PROFILE, TrackGround, relief } from './simulation/ground/trackGround.ts';
 export { blur } from './simulation/track/centreline.ts';

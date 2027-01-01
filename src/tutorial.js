@@ -90,6 +90,11 @@ export const TOPICS = {
     ['coche', 'Coche de seguridad', 'Sale si la pista queda cortada. Todos van en fila detrás, sin adelantar, y tu coche frena solo para no pasarle. Se vuelve a correr en la línea de meta.'],
     ['lupa', 'Los comisarios', 'Miran cada golpe fuerte. Si la culpa es tuya, son 5 segundos, o 10 si es serio. Los toques más leves son avisos: perdonan dos.'],
     ['meta', 'Zonas con conos', 'Mientras retiran un coche se cierra medio carril. Quien se mete dentro queda descalificado, salvo que le empujen.']], 'En el mapa, el triángulo amarillo es el peligro y el cuadrado amarillo, el coche de seguridad. Los segundos de sanción se suman al acabar.'],
+  companeros: ['Tus compañeros en carrera', 'Hoy corres con gente de tu escudería. En la pista os ayudáis.', [
+    ['gente', 'Se respetan', 'No se te tiran por dentro. Os seguís a rebufo, y el de atrás cubre al de delante si llega otro.'],
+    ['mando', 'Hablar con uno', 'Con Círculo, o con Retroceso en el teclado. Si lo tienes delante, le pides paso. Si lo tienes detrás, que te cubra.'],
+    ['escudo', 'Órdenes de equipo', 'A veces te pedirán que dejes pasar al que va más rápido. Si no lo haces, correrá por su cuenta hasta la meta.'],
+    ['meta', 'La última vuelta', 'Ya no hay cambios: se mantienen los puestos.']], 'Las demás escuderías hacen lo mismo.'],
   lluvia: ['Correr con lluvia', 'Hoy puede haber agua en la pista. Cambia cómo se conduce y qué gomas llevar.', [
     ['rueda', 'Qué gomas', 'Con la pista mojada, las de lluvia. Si solo caen cuatro gotas aguantan las de seco. En seco, las de lluvia se queman.'],
     ['reloj', 'La previsión', 'En el marcador, en «Previsión», pone lo que viene y cuándo. Cuanto más lejos, menos seguro.'],
@@ -291,7 +296,7 @@ export const TOPICS = {
 export const GROUPS = [
   ['oficina', 'La oficina', ['resumen', 'c-tareas', 'c-calendario', 'telefono', 'c-correo', 'prensa', 'c-dorsal', 'c-vestir']],
   ['correr', 'Las carreras', ['semana', 'c-temporada', 'c-gp', 'c-carreras', 'c-copa', 'c-previa', 'workshop', 'c-informe', 'c-crono', 'c-ascenso']],
-  ['pista', 'En la pista', ['pista', 'normas', 'lluvia', 'boxes', 'c-gomas']],
+  ['pista', 'En la pista', ['pista', 'normas', 'companeros', 'lluvia', 'boxes', 'c-gomas']],
   ['coches', 'Los coches', ['garaje', 'c-marcas', 'c-modelos', 'c-asesor', 'c-segunda', 'c-garaje', 'c-vender', 'c-taller', 'c-tuning', 'c-cuidado', 'c-almacen', 'c-clasico']],
   ['rivales', 'Los demás', ['liga', 'c-ranking', 'c-rival', 'c-rivales', 'mundo', 'c-noticias', 'mapa', 'c-records', 'c-datos']],
   ['equipo', 'Tu equipo', ['equipo', 'c-equipo', 'c-puesto', 'c-auto', 'c-consejos', 'c-fichajes', 'c-patro', 'c-pegas']],
@@ -299,7 +304,7 @@ export const GROUPS = [
   ['club', 'El club', ['club', 'c-sede', 'c-fisico', 'c-museo', 'c-legado']],
 ];
 /** Lo que se explica al salir a la pista: el primero que falte por ver y venga a cuento. `agua`: hoy puede llover; `larga`: hay que parar a repostar; `sola`: sin rivales o de eliminación, donde no hay ni normas ni boxes. */
-export const trackTopic = (C, { agua, larga, sola } = {}) => ['pista', agua && 'lluvia', ...(sola ? [] : [larga && 'boxes', 'normas', 'boxes'])].find(k => k && unseen(C, k)) || '';
+export const trackTopic = (C, { agua, larga, sola, amigos } = {}) => ['pista', agua && 'lluvia', ...(sola ? [] : [larga && 'boxes', 'normas', amigos && 'companeros', 'boxes'])].find(k => k && unseen(C, k)) || '';
 /** Páginas que se explican con el tema de otra. */
 const SAME = { 'c-usado': 'c-segunda', 'c-pique': 'c-rivales', 'c-plantel': 'c-escuderias', 'c-carta': 'c-correo', 'c-jovenes': 'c-ranking', 'c-comprar': 'c-modelos', 'c-ficha': 'c-modelos', 'c-pais': 'mapa' };
 /** Pasos sueltos que ya se explican en el paso anterior o antes de crear el piloto. */
