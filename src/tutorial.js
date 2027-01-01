@@ -84,8 +84,7 @@ export const TOPICS = {
     ['ajustes', 'A tu manera', 'Los botones se cambian en Opciones, Mando y teclas. Ahí también se ajusta un volante con pedales.'],
     ['rueda', 'Tus neumáticos', 'Son los cuatro cuadros junto al cuentavueltas: azul, fríos; verde, en su punto; rojo, pasados. Fríos agarran poco.'],
     ['volante', 'El peso se nota', 'Frena en línea recta y suelta antes de girar. Si levantas el pie de golpe en plena curva, la trasera se va.'],
-    ['sonido', 'La radio', 'Tu ingeniero te canta distancias, gomas y lluvia. Con más gente contratada, más avisos.'],
-    ['sonido', 'La música', 'Al empezar una canción, su nombre sale unos segundos abajo, en el centro. En Opciones, Sonido, eliges la lista, pasas de canción y cambias el volumen en carrera.'],
+    ['sonido', 'La radio y la música', 'Tu ingeniero te canta distancias y gomas. La canción sale abajo, en el centro. En Opciones eliges la lista.'],
     ['escudo', 'Las ayudas', 'Frenos, tracción, estabilidad y volante. Se cambian en la pausa, cuando quieras, y a los rivales no les afecta.']], 'Pegado a la trasera de otro coche vas a rebufo y corres más en recta. En la pausa hay un modo foto y, al acabar, puedes ver tus mejores jugadas.'],
   normas: ['Las normas de la carrera', 'Son las mismas para ti y para los rivales.', [
     ['bandera', 'Bandera amarilla', 'Hay un accidente cerca y en esa zona no se adelanta. Si pasas a alguien, tienes 12 segundos para devolverle el puesto. Si no, 5 segundos de sanción.'],
@@ -171,7 +170,7 @@ export const TOPICS = {
     ['volante', 'Para entrenar', 'No gasta acciones ni estropea el coche.'],
     ['copa', 'Medallas', 'Cada circuito da una nota y medallas de bronce, plata y oro. Mil puntos es igualar el tiempo de referencia.']], 'Es la mejor forma de aprender un circuito antes de un torneo.'],
   'c-equipo': ['Personal y sueldos', 'Los puestos de tu equipo y quién los ocupa.', [
-    ['gente', 'Los puestos', 'Son ocho, uno por persona. Cada uno mejora una cosa: reparaciones más baratas, mejores consejos, más patrocinadores…'],
+    ['gente', 'Los puestos', 'Son ocho, uno por persona. Cada uno mejora una cosa: reparaciones más baratas, mejores consejos, más avisos por la radio, más patrocinadores…'],
     ['estrella', 'El nivel', 'De Aprendiz a Leyenda. Cuanto más sabe, más se nota y más cobra. Aprenden trabajando y con cursos.'],
     ['casco', 'El ánimo', 'Sube si ganáis, si cobran a tiempo y con una cena al mes. Si se hunde, se van.'],
     ['moneda', 'Contratos', 'Duran 3, 6 o 12 meses y se renuevan en los dos últimos. Despedir antes cuesta uno o dos meses de sueldo.']], 'No hay límite: contrata a todos los que quieran venir y puedas pagar.'],
