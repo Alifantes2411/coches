@@ -15,14 +15,14 @@ import * as FAMA from './fama.js';
 import * as FOE from './enemigo.js';
 import * as CARE from './mantenimiento.js';
 import * as BOX from './almacen.js'; import * as PRIZE from './premios.js'; import * as TEAM from './familia.js'; import { cleanResets } from './reinicios.js'; import { cleanTuto, newTuto } from './tutorial.js'; import * as STAFF from './personal.js'; import * as MAIL from './correo.js'; import * as TIPS from './consejos.js'; import * as SELL from './ventas.js'; import * as DEBT from './apuros.js'; import * as PHONE from './llamadas.js'; import * as PRESS from './prensa.js'; import { special } from './semanas.js'; import * as CLUB from './club.js';
-import * as TAR from './tareas.js'; import * as SPON from './patrocinio.js'; import * as ESC from './escuderias.js';
+import * as TAR from './tareas.js'; import * as SPON from './patrocinio.js'; import * as ESC from './escuderias.js'; import * as JEFE from './jefe.js';
 import { GRADES, NEED, RISE, gradeAt, gradeOf, needFor, partNeed } from './grados.js';
 import { YEAR, dateOf, from48 } from './calendario.js'; import * as CAL from './calendario.js';
 import { careerLength } from './duracion.js';
 import { CLASSES, catOf, classOf, classText, nextCat, prevCat } from './mundo.js';
 export { NOTE as TYRE_NOTE } from './tyres.js';
 export { TASKS, TRADE_OF, act, actGain, aimName, costOf, endJob, jobs, scout, scouted, startJob, taskBlocked, tasksNow, trialJob, junkWorth, wage } from './tareas.js';
-export { CLUB, ESC, PRIZE, SELL, DEBT, PHONE, special, STAFF, MAIL, TIPS, TEAM, BOX, CARE, DOR, CLASSES, YEAR, catOf, classOf, classText, nextCat, prevCat };
+export { CLUB, ESC, JEFE, PRIZE, SELL, DEBT, PHONE, special, STAFF, MAIL, TIPS, TEAM, BOX, CARE, DOR, CLASSES, YEAR, catOf, classOf, classText, nextCat, prevCat };
 export { START }; // € para empezar: da para elegir entre cinco coches
 export { carPrice, limitOf, maxOf, brandOf, brands };
 M.setShop(limitOf, listPrice); // la economía de los rivales va aparte de la tuya
