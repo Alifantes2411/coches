@@ -57,12 +57,12 @@ export const TOPICS = {
     ['copa', 'Los puntos caducan', 'Cada resultado cuenta 52 semanas. Al volver al mismo torneo un año después, el nuevo sustituye al viejo.'],
     ['meta', 'Lo que defiendes', 'Si pone «Defiendes», son los puntos que perderás esa semana si no los repites.']], ''],
   'c-gp': ['Un torneo oficial', 'Tres carreras y una clasificación general. Es lo que da puntos.', [
-    ['gente', 'Tu cat', 'Se corre en grupos de doce, por orden de clasificación. La 1 cat es la de los mejores y la que más puntos reparte. También paga entero: la 2 paga un 12 % menos, y de la 3 para abajo, casi una cuarta parte menos.'],
+    ['gente', 'Tu cat', 'Se corre en grupos de doce, por orden de clasificación. La 1 cat es la de los mejores y la que más puntos reparte. También paga entero: la 2 paga un 12 % menos, y de la 3 para abajo, casi una cuarta parte menos. En Amateur, todas pagan igual.'],
     ['llave', 'Los daños siguen', 'Lo que se rompa en una carrera pasa a la siguiente. Entre ellas se arregla con tus recambios, que gastan horas, o pagando al taller del circuito.'],
     ['volante', 'El límite de potencia', 'Tu coche no puede pasar de los caballos de tu categoría. En Élite no hay límite.'],
     ['estrella', 'Abandonar', 'Lo que ya has corrido cuenta. En las carreras que te falten sumas cero puntos.']], 'Antes de apuntarte, mira los consejos de tu equipo: dicen qué ruedas llevar para el tiempo que va a hacer.'],
   'c-carreras': ['Carreras por dinero', 'Dan dinero y no puntos. Cambian cada semana, y también los coches que dejan entrar.', [
-    ['moneda', 'Retos', 'En el duelo y en el «Todo al ganador» se apuesta: si pierdes o te retiras, te quedas sin lo apostado. En la eliminación no se apuesta.'],
+    ['moneda', 'Retos', 'En el duelo y en el «Todo al ganador» se apuesta, hasta 150 € en Amateur, 500 € en Turismos y 1.500 € en Élite. Si pierdes o te retiras, te quedas sin ello. En la eliminación no se apuesta.'],
     ['meta', 'Carreras sueltas', 'Una carrera y a cobrar. Gastan una acción, igual que los retos.'],
     ['copa', 'Torneos y copas', 'Dos o tres carreras con premio en cada una y otro en la general. Gastan dos acciones.'],
     ['estrella', 'Coche de premio', 'Cada tres semanas hay una carrera en la que el ganador se lleva un coche, de serie o tuneado. Si ya lo tienes, cobras.'],
@@ -70,7 +70,7 @@ export const TOPICS = {
     ['bajar', 'Ganar siempre abajo', 'Desde la séptima victoria del año por debajo de tu categoría, esas pruebas pagan un 6 % menos cada vez, hasta la mitad.']], 'Un segundo coche barato que cumpla otra limitación te abre muchas carreras.'],
   'c-copa': ['Antes de apuntarte', 'Los datos de la carrera: circuito, tiempo, coches que entran y lo que gasta.', [
     ['volante', 'Tu coche', 'En el siguiente paso eliges con cuál corres. Si ninguno cumple, te enseña los que se pueden comprar.'],
-    ['ajustes', 'Dificultad', 'Con rivales más duros, los premios suben. Si la dejaste fija al empezar, aquí no se cambia.'],
+    ['ajustes', 'Dificultad', 'Con rivales más duros, los premios suben. Su coche da lo mismo que el tuyo con las mismas piezas. Si la dejaste fija al empezar, aquí no se cambia.'],
     ['moneda', 'Los premios', 'El último paso los enseña puesto a puesto, junto a los rivales.']], ''],
   'c-previa': ['Antes de cada carrera', 'Aquí decides qué hacer antes de salir a la pista.', [
     ['volante', 'Pruebas libres', 'Para aprender el circuito sin nada en juego: las vueltas que quieras y sin gastar el coche.'],
@@ -93,8 +93,8 @@ export const TOPICS = {
   companeros: ['Tus compañeros en carrera', 'Hoy corres con gente de tu escudería. En la pista os ayudáis.', [
     ['gente', 'Se respetan', 'No se te tiran por dentro. Os seguís a rebufo, y el de atrás cubre al de delante si llega otro.'],
     ['mando', 'Hablar con uno', 'Con Círculo, o con Retroceso en el teclado. Si lo tienes delante, le pides paso. Si lo tienes detrás, que te cubra.'],
-    ['escudo', 'Órdenes de equipo', 'A veces te pedirán que dejes pasar al que va más rápido. Si no lo haces, correrá por su cuenta hasta la meta.'],
-    ['meta', 'La última vuelta', 'Ya no hay cambios: se mantienen los puestos.']], 'Las demás escuderías hacen lo mismo.'],
+    ['escudo', 'Órdenes de equipo', 'A veces te pedirán que dejes pasar al que va más rápido. Hacer caso no da ni quita dinero, pero si no lo haces correrá por su cuenta hasta la meta.'],
+    ['meta', 'La última vuelta', 'Ya no hay cambios: se mantienen los puestos.']], 'Con volante, es el botón de volver. Las demás escuderías hacen lo mismo.'],
   lluvia: ['Correr con lluvia', 'Hoy puede haber agua en la pista. Cambia cómo se conduce y qué gomas llevar.', [
     ['rueda', 'Qué gomas', 'Con la pista mojada, las de lluvia. Si solo caen cuatro gotas aguantan las de seco. En seco, las de lluvia se queman.'],
     ['reloj', 'La previsión', 'En el marcador, en «Previsión», pone lo que viene y cuándo. Cuanto más lejos, menos seguro.'],
@@ -231,11 +231,11 @@ export const TOPICS = {
     ['volante', 'Sirven para correr', 'Si un rival tiene el coche roto o viene en racha, sale aquí.']], ''],
   'c-ranking': ['La clasificación', 'Todos los pilotos de cada categoría, por puntos.', [
     ['copa', 'La raya', 'Los que están por encima van a la fase de ascenso. Por debajo de la otra, a la de descenso.'],
-    ['moneda', 'El premio del año', 'Al acabar cobran los diez primeros. El campeón, 2.000 € en Amateur, 6.500 € en Turismos y 30.000 € en Élite. Con la dificultad sube o baja.'],
+    ['moneda', 'El premio del año', 'Al acabar cobran los diez primeros. El campeón, 1.000 € en Amateur, 5.000 € en Turismos y 30.000 € en Élite. Con la dificultad sube o baja.'],
     ['casco', 'Las fichas', 'Pulsa un piloto para ver su carácter, su coche y su historia.'],
     ['gente', 'Los más jóvenes', 'Hay otra tabla con los Sub-21 y los Sub-25 de todas las categorías. Es solo para mirar.']], ''],
   'c-rival': ['La ficha de un piloto', 'Cómo es, qué coche lleva y qué ha ganado.', [
-    ['estrella', 'Las notas', 'Habilidad, experiencia, salida, rebufo y cómo va con lluvia. También su ánimo y su fama.'],
+    ['estrella', 'Las notas', 'Habilidad, experiencia, salida, rebufo y cómo va con lluvia. También su ánimo y su fama. En Élite hay años buenos y malos, y aquí lo pone.'],
     ['volante', 'El carácter', 'Un temerario se tira a todo y falla más. Un calculador espera su momento.'],
     ['meta', 'La tuya', 'Nueve notas que cambian poco a poco con cada torneo: salida, pelea, limpieza, frenada, neumáticos…'],
     ['copa', 'Retarle a un duelo', 'Si es tu rival y corre en tu categoría, desde su ficha te juegas el dinero con él.']], ''],

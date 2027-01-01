@@ -300,7 +300,7 @@ export const rivalsOf = (C, cup) => { const q = level0(C), n = (cup?.n || M.GRID
 /** Los coches con los que vienen esos rivales: en una carrera con límite, cada uno con lo que ha podido mejorar el suyo; en copas y retos, con lo que más se parece al tuyo. */
 export const buildsOf = (C, L, level, cup) => { const pr = level0(C).pr * prepOf(level), cv = clubFor(C, cup); return L.map(p => cup?.cv ? M.clubCar(p, cup.lim || cv, level) : M.matched(p, pr, C.cat, cv)); };
 // ---------- retos de la semana ----------
-const BETS = [100, 250, 500, 1000, 1500]; export const MOST = { P: 250, T: 500, X: 1500 }; // con más, quien corre bien vivía de apostar
+const BETS = [100, 150, 250, 500, 1000, 1500]; export const MOST = { P: 150, T: 500, X: 1500 }; // con más, quien corre bien vivía de apostar
 /** Lo que se puede apostar: según la categoría y lo que haya en la cuenta. */
 export const stakes = C => BETS.filter(v => v <= MOST[C.cat] && v <= C.money);
 /** Lo que cobras de una apuesta, con lo tuyo dentro. Contra uno, el doble; contra tres, todo el bote, y el segundo recupera lo suyo. La dificultad cambia la parte que ganas. */
@@ -310,11 +310,11 @@ export const challenges = C => rebaja(C, M.challengesOf(absOf(C)).map(q => { con
 /** Se ha cambiado entre marcas reales e inventadas: cada piloto pasa al coche que tiene en el otro catálogo. Los tuyos no se tocan. */
 export const switchCars = C => { if (C.world) M.recast(C.world); };
 export { SPON, M as WORLD, NUM, VAL, FOE, FAMA, GRADES, gradeOf };
-export const HARD = { easy: .9, normal: 1, hard: 1.1, elite: 1.3 }, RICH = { P: 1, T: 1.9, X: 3 };
+export const HARD = { easy: .9, normal: 1, hard: 1.1, elite: 1.2 }, RICH = { P: 1, T: 1.9, X: 3 };
 /** Premio de un puesto: sube con la dificultad y con la categoría. */
 export const prize = (table, place, level, cls = 'P') => Math.round((table[place - 1] || 0) * HARD[level] * RICH[cls] / 10) * 10; // no depende de lo que duren las carreras
-/** Los torneos puntuables pagan más que las pruebas de fuera, y más cuanto más alto es el nivel en que los corres. `table`: 'race' o 'final'. */
-export const GP = { P: 1.25, T: 2.2, X: 4.8 }, premioGp = (table, place, level, cls, lv = 1) => Math.round((TOUR[table][place - 1] || 0) * HARD[level] * GP[cls] * M.bolsa(lv) / 10) * 10;
+/** En Turismos y Élite, los torneos puntuables pagan más que las pruebas de fuera, y más cuanto más alto es el nivel en que los corres. `table`: 'race' o 'final'. */
+export const GP = { P: 1, T: 2, X: 4.6 }, premioGp = (table, place, level, cls, lv = 1) => Math.round((TOUR[table][place - 1] || 0) * HARD[level] * GP[cls] * M.bolsa(lv, cls) / 10) * 10;
 /** Lo que cobras al acabar el año por tu puesto en la general. */
 export const premioGeneral = (pos, cls, level) => Math.round(M.premioGeneral(cls, pos) * HARD[level] / 10) * 10;
 /** El día de la entrega: el puesto de la general se cobra una vez, en la última semana del año. Devuelve {pos, cls, v, fame, text} o null. */

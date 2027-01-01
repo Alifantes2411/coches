@@ -9,6 +9,7 @@ El modo carrera está más equilibrado, los rivales de Élite ya no llevan venta
 - Lo que les hace rápidos es conducir mejor: saben lo que aguanta su coche a cada velocidad, ven los charcos de la trazada, sueltan el freno según giran, miran si van a caber a la salida de la curva y se ponen derechos antes de un salto.
 - También llevan más piezas montadas que antes, las mismas que puedes comprar tú y siempre dentro de los CV y del grado de su categoría.
 - **Élite queda algo más asequible que en la 1.22.1.** En asfalto, los rivales van alrededor de un 3 % más rápido que en Difícil, cuando antes iban entre un 4 y un 5 %. En tierra la diferencia es menor: el primero va más rápido, pero el pelotón va casi como en Difícil. Las otras tres dificultades no cambian.
+- **Los premios de la dificultad Élite suben un 20 %, en vez de un 30 %**, porque ahora cuesta algo menos ganar. También en las apuestas.
 - Los récords de Élite se han medido otra vez en los 104 circuitos. En una partida empezada en Élite, los de los rivales se alargan entre un 1,3 y un 1,9 %. Los tuyos no se tocan.
 
 **Compañeros de escudería en pista**
@@ -23,17 +24,19 @@ El modo carrera está más equilibrado, los rivales de Élite ya no llevan venta
 
 **Escuderías**
 - **Élite está más repartida.** Hay tope de gasto y las figuras cambian de equipo: en ocho años ganan entre cinco y siete escuderías distintas, cuando antes eran unas tres.
+- **Los pilotos de Élite tienen temporadas buenas y malas**, y la general ya no la gana casi siempre la misma persona. Lo ves en su ficha.
 - **Tu jefe y tus compañeros te llaman**: por un podio, un mal día, una cena, unas notas, un préstamo o para preguntarte a quién fichar. Lo que contestas cambia cómo está el jefe y el ambiente del equipo.
 - **El ambiente con tus compañeros** se ve en «Tu escudería» y tiene consecuencias.
 - **A las escuderías les pasan cosas**, a la tuya y a las demás: inversores, robos, jefes nuevos y pilotos que se van dando un portazo.
 
 **Modo carrera más equilibrado**
-- **Los torneos pagan según el nivel en que corres.** El nivel 1 paga entero; el 2, un 12 % menos; del 3 para abajo, casi una cuarta parte menos.
-- **Premio por la general.** Al acabar el año cobran los diez primeros de tu categoría. El campeón, 2.000 € en Amateur, 6.500 € en Turismos y 30.000 € en Élite.
+- **Los torneos pagan según el nivel en que corres.** El nivel 1 paga entero; el 2, un 12 % menos; del 3 para abajo, casi una cuarta parte menos. En Amateur todos los niveles pagan igual.
+- **Premio por la general.** Al acabar el año cobran los diez primeros de tu categoría. El campeón, 1.000 € en Amateur, 5.000 € en Turismos y 30.000 € en Élite.
 - **Si ganas la general, subes solo con correr la fase de ascenso.** Sigue haciendo falta la licencia.
 - **Ayuda al subir:** 3.000 € para Turismos y 12.000 € para Élite.
 - **La fama tiene un tope en cada categoría:** 62 en Amateur y 84 en Turismos. Si ya tenías más, no la pierdes de golpe.
-- Los rivales cobran, suben y se hacen famosos con las mismas reglas.
+- **En Amateur se apuesta hasta 150 €**, en vez de 250. Quien lo ganaba todo se hacía rico el primer año.
+- Los rivales cobran, apuestan, suben y se hacen famosos con las mismas reglas.
 
 **Caras y colores del equipo**
 - **Las bocas se mueven al hablar**, con dientes y lengua, en las llamadas, la prensa y la sede.

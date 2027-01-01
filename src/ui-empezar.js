@@ -5,7 +5,7 @@ import { nationName } from './drivers.js';
 import { icon } from './iconos.js';
 import { lay } from './ui-avisos.js';
 import { wornBy } from './ui-vestir.js';
-const $ = s => document.querySelector(s), LOOK = { easy: ['costa', 'Rivales más lentos, para aprender sin agobios.', 'Premios −10 %'], normal: ['autodromo', 'Rivales a su ritmo de siempre: hay que correr bien.', 'Premios normales'], hard: ['sierra', 'Los mismos rivales, al límite del agarre.', 'Premios +10 %'], elite: ['puerto', 'Lo más difícil del juego: mucho más rápidos, agresivos y con mejores coches.', 'Premios +30 %'] };
+const $ = s => document.querySelector(s), LOOK = { easy: ['costa', 'Rivales más lentos, para aprender sin agobios.', 'Premios −10 %'], normal: ['autodromo', 'Rivales a su ritmo de siempre: hay que correr bien.', 'Premios normales'], hard: ['sierra', 'Los mismos rivales, al límite del agarre.', 'Premios +10 %'], elite: ['puerto', 'Lo más difícil del juego: mucho más rápidos, agresivos y con mejores coches.', 'Premios +20 %'] };
 const levelName = k => LEVELS.find(l => l[0] === k)[1], pie = (b, s, e = '') => `<span class="pie"><b>${b}</b><small>${s}</small>${e ? `<em>${e}</em>` : ''}</span>`;
 /** Los tres últimos pasos al crear el piloto. `W`: el borrador; `start`: firma y entra. */
 export function startSteps(ui, W, start) {
