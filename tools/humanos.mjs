@@ -24,4 +24,7 @@ const G = C.newCareer(); C.signPilot(G, me, 7); G.money = 9000; C.buyCar(G, 'nop
 { // quien no ficha por ti se va con otro
   const g = C.cleanCareer(copy(G)); g.world.ps.forEach(p => { p.e = 9e4; }); let fue = 0; for (let i = 0; i < 9; i++) { const L = C.STAFF.market(g).map(q => q.l); C.nextWeek(g); if (g.world.ps.some(p => H.equipo(p).some(m => L.includes(m.l)) && p.z.eq.some(m => m && m[4]))) fue++; } ok('los que buscan trabajo acaban en equipos rivales', fue > 0); ok('con su nombre, y se guarda', C.cleanCareer(copy(g)).world.ps.some(p => p.z.eq.some(m => m && m[4])));
 }
+{ // temporadas buenas y malas en Élite
+  const X = Array.from({ length: 4000 }, (_, i) => ({ i: i + 1, a: 18 + i % 24, k: 'X', z: { an: 50, eq: [] } })), V = X.map(H.temporada), med = V.reduce((a, b) => a + b, 0) / V.length; ok('de media no suben ni bajan el nivel', Math.abs(med) < .0004, med); ok('y nunca pasan de un límite pequeño', Math.max(...V.map(Math.abs)) <= .016); ok('cambian con los años', X.filter(p => Math.abs(H.temporada(p) - H.temporada({ ...p, a: p.a + 1 })) > .004).length > 1500); ok('solo en Élite', H.temporada({ ...X[3], k: 'T' }) === 0 && H.temporada({ ...X[3], k: 'P' }) === 0); ok('se nota en la pista', X.every(p => Math.abs(H.manos(p) - H.manos({ ...p, a: 0 }) - H.temporada(p)) < 1e-12)); ok('y se cuenta en su ficha', new Set(X.map(H.temporadaText)).size === 3);
+}
 console.log(bad ? `${bad} FALLOS de ${n}` : `TODO OK, ${n} comprobaciones`); process.exit(bad ? 1 : 0);

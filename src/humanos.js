@@ -65,8 +65,12 @@ export const falta = (p, abs) => { const z = p.z; return !!z && (!!z.ba && z.ba.
 export const fuerza = p => { const a = p.z?.av; return a ? 1 - (1 - AVERIAS[a.k].power) * a.s : 1; };
 /** Lo que se alarga su vuelta por ir sin toda la fuerza. */
 export const lastre = p => 1 + (1 - fuerza(p)) * .24;
+/** La temporada que le sale a cada uno: unas buenas, otras malas, y de media cero. Solo en Élite, de donde nadie asciende: sin esto ganaban la general los mismos uno o dos pilotos durante años. Sale de quién es y de la edad que tiene, así que dura el año entero y vale igual en la pista que en los torneos que no corres. */
+const FORMA = .016; export const temporada = p => { if (p.k !== 'X' || !p.a) return 0; const h = n => { let t = Math.imul(p.i | 0, 0x9E3779B1) ^ Math.imul(p.a * 7 + n, 0x85EBCA77); t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 2 ** 32; }; return (h(1) + h(2) - 1) * FORMA; };
+/** Cómo se cuenta en su ficha, o nada si es un año corriente. */
+export const temporadaText = p => (v => v > .006 ? 'Este año le sale todo' : v < -.006 ? 'Este año no le sale nada' : '')(temporada(p));
 /** Agarre de más o de menos por su ánimo, por su ingeniero de pista y por lo que lleve roto. */
-export const manos = p => { const z = p.z; if (!z) return 0; const e = nivel(p, 'pista'); return (z.an - 50) / 50 * .006 + (p.k === 'P' ? 0 : (e - MEDIO[p.k]) * .0011) - (z.av ? AVERIAS[z.av.k].hands * z.av.s : 0); };
+export const manos = p => { const z = p.z; if (!z) return 0; const e = nivel(p, 'pista'); return (z.an - 50) / 50 * .006 + (p.k === 'P' ? 0 : (e - MEDIO[p.k]) * .0011) + temporada(p) - (z.av ? AVERIAS[z.av.k].hands * z.av.s : 0); };
 /** Cuántas papeletas lleva para romper en una carrera, con 1 como lo normal. */
 export const riesgo = p => { const z = p.z; return z ? clamp(.45 + 1.5 * z.w * z.w + (z.av ? .9 : 0), .4, 4) * (1 - .08 * nivel(p, 'mecanico')) : 1; };
 
