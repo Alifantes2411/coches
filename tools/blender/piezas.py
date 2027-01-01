@@ -9,6 +9,8 @@ from forma import Shape, ZONES
 from nervios import Nervios, desplaza, afina
 
 X, Y, Z = 0, 1, 2
+# coches en los que la superficie a tres niveles mueve un canto lo justo para tapar algo del faro o del rótulo, o asomar el forro: con dos salen limpios
+BASTAN2 = {'zirkel', 'peregrine', 'kokerboom', 'buleria', 'hyrske', 'tumbleweed', 'sandveld', 'tuisku', 'arashi', 'barami', 'correcaminos', 'fura', 'itadori', 'kaede', 'lucciola', 'vinterled', 'saci', 'holme', 'dubek', 'anker', 'curlew', 'haneul', 'tsubame', 'speicher', 'vespro', 'hinata', 'curupira', 'alegria', 'kaminari', 'suzume'}
 
 
 def contorno(pts, r=.02):
@@ -86,6 +88,8 @@ class Car(Nervios):
         """Ensancha los pasos de rueda y marca las líneas de carácter, los domos y los labios."""
         h, c = s.s, s.c
         M = afina(M, c.get('finura', 7))
+        for x0 in (h.axle, -h.axle):       # la aleta nace y muere dentro de una banda estrecha: ahí la malla va tupida para que el reflejo no salga a trozos
+            M = refine(M, lambda P, N, x0=x0: np.hypot(P[:, X] - x0, P[:, Z] - s.zw) - s.Ra - .065, lambda m: (abs(np.hypot(m.center()[:, X] - x0, m.center()[:, Z] - s.zw) - s.Ra - .06) < .12) & (m.center()[:, Y] > .4 * h.W), .024, .09, 2)
         fl, wd = c.get('aleta', (.012, .13))
         ids = [ZONES[k] for k in ('frente', 'lado', 'zaga')]
         m = np.zeros(len(M.P), bool)
@@ -95,7 +99,7 @@ class Car(Nervios):
             g = 0
             for x0, k in ((h.axle, c.get('aletaF', 1)), (-h.axle, c.get('aletaT', 1))):
                 d = np.hypot(P[:, X] - x0, P[:, Z] - s.zw) - s.Ra
-                g = g + fl * k * smooth(wd, .0, d) * smooth(.45, .75, P[:, Y] / h.W) * (.25 + .75 * smooth(-.12, .10, P[:, Z] - s.zw))
+                g = g + fl * k * seda(wd, .0, d) * seda(.45, .75, P[:, Y] / h.W) * (.25 + .75 * seda(-.12, .10, P[:, Z] - s.zw))
             return np.stack([0 * g, g * m, 0 * g], 1)
         M = desplaza(M, D)
         for o in c.get('nervios', []):
@@ -169,7 +173,7 @@ class Car(Nervios):
 
     def cut(s):
         h, c = s.s, s.c
-        M = s.sculpt(h.surface(2))
+        M = s.sculpt(h.surface(c.get('niveles', 2 if s.id in BASTAN2 else 3)))
         zone = lambda *k: (lambda m: np.isin(m.G, [ZONES[i] for i in k]))
         band, side = zone('frente', 'lado', 'zaga'), zone('lado')
         A = {}

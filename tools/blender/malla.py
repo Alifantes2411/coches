@@ -15,6 +15,12 @@ def smooth(a, b, x):
     return t * t * (3 - 2 * t)
 
 
+def seda(a, b, x):
+    """Como `smooth`, pero la curvatura también empieza y acaba en cero: el reflejo no se quiebra donde nace la forma."""
+    t = np.clip((np.asarray(x, float) - a) / (b - a), 0, 1)
+    return t ** 3 * (t * (t * 6 - 15) + 10)
+
+
 def lerp(a, b, t):
     return a + (b - a) * t
 

@@ -18,13 +18,24 @@ def cajas(k):
     P = {}
     for m in k.mallas:
         if m['g'] == 'cara' and m['ve'] != 'basto' and (m['parte'] in PIEZAS or m['parte'][:-1] + 'L' in PIEZAS):
-            P.setdefault(m['parte'], []).append(m['P'])
+            q = m['P'][m['T']]
+            P.setdefault(m['parte'], []).append(np.c_[q.reshape(-1, 3), np.repeat(np.linalg.norm(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), axis=1), 3)])
     P = {p: np.concatenate(v) for p, v in P.items()}
     techo = max(d['P'][:, 2].max() for q in ('Chassis_Core', 'Glass_Windshield') for n, d in k.piezas[q].items() if n in ('Paint', 'Paint2', 'Glass'))
     h, out = k.s, {}
     for p, v in P.items():
-        a, b = np.percentile(v, .2, axis=0), np.percentile(v, 99.8, axis=0)          # sin el pico suelto de un pliegue: eso lo mira `fuera`
+        a, b = canto(v)          # sin el pico suelto de un pliegue: eso lo mira `fuera`
         out[p] = [(a[0] - h.B) / (h.F - h.B), (b[0] - h.B) / (h.F - h.B), a[1] / h.W, b[1] / h.W, a[2] / techo, b[2] / techo]
+    return out
+
+
+def canto(v, q=.0005):
+    """Extremos en x, y, z dejando fuera el 0,05 % de la superficie. Por superficie y no por vértices: así no depende de lo fina que sea la malla ni cuenta una esquirla de dos milímetros."""
+    out = np.empty((2, 3))
+    for e in range(3):
+        i = np.argsort(v[:, e])
+        w = np.cumsum(v[i, 3])
+        out[:, e] = v[i[np.searchsorted(w, [q * w[-1], (1 - q) * w[-1]])], e]
     return out
 
 

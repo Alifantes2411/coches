@@ -2,7 +2,14 @@
 
 ## 1.22.4
 
-El paisaje de los circuitos se ve más natural. La conducción no cambia, ni para ti ni para los rivales.
+Los coches y los circuitos se ven más reales: chapa y pintura nuevas, césped de hojas junto a la pista y montes más naturales. La conducción no cambia, ni para ti ni para los rivales.
+
+**Coches**
+- **Los 136 coches hechos en Blender tienen la chapa más fina:** los reflejos corren seguidos por las puertas, el capó y las aletas, sin escalones, y el labio de los pasos de rueda sale limpio. La forma es la misma y las piezas del taller siguen encajando, menos siete combinaciones sueltas de coche y pieza; si tenías una de esas, se te devuelve lo que costó. A cambio, dieciocho que antes no encajaban ahora sí.
+- **Pintura con profundidad:** el color va debajo del barniz, como en un coche de verdad. Se aclara hacia el cielo y se oscurece al ponerse de canto, y se ven reflejadas las nubes y las gradas. Los metalizados dan destellos al sol vistos de cerca.
+- **Llantas lacadas**, con su propio brillo.
+- Las juntas, los huecos y los bajos ya no reflejan el cielo.
+- Los rivales llevan la misma pintura y la misma chapa que tú, y conducir no cambia en nada.
 
 **Hierba y paisaje**
 - **El césped junto a la pista tiene hojas de verdad**, dobladas y movidas por el viento, en los 20 o 30 metros más cercanos a la cámara. Sale con la hierba en «Media», «Mucha» o «Toda», en Opciones → Imagen → Gráficos avanzados.

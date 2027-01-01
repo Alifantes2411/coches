@@ -21,9 +21,11 @@
 
 ## Si hay que cambiar un coche
 
-Un coche suelto o nuevo se exporta con `comun.py --sueltos CARPETA id…`, que no toca las piezas comunes (así entraron los seis de la 1.18.2 y los dos de la 1.19.3; ya son 136). Para rehacerlos todos:
+Un coche suelto o nuevo se exporta con `comun.py CARPETA id… --sueltos`, que no toca las piezas comunes (así entraron los seis de la 1.18.2 y los dos de la 1.19.3; ya son 136). Para rehacerlos todos:
 
-Se construye con `lote.py`, se exportan **los 128** con `comun.py` (comparten piezas) y se vuelven a subir solo los `.glb.gz` que hayan cambiado.
+Se construye con `lote.py`, se exportan **los 128** con `comun.py CARPETA id…` (comparten piezas; van cuatro a la vez) y se vuelven a subir solo los `.glb.gz` que hayan cambiado.
+
+Desde la 1.22.4 la superficie se divide a tres niveles, salvo en los coches de `BASTAN2` (`piezas.py`): con tres, en esos se movía un canto y dejaba de encajar una pieza o se tapaba un faro. Después de exportarlos todos hay que pasar `node tools/encaje.mjs`, que rehace `src/encaje.js`.
 
 # Integración: todo lo que el juego hace hoy con un coche
 

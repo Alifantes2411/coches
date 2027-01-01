@@ -33,6 +33,7 @@ const CABEZA_F = `varying vec3 vObj, vON; varying float vCls; uniform float uDir
   // polvo: bajos, detrás de las ruedas y la zaga
   float polvo(float k) { vec3 D = vec3((vObj.x - uFit.y) * uFit.x, vObj.y * uFit.z, vObj.z); float n = h31(floor(vObj * 700.)) * .12 + .5 * (sin(vObj.x * 9. + 2. * sin(vObj.y * 13.)) * sin(vObj.z * 8. + vObj.y * 17.) * .5 + .5), lo = smoothstep(.74, .16, D.y), sp = smoothstep(.34, .0, abs(abs(D.x + .10) - 1.22 + .28)) * smoothstep(.80, .30, D.y), bk = smoothstep(-1.55, -1.85, D.x) * .75; return clamp(uDirt * (.16 + 1.1 * lo + .9 * sp + bk) * (.45 + .8 * n), 0., .86) * k; }
   varying vec3 vDano; varying float vMetal; varying vec3 vCoche; uniform sampler2D tDesgaste; float gPelado = 0., gSucio = 0.;
+  float gSol(vec3 c) { return smoothstep(0., .02, max(c.r, max(c.g, c.b))); }
   float h3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
   // teselas irregulares: x = distancia a la grieta, y = número de la tesela
   vec2 teselas(vec2 u) { vec2 i = floor(u), f = fract(u); float a = 9., b = 9., id = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y); vec3 c = vec3(i + g, 5.) + 64.; vec2 d = g + vec2(h3(c), h3(c + 17.)) - f; float r = dot(d, d); if (r < a) { b = a; a = r; id = h3(c + 31.); } else if (r < b) b = r; } return vec2(sqrt(b) - sqrt(a), id); }\n`;
@@ -64,6 +65,27 @@ const PINTURA = `
     gSucio = smoothstep(.35, 1., max(roce, max(arruga, golpe)) * .8 + m.a * .45 - .25) * .5; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.055, .047, .038), gSucio); roughnessFactor = mix(roughnessFactor, .9, gSucio);
     gPelado = clamp(max(max(a1, a2), max(fino * .8, max(mate, gSucio))), 0., 1.);
   }`;
+// Pintura en dos capas, como la de verdad: el pigmento va debajo del barniz, así que no tiene brillo propio de plástico (era un velo blanco que aclaraba el color); el brillo lo pone el barniz
+const LACA = `
+  #ifdef USE_CLEARCOAT
+  material.clearcoat *= (1. - gPelado) * (1. - gDirt * .92); material.clearcoatF0 = vec3(.066);
+  material.specularColor *= 1. - .88 * material.clearcoat; material.specularF90 = mix(1., .30 + .70 * material.metalness, material.clearcoat);
+  #endif\n`;
+// Escama metálica: laminillas sueltas que dan un destello al sol. Solo de cerca: de lejos cada punto de la pantalla abarca muchas y ya las suma la textura
+const ESCAMA = `
+  #if NUM_DIR_LIGHTS > 0 && defined(USE_NORMALMAP)
+  { vec2 q = vNormalMapUv * 74.; float px = max(length(dFdx(q)), length(dFdy(q))), cerca = 1. - smoothstep(.35, 1.1, px), met = smoothstep(.08, .5, material.metalness) * material.clearcoat * (1. - gCarb);
+    if (cerca * met > .01) { vec2 id = floor(q); vec3 c = vec3(id, 3.) + 300.; float a = h3(c) * 6.2831853, k = h3(c + 7.); vec3 H = normalize(directionalLights[0].direction + geometryViewDir); vec3 e1 = normalize(cross(geometryNormal, vec3(.31, .92, .22))), e2 = cross(geometryNormal, e1);
+      vec3 nf = normalize(geometryNormal + (e1 * cos(a) + e2 * sin(a)) * k * .34); float d = length(fract(q) - .5); reflectedLight.directSpecular += directionalLights[0].color * gSol(reflectedLight.directDiffuse + reflectedLight.directSpecular) * material.diffuseColor * pow(max(dot(nf, H), 0.), 420.) * smoothstep(.5, .15, d) * (.25 + k) * .9 * cerca * met; } }
+  #endif\n`;
+// lo hundido (juntas, bajos, huecos) no ve el cielo: tampoco lo refleja. La oclusión viene en el color de los vértices
+const HONDO = `
+  { float al = floor(vColor.a * 255. + .5), ao = abs(al - 250.) < .5 || abs(al - 249.) < .5 ? 1. : clamp(max(vColor.r, max(vColor.g, vColor.b)), 0., 1.), nv = saturate(dot(geometryNormal, geometryViewDir));
+    reflectedLight.indirectSpecular *= computeSpecularOcclusion(nv, ao, material.roughness);
+    #ifdef USE_CLEARCOAT
+    clearcoatSpecularIndirect *= mix(1., computeSpecularOcclusion(saturate(dot(geometryClearcoatNormal, geometryViewDir)), ao, .30), .85);
+    #endif
+  }\n`;
 // el techo en negro brillo también se pinta en el taller
 const TECHO = `
   if (uSkin.y > .5 && abs(vCls - 2.) < .5 && abs(mod(floor(vColor.a * 255. + .5), 64.) - 2.) < .5) { float r = roofAt(vObj, normalize(vON)); vec3 b = vec3(0.); diffuseColor.rgb = mix(diffuseColor.rgb, uSkin.y > 3.5 ? uTonoT : uSkin.y > 2.5 ? vec3(.80) : uSkin.y > 1.5 ? weave(vObj, normalize(vON), b) : vec3(.010), r); }`;
@@ -127,7 +149,7 @@ function dañable(m, tipo, T, U = {}, atlas = false) {
     if (tipo === 'detalle' && atlas) for (const [k, de, t] of NITIDEZ) f = f.replace(`#include <${k}>`, THREE.ShaderChunk[k].replace(de, `textureGrad( ${t}, uvD, gX, gY )`));
     if (tipo === 'cristal') f = f.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  if (gVidrio.x != 0. || gVidrio.y != 0.) normal = normalize(normal + (viewMatrix * vec4(0., gVidrio.y, gVidrio.x, 0.)).xyz);');
     if (tipo === 'luz') f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + LUZ);
-    if (tipo === 'pintura') f = f.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n  #ifdef USE_CLEARCOAT\n material.clearcoat *= (1. - gPelado) * (1. - gDirt * .92);\n #endif').replace('#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>
+    if (tipo === 'pintura') f = f.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n' + LACA).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + ESCAMA).replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + HONDO).replace('#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>
       #ifdef USE_CLEARCOAT
       if (uWet > .3 && uMojado > .5) { vec3 fw = fwidth(vObj); clearcoatNormal = normalize(clearcoatNormal + (viewMatrix * vec4(beads(max(fw.x, max(fw.y, fw.z))), 0.)).xyz * 1.05 * smoothstep(.3, .7, uWet) * (1. - gDirt)); }
       #endif
@@ -173,9 +195,9 @@ export function material(def, T, U) {
   const p = def.pbrMetallicRoughness, col = new THREE.Color().setRGB(...(p.baseColorFactor ?? [1, 1, 1]).slice(0, 3)), o = { name: def.name, color: col, roughness: p.roughnessFactor, metalness: p.metallicFactor };
   let m, tipo = 'detalle'; const n = def.name;
   if (n.startsWith('Paint') || n === 'Rim') {
-    const cc = def.extensions?.KHR_materials_clearcoat; tipo = n === 'Rim' ? 'detalle' : 'pintura';
+    const cc = def.extensions?.KHR_materials_clearcoat ?? (n === 'Rim' ? { clearcoatFactor: .8, clearcoatRoughnessFactor: .07 } : null); tipo = n === 'Rim' ? 'detalle' : 'pintura';
     m = new THREE.MeshPhysicalMaterial({ ...o, normalMap: n === 'Rim' ? T.barniz_n : T.pintura_n, clearcoat: cc?.clearcoatFactor ?? 0, clearcoatRoughness: cc?.clearcoatRoughnessFactor ?? 0, clearcoatNormalMap: cc ? T.barniz_n : null });
-    if (cc) m.clearcoatNormalScale.set(.6, -.6);
+    if (cc) m.clearcoatNormalScale.set(.38, -.38); if (cc && m.clearcoatRoughness < .1) m.clearcoatRoughness = n === 'Rim' ? .07 : .035;
   } else if (n === 'Glass') { m = new THREE.MeshStandardMaterial({ ...o, map: T.cristal, transparent: true, side: THREE.DoubleSide, depthWrite: false }); m.userData.golpe = { value: [0, 1, 2].map(() => new THREE.Vector4()) }; return dañable(m, 'cristal', T, U); }
   else if (n === 'Lens') { m = new THREE.MeshStandardMaterial({ ...o, normalMap: T.lente_n, transparent: true, depthWrite: false }); tipo = 'lente'; }
   else { m = new THREE.MeshStandardMaterial({ ...o, normalMap: T.lente_n, emissive: new THREE.Color().setRGB(...(def.extras?.emite ?? [0, 0, 0])), emissiveIntensity: 0 }); tipo = 'luz'; if (n === 'Emissive_Tail') { m.defines = { ...m.defines, PILOTO: 1 }; m.emissiveIntensity = 1; } }

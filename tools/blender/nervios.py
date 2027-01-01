@@ -156,9 +156,12 @@ class Nervios:
         en = lambda m: np.isin(m.G, ids)
         for x0 in (h.axle, -h.axle):
             r = lambda P: (abs(P[:, X] - x0) ** ex + abs(P[:, Z] - s.zw) ** ex) ** (1 / ex) - s.Ra
-            for d in (w, w + .010):
-                M = imprint(M, lambda P, N, d=d: np.where(P[:, Y] > h.W * .5, r(P) - d, 1), en, size=.030, band=.004)
+            filas = []
+            quietos = lambda P: np.any([abs(r(P) - d) < 1e-4 for d in filas], 0) if filas else np.zeros(len(P), bool)
+            for d in (w - .004, w + .014, w + .005, w + .001, w + .009):       # filas que siguen el arco por toda la ladera del labio: con dos, el reflejo salía dentado
+                M = imprint(M, lambda P, N, d=d: np.where(P[:, Y] > h.W * .5, r(P) - d, 1), en, size=.026, band=.004, snap=.3, quietos=quietos)
+                filas.append(d)
             m = np.zeros(len(M.P), bool)
             m[np.unique(M.T[en(M)])] = True
-            M = desplaza(M, lambda P, N: np.stack([0 * P[:, 0], H * smooth(w + .012, w - .002, r(P)) * (P[:, Y] > h.W * .5) * m, 0 * P[:, 0]], 1))
+            M = desplaza(M, lambda P, N: np.stack([0 * P[:, 0], H * seda(w + .014, w - .004, r(P)) * (P[:, Y] > h.W * .5) * m, 0 * P[:, 0]], 1))
         return M

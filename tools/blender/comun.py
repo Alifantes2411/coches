@@ -245,12 +245,24 @@ def main(tmp, ids):
     crudo_comun(C, os.path.join(tmp, 'comun'))
     r = node(os.path.join(tmp, 'comun'))
     print('comun', n, 'piezas de', len(C.L), json.dumps(r), flush=True)
-    for i in ids:
-        crudo(trae(i), C, os.path.join(tmp, i))
-        r = node(os.path.join(tmp, i))
-        if 'SALIDA' not in os.environ:
-            apunta(i, paso='exportar', **{a: r[a] for a in ('lod0', 'lod1', 'lod2', 'bytes')})
-        print(i, json.dumps(r), flush=True)
+    from multiprocessing import get_context
+    with get_context('fork').Pool(min(4, os.cpu_count() or 1), lleva, (C, tmp)) as P:      # la biblioteca ya está decidida: cada coche se escribe por su lado
+        for i, r in P.imap_unordered(saca, ids):
+            if 'SALIDA' not in os.environ:
+                apunta(i, paso='exportar', **{a: r[a] for a in ('lod0', 'lod1', 'lod2', 'bytes')})
+            print(i, json.dumps(r), flush=True)
+
+
+def lleva(C, tmp):
+    global _C, _TMP
+    _C, _TMP = C, tmp
+
+
+def saca(i):
+    from lote import carga
+    r = os.path.join(_TMP, i)
+    crudo(carga(r + '.pkl'), _C, r)
+    return i, node(r)
 
 
 if __name__ == '__main__':

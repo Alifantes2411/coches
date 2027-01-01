@@ -8,7 +8,7 @@ const req = createRequire(path.resolve(import.meta.dirname, '../../package.json'
 const { MeshoptEncoder: E, MeshoptSimplifier: S } = await import(pathToFileURL(req.resolve('meshoptimizer')).href); await E.ready; await S.ready; const { cuentaNeumatico } = await import('../../src/cars/formato3d.js');
 const [crudo, salida] = process.argv.slice(2), J = JSON.parse(fs.readFileSync(crudo + '.json', 'utf8')), B = fs.readFileSync(crudo + '.bin');
 // por grupo (cara, piel, dentro, óptica, detalle, rueda, interior, motor, frontal, herraje): cuánto queda y cuánto puede apartarse, en metros
-const NIVEL = [null, [[.29, .004], [.21, .005], [.07, .02], [.18, .005], [.23, .005], [.125, .005], [.09, .014], [.07, .02], [.07, .02], [.14, .012]], [[.074, .015], [.06, .016], [0, 0], [.08, .013], [.07, .016], [.04, .013], [.018, .04], [0, 0], [0, 0], [0, 0]]];
+const NIVEL = [null, [[.16, .004], [.107, .005], [.034, .02], [.18, .005], [.23, .005], [.125, .005], [.09, .014], [.07, .02], [.07, .02], [.14, .012]], [[.040, .015], [.031, .016], [0, 0], [.08, .013], [.07, .016], [.04, .013], [.018, .04], [0, 0], [0, 0], [0, 0]]];
 
 /** Ordena los triángulos de una lista para que comprima bien (y la tarjeta reutilice vértices) sin tocar los números de vértice. */
 function ordena(T) { const u = new Map(), inv = [], Q = new Uint32Array(T.length); for (let i = 0; i < T.length; i++) { let k = u.get(T[i]); if (k === undefined) { k = inv.push(T[i]) - 1; u.set(T[i], k); } Q[i] = k; } const [map, n] = E.reorderMesh(Q, true, true), at = new Uint32Array(n); for (let i = 0; i < map.length; i++) if (map[i] !== 0xffffffff) at[map[i]] = inv[i]; for (let i = 0; i < Q.length; i++) Q[i] = at[Q[i]]; return Q; }

@@ -789,7 +789,8 @@ class Cara:
         V, inv = np.unique(np.round(V, 5), axis=0, return_inverse=True)
         T = inv.ravel()[T]
         T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
-        a2 = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+        e1, e2 = (V[T[:, 1]] - V[T[:, 0]]).T, (V[T[:, 2]] - V[T[:, 0]]).T
+        a2 = e1[0] * e2[1] - e1[1] * e2[0]
         T[a2 < 0] = T[a2 < 0][:, ::-1]
         T = T[abs(a2) > 1e-9]
         lo, hi = V.min(0), V.max(0)
