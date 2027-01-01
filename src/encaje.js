@@ -116,6 +116,7 @@ export const NO_ENCAJA = {
   c3: { hood: 'nervio toma doble pasadores espina uve naca tomaalta persiana tomalarga canal bultos' },
   p206: { spoiler: 'bajoflotante gemelosuve puentedoble', hood: 'nervio toma espina uve ventanas tomaalta tomalarga canal bultos', lights: 'barra' },
   fiesta: { spoiler: 'bajoflotante gemelosuve puentedoble' },
+  ibiza: { rear: 'zbranquias zrombos zescamas zquillas zala' },
   clio: { spoiler: 'bajo ranura biplano gigante bajodelta ranurapersiana onduladogaviota ranuradoble biplano3 gigantesubida' },
   polo: { spoiler: 'labio cola techo curvo marco tramo gt calado evo cuello cisne gurney labioalto bajo puente gemelos chapa ondulado ranura biplano gigante labiopicos labiopartido labiocuernos labiovisera bajodelta bajoflotante gemelosuve puentedoble ranurapersiana onduladogaviota ranuradoble biplano3 gigantesubida' },
   delta: { spoiler: 'cola marco', hood: 'nervio rejillas toma doble joroba espina uve branquias naca tomaalta persiana tomalarga canal bultos', lights: 'barra' },

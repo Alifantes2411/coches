@@ -1,5 +1,24 @@
 # Novedades
 
+## 1.22.2
+
+Tus partidas de antes se abren igual.
+
+**Tutorial**
+- **El tutorial está al día**, con cinco explicaciones nuevas: en la pista, las normas, la lluvia, los boxes y la prensa.
+- **Página nueva «Cómo se juega»**, en «Opciones → Juego» y en la pausa, para volver a leer cualquier explicación cuando quieras.
+
+**Escuderías**
+- **Élite está más repartida.** Hay tope de gasto y las figuras cambian de equipo: en ocho años ganan entre cinco y siete escuderías distintas, cuando antes eran unas tres.
+- **Tu jefe y tus compañeros te llaman**: por un podio, un mal día, una cena, unas notas, un préstamo o para preguntarte a quién fichar. Lo que contestas cambia cómo está el jefe y el ambiente del equipo.
+- **El ambiente con tus compañeros** se ve en «Tu escudería» y tiene consecuencias.
+- **A las escuderías les pasan cosas**, a la tuya y a las demás: inversores, robos, jefes nuevos y pilotos que se van dando un portazo.
+
+**Colas de escape**
+- **Las colas de escape encajan en todos los coches y con todas las traseras.** Al poner otra, los tubos de serie desaparecen enteros: antes quedaban trozos.
+- Las traseras abren el hueco a la medida de la cola que lleves y solo donde sale un tubo. El silencioso deportivo ya no queda tapado ni roza la rueda.
+- El fuego del escape sale por los tubos que ves. Los rivales que llevan otra cola también cambian.
+
 ## 1.22.1
 
 Se puede jugar con volante y pedales, y las delanteras y traseras del taller se amoldan al coche. Tus partidas de antes se abren igual.

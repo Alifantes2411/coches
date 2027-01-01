@@ -46,11 +46,19 @@ export function mallasN(a, nv) {
   const G = a.gN ??= {}; if (G[nv]) return G[nv]; const { cuerpo, rueda, freno } = a.ligero(nv), R = {}, hace = (S, s) => Object.fromEntries(Object.entries(S).map(([m, q]) => { const g = geometria(q, s); if (q.tramos) g.userData.tramos = q.tramos; return [m, g]; })), otra = S => Object.fromEntries(Object.entries(S).map(([m, g]) => [m, refleja(g)]));
   R.cuerpo = hace(cuerpo); R.L = hace(rueda, true); R.R = otra(R.L); R.frenoL = hace(freno, true); R.frenoR = otra(R.frenoL); return G[nv] = R;
 }
-/** Variantes de un nivel sin las partes marcadas (alerón de serie, cola de escape, espejos). `quita`: { ala, cola, espejo }. Devuelve { geo, ala?, cola?, espejo? } por geometría; lo separado se comparte. */
+/** Vértices de las embocaduras que el paragolpes lleva alrededor de cada tubo de serie: trozos sueltos, enteros dentro del hueco del tubo. `c`: dónde está la pieza. */
+export function embocaduras(g, E, c = [0, 0, 0]) {
+  const P = g.attributes.position.array, C = g.attributes.color.array, I = g.index.array, n = P.length / 3, K = new Map(), U = Int32Array.from({ length: n }, (_, i) => i), f = i => { while (U[i] !== i) i = U[i] = U[U[i]]; return i; }, dentro = new Uint8Array(n), mal = new Set();
+  for (let i = 0; i < n; i++) { const x = P[i * 3] + c[0], y = P[i * 3 + 1] + c[1], z = P[i * 3 + 2] + c[2]; if (marcaDe('Detail', C[i * 4 + 3]) !== 2 && E.some(e => Math.hypot(x - e[0], y - e[1]) < .056 && z > e[2] - .02 && z < e[2] + .11)) dentro[i] = 1; }
+  for (let i = 0; i < n; i++) if (dentro[i]) { const k = `${Math.round(P[i * 3] * 4000)},${Math.round(P[i * 3 + 1] * 4000)},${Math.round(P[i * 3 + 2] * 4000)}`, j = K.get(k); if (j === undefined) K.set(k, i); else U[f(i)] = f(j); }
+  for (let t = 0; t < I.length; t += 3) { const L = [I[t], I[t + 1], I[t + 2]], D = L.filter(i => dentro[i]); for (const i of D.slice(1)) U[f(i)] = f(D[0]); } for (let t = 0; t < I.length; t += 3) { const L = [I[t], I[t + 1], I[t + 2]]; if (L.some(i => !dentro[i])) for (const i of L) if (dentro[i]) mal.add(f(i)); }
+  return v => dentro[v] === 1 && !mal.has(f(v));
+}
+/** Variantes de un nivel sin las partes marcadas (alerón de serie, cola de escape, espejos). `quita`: { ala, cola, espejo }; con la cola de escape se aparta también su embocadura. Devuelve { geo, ala?, cola?, boca?, espejo? } por geometría; lo separado se comparte. */
 export function variante(a, clave, g, pieza, mat, quita) {
   if (mat !== 'Detail' && mat !== 'Paint') return { geo: g }; const K = a.var ??= new Map(), P = pieza ? ENTERA(pieza) : g.userData.tramos, C = g.attributes.color.array, sep = (h, que, si) => { const k = `${clave}|${que}`; let r = K.get(k); if (!r) K.set(k, r = aparta(h, P, si)); return r; }, R = { geo: g }; let k = clave;
   const paso = (que, si) => { const r = sep(R.geo, k.slice(clave.length) + que, si); R.geo = r.resto; if (r.sale) R[que] = r.sale; k += que; };
-  if (quita.cola && mat === 'Detail') paso('cola', v => marcaDe('Detail', C[v * 4 + 3]) === 2); if (quita.espejo && mat === 'Detail') paso('espejo', v => C[v * 4 + 3] === ESPEJO); if (quita.ala) paso('ala', (v, p) => !DE_RUEDA.test(p) && marcaDe(mat, C[v * 4 + 3]) === 1); return R;
+  if (quita.cola && mat === 'Detail') { paso('cola', v => marcaDe('Detail', C[v * 4 + 3]) === 2); const E = a.nodos[0].extras.anclas?.escapes; if (E?.length && (!pieza || pieza === 'Bumper_Rear')) paso('boca', embocaduras(g, E, pieza ? [...a.piezas[pieza].centro] : undefined)); } if (quita.espejo && mat === 'Detail') paso('espejo', v => C[v * 4 + 3] === ESPEJO); if (quita.ala) paso('ala', (v, p) => !DE_RUEDA.test(p) && marcaDe(mat, C[v * 4 + 3]) === 1); return R;
 }
 const ESPEJO = 38;      // dibujo del espejo en el atlas de detalle
 /** Suelta de la tarjeta y de la memoria las mallas de un archivo. */
@@ -65,7 +73,7 @@ export class Coche3D {
     this.archivo = a; this.ficha = a.nodos[0].extras; this.extras = []; this.piezas = {}; this.pivotes = {}; this.abiertas = {}; this.meta = {}; this.mat = mat; this.luces = { Head: 0, Tail: 0, Turn: 0 };
     const M = deColor(a, T, mat, U), MR = deRueda(a, T, mat, U); if (!a.listo0) for (const _ of mallas0(a)); const G = a.g0, O = a.nodos.map(n => { const o = new THREE.Object3D(); o.name = n.name; if (n.translation) o.position.fromArray(n.translation); o.userData = { ...n.extras }; return o; }); a.nodos.forEach((n, i) => n.children?.forEach(c => O[i].add(O[c]))); this.raiz = O[0];
     for (const p in a.piezas) {
-      const z = a.piezas[p], L = [], s = DE_RUEDA.test(p); for (const m in G[p] ?? {}) { const r = s ? { geo: G[p][m] } : variante(a, `0|${p}|${m}`, G[p][m], p, m, quita), q = malla(r.geo, (s ? MR : M)(m)); O[z.i].add(q); L.push(q); for (const que of ['cola', 'espejo', 'ala']) if (r[que]) { const e = malla(r[que], M(m)); O[z.i].add(e); this.extras.push({ pieza: p, malla: e, que }); } }
+      const z = a.piezas[p], L = [], s = DE_RUEDA.test(p); for (const m in G[p] ?? {}) { const r = s ? { geo: G[p][m] } : variante(a, `0|${p}|${m}`, G[p][m], p, m, quita), q = malla(r.geo, (s ? MR : M)(m)); O[z.i].add(q); L.push(q); for (const que of ['cola', 'boca', 'espejo', 'ala']) if (r[que]) { const e = malla(r[que], M(m)); O[z.i].add(e); this.extras.push({ pieza: p, malla: e, que }); } }
       this.piezas[p] = { nombre: p, nodo: O[z.i], centro: new THREE.Vector3(...z.centro), mallas: L };
     }
     for (const o of O) if (o.userData.pivote_de) { const k = o.userData.pivote_de; this.pivotes[k] = o; o.userData.reposo = { p: o.position.clone(), q: o.quaternion.clone() }; if (this.piezas[k]) this.piezas[k].pivote = o; }
@@ -101,7 +109,7 @@ export class Coche3D {
 export class CocheLigero {
   constructor(a, nivel, T, mat = {}, U = undefined, { quita = {} } = {}) {
     this.archivo = a; this.nivel = nivel; this.ficha = a.nodos[0].extras; this.mat = mat; this.cuerpo = []; this.ruedas = {}; this.extras = []; const M = deColor(a, T, mat, U), MR = deRueda(a, T, mat, U), G = mallasN(a, nivel), R = `${a.ex.raiz}_LOD${nivel}`; this.raiz = new THREE.Object3D(); this.raiz.name = R;
-    const c = new THREE.Object3D(); c.name = R + '_Body'; this.raiz.add(c); for (const m in G.cuerpo) { const g = G.cuerpo[m], r = variante(a, `${nivel}|${m}`, g, null, m, quita), q = malla(r.geo, M(m)); q.userData.tramos = g.userData.tramos; c.add(q); this.cuerpo.push(q); for (const que of ['cola', 'ala']) if (r[que]) { const e = malla(r[que], M(m)); e.userData.tramos = r[que].userData.tramos; c.add(e); this.extras.push({ malla: e, que }); } }
+    const c = new THREE.Object3D(); c.name = R + '_Body'; this.raiz.add(c); for (const m in G.cuerpo) { const g = G.cuerpo[m], r = variante(a, `${nivel}|${m}`, g, null, m, quita), q = malla(r.geo, M(m)); q.userData.tramos = g.userData.tramos; c.add(q); this.cuerpo.push(q); for (const que of ['cola', 'boca', 'ala']) if (r[que]) { const e = malla(r[que], M(m)); e.userData.tramos = r[que].userData.tramos; c.add(e); this.extras.push({ malla: e, que }); } }
     for (const w of ['FL', 'FR', 'RL', 'RR']) { const p = new THREE.Object3D(), o = new THREE.Object3D(); p.name = `${R}_Wheel_${w}_Pivot`; o.name = `${R}_Wheel_${w}`; p.position.fromArray(a.piezas['Wheel_' + w].centro); p.add(o); this.raiz.add(p); for (const [m, g] of Object.entries(G[w[1]])) o.add(malla(g, MR(m))); for (const [m, g] of Object.entries(G['freno' + w[1]])) (nivel > 1 ? o : p).add(malla(g, MR(m))); this.ruedas[w] = o; }
   }
   cuenta() { let t = 0, d = 0; this.raiz.traverse(o => { if (o.isMesh && o.visible) { t += o.geometry.index.count / 3; d++; } }); return { triangulos: t, llamadas: d }; }

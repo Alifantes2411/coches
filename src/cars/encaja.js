@@ -1,6 +1,8 @@
 // Comprueba si una pieza del taller de tuning encaja en un coche: que toque la chapa, que no la atraviese y que no tape matrícula, luces, escape ni ruedas. Solo lo usa tools/encaje.mjs, que guarda el resultado en src/encaje.js.
-import { TALLER } from './tuning.js';
-import { mallasN } from './coche3d.js';
+import { TALLER, sacaCola, tipsOf } from './tuning.js';
+import { embocaduras, mallas0, mallasN, variante } from './coche3d.js';
+import { marcaDe } from './formato3d.js';
+import { pipesOf } from './piezas.js';
 const CELL = .012;
 /** Muestras repartidas por la superficie de una pieza: [x, y, z] de seguido. */
 function samples(P, I) {
@@ -34,4 +36,22 @@ export function encaja(T, slot, id) {
   if (['front', 'rear', 'skirts'].includes(slot)) { // en cada sitio, su parte más saliente queda por fuera de la chapa que tiene al lado
     const side = slot === 'skirts', s = slot === 'front' ? 1 : -1, C = new Map(), W = S.arch[s > 0 ? 0 : 1]; each((x, y, z) => { const a = Math.abs(z); if (!side && a > S.halfWidth * .62 && (x - W.x) * s < W.rx + .055) return; /* bajo la moldura de la rueda: eso lo mide tools/remates.mjs */ const n = Math.round((side ? x : a) / .02), v = side ? a : x * s, o = C.get(n); if (!o || o[2] < v) C.set(n, [side ? x : a, y, v]); }); let deep = 0; for (const [a, y, v] of C.values()) { if (a < .5 && /^(difusor|competicion|cuchillas|tuneles)/.test(id) && slot === 'rear') continue; /* la bandeja del difusor va por debajo */ const b = side ? M.side.at(a, y) : slot === 'front' ? M.front.at(a, y) : M.rear.at(a, y); if (b !== null && (side ? b : b * s) > v + .006) deep++; } if (deep > C.size * .12) return 'asoma'; }
   return '';
+}
+/** Por qué no casa la cola de escape `tips` con la trasera `rear` en el modelo `T`, o '' si casa: que ningún tubo quede tapado, que no se abra un hueco sin tubo y que no roce ruedas, suelo ni matrícula. */
+export function encajaCola(T, rear, tips) {
+  const M = TALLER.measure(T), S = T.spec, Z = pipesOf(S, tips), g = tipsOf(T, tips), k = T.ficha?.anclas, kit = t => { const Q = []; M.mal = ''; M.tips = t; M.union = M.topes = null; M.aletas = false; if (rear !== 'serie') TALLER.MAKE.rear[rear](M, s => Q.push(samples(s.geo().attributes.position.array, s.geo().index?.array))); return Q; };
+  const sale = sacaCola(T, rear, tips); let Q; try { Q = kit(tips); } catch (e) { return 'error: ' + e.message; } if (M.mal) return M.mal; const cuenta = (Q, f) => { let n = 0; for (const s of Q) for (let i = 0; i < s.length; i += 3) if (f(s[i], s[i + 1], s[i + 2])) n++; return n; };
+  // punta, altura y radio de cada tubo
+  const E = tips === 'serie' ? (k?.escapes || []).map(e => ({ x: e[2], y: e[1], z: -e[0], r: .024 })) : Z.map(z => { const P = g.attributes.position.array, w = tips === 'bote' ? .2 : .045; let x = 9, a = 9, b = -9; for (let i = 0; i < P.length; i += 3) if (Math.abs(P[i + 2] - z) < w) { x = Math.min(x, P[i]); a = Math.min(a, P[i + 1]); b = Math.max(b, P[i + 1]); } return { x: x - sale, y: (a + b) / 2, z, r: (b - a) / 2 }; });
+  for (const e of E) { if (!(e.x < 0) || !(e.r > .015)) return 'números'; if (tips !== 'serie' && e.y - e.r < .11) return 'suelo';
+    if (cuenta(Q, (x, y, z) => x < e.x + .01 && Math.hypot(z - e.z, y - e.y) < e.r * .9) > 12) return 'tapado'; const p = k?.matriculas?.tras; if (p && Math.abs(e.z + p[0]) < .25 + e.r && Math.abs(e.y - p[1]) < .05 + e.r) return 'matricula'; }
+  if (g && tips !== 'serie') { const P = g.attributes.position.array, R = S.wheelR || .3, z1 = S.track + (S.tyreW || .2) / 2, z0 = z1 - (S.tyreW || .2), A = S.arch[1]; for (let i = 0; i < P.length; i += 3) { const z = Math.abs(P[i + 2]); if (z > z0 - .01 && z < z1 + .01 && Math.hypot(P[i] - A.x, P[i + 1] - R) < R + .01) return 'rueda'; if (z > S.halfWidth) return 'fuera'; } }
+  // un hueco sin tubo: donde no sale ninguno, la pieza está igual de entera que con los tubos en otro sitio
+  if (rear !== 'serie' && tips !== 'serie' && E.length) { const y = S.exhaust[1]; for (const [sitios, otro] of [[[...new Set([...(S.bocas || []), ...Z, ...Z.map(z => -z)].map(z => +z.toFixed(3)))].filter(z => Math.abs(z) > .15), 'central'], [[0], 'cuatro']]) for (const z0 of sitios) { if (Z.some(z => Math.abs(z - z0) < .14)) continue; const en = (x, y1, z) => x < S.exhaust[0] + .12 && Math.abs(z - z0) < .03 && Math.abs(y1 - y) < .03, a = cuenta(Q, en); if (a < 8 && cuenta(kit(otro), en) > 30) return 'hueco'; } }
+  return '';
+}
+/** Triángulos del escape de serie que se seguirían viendo con otra cola puesta, de cerca y de lejos. */
+export function restosDeSerie(T) {
+  const E = T.ficha?.anclas?.escapes || []; if (!E.length) return 0; if (!T.a.listo0) for (const _ of mallas0(T.a)); let n = 0; const mira = (g, c) => { const P = g.attributes.position.array, C = g.attributes.color.array, I = g.index.array; for (let t = 0; t < I.length; t += 3) { if (I[t] === I[t + 1]) continue; if (marcaDe('Detail', C[I[t] * 4 + 3]) === 2) n++; } const boca = embocaduras(g, E, c); for (let t = 0; t < I.length; t += 3) if (I[t] !== I[t + 1] && boca(I[t])) n++; };
+  for (const nv of [1, 2]) { const g = mallasN(T.a, nv).cuerpo.Detail; if (g) mira(variante(T.a, `${nv}|Detail`, g, null, 'Detail', { cola: true }).geo, [0, 0, 0]); } for (const p in T.a.g0) if (T.a.g0[p].Detail && !/^(Tire|Rim|Brake_Disc|Wheel)_/.test(p)) mira(variante(T.a, `0|${p}|Detail`, T.a.g0[p].Detail, p, 'Detail', { cola: true }).geo, [...T.a.piezas[p].centro]); return n;
 }

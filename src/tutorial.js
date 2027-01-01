@@ -72,7 +72,7 @@ export const TOPICS = {
     ['volante', 'Tu coche', 'En el siguiente paso eliges con cuál corres. Si ninguno cumple, te enseña los que se pueden comprar.'],
     ['ajustes', 'Dificultad', 'Con rivales más duros, los premios suben. Si la dejaste fija al empezar, aquí no se cambia.'],
     ['moneda', 'Los premios', 'El último paso los enseña puesto a puesto, junto a los rivales.']], ''],
-  'c-previa': ['Entre carreras', 'La central del torneo: aquí decides qué hacer antes de cada carrera.', [
+  'c-previa': ['Antes de cada carrera', 'Aquí decides qué hacer antes de salir a la pista.', [
     ['volante', 'Pruebas libres', 'Para aprender el circuito sin nada en juego: las vueltas que quieras y sin gastar el coche.'],
     ['meta', 'Clasificación', 'Una sola vez: tres vueltas y cuenta la mejor. Hay tráfico, y las gomas blandas duran poco. Si no la corres, deciden tu coche y tu ritmo.'],
     ['rueda', 'Neumáticos', 'Mira la previsión y monta los que tocan. Si puede llover y no tienes de lluvia, los compras aquí mismo.'],
@@ -138,7 +138,7 @@ export const TOPICS = {
   'c-tuning': ['El taller de tuning', 'Para dejar el coche a tu gusto. Casi todo es solo aspecto.', [
     ['pincel', 'Los apartados', 'Pintar, Vinilos y dorsal, Piezas, Ruedas, y Luces y cristales. Se cambia con L1 y R1, o con Q y E.'],
     ['volante', 'Lo que sí se nota', 'Alerones, delanteras, traseras, faldones, capós, techo, aletas y llantas cambian un poco el agarre, el peso o la velocidad punta. Faros extra, colas de escape y fibra de carbono, casi nada. Te lo dice antes de pagar.'],
-    ['lupa', 'Lo que no encaja', 'Cada pieza se hace a la medida del coche. Si una no vale para el tuyo, lo dice.'],
+    ['lupa', 'Lo que no encaja', 'Cada pieza se hace a la medida del coche. Si una no vale para el tuyo, lo dice. Las colas de escape valen para todos menos los eléctricos.'],
     ['estrella', 'Llamar la atención', 'Un coche vistoso da más fama en los actos con aficionados.'],
     ['moneda', 'Pagar', 'Se ve todo puesto antes de pagar.']], 'Los rivales también montan estas piezas, con las mismas cuentas.'],
   'c-cuidado': ['Reparar y revisar', 'Los golpes, las averías y el desgaste de cada parte del coche.', [
@@ -180,8 +180,8 @@ export const TOPICS = {
     ['rueda', 'Ruedas y tiempo', 'Qué montar según lo que vaya a llover.'],
     ['volante', 'Curvas y rivales', 'Dónde se gana tiempo y a quién hay que vigilar.'],
     ['estrella', 'Se equivocan', 'Cuanto más nivel tienen, más cuentan y menos fallan.']], ''],
-  telefono: ['El teléfono', 'De vez en cuando te llaman: tu club de fans, un rival, una marca o alguien que se equivoca de número.', [
-    ['gente', 'Contestar', 'Eliges qué dices. Puede cambiar el dinero, la fama, el ánimo de tu equipo o tus acciones.'],
+  telefono: ['El teléfono', 'De vez en cuando te llaman: tu club de fans, un rival, una marca, tu jefe, un compañero o alguien que se equivoca de número.', [
+    ['gente', 'Contestar', 'Eliges qué dices. Puede cambiar el dinero, la fama, el ánimo de tu equipo, el ambiente de la escudería o tus acciones.'],
     ['sobre', 'No cogerlo', 'También puedes dejarlo sonar. Si era importante, te escriben al correo.'],
     ['estrella', 'Lo que viene después', 'Algunas llamadas tienen continuación semanas más tarde. Acuérdate de lo que prometes.'],
     ['sonido', 'Las voces', 'Cada persona tiene la suya. Se apagan en Opciones, Sonido.']], ''],
@@ -198,16 +198,18 @@ export const TOPICS = {
     ['moneda', 'Dos pagos', 'El sueldo llega cada mes. El reparto, al acabar la temporada, si la escudería ha ganado dinero.'],
     ['meta', 'El objetivo', 'Uno por temporada. Si lo cumples, cobras la prima. Si no, el jefe pierde la confianza.'],
     ['estrella', 'Los encargos', 'Algunas semanas el jefe te pide algo para el torneo. Es dinero extra, y casi no enfada si no sale.'],
-    ['gente', 'Cómo te ve el jefe', 'Contento, te renueva. Si se harta, te echa antes de acabar el contrato y te paga dos meses.'],
-    ['escudo', 'Acabar el contrato', 'En las últimas doce semanas del último año renuevas o firmas con otra. Romperlo antes cuesta cuatro meses de sueldo.'],
-    ['copa', 'Si subes', 'El contrato se acaba, te despiden con dos sueldos y buscas otra en la categoría nueva.']], 'Faltar a un torneo oficial es lo que peor sienta.'],
+    ['gente', 'Cómo te ve el jefe', 'Contento, te renueva. Si se harta de tus resultados, te echa antes de tiempo y te paga dos meses.'],
+    ['gente', 'El ambiente', 'Cambia con lo que les contestas al teléfono. Si es bueno, te pasan notas del próximo torneo. Si es malo, el jefe se cansa.'],
+    ['escudo', 'Acabar el contrato', 'En las últimas doce semanas del último año renuevas o firmas con otra. Romperlo antes cuesta cuatro meses de sueldo. Si subes de categoría se acaba, te despiden con dos sueldos y buscas otra.']], 'Faltar a un torneo oficial es lo que peor sienta.'],
   'c-escuderias': ['Campeonato de escuderías', 'Todas las de tu categoría, y también las de las demás.', [
     ['lupa', 'Pedir plaza', 'Entra en la ficha de una y pide sitio. Gasta una acción y verás antes lo que piensan de ti.'],
     ['gente', 'Con cinco no caben más', 'Si están completos, tienes que rendir más que el peor de los suyos para ocupar su lugar.'],
-    ['reloj', 'Si te dicen que no', 'Te explican qué falta. A esa no se le puede volver a pedir hasta cinco semanas después.']], 'Empieza por las modestas: las grandes miran quién viene de su cantera.'],
+    ['reloj', 'Si te dicen que no', 'Te explican qué falta. A esa no se le puede volver a pedir hasta cinco semanas después.'],
+    ['estrella', 'Pasan cosas', 'A cualquiera le puede entrar un inversor, un robo o un jefe nuevo. El dinero que entra o sale cambia el reparto de fin de año.']], 'Empieza por las modestas: las grandes miran quién viene de su cantera.'],
   'c-libres': ['Mercado de pilotos', 'Quién está sin escudería y quién ha cambiado de sitio este año.', [
     ['gente', 'Los libres', 'Siguen corriendo por su cuenta. Las escuderías con un hueco llaman a los mejores de esta lista.'],
-    ['reloj', 'Fin de año', 'Al acabar la temporada se renueva, se despide y se ficha. Los rivales también saben decir que no.']], 'Si corres por libre, tú también sales aquí.'],
+    ['reloj', 'Fin de año', 'Al acabar la temporada se renueva, se despide y se ficha. Los rivales también saben decir que no.'],
+    ['moneda', 'El tope de Élite', 'En Élite hay tope de gasto: quien paga a una figura tiene menos para los demás. Por eso las mejores cambian a menudo de equipo.']], 'Si corres por libre, tú también sales aquí.'],
   'c-patro': ['Patrocinadores', 'Marcas que te pagan cada semana por llevar su pegatina en el coche.', [
     ['moneda', 'Negociar', 'Cambias el dinero, las semanas y los objetivos. Tienes cuatro argumentos, uno de cada, y el reloj corre. Pedir mucho puede acabar en nada.'],
     ['meta', 'Objetivos y actos', 'Si los cumples pagan un extra. Si fallas, o te saltas un torneo oficial, se enfadan y pueden marcharse.'],

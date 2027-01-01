@@ -56,11 +56,19 @@ export function fitTira(M, add, id, camino, baja = 0, afina = 0) { // `afina`: m
 /** Mallas de una tira de Blender; las de los pasos de rueda las coloca src/cars/embellece.js. */
 export const tiraDe = id => P?.tiras?.[id];
 /** Dónde sale cada tubo, de lado a lado, con la cola de escape elegida o con la de serie. */
-export const pipesOf = (s, tips) => tips === 'central' ? [-.045, .045] : tips === 'cuatro' ? [-.455, -.365, .365, .455] : tips === 'doble' ? [s.exhaust[2] - .045, s.exhaust[2] + .045] : s.bocas ? s.bocas : (s.twin ? [-s.twin, s.twin] : [0]).map(d => s.exhaust[2] + d);
-const TIPS = { bote: ['bote', s => [s.exhaust[2]]], doble: ['doble', s => [s.exhaust[2]]], central: ['doble', () => [0]], cuatro: ['doble', () => [-.41, .41]] };
+export const pipesOf = (s, tips) => TIPS[tips] ? TIPS[tips][1](s).flatMap(z => tips === 'bote' ? [z] : [z - .045, z + .045]) : s.bocas ? s.bocas : (s.twin ? [-s.twin, s.twin] : [0]).map(d => s.exhaust[2] + d);
+/** El centro de la salida de serie: el de sus dos tubos si van juntos y, si hay a los dos lados, la de la derecha. */
+const salida = s => { const B = s.bocas; if (!B?.length) return s.exhaust[2]; const m = Math.max(...B), L = B.filter(z => m - z < .2); return L.reduce((a, b) => a + b, 0) / L.length; };
+const TIPS = { bote: ['bote', s => { const z = salida(s), t = s.track - (s.tyreW || .2) / 2 - .105; return [Math.sign(z) * Math.min(Math.abs(z), t)]; /* gordo: que no roce la rueda */ }], doble: ['doble', s => [salida(s)]], central: ['doble', () => [0]], cuatro: ['doble', () => [-.41, .41]] };
+/** Centros de los grupos de tubos de la cola `id`: de ahí salen los fogonazos. */
+export const salidas = (s, id) => TIPS[id]?.[1](s) || null;
+/** Altura a la que queda la cola `id` y hueco que pide a cada lado del centro de un tubo. */
+export const sitioCola = (M, id) => { const s = M.T.spec, name = TIPS[id]?.[0]; if (!name) return { y: s.exhaust[1], w: .064 }; const h = name === 'bote' ? .080 : .038; return { y: Math.max(.125 + h, Math.min(s.exhaust[1], M.yR - h * .35)), w: name === 'bote' ? .096 : .064 }; };
+/** Cuánto más hueco pide la cola puesta que un tubo de serie. */
+export const anchoCola = M => sitioCola(M, M.tips).w - .064;
 /** Cola de escape bajo el paragolpes: asoma lo justo y no toca el suelo. */
 export function fitTips(M, id) {
-  const [name, at] = TIPS[id] || [], q = P?.tips[name]; if (!q) return null; const s = M.T.spec, h = name === 'bote' ? .080 : .038, y = Math.max(.125 + h, Math.min(s.exhaust[1], M.yR - h * .35));
+  const [name, at] = TIPS[id] || [], q = P?.tips[name]; if (!q) return null; const s = M.T.spec, { y } = sitioCola(M, id);
   return mergeGeometries(at(s).map(z => { let x = 9; for (const d of [-.06, 0, .06]) for (const e of [.02, .06]) x = Math.min(x, M.rear.at(Math.abs(z + d), M.yR + e) ?? 9); if (x > 0) x = s.exhaust[0]; return moved(q, (a, b, c) => [x - .030 + a, y + b, z + c]); }));
 }
 /** Muestra suelta de una pieza de mecánica, centrada y de radio 1. */

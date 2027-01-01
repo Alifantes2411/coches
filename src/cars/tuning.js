@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { pack } from './paint.js';
 import { PART } from './damage.js';
-import { fitTips, fitWing, pipesOf } from './piezas.js';
+import { anchoCola, fitTips, fitWing, pipesOf } from './piezas.js';
 import { masPiezas } from './tuning-mas.js';
 import { borde, remata } from './embellece.js';
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, STEP = .011;
@@ -116,7 +116,7 @@ const MAKE = {
     difusor(M, add) {
       rearSkirt(M, add, .47); const s = M.T.spec, y = M.yR, x = M.rear.at(.2, y + .02) + .012, S = new Soup(), n = 10; const lo = .150 + M.dy, at = u => [x + .50 * u, y + .028 - (y + .028 - lo) * u ** .8];
       for (let i = 0; i < n; i++) { const [xa, ya] = at(i / n), [xb, yb] = at((i + 1) / n); S.quad([xa, ya, -.48], [xb, yb, -.48], [xb, yb, .48], [xa, ya, .48], [-.6, -.8, 0]); } S.quad([x, y + .028, -.48], [x, y + .028, .48], [x + .03, y + .055, .48], [x + .03, y + .055, -.48], [-1, .2, 0]); add(S, 'dark', PART.rear);
-      const F = new Soup(), pipes = pipesOf(s, M.tips); for (const z of [-.47, -.31, -.155, 0, .155, .31, .47]) { if (pipes.some(e => Math.abs(e - z) < .055)) continue; plate(F, [[-.014, y + .030], [-.026, y - .040], [.02, y - .058], [.36, lo - .002], [.42, lo + .015], [.20, y - .02]], (a, b, k) => [x + a, b, z + (k - .5) * .007]); } add(F, 'kit', PART.rear); },
+      const F = new Soup(), pipes = pipesOf(s, M.tips); for (const z of [-.47, -.31, -.155, 0, .155, .31, .47]) { if (pipes.some(e => Math.abs(e - z) < .055 + anchoCola(M))) continue; plate(F, [[-.014, y + .030], [-.026, y - .040], [.02, y - .058], [.36, lo - .002], [.42, lo + .015], [.20, y - .02]], (a, b, k) => [x + a, b, z + (k - .5) * .007]); } add(F, 'kit', PART.rear); },
   },
   spoiler: {
     labio(M, add) { const S = new Soup(), P = roof(M); sweep(S, P, t => { const k = 1 - .55 * smooth(.72, 1, t); return [[-.075, .003], [-.02, .013], [.045 * k, .015], [.092 * k, .030 * k], [.098 * k, .024 * k], [.060 * k, .000], [.0, -.012], [-.05, -.008]]; }); add(S.mirror(), 'kit', 0); },
@@ -190,8 +190,8 @@ function lamps(M, add, Z, r, y0) { const S = new Soup(), R = new Soup(), G = new
     ring(S, x - .055, r * .55, x - .02, r * .9); ring(S, x - .02, r * .9, x + .030, r); disc3(S, [x - .055, y, z], r * .55, -1); ring(R, x + .030, r, x + .036, r * .93); ring(R, x + .036, r * .93, x + .026, r * .90); disc3(G, [x + .024, y, z], r * .91, 1, .12); rod(S, [x - .02, y - r * .8, z], [x - .07, y - r - .045, z], .012); }
   add(S.mirror(), 'negro', PART.front); add(R.mirror(), 'metal', PART.front); add(G.mirror(), 'luz', PART.front); }
 function rearSkirt(M, add, from) { // si el tubo sale a la altura del faldón, se le deja un hueco
-  const s = M.T.spec, y = M.yR + .012, pipes = pipesOf(s, M.tips), P = bumper(M, -1, y), gap = !s.ev && s.exhaust[1] > y - .062; for (const side of [1, -1]) { const S = new Soup(), A = P.filter(q => q.p[2] >= from - .01), n = A.length - 1; if (n < 3) return; const clear = q => !gap || pipes.every(e => Math.abs(e - q.p[2] * side) > .062), runs = [[]]; A.forEach((q, i) => { if (clear(q)) runs.at(-1).push(i); else if (runs.at(-1).length) runs.push([]); });
-    for (const R of runs) if (R.length > 3) sweep(S, R.map(i => A[i]), (_, k) => { const i = R[k], t = i / n, z = A[i].p[2] * side, w = (.35 + .65 * smooth(1, .75, t)) * (from ? smooth(-.2, .12, t) : 1), h = Math.min(1, ...pipes.map(e => smooth(.040, .075, Math.abs(e - z)))), d = A[i].p[0] < M.back + .4 ? .012 + (.044 - .012) * h : .044; return [[-.05, .030], [.002, .030], [.014 * w, .016], [.026 * w, -.4 * d], [.028 * w, -.8 * d], [.020 * w, -d], [-.06, -d - .002]]; });
+  const s = M.T.spec, y = M.yR + .012, pipes = pipesOf(s, M.tips), P = bumper(M, -1, y), gap = !s.ev && s.exhaust[1] > y - .062; for (const side of [1, -1]) { const S = new Soup(), A = P.filter(q => q.p[2] >= from - .01), n = A.length - 1; if (n < 3) return; const clear = q => !gap || pipes.every(e => Math.abs(e - q.p[2] * side) > .062 + anchoCola(M)), runs = [[]]; A.forEach((q, i) => { if (clear(q)) runs.at(-1).push(i); else if (runs.at(-1).length) runs.push([]); });
+    for (const R of runs) if (R.length > 3) sweep(S, R.map(i => A[i]), (_, k) => { const i = R[k], t = i / n, z = A[i].p[2] * side, w = (.35 + .65 * smooth(1, .75, t)) * (from ? smooth(-.2, .12, t) : 1), h = Math.min(1, ...pipes.map(e => smooth(.040 + anchoCola(M), .075 + anchoCola(M), Math.abs(e - z)))), d = A[i].p[0] < M.back + .4 ? .012 + (.044 - .012) * h : .044; return [[-.05, .030], [.002, .030], [.014 * w, .016], [.026 * w, -.4 * d], [.028 * w, -.8 * d], [.020 * w, -d], [-.06, -d - .002]]; });
     if (side < 0) { const G = new Soup(); S.mirror(); G.p = S.p.slice(S.p.length / 2); G.n = S.n.slice(S.n.length / 2); add(G, 'kit', PART.rear); } else add(S, 'kit', PART.rear); } }
 const roof = M => { const n = 26, E = M.edge, L = E.at(-1)[2]; return Array.from({ length: n + 1 }, (_, i) => { const z = L * i / n, k = z / .02, j = Math.min(E.length - 2, Math.floor(k)), t = k - j, p = [0, 1].map(q => E[j][q] + (E[j + 1][q] - E[j][q]) * t), dx = (E[j + 1][0] - E[j][0]) / .02 * smooth(0, .1, z), l = Math.hypot(1, dx); return { p: [p[0], p[1], z], o: [-1 / l, 0, dx / l], u: [0, 1, 0] }; }); };
 const hoodSpan = M => { const c = M.T.P.hoodX[0], h = M.T.P.hood[3]; let f = c + .3; while (f < (M.T.spec.big ? M.nose - .06 : 1.75)) { const y = M.top.at(f, .2); if (y === null || y < h + .03) break; f += .01; } return [c, f]; };
@@ -213,6 +213,12 @@ const FIN = { negro: { color: '#0d0e10', rough: .40 }, color: { paint: 1 }, carb
 export const PARTS3D = ['front', 'skirts', 'rear', 'spoiler', 'hood', 'roof', 'lights', 'arches'];
 /** Cola de escape `id` a la medida de un modelo, en el sitio del tubo de serie. */
 export const tipsOf = (T, id) => id && id !== 'serie' && !T.spec.ev ? (T.tipGeo ||= {})[id] ||= fitTips(T.measure ||= measure(T), id) : null;
+/** Cuánto hay que sacar hacia atrás la cola `id` para que la trasera `rear` no tape ninguno de sus tubos, en metros. */
+export function sacaCola(T, rear, id) {
+  const g = tipsOf(T, id), hace = MAKE.rear[rear]; if (!g || !hace) return 0; const C = T.saca ||= {}, k = rear + '|' + id; if (C[k] !== undefined) return C[k]; const M = T.measure, antes = M.tips, Z = pipesOf(T.spec, id), P = g.attributes.position.array; let x0 = 9, a = 9, b = -9; /* la punta del tubo que menos asoma */ const fin = Math.max(...Z.map(z => { let x = 9; for (let i = 0; i < P.length; i += 3) if (Math.abs(P[i + 2] - z) < (id === 'bote' ? .2 : .045)) x = Math.min(x, P[i]); return x; })); for (let i = 0; i < P.length; i += 3) { a = Math.min(a, P[i + 1]); b = Math.max(b, P[i + 1]); } const y = (a + b) / 2, r = (b - a) / 2 * .92;
+  M.tips = id; M.union = M.topes = null; hace(M, s => { const g = s.geo(), A = g.attributes.position.array, I = g.index?.array, n = I ? I.length : A.length / 3; for (let t = 0; t < n; t += 3) { const [a, b, c] = [0, 1, 2].map(k => (I ? I[t + k] : t + k) * 3); if (Math.min(A[a], A[b], A[c]) > fin + .012) continue; const y0 = Math.min(A[a + 1], A[b + 1], A[c + 1]), y1 = Math.max(A[a + 1], A[b + 1], A[c + 1]), z0 = Math.min(A[a + 2], A[b + 2], A[c + 2]), z1 = Math.max(A[a + 2], A[b + 2], A[c + 2]); if (y0 > y + r || y1 < y - r || !Z.some(z => z0 < z + r && z1 > z - r)) continue;
+    const m = Math.min(40, Math.max(1, Math.ceil(Math.max(y1 - y0, z1 - z0) / .008))); for (let i = 0; i <= m; i++) for (let j = 0; j <= m - i; j++) { const u = i / m, v = j / m, w = 1 - u - v, p = k => A[a + k] * w + A[b + k] * u + A[c + k] * v; if (Z.some(z => Math.hypot(p(2) - z, p(1) - y) < r)) x0 = Math.min(x0, p(0)); } } }); M.tips = antes; return C[k] = Math.min(.18, Math.max(0, fin + .012 - x0));
+}
 /** Por dónde van los tubos del neón: pegados por debajo al borde de la chapa (o de la pieza que lleve) delante, a la derecha, detrás y a la izquierda. Puntos [x, y, z]. */
 export function neonPath(T, L) {
   const key = ['front', 'skirts', 'rear'].map(k => L[k] === 'serie' ? 0 : 1).join(''), C = T.neon ||= {}; if (C[key]) return C[key]; const M = T.measure ||= measure(T), W = T.spec.halfWidth, thin = P => P.filter((_, i) => i % 3 === 0 || i === P.length - 1);
