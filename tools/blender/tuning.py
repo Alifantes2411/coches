@@ -2,7 +2,7 @@
 #   blender -b --factory-startup --python tools/blender/tuning.py -- salida.json [pieza,…]
 # También se puede ejecutar dentro de un Blender abierto: solo toca su propia escena.
 # Alerones: X, a lo ancho; Y, hacia atrás; Z, hacia arriba desde la chapa; en metros, con media envergadura de MEDIA. Tiras (faldones, labios y embellecedores): X, a lo largo; -Y, hacia fuera; Z, hacia arriba. Los embellecedores se dibujan estirados: X empieza en el faldón y da la vuelta a la rueda, y Z se aleja de ella.
-import bpy, sys, json, math
+import bpy, os, sys, json, math
 from mathutils import Matrix, Vector
 PI, MEDIA, LARGO, BORDE, HONDO, PASO, FRENTE, ALTO, BAJO = math.pi, .68, 1.75, .58, .115, 1.50, 1.10, .150, .100   # media envergadura, largo de un faldón, medio borde de techo, lo que baja un faldón hondo, largo de un embellecedor, y medio largo, subida y bajada de un paragolpes
 ESCENA = 'Tuning'
@@ -69,12 +69,23 @@ def tramos(me, paso=.12):
     for i in range(1, n): bmesh.ops.bisect_plane(q, geom=[*q.verts, *q.edges, *q.faces], dist=1e-5, plane_co=(a + (b - a) * i / n, 0, 0), plane_no=(1, 0, 0))
     q.to_mesh(me); q.free()
 
+def cuadros(me, paso):
+    """Corta a lo largo y a lo ancho las caras grandes, para que luego sigan la curva de la chapa."""
+    import bmesh
+    q = bmesh.new(); q.from_mesh(me)
+    for e in (0, 1):
+        X = [v.co[e] for v in q.verts]; a, n = min(X), math.ceil((max(X) - min(X)) / paso)
+        for i in range(1, n):
+            c = a + paso * i; F = [f for f in q.faces if min(v.co[e] for v in f.verts) < c - 1e-4 and max(v.co[e] for v in f.verts) > c + 1e-4]
+            if F: bmesh.ops.bisect_plane(q, geom=[*{v for f in F for v in f.verts}, *{k for f in F for k in f.edges}, *F], dist=1e-5, plane_co=(c if e == 0 else 0, c if e else 0, 0), plane_no=(1 - e, e, 0))
+    q.to_mesh(me); q.free()
+
 def hacia_fuera(me):
     import bmesh
     b = bmesh.new(); b.from_mesh(me); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(me); b.free()
 
 
-COLORES = {'kit': ((.80, .52, .02, 1), .30, .0), 'metal': ((.55, .57, .60, 1), .28, 1.), 'dark': ((.004, .004, .005, 1), .85, .0), 'negro': ((.03, .03, .035, 1), .55, 0.)}
+COLORES = {'kit': ((.80, .52, .02, 1), .30, .0), 'metal': ((.55, .57, .60, 1), .28, 1.), 'dark': ((.004, .004, .005, 1), .85, .0), 'negro': ((.03, .03, .035, 1), .55, 0.), 'luz': ((.95, .95, .85, 1), .15, 0.), 'plata': ((.60, .62, .65, 1), .27, .62), 'plomo': ((.25, .27, .29, 1), .3, .7), 'cromo': ((.82, .84, .86, 1), .16, .85), 'blanco': ((.85, .86, .86, 1), .32, 0.), 'acero': ((.5, .52, .55, 1), .32, .9)}
 def acabado(n):
     m = bpy.data.materials.get('Tuning ' + n)
     if m: return m
@@ -431,6 +442,10 @@ def haz(solo=None):
     for f in LABIOS: L.append((f, Pieza(esc, 'strip', f.__name__, via='techo', largo=BORDE)) if not solo or f.__name__ in solo else None)
     for f in MOLDURAS: L.append((f, Pieza(esc, 'strip', f.__name__, via='paso', largo=PASO)) if not solo or f.__name__ in solo else None)
     for f in FRENTES: L.append((f, Pieza(esc, 'strip', f.__name__, via='frente', largo=FRENTE, alto=ALTO, hondo=BAJO, **BOCAS.get(f, {}))) if not solo or f.__name__ in solo else None)
+    if os.path.dirname(os.path.abspath(__file__)) not in sys.path: sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import tuning_chapa as T   # aletas, capós, techos y llantas de la 1.22.3
+    for tipo, D in (('capo', T.CAPOS), ('techo', T.TECHOS), ('strip', {f: dict(via='paso', largo=PASO, ancha=1) for f in T.ALETAS}), ('llanta', T.LLANTAS)):
+        for f, d in D.items(): L.append((f, Pieza(esc, tipo, f.__name__, **d)) if not solo or f.__name__ in solo else None)
     L = [q for q in L if q]
     for i, (f, p) in enumerate(L): f(p); p.raiz.location = ((i % 5) * 2.1, (i // 5) * 1.1, 0) if p.tipo == 'wing' else ((i % 5) * 2.1 - .8, (i // 5) * 1.1, .15)
     esc.view_layers[0].update(); return esc, [p for _, p in L]
@@ -440,7 +455,8 @@ def saca(P):
     """Triángulos de cada pieza con la normal de cada esquina, en los ejes del juego: alerones, x adelante, y arriba, z a la derecha, con media envergadura 1; tiras, x a lo largo, y arriba, z hacia fuera, en metros."""
     out = {}
     for p in P:
-        G, ala_ = {}, p.tipo == 'wing'; k = 1 / MEDIA if ala_ else 1; eje = (lambda v: (-v[1], v[2], -v[0])) if ala_ else (lambda v: (v[0], v[2], -v[1]))
+        if p.tipo in ('capo', 'techo') and not p.datos.get('recta'): [cuadros(o.data, .045) for o in p.mallas]
+        G, ala_ = {}, p.tipo == 'wing'; k = 1 / MEDIA if ala_ else 1; eje = (lambda v: (-v[1], v[2], -v[0])) if ala_ else (lambda v: tuple(v)) if p.tipo == 'llanta' else (lambda v: (v[0], v[2], -v[1]))
         for o in p.mallas:
             me = o.data; me.calc_loop_triangles(); N = me.corner_normals; g = G.setdefault(o['mat'], {'p': [], 'n': []})
             for t in me.loop_triangles:

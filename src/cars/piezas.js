@@ -9,7 +9,7 @@ const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 async function abre() {
   const tag = document.getElementById('coche-piezas'); if (!tag) throw new Error('faltan las piezas'); const b = atob(tag.textContent.trim()), src = Uint8Array.from(b, c => c.charCodeAt(0)); tag.remove();
   const [buf] = await Promise.all([new Response(new Blob([src]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(), MeshoptDecoder.ready]), n = new Uint32Array(buf, 0, 1)[0], { bufs } = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), fin = 4 + n + (-n & 3) + bufs.reduce((m, [o, l]) => Math.max(m, o + l + (-l & 3)), 0);
-  return { ...read(buf), ...(buf.byteLength > fin && read(buf.slice(fin))) };
+  const A = read(buf), B = buf.byteLength > fin ? read(buf.slice(fin)) : {}; return { ...A, ...B, rims: { ...A.rims, ...B.rims } };
 }
 let P = null, wait; export const loadPieces = () => wait ||= abre().then(T => { P = T; });
 /** Copia que comparte todo con la original menos la posición. */
@@ -53,6 +53,17 @@ export function fitTira(M, add, id, camino, baja = 0, afina = 0) { // `afina`: m
     const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(p, 3)); G.setAttribute('normal', new THREE.BufferAttribute(v, 3)); return G; } }, m, 0);
 }
 
+/** Capó o techo modelado en Blender: sigue la curva de la chapa entre `a` y `b` (metros a lo largo del coche). Con `libre`, lo que pasa de esa altura va recto, por encima de lo más alto que tiene debajo, y las patas se estiran hasta la chapa. */
+export function fitTapa(M, add, id, a, b, part = 0) {
+  const q = P?.tapas?.[id]; if (!q) return; const hay = b - a, s = Math.min(1, hay / q.largo); if (s < .66) { M.mal = part ? 'capó' : 'techo'; return; } const x0 = a + (hay - q.largo * s) * q.sitio, kz = Math.min(1, M.T.spec.halfWidth / .86), E = .012;
+  const cruda = (x, z) => { for (let w = Math.min(z, .8); w >= 0; w -= .02) { const y = M.top.at(x, w); if (y !== null) return y; } return null; }, C = new Map(), f = (x, z) => { z = Math.abs(z); const k = Math.round(x * 500) * 4096 + Math.round(z * 500); let v = C.get(k); if (v === undefined) { const c = cruda(x, z) ?? M.top.at(clamp(x, M.roof[0], M.roof[1]), 0) ?? 1, t = (x1, z1) => { const y = cruda(x1, Math.abs(z1)); return y === null || Math.abs(y - c) > .03 ? c : y; }; C.set(k, v = (c * 2 + t(x + E, z) + t(x - E, z) + t(x, z + E) + t(x, z - E)) / 6); } return v; };
+  let alto = 0; if (q.libre) for (const g of Object.values(q.mallas)) { const A = g.attributes.position; for (let i = 0; i < A.count; i++) if (A.getY(i) < .01) alto = Math.max(alto, f(x0 + A.getX(i) * s, A.getZ(i) * kz)); }
+  for (const [m, g] of Object.entries(q.mallas)) add({ geo: () => {
+    const A = g.attributes.position.array, N = g.attributes.normal.array, I = g.index?.array, c = I ? I.length : A.length / 3, D = q.espejo ? 2 : 1, p = new Float32Array(c * 3 * D), v = new Float32Array(c * 3 * D), nv = A.length / 3, V = new Float32Array(nv * 6);
+    for (let i = 0; i < nv; i++) { const x = x0 + A[i * 3] * s, y = A[i * 3 + 1], z = A[i * 3 + 2] * kz, t = q.libre ? clamp((y - .01) / (q.libre - .01), 0, 1) : 0, w = f(x, z), k = 1 - t, dx = (f(x + .016, z) - f(x - .016, z)) / .032 * k, dz = (f(x, z + .016) - f(x, z - .016)) / .032 * k, ny = N[i * 3 + 1], nx = N[i * 3] / s - dx * ny, nz = N[i * 3 + 2] / kz - dz * ny, l = Math.hypot(nx, ny, nz) || 1; V.set([x, y + w * k + alto * t, z, nx / l, ny / l, nz / l], i * 6); }
+    for (let i = 0; i < c; i++) for (let d = 0; d < D; d++) { const j = i % 3, to = (i - j + (d && j ? 3 - j : j) + c * d) * 3, e = (I ? I[i] : i) * 6, r = d ? -1 : 1; p[to] = V[e]; p[to + 1] = V[e + 1]; p[to + 2] = V[e + 2] * r; v[to] = V[e + 3]; v[to + 1] = V[e + 4]; v[to + 2] = V[e + 5] * r; }
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(p, 3)); G.setAttribute('normal', new THREE.BufferAttribute(v, 3)); return G; } }, m, part);
+}
 /** Mallas de una tira de Blender; las de los pasos de rueda las coloca src/cars/embellece.js. */
 export const tiraDe = id => P?.tiras?.[id];
 /** Dónde sale cada tubo, de lado a lado, con la cola de escape elegida o con la de serie. */

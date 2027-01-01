@@ -142,7 +142,7 @@ export const TOPICS = {
     ['meta', 'El límite', 'Las piezas de motor suben los caballos. Si pasas del límite de tu categoría, el coche no puede puntuar.'],
     ['copa', 'Las piezas mejores', 'Se abren al acabar torneos oficiales de tu categoría, quedes como quedes. Las últimas, al subir.']], 'Con la potencia al límite se sigue ganando tiempo con frenos, suspensión, neumáticos y menos peso.'],
   'c-tuning': ['El taller de tuning', 'Para dejar el coche a tu gusto. Casi todo es solo aspecto.', [
-    ['pincel', 'Los apartados', 'Pintar, Vinilos y dorsal, Piezas, Ruedas, y Luces y cristales. Se cambia con L1 y R1, o con Q y E.'],
+    ['pincel', 'Los apartados', 'Pintar, Vinilos y dorsal, Piezas, Ruedas, y Luces y cristales. Se cambia con L1 y R1, o con Q y E. Las aletas de encima de las ruedas están en Piezas.'],
     ['volante', 'Lo que sí se nota', 'Alerones, delanteras, traseras, faldones, capós, techo, aletas y llantas cambian un poco el agarre, el peso o la velocidad punta. Faros extra, colas de escape y fibra de carbono, casi nada. Te lo dice antes de pagar.'],
     ['lupa', 'Lo que no encaja', 'Cada pieza se hace a la medida del coche. Si una no vale para el tuyo, lo dice. Las colas de escape valen para todos menos los eléctricos.'],
     ['estrella', 'Llamar la atención', 'Un coche vistoso da más fama en los actos con aficionados.'],

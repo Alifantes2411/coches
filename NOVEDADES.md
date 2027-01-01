@@ -2,6 +2,8 @@
 
 ## 1.22.3
 
+Al empezar una partida eliges entre tres escuderías, una página nueva reúne todos tus objetivos, y hay 23 piezas de tuning hechas en Blender y diez canciones con voz. Tus partidas de antes se abren igual.
+
 **Contratos y objetivos**
 - **Al empezar una partida eliges entre tres escuderías:** una modesta, una mediana y una ambiciosa. Ves lo que paga cada una y lo que te pide. También puedes correr por libre.
 - **Tres objetivos por temporada**, en vez de uno: de tu clasificación, del equipo y de los torneos. Cada uno que cumplas paga un tercio de la prima.
@@ -10,6 +12,17 @@
 - **Previsión según tu coche:** dónde es normal que acabes el próximo torneo y la general.
 - **Previsión de dinero** hasta fin de año: sueldos, marcas, premios y gastos fijos.
 - Si tienes un contrato de antes, acabas el año con tu objetivo y toda su prima. Los tres llegan la temporada siguiente.
+
+**Tuning**
+
+Son 23 piezas nuevas, todas modeladas en Blender.
+
+- **Seis ensanches para encima de las ruedas:** con alerín, con branquias, de tres hojas, con persiana, montado con tornillos y cajón de los ochenta. Siguen la chapa de cada coche, se estrechan donde el capó o los faros quedan cerca y se unen con los faldones, la delantera y la trasera.
+- **Seis capós nuevos:** doble lomo abierto detrás, toma de dos fosas, malla de rombos, de resistencia con guías de aire, escalones en flecha y trompetas de admisión a la vista.
+- **Cinco piezas de techo nuevas:** cinco quillas, toma ancha con lamas, cuatro focos de rally, baca de aventura y tabla de surf.
+- **Seis llantas nuevas:** acero con agujeros, cinco radios hendidos, tres aspas, hélice de siete radios, panal y diez palas.
+- Las rejillas de capó de serie ya no atraviesan el capó del taller: se quitan donde la pieza las tapa y vuelven con el de serie.
+- Los rivales también llevan las piezas nuevas. Ninguna corre más ni sale más barata que las que ya había.
 
 **Música**
 - **Diez canciones nuevas con voz**, en una lista que se llama «Fiesta»: latino, ska, reggae, disco y house. Se elige en Opciones → Sonido → Lista de canciones, y también suenan en «Todas». Ya son treinta y cinco.

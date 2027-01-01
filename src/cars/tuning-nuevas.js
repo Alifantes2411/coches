@@ -1,5 +1,5 @@
 // Piezas del taller de tuning de la 1.22: más alerones, faldones, delanteras, traseras, capós, techos, faros y aletas. Los alerones y los faldones están modelados en Blender; las demás se generan a la medida de cada coche con las herramientas de tuning.js, tuning-mas.js y tuning-bajas.js.
-import { anchoCola, fitAla, fitTira } from './piezas.js';
+import { anchoCola, fitAla, fitTapa, fitTira } from './piezas.js';
 import { fitPaso } from './embellece.js';
 const PI = Math.PI, lerp = (a, b, t) => a + (b - a) * t;
 /** `H`: las herramientas de los otros tres archivos. Devuelve las piezas por hueco, como MAKE. El principio del nombre importa: src/cars/encaja.js mide igual todas las que empiezan por «labio», «bajo», «difusor»… */
@@ -92,6 +92,7 @@ export function nuevasPiezas(H) {
     bultos(M, add) { // dos lomos largos, uno a cada lado
       const q = room(M), S = new Soup(); patch(S, M, q.at(.05), q.at(.95), .08, .40, (x, z, u) => .034 * smooth(.120, .020, Math.abs(z - lerp(.255, .215, u))) * smooth(0, .22, u) * smooth(0, .34, 1 - u) - .004 * smooth(.108, .130, Math.abs(z - lerp(.255, .215, u))) - .0004, 54, 44); add(S.mirror(), 'paint', C); },
   };
+  for (const id of ['hcobra', 'hfosas', 'hmalla', 'hresistencia', 'htrompetas', 'hflechas']) hood[id] = (M, add) => { const q = room(M); fitTapa(M, add, id, q.c + .045, q.f - .035, C); }; // modelados en Blender
   // ---------- techo, faros y aletas ----------
   const techo = {
     visera(M, add) { // visera sobre el parabrisas
@@ -101,6 +102,7 @@ export function nuevasPiezas(H) {
     nervios(M, add) { // cuatro nervios a lo largo
       const S = new Soup(), a = M.roof[0] + .05, b = M.roof[1] - .05; for (const zc of [.13, .33]) patch(S, M, a, b, zc - .030, zc + .030, (x, z, u) => .014 * smooth(.024, .008, Math.abs(z - zc)) * smooth(0, .10, u) * smooth(0, .10, 1 - u) - .002 * smooth(.020, .030, Math.abs(z - zc)) - .0004, 40, 14); add(S.mirror(), 'kit', 0); },
   };
+  for (const id of ['tbaca', 'ttabla', 'tfocos', 'tquillas', 'tconducto']) techo[id] = (M, add) => fitTapa(M, add, id, M.roof[0] + .04, M.roof[1] - .035); // modelados en Blender
   const lights = {
     ocho(M, add) { lamps(M, add, [.062, .186, .310, .434], .056, null); }, dobles(M, add) { lamps(M, add, [.36, .485], .050, M.yF + .09); },
     barra(M, add) { // barra de luces delante de la parrilla
@@ -109,7 +111,7 @@ export function nuevasPiezas(H) {
   const arches = {
     finas(M, add) { make.arches.anchas(M, add, 1, (k, e, out) => [[Math.max(-.05, out(.046 * k)) - .004, .046 * k], [Math.max(-.05, out(.040 * k)) + .003, .040 * k], [.013 * e, .028 * k], [.021 * e, .012], [.021 * e, .001], [.014 * e, -.004], [-.09, -.003]]); },
     bloque(M, add) { make.arches.anchas(M, add, 1.55, (k, e, out) => [[Math.max(-.06, Math.min(-.002, out(.098 * k))) - .004, .098 * k], [Math.max(-.05, out(.092 * k)) + .003, .092 * k], [.052 * e, .084 * k], [.060 * e, .074 * k], [.062 * e, .001], [.052 * e, -.004], [-.09, -.003]]); },
-    ...Object.fromEntries(['mfina', 'mnegra', 'mdoble', 'mmetal', 'mlamas', 'mpernos'].map(id => [id, (M, add) => fitPaso(M, add, id)])), // embellecedores, modelados en Blender
+    ...Object.fromEntries(['mfina', 'mnegra', 'mdoble', 'mmetal', 'mlamas', 'mpernos', 'acaja', 'acapas', 'aremaches', 'apersiana', 'abranquias', 'aalerin'].map(id => [id, (M, add) => fitPaso(M, add, id)])), // embellecedores, modelados en Blender
   };
   return { front, skirts, rear, spoiler, hood, roof: techo, lights, arches };
 }
