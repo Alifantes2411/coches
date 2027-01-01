@@ -1,4 +1,5 @@
 // Cómo va vestido un piloto: hombre o mujer, pelo, casco y su dibujo, mono y colores. Datos sueltos, sin gráficos; la figura la hace piloto.js.
+import { colores, deClave } from './escudos.js';
 import { bajoCasco, caraAlAzar, cleanCara, conEdad, dados, pone, rasgosDe } from './rasgos.js';
 /** Equipación de cada país: mono, segundo color y detalle. */
 export const KIT = {
@@ -39,10 +40,15 @@ export const womanName = first => WOMEN.has(first);
 const PANTS = ['#23272d', '#1b2430', '#2b3a55', '#6d6253', '#3a3d40', '#111214'], SHOES = ['#e6e6e3', '#17181b', '#6b4a30', '#8d1b1b', '#2a4f86'];
 /** Lo que un rival lleva fuera del coche y su cara, que salen de su número, su país y su edad: siempre los mismos. */
 function calle(p, sex, [a, b, c]) { const r = dados(p.i * 7919 + 13), one = K => K[Math.floor(r() * K.length)], cara = caraAlAzar({ nat: p.n, sex, edad: 22, r: dados(p.i * 104729 + 7) }); return { cara: conEdad(cara, p.a || 26, sex), ropa: one(['mono', 'mono', 'mono', 'atado', 'polo', 'polo', 'camiseta', 'sudadera', 'cazadora', 'cazadora', 'cuero', 'chaleco', 'jersey']), dibujo: one(GARB.dibujo)[0], pantalon: one(['largo', 'vaquero', 'vaquero', 'ajustado', 'cargo', 'chandal']), calzado: one(['zapatillas', 'zapatillas', 'botines']), acabado: one(['brillo', 'brillo', 'mate', 'metal']), casco: r() < .18 ? 'mano' : 'no', r1: one([a, a, b, '#23272d', '#e9ebec', c]), r2: one([b, c, a]), p1: one(PANTS), z1: one(SHOES) }; }
-/** Equipación de un rival: siempre la misma para cada uno, con los colores de su país repartidos a su manera. `p`: {i, n, f}. */
+const DEL_EQUIPO = new Set(['mono', 'atado', 'polo', 'sudadera', 'cazadora', 'chaleco']), suya = l => { const d = Array.isArray(l) ? l : deClave(l); return { ...colores(d), suit: GARB.suit[(d[0] * 5 + d[3] * 3 + d[2]) % GARB.suit.length][0] }; };
+/** La misma equipación con el uniforme de una escudería (`l`: su logotipo o la clave que lleva el piloto en su ficha): el mono, que es igual para los cinco, y la ropa de trabajo. El casco, los guantes y lo que se pone en casa siguen siendo suyos. */
+export function uniforme(q, l) { const e = suya(l), o = { ...q, suit: e.suit, c1: e.fondo, c2: e.segundo, c3: e.detalle }; if (DEL_EQUIPO.has(q.ropa)) { o.r1 = e.fondo; o.r2 = e.detalle; } return o; }
+/** Las telas de la cuadrilla de boxes de una escudería: mono, letras y franjas, y adornos. */
+export const telasDe = l => { const e = suya(l); return [e.fondo, e.tinta, e.detalle]; };
+/** Equipación de un rival: siempre la misma para cada uno, con los colores de su país repartidos a su manera y, si tiene escudería, con su uniforme. `p`: {i, n, f, y}. */
 export function garbFor(p) {
-  let s = (p.i * 2654435761 + 97) >>> 0; const r = n => { s = Math.imul(s ^ s >>> 15, 2246822519) + 0x9e3779b9 >>> 0; return (s >>> 8) % n; }, [a, b, c] = kitOf(p.n), id = K => K[r(K.length)][0], sex = womanName(p.f) ? 'm' : 'h', K = [[a, b, c], [a, c, b], [b, a, c]][r(3)], H = [[b, a, c], [a, b, c], [c, a, b]][r(3)];
-  return garbOf(p.n, { sex, hair: sex === 'm' ? id(GARB.hair) : r(9) ? 'corto' : 'coleta', helmet: ['integral', 'integral', 'aero', 'aero', 'clasico', 'jet', 'oval', 'cross'][r(8)], art: id(GARB.art), suit: id(GARB.suit), hc: HAIRS[r(5)][1], visor: VISORS[r(6)][1], c1: K[0], c2: K[1], c3: K[2], h1: H[0], h2: H[1], h3: H[2], ...calle(p, sex, [a, b, c]) });
+  let s = (p.i * 2654435761 + 97) >>> 0; const r = n => { s = Math.imul(s ^ s >>> 15, 2246822519) + 0x9e3779b9 >>> 0; return (s >>> 8) % n; }, [a, b, c] = kitOf(p.n), id = K => K[r(K.length)][0], viste = q => p.y?.[3] >= 0 ? uniforme(q, p.y[3]) : q, sex = womanName(p.f) ? 'm' : 'h', K = [[a, b, c], [a, c, b], [b, a, c]][r(3)], H = [[b, a, c], [a, b, c], [c, a, b]][r(3)];
+  return viste(garbOf(p.n, { sex, hair: sex === 'm' ? id(GARB.hair) : r(9) ? 'corto' : 'coleta', helmet: ['integral', 'integral', 'aero', 'aero', 'clasico', 'jet', 'oval', 'cross'][r(8)], art: id(GARB.art), suit: id(GARB.suit), hc: HAIRS[r(5)][1], visor: VISORS[r(6)][1], c1: K[0], c2: K[1], c3: K[2], h1: H[0], h2: H[1], h3: H[2], ...calle(p, sex, [a, b, c]) }));
 }
 /** Alguien del personal, tuyo o de un rival. `m`: {f, l, n: país, age}. La cara sale de su nombre, así que es siempre la misma, también si cambia de equipo. */
 const letras = m => { let h = 2166136261; for (const c of `${m.f} ${m.l} ${m.n}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };

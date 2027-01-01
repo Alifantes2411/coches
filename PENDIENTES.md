@@ -86,8 +86,12 @@ Estado: ⬜ por hacer · 🔧 en marcha · 🧪 programado y probado, sale en la
 | C-15 | Tuning: 54 piezas nuevas, con alerones, faldones y embellecedores de rueda hechos en Blender, también para los rivales | complejo | ✅ 1.22.0 |
 | C-16 | Volante y pedales por USB, con ajuste guiado | complejo | ✅ 1.22.1 |
 | C-17 | Delanteras y traseras que se amoldan hasta la rueda, y cinco nuevas de cada hechas en Blender | complejo | ✅ 1.22.1 |
-| C-13 | Dientes y boca que se abre al hablar o reír | complejo | ⬜ |
-| C-14 | Costuras y franjas de la ropa con el borde limpio de cerca (los cuellos ya están) | medio | ⬜ |
+| C-13 | Dientes y boca que se abre al hablar o reír, con las fotos del teléfono y la prensa y la gente de la sede moviendo los labios | complejo | ✅ 1.22.2 |
+| C-14 | Costuras y franjas de la ropa con el borde limpio de cerca, en monos y ropa de calle | medio | ✅ 1.22.2 |
+| C-18 | Pelo rizado corto y afros con rizos de verdad | medio | ✅ 1.22.2 |
+| C-19 | Mono y mecánicos con los colores de la escudería, también los rivales | medio | ✅ 1.22.2 |
+| C-20 | Equilibrio de la carrera larga: premios por nivel, premio por la general, ayuda al subir y tope de fama por categoría | complejo | ✅ 1.22.2 |
+| C-21 | Melena larga rizada con rizos de verdad (ahora son ondas) | medio | ⬜ |
 | 3D-1 | Piloto de 3 coches rehechos en Blender: el doble de polígonos o más, texturas de verdad, puertas, capó y portón que se abren, y deformación según el golpe | modelos 3D | ✅ 1.17.0 |
 | 3D-2 | Los otros 125 coches, en lotes y con registro de errores. Los 128 ocupan 117 MB; el tope eran 400 | modelos 3D | ✅ 1.17.0 |
 | 3D-3 | Meter los coches nuevos y su destrucción en el juego | modelos 3D | ✅ 1.17.0 |

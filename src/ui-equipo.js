@@ -11,7 +11,7 @@ const bar = (v, col, mark) => `<i class="barra${mark === undefined ? '' : ' marc
 /** Las cinco marcas del nivel. */
 export const pips = (l, top = 5) => `<span class="nivel-p" title="Nivel ${l} de 5">${Array.from({ length: top }, (_, i) => `<i class="${i < l ? 'si' : ''}"></i>`).join('')}</span>`;
 const badge = (k, big) => `<span class="puesto-i${big ? ' grande' : ''}">${icon(R[k].icon)}</span>`, /** La foto de alguien del personal: se pide al pintar la ficha y sale en cuanto está revelada. */
-  retrato = (C, m) => { const solo = `pilot:${m.n}-${m.role === 'jefe' ? 'cruzados' : 'jarras'}-${garbCode(garbStaff(m, wornBy(C.pilot), m.role === 'jefe'))}`; queueMicrotask(() => { for (const e of document.querySelectorAll(`#lienzo .retrato-e[data-de="${m.id}"]`)) develop(CON.ui, [[e, { shot: { solo, big: true } }]]); }); return `<span class="retrato-e" data-de="${m.id}">${frame({})}</span>`; }, CON = { ui: null },
+  retrato = (C, m) => { const solo = `pilot:${m.n}-${m.role === 'jefe' ? 'cruzados' : 'jarras'}-${garbCode(garbStaff(m, wornBy(C.pilot, C), m.role === 'jefe'))}`; queueMicrotask(() => { for (const e of document.querySelectorAll(`#lienzo .retrato-e[data-de="${m.id}"]`)) develop(CON.ui, [[e, { shot: { solo, big: true } }]]); }); return `<span class="retrato-e" data-de="${m.id}">${frame({})}</span>`; }, CON = { ui: null },
   face = (C, q, sub) => `<header>${retrato(C, q)}<div><h2>${S.nameOf(q)}</h2><p>${flag(q.n)}${nationName(q.n)}, ${q.age} años. ${sub}</p></div><div class="nv">${pips(q.lv)}<b>${S.LEVELS[q.lv]}</b></div></header>`;
 /** Quién hace ahora ese trabajo: el contratado, la familia o nadie. */
 export const holder = (C, k) => { const m = S.manIn(C, k); return m ? S.nameOf(m) : R[k].family ? CR.TEAM.nameOf(C.team) : ''; };

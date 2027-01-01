@@ -4,8 +4,8 @@ export { ASK };
 /** Lo que da cada cosa antes de aplicar lo que cuesta subir. `race` y `event`: por ganar, por podio, por acabar en la mitad de arriba y por acabar entre los tres últimos; `cls`: cuánto se ve cada categoría; `idle`: lo que se pierde en una semana sin correr. */
 export const FAME = { race: [.55, .3, .05, -.1], event: [2.3, 1.3, .3, -.4], cup: [1.1, .5, 0, 0], cls: { P: .75, T: 1.1, X: 1.75 }, up: 5, down: -6, promo: .9, idle: .12, floor: 15 };
 const hash = (a, b) => { let t = Math.imul(a | 0, 0x9E3779B1) ^ Math.imul((b | 0) + 0x6D2B79F5, 0x85EBCA77); t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 2 ** 32; }, clamp = v => Math.max(0, Math.min(100, v)), one = v => +v.toFixed(1);
-/** Suma o quita fama. Cerca del tope, cada punto cuesta mucho más. Devuelve lo que ha cambiado. */
-export function gain(C, d) { const was = C.fame, room = Math.max(0, 1 - was / 104); C.fame = one(clamp(was + (d > 0 ? d * room ** 1.25 * (1 + perk(C, 'prensa', 'fama')) : d))); return one(C.fame - was); }
+/** Suma o quita fama. Cerca del tope, que depende de la categoría en la que corres, cada punto cuesta mucho más. Devuelve lo que ha cambiado. */
+export function gain(C, d) { const was = C.fame, room = M.hueco(was, C.cat); C.fame = one(clamp(was + (d > 0 ? d * room ** 1.25 * (1 + perk(C, 'prensa', 'fama')) : d))); return one(C.fame - was); }
 const grade = (place, n) => place === 1 ? 0 : place < 4 ? 1 : place <= n / 2 ? 2 : place > n - 3 && n > 6 ? 3 : -1;
 /** Fama por acabar `place` de `n` en una prueba (`race`, `event` o `cup`) de la categoría `cls` y el nivel `lv`. */
 export function earn(C, kind, place, n = 12, cls = C.cat, lv = 1) { const g = grade(place, n), d = g < 0 ? 0 : FAME[kind][g]; return gain(C, d > 0 ? d * FAME.cls[cls] / Math.max(1, lv || 1) ** .4 : d); }
