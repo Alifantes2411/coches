@@ -4,10 +4,11 @@ Juego de carreras en Three.js. El usuario escribe en español: respuestas, texto
 
 ## Normas de Miguel, obligatorias
 
-Están en `NORMAS.md`: léelo antes de tocar nada. En dos líneas:
+Están en `NORMAS.md`: léelo antes de tocar nada. En tres líneas:
 
 1. **Todo lo que se cambie en la conducción o en las carreras lo hacen también los rivales.**
 2. **Todo lo nuevo se prueba a fondo: tiene que funcionar perfectamente y no desequilibrar la conducción ni nada más.**
+3. **Lo que se añada o cambie se actualiza también en el tutorial** (`src/tutorial.js`), con cifras y botones exactos. Lo vigila `tools/tutorial.mjs`.
 
 ## Encontrar las cosas sin gastar
 
@@ -44,7 +45,7 @@ Las líneas del código son muy largas (miles de letras). Leer un archivo entero
 ## Publicar una versión
 
 1. `node tools/version.mjs 1.17.0`: el número sale en la portada del juego, en el programa, en el instalador, en el nombre del archivo, en la etiqueta y en la página de GitHub. **Siempre.**
-2. Su apartado al principio de `NOVEDADES.md`; es el texto de la página de GitHub.
+2. Su apartado al principio de `NOVEDADES.md`; es el texto de la página de GitHub. Cada frase nueva se explica en el tutorial y se apunta en `CONTADO`, en `tools/tutorial.mjs`; si no hay nada que explicar, se dice por qué.
 3. `npm run build`, `npm test` y todas las letras de `e2e`.
 4. Commit «Versión 1.17.0: …» y push. Al cambiar el número de `package.json`, GitHub construye el juego, crea el instalador, lo prueba en Windows y, si pasa, publica en *Releases* el instalador y la versión para navegador.
 5. Al usuario, el enlace de descarga, cuando ya se haya comprobado que está.

@@ -1,4 +1,4 @@
-// Lo que rodea al comienzo del modo carrera: elegir la dificultad y si se podrá cambiar, encender el tutorial, los rótulos del acto de la firma, la explicación de cada panel y su bolita amarilla. Las reglas del tutorial están en tutorial.js y el acto en 3D, en firma.js.
+// Lo que rodea al comienzo del modo carrera: elegir la dificultad y si se podrá cambiar, encender el tutorial, los rótulos del acto de la firma, la explicación de cada panel, su bolita amarilla y la página para releerlo todo. Las reglas del tutorial están en tutorial.js y el acto en 3D, en firma.js.
 import * as TUTO from './tutorial.js';
 import { LEVELS } from './race.js';
 import { nationName } from './drivers.js';
@@ -28,9 +28,19 @@ export function tutor(ui) {
 }
 /** Explica algo que no es un panel, como el teléfono, justo antes de que salga por primera vez. `then`: lo que venía después. */
 export const introduce = (ui, k, then) => { const C = ui.o.cfg.career; if (!TUTO.see(C, k)) return false; ui.o.career.keep(); explain(ui, k, then); return true; };
+/** Lo que dice un tema. Sale igual en la tarjeta de la primera vez y en «Cómo se juega». */
+const leaf = (k, id = '') => { const [title, text, points, tip] = TUTO.TOPICS[k]; return `<h2${id}>${title}</h2><p>${text}</p><ul>${points.map(([i, b, x]) => `<li>${icon(i)}<span><b>${b}</b>${x}</span></li>`).join('')}</ul>${tip ? `<p class="truco">${tip}</p>` : ''}`; };
+/** «Cómo se juega»: todo el tutorial por apartados, para releerlo cuando haga falta. Se abre desde Opciones y desde la pausa. */
+export function manualPage(ui) {
+  const G = TUTO.GROUPS, now = ui.manual || (ui.over || !ui.o.career.on() ? 'pista' : ''), i = Math.max(0, G.findIndex(g => g[0] === now)), L = G[i][2], read = k => `<div class="explica leer"><div>${leaf(k)}</div></div>`;
+  return { title: 'Cómo se juega', back: ui.over ? 'options' : 'o-juego', pared: true, start: 1, wall: () => read(ui.def?.rows[ui.row]?.tema || L[0]), rows: [{ label: 'Apartado', kind: 'pick', lr: true, text: () => G[i][1], move: d => { ui.manual = G[(i + d + G.length) % G.length][0]; if (ui.row) ui.row = 1; } },
+    ...L.map(k => ({ kind: 'link', tarea: true, tema: k, text: TUTO.TOPICS[k][0], sub: '', focus: () => { $('#lienzo').innerHTML = read(k); }, act: () => ui.o.ping(false) }))] };
+}
+/** Antes de salir a la pista: lo que falte por explicar y venga a cuento, y luego `go`. `q`: {agua, larga, sola}, como en tutorial.js. */
+export const toTrack = (ui, q, go) => { const k = TUTO.trackTopic(ui.o.cfg.career, q); if (!k || !introduce(ui, k, go)) go(); };
 function explain(ui, k, then) {
-  const C = ui.o.cfg.career, [title, text, points, tip] = TUTO.TOPICS[k], [n, all] = TUTO.progress(C); let on = 0; const close = i => { m.close(); if (i) { TUTO.setTuto(C, false); ui.o.career.keep(); } ui.o.ping(!!i); if (ui.screen === 'menu') ui.draw(); then?.(); }, mark = () => B.forEach((b, i) => b.classList.toggle('on', i === on));
-  const m = lay(ui, 'explica', `<div role="dialog" aria-labelledby="x-t"><header><i class="punto"></i>Tutorial<small>${n} de ${all}</small></header><h2 id="x-t">${title}</h2><p>${text}</p><ul>${points.map(([i, b, x]) => `<li>${icon(i)}<span><b>${b}</b>${x}</span></li>`).join('')}</ul>${tip ? `<p class="truco">${tip}</p>` : ''}<div class="acts"><button>Entendido</button><button>Apagar el tutorial</button></div></div>`, ev => { if (ev.left || ev.right || ev.up || ev.down) { on = 1 - on; mark(); ui.o.ping(false); } else if (ev.ok) close(on); else if (ev.back || ev.pause) close(0); }), B = [...document.querySelectorAll('#capa button')];
+  const C = ui.o.cfg.career, [n, all] = TUTO.progress(C); let on = 0; const close = i => { m.close(); if (i) { TUTO.setTuto(C, false); ui.o.career.keep(); } ui.o.ping(!!i); if (ui.screen === 'menu') ui.draw(); then?.(); }, mark = () => B.forEach((b, i) => b.classList.toggle('on', i === on));
+  const m = lay(ui, 'explica', `<div role="dialog" aria-labelledby="x-t"><header><i class="punto"></i>Tutorial<small>${n} de ${all}</small></header>${leaf(k, ' id="x-t"')}<div class="acts"><button>Entendido</button><button>Apagar el tutorial</button></div></div>`, ev => { if (ev.left || ev.right || ev.up || ev.down) { on = 1 - on; mark(); ui.o.ping(false); } else if (ev.ok) close(on); else if (ev.back || ev.pause) close(0); }), B = [...document.querySelectorAll('#capa button')];
   B.forEach((b, i) => { b.onclick = () => close(i); b.onpointerenter = () => { on = i; mark(); }; }); mark();
 }
 /** El acto de la firma: rótulos por encima de la escena y, al final, la bienvenida. `then`: qué se abre después. */
