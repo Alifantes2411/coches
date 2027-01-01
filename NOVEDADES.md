@@ -8,8 +8,9 @@ El modo carrera está más equilibrado, los rivales de Élite ya no llevan venta
 - **Los coches de los rivales de Élite ya no agarran ni empujan más que el tuyo.** Hasta ahora llevaban un 10,8 % más de agarre y un 9,8 % más de motor. Con las mismas piezas, su coche da lo mismo que el tuyo en todas las dificultades.
 - Lo que les hace rápidos es conducir mejor: saben lo que aguanta su coche a cada velocidad, ven los charcos de la trazada, sueltan el freno según giran, miran si van a caber a la salida de la curva y se ponen derechos antes de un salto.
 - También llevan más piezas montadas que antes, las mismas que puedes comprar tú y siempre dentro de los CV y del grado de su categoría.
-- **Élite queda algo más asequible que en la 1.22.1.** En asfalto, los rivales van alrededor de un 3 % más rápido que en Difícil, cuando antes iban entre un 4 y un 5 %. En tierra la diferencia es menor: el primero va más rápido, pero el pelotón va casi como en Difícil. Las otras tres dificultades no cambian.
-- **Los premios de la dificultad Élite suben un 20 %, en vez de un 30 %**, porque ahora cuesta algo menos ganar. También en las apuestas.
+- También dan gas sin patinar: con los coches más potentes gastaban las ruedas traseras en dos vueltas, sobre todo con niebla o lluvia.
+- **Élite sigue siendo igual de difícil en asfalto:** los rivales van alrededor de un 4 o un 5 % más rápido que en Difícil. En tierra la diferencia es menor: el pelotón va casi como en Difícil. Las otras tres dificultades no cambian.
+- **Los premios de la dificultad Élite suben un 20 %, en vez de un 30 %**. Quien ganaba mucho acababa con demasiado dinero. También en las apuestas.
 - Los récords de Élite se han medido otra vez en los 104 circuitos. En una partida empezada en Élite, los de los rivales se alargan entre un 1,3 y un 1,9 %. Los tuyos no se tocan.
 
 **Compañeros de escudería en pista**

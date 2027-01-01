@@ -525,7 +525,7 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 - `tools/patrocinio.mjs` 46 l. Patrocinadores: marcas, objetivos, contentos o no, y la mesa de negociación.   node tools/run.mjs patrocinio
 - `tools/pelea.mjs` 22 l. Pruebas de la pelea en pista: presión, defensa, revancha, que nadie corra más de la cuenta, eliminación, duelos y duración. node tools/run.mjs pelea
 - `tools/piezas.mjs` 99 l. Prepara las llantas, los alerones, las colas de escape y las muestras de mecánica hechas por otros autores (Sketchfab, CC BY 4.0) y los guarda en src/assets/piezas.bin. **Tiene:** FILES
-- `tools/pilotaje.mjs` 10 l. El coche de los rivales es el tuyo: con las mismas piezas, la misma física en todas las dificultades y conducciones, y Élite gana conduciendo mejor, sin salirse. node tools/run.mjs pilotaje
+- `tools/pilotaje.mjs` 12 l. El coche de los rivales es el tuyo: con las mismas piezas, la misma física en todas las dificultades y conducciones, y Élite gana conduciendo mejor, sin salirse. node tools/run.mjs pilotaje
 - `tools/pistas.mjs` 11 l. Corre en todos los circuitos con ocho rivales y comprueba que nadie se atasca, vuela, se cae del mapa ni rompe la física: node tools/run.mjs pistas [circuito…]
 - `tools/play.mjs` 5 l. **Tiene:** open
 - `tools/pr.mjs` 14 l. Mide vueltas en solitario con muchas combinaciones de piezas para calibrar los PR:  node tools/run.mjs pr <circuito> <n.º de grupo> <grupos>
