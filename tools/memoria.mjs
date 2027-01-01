@@ -1,0 +1,5 @@
+// ¿Se acumula memoria de carrera en carrera? Corre en varios circuitos seguidos, dos vueltas a la misma lista, y compara al acabar cada una.
+// node tools/memoria.mjs [circuitos]
+import { open } from './play.mjs'; const [, , ids = 'autodromo,urblisboa,sierra'] = process.argv; const { b, p } = await open(960, 540, '#test'), R = [];
+for (let v = 0; v < 3; v++) { for (const id of ids.split(',')) await p.evaluate(async id => { await __game.start(id, 'despejado'); __game.frame(4, 1 / 60); }, id); const r = await p.evaluate(() => { const i = __game.info(), m = performance.memory; return { texturas: i.memory.textures, mallas: i.memory.geometries, programas: i.programs?.length, js: m ? Math.round(m.usedJSHeapSize / 1048576) : 0, perdido: __game.renderer().getContext().isContextLost() }; }); R.push(r); console.log('vuelta', v + 1, JSON.stringify(r)); }
+const a = R[1], c = R[2], mal = c.perdido || c.texturas > a.texturas * 1.03 + 5 || c.mallas > a.mallas * 1.03 + 10; console.log(mal ? 'FALLO se acumula' : 'TODO OK'); await b.close(); process.exit(mal ? 1 : 0);

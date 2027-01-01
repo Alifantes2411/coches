@@ -385,8 +385,6 @@ Lo hace `node tools/mapa.mjs` (y cada `npm run build`): no se edita a mano. Para
 ## Herramientas y pruebas (`tools/`)
 
 - `tools/_mz.mjs` 3 l.
-- `tools/_reparto.mjs` 10 l.
-- `tools/_suelo.mjs` 6 l.
 - `tools/actos.mjs` 21 l. Pruebas de los actos con público: que atender bien se note, que no baste con un botón, que lo que preguntan salga de tu carrera y que la fama y el dinero vayan con la nota. node…
 - `tools/actualizar.mjs` 19 l. Prueba la descarga de actualizaciones contra un servidor de mentira: node tools/actualizar.mjs
 - `tools/ambicion.mjs` 35 l. Pruebas de la ambición de los rivales y de la semana disputada de verdad: parrillas de doce, coches con sentido, metas, compras, plazas, premios y partidas de antes. node tools/run.mjs…
