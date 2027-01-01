@@ -1,5 +1,5 @@
 // Luz: sol con dos mapas de sombra (uno nítido junto a la cámara y otro para todo el circuito), cielo fotográfico, bruma teñida por el sol y reflejos en vivo.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { CAPA_TAPADO } from './oculta.js';
 const C = THREE.ShaderChunk, swap = (k, a, b) => { const s = C[k].replace(a, b); if (s === C[k]) console.error('No encaja el cambio de ' + k); C[k] = s; };
 
 // ---------- sombras: el segundo sol no ilumina, solo presta su mapa lejano ----------
@@ -48,7 +48,7 @@ export const fogCode = (density, sun) => { const a = (Math.atan2(sun.z, sun.x) /
 // ---------- reflejo en vivo: un cubo alrededor del coche, una cara por fotograma ----------
 export const LIVE = { uLive: { value: null }, uLiveK: { value: 0 } };
 export class LiveCube {
-  constructor(renderer, scene, n = 256) { this.r = renderer; this.s = scene; this.rt = new THREE.WebGLCubeRenderTarget(n, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.cam = new THREE.CubeCamera(.4, 4000, this.rt); this.f = 0; this.ready = false; LIVE.uLive.value = this.rt.texture; }
+  constructor(renderer, scene, n = 256) { this.r = renderer; this.s = scene; this.rt = new THREE.WebGLCubeRenderTarget(n, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.cam = new THREE.CubeCamera(.4, 4000, this.rt); this.cam.layers.enable(CAPA_TAPADO); this.f = 0; this.ready = false; LIVE.uLive.value = this.rt.texture; }
   /** Refresca la siguiente cara vista desde (x, y, z) sin dibujar `hide`. */
   update(x, y, z, hide, all = false) {
     const r = this.r, c = this.cam, t = this.rt.texture; if (c.coordinateSystem !== r.coordinateSystem) { c.coordinateSystem = r.coordinateSystem; c.updateCoordinateSystem(); } c.position.set(x, y, z); c.updateMatrixWorld(true);
@@ -59,22 +59,40 @@ export class LiveCube {
 }
 
 // ---------- sol ----------
-const F0 = new THREE.Frustum().intersectsObject;
+const F0 = new THREE.Frustum().intersectsObject, PARTES = 6;
 export class Sun {
-  constructor(scene, dir, test) {
-    this.dir = dir; this.R = 0; const mk = (n, near, far) => { const l = new THREE.DirectionalLight('#ffffff', 0); l.castShadow = true; l.shadow.mapSize.set(n, n); l.shadow.camera.near = near; l.shadow.camera.far = far; scene.add(l, l.target); return l; };
+  constructor(scene, dir, test, renderer) {
+    this.rev = !!renderer?.state.buffers.depth.getReversed(); this.dir = dir; this.R = 0; const mk = (n, near, far) => { const l = new THREE.DirectionalLight('#ffffff', 0); l.castShadow = true; l.shadow.mapSize.set(n, n); l.shadow.camera.near = near; l.shadow.camera.far = far; l.shadow.camera.layers.enable(CAPA_TAPADO); /* lo que la cámara no ve sigue dando sombra */ l.shadow.camera._reversedDepth = this.rev; l.shadow.camera.updateProjectionMatrix(); this.mapa(l.shadow); scene.add(l, l.target); return l; };
     this.near = mk(test ? 2048 : 4096, 10, 420); this.far = mk(test ? 2048 : 4096, 10, 1300); this.near.shadow.bias = -.00025; this.near.shadow.radius = 1.6; const s = this.far.shadow; s.autoUpdate = false; s.bias = -.0006; s.normalBias = .12; s.radius = 1.2; this.setFar(260); this.at = new THREE.Vector3(1e9);
-    s.getFrustum().intersectsObject = function (o) { return !o.userData.near && F0.call(this, o); }; this.range(62); // lo que se mueve no entra en el mapa lejano
+    // el mapa lejano se rehace por partes en otro aparte (`otro`) mientras se usa el de antes, y se cambian al acabar: dibujarlo de golpe era un tirón cada 50 metros
+    const o = this.otro = new THREE.DirectionalLight('#ffffff', 0); o.shadow.mapSize.copy(s.mapSize); Object.assign(o.shadow.camera, { near: 10, far: 1300 }); o.shadow.camera.layers.enable(CAPA_TAPADO); o.shadow.camera._reversedDepth = this.rev; o.shadow.autoUpdate = false; this.parte = -1; this.setFar(260);
+    const sol = this; s.getFrustum().intersectsObject = function (o) { return !o.userData.near && F0.call(this, o); }; this.range(62); // lo que se mueve no entra en el mapa lejano
+    o.shadow.getFrustum().intersectsObject = function (q) { return q.id % PARTES === sol.parte && !q.userData.near && F0.call(this, q); };
+    if (renderer) this.reparte(renderer);
+  }
+  /** Mapa de sombra con la textura de color más pequeña que se puede: solo se usa la profundidad, y la normal ocupa otro tanto. */
+  mapa(s) { const n = s.mapSize.x, t = s.map = new THREE.WebGLRenderTarget(n, n, { format: THREE.RedFormat, type: THREE.UnsignedByteType, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), d = t.depthTexture = new THREE.DepthTexture(n, n, THREE.UnsignedIntType); d.format = THREE.DepthFormat; d.compareFunction = this.rev ? THREE.GreaterEqualCompare : THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; d.name = 'sol'; }
+  /** Engancha el dibujo por partes al de las sombras de siempre: cada fotograma en que toque, una parte más. */
+  reparte(r) {
+    const M = r.shadowMap, pinta = M.render; M.render = (L, scene, cam) => {
+      if (this.parte >= 0 && M.autoUpdate && L.includes(this.near)) {
+        const o = this.otro, s = o.shadow, limpia = r.clear; if (!s.map) this.mapa(s); s.needsUpdate = true; if (this.parte) r.clear = () => { }; // solo la primera parte borra lo que había
+        try { pinta.call(M, [o], scene, cam); } finally { r.clear = limpia; }
+        if (++this.parte >= PARTES) { this.parte = -1; const f = this.far.shadow; [f.map, s.map] = [s.map, f.map]; f.matrix.copy(s.matrix); this.far.position.copy(o.position); this.far.target.position.copy(o.target.position); this.far.target.updateMatrixWorld(); this.far.updateMatrixWorld(); }
+      }
+      pinta.call(M, L, scene, cam);
+    };
   }
   /** Lado de los mapas de sombra: la calidad Baja los hace a la mitad. */
-  size(n) { for (const l of [this.near, this.far]) if (l.shadow.mapSize.x !== n) { l.shadow.mapSize.set(n, n); l.shadow.map?.dispose(); l.shadow.map = null; } this.far.shadow.needsUpdate = true; }
-  setFar(R) { this.farR = R; Object.assign(this.far.shadow.camera, { left: -R, right: R, top: R, bottom: -R }); this.far.shadow.camera.updateProjectionMatrix(); }
+  size(n) { for (const l of [this.near, this.far, this.otro]) if (l.shadow.mapSize.x !== n) { l.shadow.mapSize.set(n, n); if (l.shadow.map) { l.shadow.map.depthTexture.dispose(); l.shadow.map.dispose(); this.mapa(l.shadow); } } this.parte = -1; this.far.shadow.needsUpdate = true; }
+  setFar(R) { this.farR = R; this.parte = -1; for (const l of [this.far, this.otro]) if (l) { Object.assign(l.shadow.camera, { left: -R, right: R, top: R, bottom: -R }); l.shadow.camera.updateProjectionMatrix(); } }
   range(R) { if (this.R === R) return; this.R = R; const s = this.near.shadow; Object.assign(s.camera, { left: -R, right: R, top: R, bottom: -R }); s.camera.updateProjectionMatrix(); s.normalBias = R < 50 ? .012 : .035; }
   light(irr) { const m = Math.max(...irr); this.near.color.setRGB(irr[0] / m, irr[1] / m, irr[2] / m, THREE.LinearSRGBColorSpace); this.near.intensity = m; }
   put(l, R, x, y, z, dist) { const t = 2 * R / l.shadow.mapSize.x, d = this.dir, r = new THREE.Vector3(0, 1, 0).cross(d).normalize(), u = d.clone().cross(r), p = new THREE.Vector3(x, y, z), a = Math.round(p.dot(r) / t) * t, b = Math.round(p.dot(u) / t) * t, c = p.dot(d); p.set(0, 0, 0).addScaledVector(r, a).addScaledVector(u, b).addScaledVector(d, c); l.target.position.copy(p); l.position.copy(p).addScaledVector(d, dist); l.target.updateMatrixWorld(); l.updateMatrixWorld(); }
   /** Sigue a la cámara; ajusta a la rejilla de la sombra para que no tiemble. */
-  place(x, y, z) { this.put(this.near, this.R, x, y, z, 200); if ((this.at.x - x) ** 2 + (this.at.z - z) ** 2 > 55 * 55) this.refresh(x, y, z); }
-  refresh(x, y, z) { this.at.set(x, y, z); this.put(this.far, this.farR, x, y, z, 600); this.far.shadow.needsUpdate = true; }
+  place(x, y, z) { this.put(this.near, this.R, x, y, z, 200); const d = (this.at.x - x) ** 2 + (this.at.z - z) ** 2; if (d > 130 * 130) this.refresh(x, y, z); else if (d > 45 * 45 && this.parte < 0) { this.at.set(x, y, z); this.put(this.otro, this.farR, x, y, z, 600); this.parte = 0; } }
+  /** El mapa lejano entero ahora mismo: al empezar y cuando la cámara salta a otro sitio. */
+  refresh(x, y, z) { this.parte = -1; this.at.set(x, y, z); this.put(this.far, this.farR, x, y, z, 600); this.far.shadow.needsUpdate = true; }
 }
 
 // ---------- cielo: panorama real en 8 bits que se alisa al pasarlo a un cubo de media precisión ----------

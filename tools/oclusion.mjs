@@ -1,0 +1,18 @@
+// Lo tapado no se dibuja: compara la imagen con y sin descartar lo que no se ve, en marcha y por todo el circuito, y cuenta cuántos dibujos se ahorran.
+// node tools/oclusion.mjs [circuitos] [calidad] [carpeta para las fotos de lo que salga mal]
+import { open } from './play.mjs'; import { writeFileSync } from 'fs'; const [, , ids = 'autodromo', cal = 'alto', fotos = ''] = process.argv; const { b, p } = await open(1280, 720); let mal = 0;
+for (const id of ids.split(',')) {
+  const r = await p.evaluate(async ([id, cal]) => {
+    const g = __game, S = g.S, gl = g.renderer().getContext(); g.tier(cal); await g.comp().warm(); g.frame(2); await g.start(id, 'despejado'); g.frame(4, 1 / 60); const C = g.comp(), O = C.oculta, cam = g.cam(), T = g.track(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, L = T.len, out = [], info = g.info(), rb = g.renderer().renderBufferDirect; let n = 0, tri = 0; const pausa = ms => new Promise(r => setTimeout(r, ms));
+    g.renderer().renderBufferDirect = function (c, ...a) { const t = info.render.triangles; rb.call(this, c, ...a); if (c === cam) { n++; tri += info.render.triangles - t; } }; cam.near = .12; cam.fov = 60; cam.clearViewOffset(); cam.updateProjectionMatrix(); const cars = g.cars();
+    const fx0 = { ...C.fx }; C.fx.taa = C.fx.blur = C.fx.grain = C.fx.adapt = 0; // sin lo que mezcla fotogramas, la comparación es exacta
+    const pinta = () => { n = tri = 0; C.render(1 / 60); return [n, tri]; }, lee = () => { const d = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, d); return d; };
+    for (let k = 0; k < 10; k++) {
+      const s0 = L * (k + .2) / 10; cars.forEach((c, i) => { const q = T.at((s0 + 30 + i * 22) % L, i % 2 ? 2 : -2); c.root.position.set(q.x, q.y, q.z); c.root.updateMatrixWorld(true); }); C.cut();
+      const pon = i => { const s = (s0 + i * 1.1) % L, a = T.at(s, (k % 3 - 1) * 2), q = T.at((s + 9) % L); cam.position.set(a.x, a.y + 1.5, a.z); cam.lookAt(q.x, q.y + 1.2, q.z); cam.updateMatrixWorld(); g.sun().place(a.x, a.y, a.z); }; // a 66 m/s: 240 por hora
+      for (let i = 0; i < 24; i++) { pon(i); pinta(); await pausa(4); } const con = pinta(), ta = O.tapados, A = lee(); O.on = false; const sin = pinta(), B = lee(); O.on = true; let m = 0; for (let i = 0; i < A.length; i += 4) if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > 30) m++; const foto = D => { const e = document.createElement('canvas'); e.width = W; e.height = H; const x = e.getContext('2d'), I = x.createImageData(W, H); for (let y = 0; y < H; y++) I.data.set(D.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4); x.putImageData(I, 0, 0); return e.toDataURL('image/png').split(',')[1]; }; out.push([m / W / H * 1e6, con[0], sin[0], con[1], sin[1], ta, ...(m / W / H * 1e6 > 150 ? [foto(A), foto(B)] : [])]);
+    } Object.assign(C.fx, fx0); g.renderer().renderBufferDirect = rb; const er = gl.getError(); return { out, er, fichas: O.L.length };
+  }, [id, cal]); const s = i => r.out.reduce((a, q) => a + q[i], 0) / r.out.length, peor = Math.max(...r.out.map(q => q[0])); if (peor > 150 || r.er) mal++; if (fotos) r.out.forEach((q, k) => { if (q[6]) for (const j of [0, 1]) writeFileSync(`${fotos}/${id}-${k}-${j ? 'sin' : 'con'}.png`, Buffer.from(q[6 + j], 'base64')); });
+  console.log(`${peor > 150 || r.er ? 'MAL ' : ''}${id} ${cal}: ${r.fichas} fichas; dibujos ${s(2).toFixed(0)} -> ${s(1).toFixed(0)}, triángulos ${(s(4) / 1000).toFixed(0)} -> ${(s(3) / 1000).toFixed(0)} mil; puntos distintos por millón: ${r.out.map(q => q[0].toFixed(0)).join(' ')}; tapados ${r.out.map(q => q[5]).join(' ')}; error ${r.er}`);
+}
+await b.close(); process.exit(mal ? 1 : 0);
