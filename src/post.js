@@ -23,11 +23,11 @@ const LUM = 'float lum(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }';
 const VSUN = 'varying vec2 u; varying float vSun; uniform vec4 fl; uniform float aspect; uniform highp sampler2D tDepth; uniform vec2 nf; void main(){ u = uv; float s = 0.; if (fl.z > 0.) for (int i = 0; i < 16; i++) { float a = float(i) * 2.39996, r = sqrt((float(i) + .5) / 16.) * .012; vec2 p = clamp(fl.xy + vec2(cos(a) / aspect, sin(a)) * r, .001, .999); s += step(4200., nf.x * nf.y / (nf.y - (nf.y - nf.x) * textureLod(tDepth, p, 0.).r)); } vSun = s / 16.; gl_Position = vec4(position.xy, 0., 1.); }';
 const HALFS = { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter };
 export const MOVERS = 8;
-export const QUALITY = { // cada nivel quita primero lo más caro. `scale`: a qué parte de la resolución se dibuja la escena; el antialias temporal la reconstruye a tamaño completo. `plain`: lo mismo si está quitado
-  ultra: { samples: 4, taa: 1, ao: 3, ssr: 26, blur: 14, dof: 1, rays: 1, live: 1, far: 1, grass: 1, aniso: 16, ratio: 1.5, relief: 2, fine: 1 },
-  alto: { samples: 2, ao: 2, ssr: 14, blur: 9, dof: 1, rays: 1, live: 0, far: 1, grass: .75, city: .85, aniso: 8, ratio: 1.25, taa: 1, relief: 1, fine: 1 },
-  medio: { samples: 0, taa: 1, scale: .77, plain: 1, ao: 0, ssr: 0, blur: 0, dof: 0, rays: 0, live: 0, far: 1, grass: .45, city: .65, aniso: 4, ratio: 1, shadow: 3072 },
-  bajo: { samples: 0, taa: 1, scale: .7, plain: .95, ao: 0, ssr: 0, blur: 0, dof: 0, rays: 0, live: 0, far: 0, grass: .18, city: .45, aniso: 2, ratio: .85, shadow: 2048, lean: 1 },
+export const QUALITY = { // `vinilo`: píxeles de la pintura de tu coche y de la de los rivales. Cada nivel quita primero lo más caro. `scale`: a qué parte de la resolución se dibuja la escena; el antialias temporal la reconstruye a tamaño completo. `plain`: lo mismo si está quitado
+  ultra: { samples: 4, taa: 1, ao: 3, ssr: 26, blur: 14, dof: 1, rays: 1, live: 1, far: 1, grass: 1, aniso: 16, vinilo: [4096, 2048], ratio: 1.5, relief: 2, fine: 1 },
+  alto: { samples: 2, ao: 2, ssr: 14, blur: 9, dof: 1, rays: 1, live: 0, far: 1, grass: .75, city: .85, aniso: 12, vinilo: [4096, 2048], ratio: 1.25, taa: 1, relief: 1, fine: 1 },
+  medio: { samples: 0, taa: 1, scale: .77, plain: 1, ao: 0, ssr: 0, blur: 0, dof: 0, rays: 0, live: 0, far: 1, grass: .45, city: .65, aniso: 4, vinilo: [2048, 1024], ratio: 1, shadow: 3072 },
+  bajo: { samples: 0, taa: 1, scale: .7, plain: .95, ao: 0, ssr: 0, blur: 0, dof: 0, rays: 0, live: 0, far: 0, grass: .18, city: .45, aniso: 2, vinilo: [1024, 512], ratio: .85, shadow: 2048, lean: 1 },
 };
 /** Efectos que se pueden quitar o poner uno a uno; el nivel de calidad manda si no llega. `blur`: parte del fotograma que el obturador está abierto (0,5 = 180°). */
 export const EFFECTS = { taa: 1, blur: .32, ao: 1, ssr: 1, dof: 1, bloom: 1, rays: 1, flare: 1, adapt: 1, grain: 0, tono: 1, calor: 1, velo: 1 };

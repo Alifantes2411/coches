@@ -9,6 +9,7 @@ import { Destruccion, desdeZonas } from './destruccion.js';
 import { Driver } from './driver.js';
 import { marcaDe } from './formato3d.js';
 import { CAL, FINISH, GILT, RIM, SHADE, SKIN, WRAPS, flameGeo, flameMaterial, glowRing } from './comunes.js';
+import { CAPA_TAPADO } from '../oculta.js';
 import { byId } from './inventados/datos.js';
 import { BRANDS } from './inventados/marcas.js';
 import { lookOf } from './inventados/cabinas.js';
@@ -164,7 +165,7 @@ export function crearCoche(M, color) {
     R.c.extras = [...R.cola, ...R.boca, ...R.ala, ...R.espejo, ...R.kit]; if (R.n === 1 || visto >= 0) luce(R);
   }
   /** Qué se dibuja y qué solo da sombra. Con el coche completo a la vista, la sombra la da el nivel 1, que tiene el mismo contorno. */
-  function luce(R) { const solo = R.n === 1 && visto === 0 && !dentro, on = R.n === visto || solo; R.g.visible = on; R.ruedas.forEach(h => { h.visible = on; }); const sol = R.n ? true : dentro; for (const q of R.mallas) { if (solo) { q.material = SOMBRA; q.castShadow = q.userData.sol; q.layers.mask = q.userData.sol ? 1 : 0; } else { q.material = q.userData.m; q.castShadow = q.userData.sol && sol; q.layers.mask = 1; } } if (R.n === 0) reflejos(R); }
+  function luce(R) { const solo = R.n === 1 && visto === 0 && !dentro, on = R.n === visto || solo; R.g.visible = on; R.ruedas.forEach(h => { h.visible = on; }); const sol = R.n ? true : dentro; for (const q of R.mallas) { if (solo) { q.material = SOMBRA; q.castShadow = q.userData.sol; q.layers.mask = q.userData.sol ? 1 << CAPA_TAPADO : 0; /* solo para la sombra: la imagen ni las recorre */ } else { q.material = q.userData.m; q.castShadow = q.userData.sol && sol; q.layers.mask = 1; } } if (R.n === 0) reflejos(R); }
   const reflejos = R => { for (const e of R.espejo) e.malla.material = rajados.has(e.pieza) ? espejos ? espejos[e.k].roto : espejoRoto() : espejos ? espejos[e.k].mat : e.malla.userData.m; };
   function ve(n) {
     if (n === 0) { const C = COMPLETOS.get(a); if (!a.listo0 || !N[0]) { if (a.listo0) { monta(0); (C ?? COMPLETOS.set(a, new Set()).get(a)).add(car); } else pide0(a, llega0); if (!N[0]) n = 1; } if (N[0]) { COMPLETOS.delete(a); COMPLETOS.set(a, C ?? new Set([car])); COMPLETOS.get(a).add(car); poda(); } }

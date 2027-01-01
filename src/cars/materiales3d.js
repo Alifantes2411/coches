@@ -9,7 +9,7 @@ export const TEXTURAS = ['pintura_n', 'barniz_n', 'detalle_c', 'detalle_orm', 'd
 const COLOR = new Set(['detalle_c', 'cristal', 'neumatico_c']);
 
 /** Carga (una sola vez) las texturas comunes. `url(nombre)` da la dirección de cada una. */
-export async function cargaTexturas(url, anis = 8) {
+export async function cargaTexturas(url, anis = 16) {
   const L = new THREE.TextureLoader(), T = {};
   await Promise.all(TEXTURAS.map(async n => {
     const t = T[n] = await L.loadAsync(url(n)); t.name = n; t.flipY = false; t.wrapS = THREE.RepeatWrapping; t.wrapT = n === 'cristal' ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;

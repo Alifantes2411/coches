@@ -4,7 +4,8 @@ import { seaMat } from './ground.js';
 import { plan } from './zaragoza.js';
 import { PI, ss, pairs, area, outward, inside, grey, tile, obra, verde } from './cantera.js';
 import { monumentos } from './monumentos.js';
-const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), PASEO = 4.1; // acera de los puentes, desde la barrera
+import { bytes } from './ciudad.js';
+const PASEO = 4.1; // acera de los puentes, desde la barrera
 
 /** Punto del trazado más próximo: {k: índice, d: distancia al eje, lat: a la derecha, c: metros libres hasta la barrera}. Por tramos, para no mirar los mil puntos cada vez. */
 export function cercano(T) {

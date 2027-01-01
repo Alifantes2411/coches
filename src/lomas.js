@@ -6,7 +6,9 @@ export function planLomas(T, TH) {
   // metros hasta la barrera más cercana: dentro de ella (grava y césped incluidos) el terreno no se toca
   const hasta = (p, x, z) => { const a = x - p[0], b = z - p[1]; return Math.sqrt(a * a + b * b) - (a * p[2] + b * p[3] < 0 ? p[4] : p[5]); }, punto = i => [T.x[i], T.z[i], -T.tz[i], T.tx[i], T.edge(i, -1), T.edge(i, 1)];
   /** Sitio libre alrededor de un punto: metros a la barrera más cercana (sin contar el tramo `[a, b]`). */
-  const claro = (x, z, tramo) => { let m = 1e12; for (let i = 0; i < N; i += 3) { if (tramo && i >= tramo[0] && i <= tramo[1]) continue; const d = hasta(todos[i] ||= punto(i), x, z); if (d < m) m = d; } return m; }, todos = [];
+  const todos = [], GRUPO = 48, grupos = []; let ultimo = 0; // el trazado, en grupos de puntos con su círculo: los que quedan más lejos que lo ya encontrado no se miran. Da lo mismo que mirarlos todos y tarda mucho menos
+  for (let a = 0; a < N; a += GRUPO) { const b = Math.min(N, a + GRUPO); let X = 0, Z = 0, n = 0, r = 0, e = 0; for (let i = a; i < b; i += 3) { X += T.x[i]; Z += T.z[i]; n++; } X /= n; Z /= n; for (let i = a; i < b; i += 3) { r = Math.max(r, Math.hypot(T.x[i] - X, T.z[i] - Z)); e = Math.max(e, T.edge(i, -1), T.edge(i, 1)); } grupos.push([a, b, X, Z, r + e]); }
+  const claro = (x, z, tramo) => { let m = 1e12; const n = grupos.length; for (let k = 0; k < n; k++) { const j = (ultimo + k) % n, g = grupos[j], dx = x - g[2], dz = z - g[3], R = m + g[4]; if (R < 0 || dx * dx + dz * dz > R * R) continue; for (let i = g[0]; i < g[1]; i += 3) { if (tramo && i >= tramo[0] && i <= tramo[1]) continue; const d = hasta(todos[i] ||= punto(i), x, z); if (d < m) { m = d; ultimo = j; } } } return m; };
   const mar = z => TH.sea ? ss(-30, -95, z - TH.sea.z) : 1, boxes = (x, z) => sinBoxes ? 1 : ss(0, 45, Math.hypot(Math.max(0, Math.abs(x - xb) - 245), Math.max(0, -20 - z * PIT, z * PIT - 78)));
   /**
    * Un monte. (x, z): centro; (ux, uz): rumbo de la pista; ra y rl: radio a lo largo y a lo ancho; A: metros que sube, o cota: altura de la cima;
