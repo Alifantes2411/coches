@@ -1,5 +1,17 @@
 # Novedades
 
+## 1.22.4
+
+El paisaje de los circuitos se ve más natural. La conducción no cambia, ni para ti ni para los rivales.
+
+**Hierba y paisaje**
+- **El césped junto a la pista tiene hojas de verdad**, dobladas y movidas por el viento, en los 20 o 30 metros más cercanos a la cámara. Sale con la hierba en «Media», «Mucha» o «Toda», en Opciones → Imagen → Gráficos avanzados.
+- **Los montes ya no parecen de escamas:** de lejos se ven copas de distinto tamaño y tono, con el borde irregular.
+- **Prados, laderas y roca** tienen macollas, rodales secos, matojos, vetas y repisas con hierba, en vez de un color liso.
+- **La grava** ya no repite un dibujo de rayas al verla de lejos.
+- En la arena del desierto la hierba sale en macollas secas; en la nieve no hay briznas.
+- **Árboles más naturales:** cada uno tiene su verde, los que están a contraluz ya no salen casi negros y los troncos de los pinos no son naranjas.
+
 ## 1.22.3
 
 Al empezar una partida eliges entre tres escuderías, una página nueva reúne todos tus objetivos, y hay 23 piezas de tuning hechas en Blender y diez canciones con voz. Tus partidas de antes se abren igual.
