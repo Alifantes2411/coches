@@ -25,11 +25,11 @@ export const BEADS = `vec3 beads(float px) { vec3 n = normalize(vON), a = abs(n)
 
 // ---------- reflejo en vivo: el coche enfocado sustituye el entorno fijo por el cubo que se refresca a cada fotograma ----------
 const LIVEDEF = `uniform samplerCube uLive; uniform float uLiveK, uMine;
-  vec3 liveRad(vec3 V, vec3 N, float lod, vec3 e) { if (uLiveK * uMine < .5) return e; vec3 r = inverseTransformDirection(reflect(-V, N), viewMatrix), a = dFdx(r), b = dFdy(r); float l = .5 * log2(max(dot(a, a), dot(b, b)) * 26000. + 1e-6); return min(textureLod(uLive, r, max(l, lod)).rgb, vec3(14.)); }`;
+  vec3 liveRad(vec3 V, vec3 N, float lod, vec3 e) { if (uLiveK * uMine < .5) return e; vec3 r = inverseTransformDirection(reflect(-V, N), viewMatrix), a = dFdx(r), b = dFdy(r); float l = .5 * log2(max(dot(a, a), dot(b, b)) * 104000. + 1e-6); return textureLod(uLive, r, max(l, max(lod, 1.5))).rgb; }`;
 /** El material refleja el cubo en vivo cuando su coche es el enfocado. `base`: también en la capa de debajo del barniz. */
 export function lively(m, mine, base = true) {
   const before = m.onBeforeCompile, key = m.customProgramCacheKey.call(m); m.onBeforeCompile = (s, r) => {
-    before.call(m, s, r); Object.assign(s.uniforms, LIVE, { uMine: mine }); let c = THREE.ShaderChunk.lights_fragment_maps.replace(/clearcoatRadiance \+= (getIBLRadiance\([^;]*\));/, 'clearcoatRadiance += liveRad(geometryViewDir, geometryClearcoatNormal, 0., $1);'); if (base) c = c.replace('radiance += iblRadiance;', 'radiance += material.roughness < .3 ? liveRad(geometryViewDir, geometryNormal, material.roughness * 14., iblRadiance) : iblRadiance;');
+    before.call(m, s, r); Object.assign(s.uniforms, LIVE, { uMine: mine }); let c = THREE.ShaderChunk.lights_fragment_maps.replace(/clearcoatRadiance \+= (getIBLRadiance\([^;]*\));/, 'clearcoatRadiance += liveRad(geometryViewDir, geometryClearcoatNormal, 0., $1);'); if (base) c = c.replace('radiance += iblRadiance;', 'radiance += material.roughness < .3 ? liveRad(geometryViewDir, geometryNormal, material.roughness * 14. + 1., iblRadiance) : iblRadiance;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + LIVEDEF).replace('#include <lights_fragment_maps>', c);
   }; m.customProgramCacheKey = () => key + 'viva' + base; return m;
 }

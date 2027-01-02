@@ -44,6 +44,8 @@ const CONTADO = [
   ['Clasificación de pilotos: el coche', 'c-ranking', 'salen a la derecha su coche y el logotipo de su escudería'],
   ['La clasificación va más suelta', '', 'va sola: no hay nada que aprender'],
   ['Fotos de coches nítidas', '', 'se ven mejor: no hay nada que aprender'],
+  ['Reflejos limpios en Ultra', '', 'Solo cambia el dibujo'], ['La cara de tu piloto se ve nítida', '', 'Solo cambia el dibujo'], ['Los cristales ya no brillan en verde', '', 'Solo cambia el dibujo'],
+  ['Los coches lejanos se ven nítidos', '', 'Solo cambia el dibujo'], ['Al pulsar Carrera sale al momento', '', 'El aviso se explica solo'],
   ['Los once trabajos del taller suenan', '', 'Se oye solo'], ['Cada golpe se nota', 'c-tareas', 'El ruido y el temblor se ajustan'], ['Rachas', 'c-tareas', 'los aciertos seguidos hacen racha y un fallo la corta'], ['Los últimos 8 segundos', 'c-tareas', 'el borde se pone rojo y late'], ['Lo que cobras y lo difícil', 'c-tareas', 'cobras por lo bien que quede'], ['Dos ajustes nuevos en Tacto al volante', 'c-tareas', 'Opciones, Tacto al volante'],
   ['En Élite, quien gana siempre cobra menos', 'c-carreras', 'En Élite, también los torneos'],
   ['Antes de gastar una acción', 'c-tareas', 'Antes de gastar, siempre se te pregunta'], ['El panel de acciones va por apartados', 'c-tareas', 'trabajo, reparaciones, fama y carreras'], ['Los correos sin leer', 'c-correo', 'salen en negrita'], ['La sede es ahora', 'c-sede', 'El almacén de tus trofeos'], ['Si habías pagado', '', 'Aviso para una sola vez'], ['Se acabó la forma física', '', 'Ya no está en ningún sitio'], ['Las mejores escuderías', 'c-libres', 'se llevan a los mejores pilotos'],

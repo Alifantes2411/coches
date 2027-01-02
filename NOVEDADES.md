@@ -26,6 +26,13 @@
 - **En Élite, quien gana siempre cobra menos.** Desde el séptimo torneo ganado en un año, los premios y los contratos nuevos bajan un 10 % por cada uno, hasta la mitad. A los rivales también. Sin las obras de la sede, sobraba el dinero.
 - **Las mejores escuderías tienen a los mejores pilotos**, en las tres categorías. En una partida empezada se reparten una sola vez al abrirla, y tu escudería no cambia.
 
+**Imagen y cargas**
+- **Reflejos limpios en Ultra:** los coches ya no llevan bordes blancos de píxeles en la chapa, los faros y las ventanillas. Algunas fachadas estropeaban el reflejo.
+- **La cara de tu piloto se ve nítida:** sin la franja roja, con sombras finas y siempre con luz.
+- **Los cristales ya no brillan en verde:** los coches llevaban toda la carrera el reflejo de lo que había junto a la salida.
+- **Los coches lejanos se ven nítidos:** la imagen sigue a los doce de la parrilla, y no solo a los ocho más cercanos.
+- **Al pulsar Carrera sale al momento una pantalla de carga**, y también al abrir o crear una partida. Antes el juego parecía bloqueado.
+
 ## 1.22.5
 
 Una versión dedicada al rendimiento: menos parones en carrera, luces y carteles que ya no tiemblan, y pantallas de carga nuevas. La conducción no cambia, ni para ti ni para los rivales.
