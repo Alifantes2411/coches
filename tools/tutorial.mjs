@@ -52,7 +52,7 @@ const CONTADO = [
   ['Se sabe quién eres:', 'pista', 'En la lista y el mapa llevas un «TÚ»'],
   ['Sanciones a tu gusto:', 'normas', 'o corres sin sanciones, ni para ti ni para ellos'],
   ['El retrovisor ya no se queda volando:', '', 'es un arreglo de dibujo'],
-  ['Túneles mejor metidos en el monte:', '', 'es un arreglo de dibujo'],
+  ['Túneles y galerías mejor metidos en el monte:', '', 'es un arreglo de dibujo'],
   ['Los once trabajos del taller suenan', '', 'Se oye solo'], ['Cada golpe se nota', 'c-tareas', 'El ruido y el temblor se ajustan'], ['Rachas', 'c-tareas', 'los aciertos seguidos hacen racha y un fallo la corta'], ['Los últimos 8 segundos', 'c-tareas', 'el borde se pone rojo y late'], ['Lo que cobras y lo difícil', 'c-tareas', 'cobras por lo bien que quede'], ['Dos ajustes nuevos en Tacto al volante', 'c-tareas', 'Opciones, Tacto al volante'],
   ['Los torneos de Élite reparten menos', 'c-ranking', '20.000 € en Élite'],
   ['Antes de gastar una acción', 'c-tareas', 'Antes de gastar, siempre se te pregunta'], ['El panel de acciones va por apartados', 'c-tareas', 'trabajo, reparaciones, fama y carreras'], ['Los correos sin leer', 'c-correo', 'salen en negrita'], ['La sede es ahora', 'c-sede', 'El almacén de tus trofeos'], ['Si habías pagado', '', 'Aviso para una sola vez'], ['Se acabó la forma física', '', 'Ya no está en ningún sitio'], ['Las mejores escuderías', 'c-libres', 'se llevan a los mejores pilotos'],

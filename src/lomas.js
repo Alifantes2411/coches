@@ -1,6 +1,10 @@
 // Montes de verdad que se suman al terreno: el que atraviesa un túnel, la ladera de una galería y los cerros donde se apoya un acueducto o un viaducto. Bajan solos hacia la pista, las gradas, los boxes, el mar y lo que ya esté reservado.
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }, vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
+/** Colinas del campo que también dan sombra, por circuito: [x, z, radio]. Casi ninguna lo necesita; en estas, el sol entraba por dentro del monte y dejaba franjas claras en mitad de la umbría. */
+const SOMBRAS = { estiria: [[484, 271, 150]] };
+/** Las mismas colinas como si fueran montes, con su peso, para `sombraDe`. `sube`: metros del terreno por encima de la pista. */
+export const colinas = (id, sube) => (SOMBRAS[id] || []).map(([x, z, R]) => ({ o: { x, z, R }, peso: (o, a, b) => Math.hypot(a - o.x, b - o.z) < o.R && sube(a, b) > 1.5 ? 1 : 0 }));
 /** La malla basta que da la sombra de un monte: cada punto, 1,5 m por debajo de lo más bajo que hay a su alrededor. `height`: el terreno con lo que tapa los túneles; `malla`: el terreno como se dibuja. */
 export function sombraDe(o, peso, height, malla) {
   const n = Math.ceil(o.R * 2 / 9), P = [], I = [], k = []; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = o.x - o.R + i * 9, z = o.z - o.R + j * 9, w = peso(o, x, z); k.push(w > .04); let y = 0; if (w > .04) { y = height(x, z); for (const a of [-4.5, 0, 4.5]) for (const b of [-4.5, 0, 4.5]) { const h = height(x + a, z + b), v = malla(x + a, z + b); y = Math.min(y, h - v > 3 ? h : v); } /* encima de un túnel cuenta lo que lo tapa: con la zanja, el sol se colaba por dentro del monte */ y -= 1.5; } P.push(x, y, z); }

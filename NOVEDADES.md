@@ -40,7 +40,7 @@
 
 **Arreglos**
 - **El retrovisor ya no se queda volando:** al doblarse de un golpe sigue unido a la puerta, en los 136 coches.
-- **Túneles mejor metidos en el monte:** fuera los picos negros de encima de las bocas, las rocas negras de las laderas y los huecos por los que se veía el cielo.
+- **Túneles y galerías mejor metidos en el monte:** fuera los picos negros de encima de las bocas, las rocas negras de las laderas y los huecos por los que se veía el cielo. Las galerías tienen ahora un muro que sujeta la ladera.
 
 ## 1.22.5
 
