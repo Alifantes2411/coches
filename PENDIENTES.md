@@ -93,7 +93,7 @@ Estado: ⬜ por hacer · 🔧 en marcha · 🧪 programado y probado, sale en la
 | C-20 | Equilibrio de la carrera larga: premios por nivel, premio por la general, ayuda al subir y tope de fama por categoría | complejo | ✅ 1.22.2 |
 | C-21 | Melena larga rizada con rizos de verdad (ahora son ondas) | medio | ⬜ |
 | C-22 | Modo carrera: preguntar antes de gastar una acción, panel por apartados, correos sin leer en negrita, sin forma física y la sede como almacén de trofeos y coches | complejo | ✅ 1.22.6 |
-| C-23 | Las mejores escuderías, con los mejores pilotos; en Élite, premios algo menores y siempre iguales | medio | ✅ 1.22.6 |
+| C-23 | Las mejores escuderías, con los mejores pilotos; premios con las mismas reglas en las tres categorías, sin bajadas | medio | ✅ 1.22.6 |
 | 3D-1 | Piloto de 3 coches rehechos en Blender: el doble de polígonos o más, texturas de verdad, puertas, capó y portón que se abren, y deformación según el golpe | modelos 3D | ✅ 1.17.0 |
 | 3D-2 | Los otros 125 coches, en lotes y con registro de errores. Los 128 ocupan 117 MB; el tope eran 400 | modelos 3D | ✅ 1.17.0 |
 | 3D-3 | Meter los coches nuevos y su destrucción en el juego | modelos 3D | ✅ 1.17.0 |

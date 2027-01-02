@@ -58,7 +58,7 @@ export const TOPICS = {
     ['copa', 'Los puntos caducan', 'Cada resultado cuenta 52 semanas. Al volver al mismo torneo un año después, el nuevo sustituye al viejo.'],
     ['meta', 'Lo que defiendes', 'Si pone «Defiendes», son los puntos que perderás esa semana si no los repites.']], ''],
   'c-gp': ['Un torneo oficial', 'Tres carreras y una clasificación general. Es lo que da puntos.', [
-    ['gente', 'Tu cat', 'Se corre en grupos de doce, por orden de clasificación. La 1 cat es la de los mejores y la que más puntos reparte. También paga entero: la 2 paga un 12 % menos, y de la 3 para abajo, casi una cuarta parte menos. En Amateur, todas pagan igual.'],
+    ['gente', 'Tu cat', 'Se corre en grupos de doce, por orden de clasificación. La 1 cat es la de los mejores y la que más puntos reparte. El dinero es el mismo en todas.'],
     ['llave', 'Los daños siguen', 'Lo que se rompa en una carrera pasa a la siguiente. Entre ellas se arregla con tus recambios, que gastan horas, o pagando al taller del circuito.'],
     ['volante', 'El límite de potencia', 'Tu coche no puede pasar de los caballos de tu categoría. En Élite no hay límite.'],
     ['estrella', 'Abandonar', 'Lo que ya has corrido cuenta. En las carreras que te falten sumas cero puntos.']], 'Antes de apuntarte, mira los consejos de tu equipo: dicen qué ruedas llevar para el tiempo que va a hacer.'],
@@ -68,7 +68,7 @@ export const TOPICS = {
     ['copa', 'Torneos y copas', 'Dos o tres carreras con premio en cada una y otro en la general. Gastan dos acciones.'],
     ['estrella', 'Coche de premio', 'Cada tres semanas hay una carrera en la que el ganador se lleva un coche, de serie o tuneado. Si ya lo tienes, cobras.'],
     ['volante', 'Qué coches entran', 'Cada tarjeta lo dice: caballos, tracción, año, carrocería o tipo de motor.'],
-    ['bajar', 'Ganar siempre abajo', 'Desde la séptima victoria del año por debajo de tu categoría, esas pruebas pagan un 6 % menos cada vez, hasta la mitad.']], 'Un segundo coche barato que cumpla otra limitación te abre muchas carreras.'],
+    ['moneda', 'Lo que pagan', 'Ganes lo que ganes, el premio no baja. Cada categoría paga más que la anterior: Turismos, un 80 % más que Amateur, y Élite, dos veces y media.']], 'Un segundo coche barato que cumpla otra limitación te abre muchas carreras.'],
   'c-copa': ['Antes de apuntarte', 'Los datos de la carrera: circuito, tiempo, coches que entran y lo que gasta.', [
     ['volante', 'Tu coche', 'En el siguiente paso eliges con cuál corres. Si ninguno cumple, te enseña los que se pueden comprar.'],
     ['ajustes', 'Dificultad', 'Con rivales más duros, los premios suben. Su coche da lo mismo que el tuyo con las mismas piezas. Si la dejaste fija al empezar, aquí no se cambia.'],
