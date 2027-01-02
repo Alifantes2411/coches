@@ -43,12 +43,12 @@ export const TOPICS = {
     ['casco', 'Los ocupados', 'Del 1 al 999, el que quieras. Dos pilotos no pueden llevar el mismo: los que ya tienen dueño salen marcados.'],
     ['estrella', 'Cambiarlo', 'Al empezar cada temporada puedes elegir otro. Se pinta gratis en todos tus coches y no se toca hasta la siguiente.']], ''],
   'c-tareas': ['Qué hacer esta semana', 'Aquí se gastan las acciones. Hay cuatro apartados: trabajo, reparaciones, fama y carreras.', [
-    ['estrella', 'Lo que cuesta', 'Cada tarjeta dice cuántas acciones gasta. Las que ponen «Gratis» no gastan ninguna. Antes de gastar, siempre se te pregunta.'],
-    ['llave', 'Trabajar en el taller', 'Hay once oficios, de cambiar ruedas a sacar bollos, y cada vez eliges entre tres encargos. Lo haces tú: cuanto mejor, más cobras.'],
-    ['sonido', 'Rachas y prisas', 'En el taller, los aciertos seguidos hacen racha y un fallo la corta. Cuando quedan unos 8 segundos, el borde se pone rojo y late. Solo es emoción: cobras por lo bien que quede. El ruido y el temblor se ajustan en Opciones, Tacto al volante.'],
-    ['casco', 'Actos con aficionados', 'Firmas, exhibiciones o trompos. Dan fama, y con más fama llegan mejores patrocinadores. Muchos seguidos rinden menos. En Amateur la fama llega hasta 62 y en Turismos hasta 84.'],
-    ['meta', 'Estudiar y dar clases', 'Están con las carreras, porque preparan el próximo torneo: a quién vigilar y un reto con premio.'],
-    ['moneda', 'Otros trabajos', 'Desguace, radio, karts, pasear a clientes o probar frenos. Cada semana salen dos, y los karts siempre si empezaste allí.']], 'Si algo sale apagado, la propia tarjeta dice por qué no se puede.'],
+    ['estrella', 'Lo que cuesta', 'Cada tarjeta dice cuántas acciones gasta. Antes de gastar, siempre se te pregunta.'],
+    ['llave', 'Trabajar en el taller', 'Hay once oficios y eliges entre tres encargos. Lo haces tú: cuanto mejor, más cobras.'],
+    ['sonido', 'Rachas y prisas', 'En el taller, los aciertos seguidos hacen racha y un fallo la corta. A 8 segundos del final, el borde se pone rojo y late. Solo cobras por lo bien que quede. El ruido y el temblor se ajustan en Opciones, Tacto al volante.'],
+    ['casco', 'Actos con aficionados', 'Firmas, exhibiciones o trompos. Con más fama llegan mejores patrocinadores. Muchos seguidos rinden menos. En Amateur la fama llega hasta 62 y en Turismos hasta 84.'],
+    ['meta', 'Estudiar y dar clases', 'Están con las carreras: a quién vigilar en el próximo torneo y un reto con premio.'],
+    ['moneda', 'Otros trabajos', 'Desguace, radio, karts, clientes o frenos. Cada semana salen dos, y los karts siempre si empezaste allí.']], 'Si algo sale apagado, la propia tarjeta dice por qué no se puede.'],
   'c-calendario': ['El calendario', 'El año tiene 52 semanas y aquí se ve mes a mes.', [
     ['copa', 'Torneos oficiales', 'Hay 24 en el año, más o menos uno cada dos semanas. La última semana es la del ascenso y el descenso.'],
     ['seguir', 'Pasar de semana', 'Las acciones que no gastes se pierden. Al pasar llegan ofertas, noticias, cobros y pagos.'],
