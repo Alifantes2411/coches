@@ -5,7 +5,7 @@ import { careOf, isBad, nameOf, service, servicePrice, wear } from './mantenimie
 import { carPrice } from './catalogo.js';
 import { LENGTHS } from './duracion.js';
 import { choices, withPart } from './parts.js';
-import { SHORT } from './tyres.js'; import { perk } from './plantilla.js'; import { perk as casa } from './sede.js';
+import { SHORT } from './tyres.js'; import { perk } from './plantilla.js';
 const cap = (v, a, b) => Math.max(a, Math.min(b, v)), JOB = Object.fromEntries(JOBS.map(j => [j.part, j]));
 /** Lo que arregla un recambio, en daño de esa parte (0..1): un golpe fuerte pide dos o tres. */
 export const FIX = .35;
@@ -19,7 +19,7 @@ const KITS = { engine: { name: 'Radiador y motor', size: 3, hours: 2 }, suspensi
 /** Vida de cada goma: km de una carrera corta hasta gastarse del todo. Las que más agarran, menos. */
 export const LIFE = { Tire_Eco_Hard: 130, Tire_AllSeason: 85, Tire_Comfort_Standard: 90, Tire_Sport_Street: 70, Tire_SemiSlick_Track: 42, Tire_Slick_Race: 28, Tire_Rally_Gravel: 45, Tire_Rain: 60 };
 /** Lo que se paga de la tarifa del taller: menos en un utilitario que en un coche caro, y menos por golpe cuanto más largas son las carreras, porque hay más ocasiones. */
-export const rateOf = (C, id) => LENGTHS[C.length].repair * .3 * cap(Math.sqrt(carPrice(id) / 7000), .8, 2.6) * (1 - casa(C, 'taller'));
+export const rateOf = (C, id) => LENGTHS[C.length].repair * .3 * cap(Math.sqrt(carPrice(id) / 7000), .8, 2.6);
 
 // ---------- lo roto ----------
 export function damageOf(C, id) { const d = new Damage(); d.load(C.dmg[id]); return d; }

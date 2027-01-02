@@ -14,10 +14,12 @@ export const PREMIO = { P: 6000, T: 20000, X: 48000 }, curva = (i, n) => .12 + .
 export const REPARTO = .6, IGUAL = .4;
 /** Escuderías que siempre buscan a alguien, por categoría. */
 const HUECOS = { P: 4, T: 3, X: 3 };
-/** Tope de gasto, por categoría: quien paga a una figura tiene menos para los demás, así que en cada turno de fichajes elige antes la que menos puntos ha juntado. Solo en Élite: allí nadie asciende, y sin tope las mismas figuras ganaban siempre para los mismos. `fama`: lo que pesa ser grande; `suerte`: lo que pesa el azar. */
-export const TOPE = { X: { fama: .5, suerte: .5 } };
+/** Cómo se reparten los pilotos. `paso`: lo que tarda una escudería en volver a elegir, en vueltas a la lista: con 1 van por turnos y todas acaban parecidas; con menos, las grandes se llevan a los mejores. `suerte`: lo que puede adelantarse o retrasarse una llamada. En Élite hay más suerte: allí nadie asciende, y sin ella ganaban siempre las mismas. */
+export const ELIGE = { P: { paso: .2, suerte: .2 }, T: { paso: .2, suerte: .2 }, X: { paso: .45, suerte: .35 } };
 /** Figuras de Élite que se rifan cada invierno, lo que les cuesta quedarse donde están al acabar contrato y lo que tarda en salir quien tiene contrato: otra escudería paga su cláusula. */
 const FIGURAS = 6, SEGUIR = [.35, .1], CLAUSULA = [.35, .7]; // en una escudería cualquiera y en la que acaba de ganar, que es a la que llaman todas
+/** A quien le queda pequeña su escudería por más de `GRANDE`, otra mayor lo llama con esta probabilidad. */
+const GRANDE = .3, SALTA = .6;
 /** Lo que falta de temporada para que un contrato que acaba se pueda cambiar por otro para el año siguiente. */
 export const VENTANA = 40;
 /** La clave del vinilo de la escudería en «Pegatinas y vinilo», el dibujo si el tuyo es liso, y lo que sube el sueldo por llevarlo. */
@@ -43,6 +45,8 @@ export function valores(C, k, abs = C0.absOf(C)) {
   const W = C.world, R = M.ranking(W, abs, C0.meIn(C), k), n = R.length, prs = R.filter(q => q.p.i).map(q => M.carOf(q.p).pr).sort((a, b) => a - b), fas = R.filter(q => q.p.i).map(q => q.p.fa || 0), out = new Map();
   for (const q of R) { const mi = !q.p.i, pr = mi ? C.model ? sheetOf(C.model, C.builds[C.model]).pr : 0 : M.carOf(q.p).pr, car = Math.min(1, pct(prs, pr)), res = q.pts ? 1 - (q.pos - 1) / Math.max(1, n - 1) : .08, [a, b] = ESCALA[k], fam = mi ? clamp((worth(C).v - a) / (b - a)) : Math.min(1, pct(fas, q.p.fa || 0)); out.set(q.p.i, { v: .3 * car + .44 * res + .26 * fam, car, res, fam, pts: q.pts, pos: q.pos }); } return out;
 }
+/** Por quién se pelean las escuderías: sobre todo por sus manos y, después, por lo que ha hecho hasta ahora. De 0 a 1, de cada rival de una categoría. */
+export function nivel(C, k, V) { const L = C.world.ps.filter(p => p.k === k), S = L.map(p => p.s); return new Map(L.map(p => [p.i, .62 * Math.min(1, pct(S, p.s)) + .38 * (V.get(p.i)?.res || 0)])); }
 /** Lo grande que es una escudería entre las de su categoría, de 0 a 1, y lo que le pide a un piloto. */
 export const talla = (W, t) => { const L = teams(W, t.k); return L.filter(q => q.fa < t.fa).length / Math.max(1, L.length - 1); }, exige = (W, t) => .16 + .6 * talla(W, t);
 const paga = (k, q, v, x = 1) => r5(SUELDO[k] * (.5 + 1.1 * q) * (.6 + .8 * v) * x);
@@ -194,18 +198,24 @@ function marcas(C, t, abs) { for (const a of t.ad) if (abs >= a[1]) { const was 
 // ---------- nacer ----------
 /** Crea las escuderías de una partida: cada una con su nombre, su logotipo, su jefe, su fama y sus cinco. No gasta el azar del mundo. */
 export function crea(C, abs = C0.absOf(C)) {
-  const W = C.world, s = (W.seed ^ W.ps[0].i * 97 ^ abs * 7919) >>> 0 || 1, r = M.seq(s), K = 'PTX', all = inventa(s, CUANTAS.P + CUANTAS.T + CUANTAS.X), T = []; W.esc = { s, T };
+  const W = C.world, s = (W.seed ^ W.ps[0].i * 97 ^ abs * 7919) >>> 0 || 1, r = M.seq(s), K = 'PTX', all = inventa(s, CUANTAS.P + CUANTAS.T + CUANTAS.X), T = []; W.esc = { s, T, rep: 1 };
   for (const k of K) { const n = CUANTAS[k]; for (let i = 0; i < n; i++) { const q = all.pop(), na = NATIONS[Math.floor(r() * NATIONS.length)], f = firstNames(na), l = lastNames(na), t = { i: T.length + 1, k, n: q.n, co: q.co, l: q.l, le: q.le, na, j: `${f[Math.floor(r() * f.length)]} ${l[Math.floor(r() * l.length)]}`, y: 1952 + Math.floor(r() * 70), fa: Math.round(8 + 84 * (i + r() * .6) / n), e: 0, f: 0, ad: [], m: [], x: 0, g: [0, 0, 0, 0], h: [], ti: 0, v: abs }; t.ti = Math.max(0, Math.floor((2024 - t.y) / 15 * t.fa / 100)); T.push(t); for (let j = 0; j < 2; j++) t.ad.push([marcaPara(C, t, s % 9999 + j * 77), abs + 6 + Math.floor(r() * 52)]); } }
   for (const [a, b] of ['PT', 'TX']) { const up = teams(W, b); for (const t of teams(W, a)) t.f = up[Math.floor(r() * up.length)].i; } // de quién es la cantera
-  for (const k of K) { const V = valores(C, k, abs), pool = W.ps.filter(p => p.k === k).map(p => [p, (V.get(p.i)?.v || 0) + r() * .22]).sort((a, b) => b[1] - a[1]).map(q => q[0]), L = teams(W, k).sort((a, b) => b.fa - a.fa), corto = new Set([...L].slice(3).sort(() => r() - .5).slice(0, HUECOS[k])); reparte(C, L, pool, V, r, abs, C.season, corto); for (const t of L) for (const m of t.m) m[1] = inicio(abs); /* lo que ya habían sumado este año cuenta */ historia(C, k, abs); }
+  for (const k of K) { const V = valores(C, k, abs), Q = nivel(C, k, V), pool = W.ps.filter(p => p.k === k).map(p => [p, Q.get(p.i) + r() * .1]).sort((a, b) => b[1] - a[1]).map(q => q[0]), L = teams(W, k).sort((a, b) => b.fa - a.fa), corto = new Set([...L].slice(3).sort(() => r() - .5).slice(0, HUECOS[k])); reparte(C, L, pool, V, r, abs, C.season, corto); for (const t of L) for (const m of t.m) m[1] = inicio(abs); /* lo que ya habían sumado este año cuenta */ historia(C, k, abs); }
   sincroniza(W); return W.esc;
+}
+/** Una partida de antes de la 1.22.6 tenía a los buenos repartidos casi al azar: se reparten de nuevo, una sola vez. Lo sumado se queda en cada escudería, y la tuya no cambia. */
+function reordena(C) {
+  const W = C.world, abs = C0.absOf(C), r = M.seq(W.esc.s ^ 6151), mine = mia(C); W.esc.rep = 1; for (const { id: k } of M.CLASSES) { const V = valores(C, k, abs), Q = nivel(C, k, V), L = teams(W, k).filter(t => t !== mine).sort((a, b) => b.fa - a.fa), corto = new Set(L.filter(t => t.m.length < PLAZAS)), fijos = new Set(mine?.m.map(m => m[0])); for (const t of L) { for (const m of t.m) t.x += puntosDe(C, t, m, abs - 1); t.m = []; } reparte(C, L, W.ps.filter(p => p.k === k && !fijos.has(p.i)).sort((a, b) => Q.get(b.i) - Q.get(a.i)), V, r, abs, C.season, corto); }
+  sincroniza(W); cuenta(C, 'esc', 'Las grandes escuderías se llevan a los mejores', 'Semana loca de fichajes en las tres categorías: quien tiene más nombre ha ido a por quien tiene mejores manos.', 'car'); MAIL.post(C, { k: 'carrera', from: 'Federación de Automovilismo', t: 'Las escuderías se reordenan', x: 'Las mejores escuderías han fichado a los mejores pilotos, y las pequeñas buscan promesas. Los puntos del campeonato se quedan como estaban.', go: 'c-escuderias', same: 'esc-orden' });
 }
 /** El año anterior, para que la primera temporada no salga en blanco. */
 function historia(C, k, abs) { const a = inicio(abs), L = teams(C.world, k).map(t => [t, t.m.reduce((n, m) => n + (quien(C.world, m[0])?.r || []).reduce((s, q) => q[0] < a && q[2] === k ? s + q[1] : s, 0), 0)]).sort((x, y) => y[1] - x[1]); L.forEach(([t, pts], i) => { if (pts) t.h = [[C.season - 1, i + 1, pts]]; }); }
-/** Reparte pilotos por turnos: elige primero la más grande. `corto`: las que se quedan con cuatro. Devuelve los fichajes, [{p, t, v}], y las calabazas. */
+/** Reparte pilotos, del mejor al peor de `pool`: las escuderías grandes eligen antes, y su segunda llamada llega antes que la primera de las pequeñas. `corto`: las que se quedan con cuatro. Devuelve los fichajes, [{p, t, v}], y las calabazas. */
 function reparte(C, L, pool, V, r, abs, S, corto = new Set(), was, sale) {
-  const out = [], no = [], W = C.world, tope = TOPE[L[0]?.k], media = tope && [...V.values()].reduce((s, q) => s + q.pts, 0) / CUANTAS[L[0].k] || 1, llama = t => t.m.reduce((s, m) => s + (V.get(m[0])?.pts || 0), 0) / media - tope.fama * talla(W, t) + r() * tope.suerte; for (let n = 0; n < PLAZAS; n++) for (const t of tope ? L.map(t => [t, llama(t)]).sort((a, b) => a[1] - b[1]).map(q => q[0]) : L) {
-    const cupo = corto.has(t) ? PLAZAS - 1 : PLAZAS; if (t.m.length > n || t.m.length >= cupo || !pool.length) continue; const q = talla(W, t), bar = exige(W, t), K = pool.filter(p => sale?.get(p.i) !== t.i && (V.get(p.i)?.v || 0) >= bar - .22 - n * .05), list = K.length ? K : pool.some(p => sale?.get(p.i) !== t.i) ? pool.filter(p => sale?.get(p.i) !== t.i) : pool; let j = 0;
+  const out = [], no = [], W = C.world, T = L.length, { paso, suerte } = ELIGE[L[0]?.k] || ELIGE.P, turnos = L.flatMap((t, i) => Array.from({ length: PLAZAS }, (_, n) => [t, n, n * T * paso + i + (r() - .5) * T * suerte])).sort((a, b) => a[2] - b[2]);
+  for (const [t, n] of turnos) {
+    const cupo = corto.has(t) ? PLAZAS - 1 : PLAZAS; if (t.m.length > n || t.m.length >= cupo || !pool.length) continue; const q = talla(W, t), bar = exige(W, t), L2 = pool.filter(p => sale?.get(p.i) !== t.i), list = L2.length ? L2 : pool; let j = 0;
     // también ellos dicen que no: quien se ve para más, o a quien no le llega el dinero, espera otra llamada
     while (was && j < list.length - 1 && j < 3 && r() < .1 + Math.max(0, (V.get(list[j].i)?.v || 0) - bar) * .5) { no.push({ p: list[j], t }); j++; }
     const p = list[j], v = V.get(p.i)?.v || 0; pool.splice(pool.indexOf(p), 1); const pay = Math.max(20, paga(t.k, q, v, .9 + ser(p).amb * .25)); t.m.push([p.i, abs, S + (r() < .5 ? 0 : r() < .7 ? 1 : 2), pay, 0]); out.push({ p, t, v, pay }); } return { out, no };
@@ -220,7 +230,7 @@ export function semana(C) {
     if (mes) { const q = talla(W, t); t.g[0] += Math.round(anuncio(t.k, q) * 2); t.g[3] += Math.round(gasto(t.k, q)); for (const m of t.m) { const v = m[0] ? m[3] : sueldo(C); t.g[2] += v; if (m[0]) { const p = ps.get(m[0]); if (p) p.e += v; } else { C.money += v; c.got += v; out.push({ good: true, gain: v, sal: true, short: `Sueldo de ${t.co}`, text: `${t.n} te paga ${eur(v)} de sueldo.` }); } } }
     marcas(C, t, abs); }
   if (!fin) sucesos(C, abs, out);
-  if (fin) cierre(C, abs, out); else { const r = M.seq(W.esc.s ^ abs * 104729); for (const { id: k } of M.CLASSES) { const L = teams(W, k).filter(t => t.m.length < PLAZAS); let sobra = L.length - HUECOS[k]; for (const t of L.filter(t => abs >= t.v).sort((a, b) => a.m.length - b.m.length)) { if (sobra-- < 1) break; sincroniza(W); const V = valores(C, k, abs), F = libres(W, k).sort((a, b) => (V.get(b.i)?.v || 0) - (V.get(a.i)?.v || 0)); if (!F.length) break; const n = t.m.length, { out: [f] } = reparte(C, [t], F, V, r, abs + 1, C.season); if (f) { if (t.m.length > n + 1) t.m.length = n + 1; cuenta(C, 'esc', `${M.nameOf(f.p)}, al rescate de ${t.n}`, `Ocupa la plaza libre hasta el final de la temporada. Llevaba meses esperando una llamada.`, 'car', f.p.i); } } } }
+  if (fin) cierre(C, abs, out); else { const r = M.seq(W.esc.s ^ abs * 104729); for (const { id: k } of M.CLASSES) { const L = teams(W, k).filter(t => t.m.length < PLAZAS); let sobra = L.length - HUECOS[k]; for (const t of L.filter(t => abs >= t.v).sort((a, b) => a.m.length - b.m.length)) { if (sobra-- < 1) break; sincroniza(W); const V = valores(C, k, abs), Q = nivel(C, k, V), F = libres(W, k).sort((a, b) => Q.get(b.i) - Q.get(a.i)); if (!F.length) break; const n = t.m.length, { out: [f] } = reparte(C, [t], F, V, r, abs + 1, C.season); if (f) { if (t.m.length > n + 1) t.m.length = n + 1; cuenta(C, 'esc', `${M.nameOf(f.p)}, al rescate de ${t.n}`, `Ocupa la plaza libre hasta el final de la temporada. Llevaba meses esperando una llamada.`, 'car', f.p.i); } } } }
   sincroniza(W); return out;
 }
 // ---------- el ambiente y lo que pasa dentro ----------
@@ -290,8 +300,8 @@ function cierre(C, abs, out) {
 }
 /** Renuevan, despiden y fichan. Cada escudería mira lo mismo que mira de ti. */
 function fichajes(C, k, abs, S, r) {
-  const W = C.world, V = valores(C, k, abs), L = teams(W, k).sort((a, b) => b.fa - a.fa), de = new Map(W.ps.map(p => [p.i, p.y?.[0] || 0])), sale = new Map() /* las figuras que se van no vuelven a la misma puerta */, figura = new Set(TOPE[k] ? [...V].filter(q => q[0] && q[1].pts).sort((a, b) => b[1].pts - a[1].pts).slice(0, FIGURAS).map(q => q[0]) : []); for (const t of L) { const bar = exige(W, t), gana = +(t.h[0]?.[1] === 1); t.m = t.m.filter(m => { if (!m[0]) return true; const p = quien(W, m[0]); if (!p || p.k !== k) return false; const v = V.get(m[0])?.v || 0; if (figura.has(m[0]) && r() > (m[2] >= S ? 1 - CLAUSULA[gana] : SEGUIR[gana])) return sale.set(m[0], t.i) && false; if (m[2] >= S) return v >= bar - .32 || r() < .5; if (v < bar - .12 || r() > .4 + ser(p).apego * .4) return false; m[2] = S + (r() < .6 ? 0 : 1); m[3] = Math.max(20, paga(k, talla(W, t), v, .9 + ser(p).amb * .25)); return true; }); for (const m of t.m) m[4] = 0; t.v = abs + 5 + Math.floor(r() * 10); }
-  const mine = mio(C)?.t, corto = new Set(L.slice(2).filter(t => t.m.length < PLAZAS && t.i !== mine).sort(() => r() - .5).slice(0, HUECOS[k])), dentro = new Set(L.flatMap(t => t.m.map(m => m[0]))), pool = W.ps.filter(p => p.k === k && !dentro.has(p.i)).sort((a, b) => (V.get(b.i)?.v || 0) - (V.get(a.i)?.v || 0)), out = reparte(C, L.sort((a, b) => b.fa - a.fa), pool, V, r, abs + 1, S, corto, true, sale); for (const f of out.out) f.de = de.get(f.p.i); return out;
+  const W = C.world, V = valores(C, k, abs), Q = nivel(C, k, V), L = teams(W, k).sort((a, b) => b.fa - a.fa), de = new Map(W.ps.map(p => [p.i, p.y?.[0] || 0])), sale = new Map() /* las figuras que se van no vuelven a la misma puerta */, figura = new Set(k === 'X' ? [...V].filter(q => q[0] && q[1].pts).sort((a, b) => b[1].pts - a[1].pts).slice(0, FIGURAS).map(q => q[0]) : []); for (const t of L) { const bar = exige(W, t), gana = +(t.h[0]?.[1] === 1); t.m = t.m.filter(m => { if (!m[0]) return true; const p = quien(W, m[0]); if (!p || p.k !== k) return false; const v = Q.get(m[0]) || 0; if (v > bar + GRANDE && r() < SALTA) return sale.set(m[0], t.i) && false; if (figura.has(m[0]) && r() > (m[2] >= S ? 1 - CLAUSULA[gana] : SEGUIR[gana])) return sale.set(m[0], t.i) && false; if (m[2] >= S) return v >= bar - .32 || r() < .5; if (v < bar - .12 || r() > .4 + ser(p).apego * .4) return false; m[2] = S + (r() < .6 ? 0 : 1); m[3] = Math.max(20, paga(k, talla(W, t), V.get(m[0])?.v || 0, .9 + ser(p).amb * .25)); return true; }); for (const m of t.m) m[4] = 0; t.v = abs + 5 + Math.floor(r() * 10); }
+  const mine = mio(C)?.t, corto = new Set(L.slice(2).filter(t => t.m.length < PLAZAS && t.i !== mine).sort(() => r() - .5).slice(0, HUECOS[k])), dentro = new Set(L.flatMap(t => t.m.map(m => m[0]))), pool = W.ps.filter(p => p.k === k && !dentro.has(p.i)).sort((a, b) => Q.get(b.i) - Q.get(a.i)), out = reparte(C, L.sort((a, b) => b.fa - a.fa), pool, V, r, abs + 1, S, corto, true, sale); for (const f of out.out) f.de = de.get(f.p.i); return out;
 }
 /** Con la fecha ya cambiada: caducan las ofertas, llegan otras y se pone el objetivo del año. */
 export function llega(C) {
@@ -357,7 +367,7 @@ export function limpia(C, raw) {
     C.esc.hi = (Array.isArray(E.hi) ? E.hi : []).filter(h => h && I(h.i) && logoOk(h.l) && M.catOf(h.k)).slice(0, 12).map(h => ({ i: h.i, n: txt(h.n), l: h.l.slice(0, 4), k: h.k, a: num(h.a, 0, 9999), b: num(h.b, 0, 9999), got: Math.round(num(h.got, 0, 1e9)), bien: !!h.bien })); C.esc.rot = num(E.rot, 0, 1e7); const q = E.last; if (q && logoOk(q.l) && M.catOf(q.k) && ['s', 'pos', 'of', 'pts', 'mine', 'in', 'ben', 'bote', 'rep'].every(k => N(q[k]))) C.esc.last = { ...Object.fromEntries(['s', 'pos', 'of', 'pts', 'mine', 'in', 'ben', 'bote', 'rep'].map(k => [k, q[k]])), n: txt(q.n), l: q.l.slice(0, 4), k: q.k, meta: q.meta && N(q.meta.bonus) ? { L: (Array.isArray(q.meta.L) ? q.meta.L : [[q.meta.text, q.meta.ok]]).filter(Array.isArray).slice(0, 3).map(e => [txt(e[0], 90), !!e[1]]), bonus: Array.isArray(q.meta.L) || q.meta.ok ? q.meta.bonus : 0 } : null };
     if (E.mer && I(E.mer.s) && Array.isArray(E.mer.L)) C.esc.mer = { s: E.mer.s, L: E.mer.L.filter(f => Array.isArray(f) && f.length === 3 && f.every(I)).slice(0, 12) };
   }
-  sincroniza(W);
+  if (ok && W.esc.rep !== 1) reordena(C); sincroniza(W);
 }
 /** Al crear el piloto. */
 export function estrena(C) { C.esc = nuevo(); crea(C); }

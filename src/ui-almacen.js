@@ -1,7 +1,7 @@
 // Pantallas de lo que se rompe y se gasta en el modo carrera: reparar y revisar, el almacén de recambios, los neumáticos y el taller entre carreras. Todas enseñan lo mismo: qué está mal, qué pieza hace falta y cuántas tienes.
 import * as CR from './carrera.js';
 import { icon } from './iconos.js';
-import { ask } from './ui-avisos.js';
+import { ask, gasta, quedan } from './ui-avisos.js';
 import { eur } from './ui-carrera.js';
 import { summary } from './ui-pasos.js';
 import { tyreCard } from './tyres.js';
@@ -13,10 +13,10 @@ export function hurtNote(C) {
   const m = C.model; if (!m || !C.owned[m]) return ''; const H = B.hurt(C, m), l = B.loss(C, m), t = B.mounted(C, m), bad = [l.power > .005 && `un ${pc(l.power)} % de potencia`, l.grip > .005 && `un ${Math.max(1, pc(l.grip))} % de agarre`].filter(Boolean);
   return `${H.length ? `<p class="note"><b class="ojo">Tu coche está golpeado: ${low(H.map(q => q.name.toLowerCase()))}.${bad.length ? ` Pierde ${low(bad)}.` : ''}</b></p>` : ''}${t.w >= .8 ? `<p class="note"><b class="ojo">Neumáticos casi gastados. ${left(t)}.</b></p>` : ''}`;
 }
-/** Antes de salir a correr avisa si el coche va roto o sin recambios. `many`: la prueba tiene varias carreras. */
+/** Antes de salir a correr pregunta, porque gasta acciones, y avisa si el coche va roto o sin recambios. `more`: la prueba tiene varias carreras. */
 export function depart(ui, more, go) {
-  ui.o.career.auto(); /* lo que lleve el equipo por su cuenta, antes de mirar qué falta */ const C = ui.o.cfg.career, L = B.warnings(C, C.model, more); if (!L.length) return go();
-  ask(ui, { title: more ? '¿Salimos así al torneo?' : '¿Corremos así?', text: more ? 'Entre carrera y carrera podrás arreglar el coche con lo que lleves en el almacén o pagando al taller del circuito, que cobra un 25 % más.' : 'Lo que se rompe se queda roto hasta que lo arreglas.', list: L.map(q => [q.icon, q.text]), stay: B.hurt(C, C.model).length ? 'Ir a reparar' : 'Ir al almacén', leave: 'Salir así', yes: go, no: () => { const p = ui.page; ui.view = C.model; if (B.hurt(C, C.model).length) { ui.careFrom = p; ui.open('c-cuidado'); } else { ui.boxFrom = p; ui.open('c-almacen'); } } });
+  ui.o.career.auto(); /* lo que lleve el equipo por su cuenta, antes de mirar qué falta */ const C = ui.o.cfg.career, L = B.warnings(C, C.model, more), n = more ? CR.RACING : CR.SINGLE; if (!L.length) return gasta(ui, n, more ? 'Te apuntas y sales a correr.' : 'Sales a correr ahora.', go);
+  ask(ui, { title: more ? '¿Salimos así al torneo?' : '¿Corremos así?', text: `${more ? 'Entre carrera y carrera podrás arreglar el coche con lo que lleves en el almacén o pagando al taller del circuito, que cobra un 25 % más.' : 'Lo que se rompe se queda roto hasta que lo arreglas.'} Gasta ${n === 1 ? '1 acción' : `${n} acciones`}: ${quedan(C, n).replace('Tienes', 'tienes')}`, list: L.map(q => [q.icon, q.text]), stay: B.hurt(C, C.model).length ? 'Ir a reparar' : 'Ir al almacén', leave: 'Salir así', yes: go, no: () => { const p = ui.page; ui.view = C.model; if (B.hurt(C, C.model).length) { ui.careFrom = p; ui.open('c-cuidado'); } else { ui.boxFrom = p; ui.open('c-almacen'); } } });
 }
 /** Tabla del almacén: qué lleva mal el coche, qué recambios hacen falta y cuántos hay. */
 const table = (C, id, on) => `<table class="cuadro recambios"><tr><th>Pieza</th><th>Cómo está</th><th>Hacen falta</th><th>Tienes</th><th>Ocupa</th><th>Precio</th></tr>${B.parts(C, id).map(q => `<tr class="${q.need > q.have ? 'falta ' : ''}${q.k === on ? 'yo' : ''}"><td>${q.name}</td><td>${bar(q.left, q.tone)}${q.state}</td><td>${q.need || '–'}</td><td><b>${q.have || '–'}</b></td><td>${q.size}</td><td>${eur(q.spare)}</td></tr>`).join('')}</table>`;

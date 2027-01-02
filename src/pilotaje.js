@@ -21,7 +21,7 @@ function rasantes(T) {
   for (let i = 0; i < N; i++) if (C[i] < -.006) for (let j = 0; j < n; j++) Z[(i - j + N) % N] = 1; T.brinca = Z; T.cima = C;
 }
 
-/** Ritmo en cada punto: por la trazada, por el centro y tirándose por dentro. `use`: parte de sus manos que le queda (cansancio, calor, niebla y agua); `late`: lo mismo para frenar. */
+/** Ritmo en cada punto: por la trazada, por el centro y tirándose por dentro. `use`: parte de sus manos que le queda (calor, niebla y agua); `late`: lo mismo para frenar. */
 export function traza(c, T, W, use, late) {
   const v = c.v, ai = c.ai, P = v.sim.params, L = sabe(c), suelto = T.data.rally || W.wet > 0, Q = ai.suelo = v.arcade ? SUELO.arcade : T.data.rally || W.spec.snow ? SUELO.tierra : suelto ? SUELO.mojado : SUELO.seco;
   rasantes(T); ai.map = suelto ? gripMap(T, v.p, W, ai.map || undefined) : null; ai.charco = W.water > .05 ? { at: T.charcos ??= puddlesOn(T), water: W.water, tread: P.front.tyre.tread } : null;

@@ -16,6 +16,16 @@
 - **La clasificación va más suelta:** los coches de las filas siguientes se preparan solos mientras miras.
 - **Fotos de coches nítidas:** se hacen con los píxeles de tu pantalla, sin bordes de sierra ni manchas a puntos, y con más luz. También las del concesionario.
 
+**Modo carrera**
+- **Antes de gastar una acción se te pregunta siempre**, y te dice cuántas te quedarán. Vale para trabajar, correr, estudiar, los actos, las llamadas y los correos.
+- **El panel de acciones va por apartados:** trabajo, reparaciones, fama y carreras. Cada uno dice cuántas cosas hay disponibles.
+- **Los correos sin leer** salen en negrita, con una raya de color y la etiqueta «Nuevo».
+- **La sede es ahora un almacén de trofeos y coches.** Ya no se amplía, no cuesta dinero cada mes y no da descuentos. Hay una vitrina para cada categoría y sitio para 24 coches, y se recorre por dentro.
+- **Si habías pagado por ampliar la sede**, al abrir tu partida se te devuelve todo el dinero. Te llega un correo con la cantidad.
+- **Se acabó la forma física.** Nadie se cansa en las carreras largas, ni tú ni los rivales, y ya no hay que entrenar.
+- **En Élite, quien gana siempre cobra menos.** Desde el séptimo torneo ganado en un año, los premios y los contratos nuevos bajan un 10 % por cada uno, hasta la mitad. A los rivales también. Sin las obras de la sede, sobraba el dinero.
+- **Las mejores escuderías tienen a los mejores pilotos**, en las tres categorías. En una partida empezada se reparten una sola vez al abrirla, y tu escudería no cambia.
+
 ## 1.22.5
 
 Una versión dedicada al rendimiento: menos parones en carrera, luces y carteles que ya no tiemblan, y pantallas de carga nuevas. La conducción no cambia, ni para ti ni para los rivales.

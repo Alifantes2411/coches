@@ -22,7 +22,7 @@ export function week(C) {
 }
 export const placeOf = x => PISTAS[x] || PISTAS[0];
 export function rescue(C) { const K = C.club, h = K.hallazgo; if (!h || K.obra || h.p > C.money || C.owned[h.m]) return false; C.money -= h.p; K.obra = { m: h.m, st: PARTES.map(() => 0), g: h.p, w: 0, x: h.x }; K.hallazgo = null; return true; }
-export const stepPrice = (C, i, modo) => r10(budget(C.club.obra.m) * PARTES[i][2] * MODOS[modo].k * (1 - SEDE.perk(C, 'obra')));
+export const stepPrice = (C, i, modo) => r10(budget(C.club.obra.m) * PARTES[i][2] * MODOS[modo].k);
 /** Un maestro mecánico adelanta trabajo él solo: cada tres semanas hace una parte sin gastar tus acciones. */
 export const helps = C => skill(C, 'mecanico') > 2 && C0.absOf(C) - (C.club.obra?.w || 0) >= 3;
 export const costActs = C => helps(C) ? 0 : 1;
@@ -37,8 +37,8 @@ export const gradeText = v => v >= 85 ? 'De concurso' : v >= 68 ? 'Como salió d
 export const collector = C => { const O = C.club.obra; return r10(O.g + 8 * 175 * RICH[C.cat] * clamp((grade(O) - 20) / 55, .1, 1.35)); };
 /** Se acaba. `how`: quedar (es tuyo), museo o vender. */
 export function finish(C, how) {
-  const K = C.club, O = K.obra; if (!done(C)) return null; const v = grade(O), m = O.m, name = CARS[m].name; let text = ''; if (how === 'quedar' && C.owned[m]) return null; if (how === 'museo' && K.leg.cars.length >= SEDE.perk(C, 'plazas')) return null;
-  if (how === 'vender') { const p = collector(C); C.money += p; text = `Un coleccionista se lo lleva por ${eur(p)}. Has gastado ${eur(O.g)}.`; } else if (how === 'museo') { K.leg.cars.push({ m, c: COLORS[m], y: C.season, k: 'clasico', v }); text = `El ${name} ya está en tu museo, con una placa que cuenta su historia.`; } else { C.owned[m] = []; C.paid[m] = Math.min(O.g, carPrice(m)); C.colors[m] = COLORS[m]; C.care[m] = { w: {}, bad: [], km: 0 }; BOX.setsOf(C, m); if (C.pilot?.num) C.looks[m] = C0.plainLook(C); text = `El ${name} es tuyo y anda. Ya puedes correr con él donde lo admitan.`; }
+  const K = C.club, O = K.obra; if (!done(C)) return null; const v = grade(O), m = O.m, name = CARS[m].name; let text = ''; if (how === 'quedar' && C.owned[m]) return null; if (how === 'museo' && K.leg.cars.length >= SEDE.PLAZAS) return null;
+  if (how === 'vender') { const p = collector(C); C.money += p; text = `Un coleccionista se lo lleva por ${eur(p)}. Has gastado ${eur(O.g)}.`; } else if (how === 'museo') { K.leg.cars.push({ m, c: COLORS[m], y: C.season, k: 'clasico', v }); text = `El ${name} ya está en tu sede, con una placa que cuenta su historia.`; } else { C.owned[m] = []; C.paid[m] = Math.min(O.g, carPrice(m)); C.colors[m] = COLORS[m]; C.care[m] = { w: {}, bad: [], km: 0 }; BOX.setsOf(C, m); if (C.pilot?.num) C.looks[m] = C0.plainLook(C); text = `El ${name} es tuyo y anda. Ya puedes correr con él donde lo admitan.`; }
   FAMA.gain(C, .6 + v / 60); K.hechos = Math.min(999, (K.hechos || 0) + 1); M.report(C.world, C0.absOf(C), 'tu', `${C.pilot.last} devuelve a la vida un ${name}`, `Estaba ${PISTAS[O.x]}. ${gradeText(v)}, dicen quienes lo han visto.`, 'tu'); K.obra = null; K.obraAt = C0.absOf(C); return { text, v };
 }
 /** Dejarlo a medias: el desguace paga una parte de lo gastado. */

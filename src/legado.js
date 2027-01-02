@@ -1,5 +1,5 @@
-// El legado: el museo con tus coches y trofeos, las leyendas del equipo y la retirada, para seguir como jefe de un piloto joven o con alguien de tu familia. Sin dependencias gráficas.
-import * as C0 from './carrera.js'; import * as M from './mundo.js'; import * as NUM from './numeros.js'; import * as VAL from './valoracion.js'; import * as FAMA from './fama.js'; import * as FIS from './fisico.js'; import * as SEDE from './sede.js'; import * as BOX from './almacen.js'; import { CARS } from '../engine/index.ts'; import { NATIONS, firstNames, lastNames } from './drivers.js'; import { womanName } from './equipacion.js'; import { cleanLook } from './aspecto.js';
+// El legado: la sede con tus coches y trofeos, las leyendas del equipo y la retirada, para seguir como jefe de un piloto joven o con alguien de tu familia. Sin dependencias gráficas.
+import * as C0 from './carrera.js'; import * as M from './mundo.js'; import * as NUM from './numeros.js'; import * as VAL from './valoracion.js'; import * as FAMA from './fama.js'; import * as SEDE from './sede.js'; import * as BOX from './almacen.js'; import { CARS } from '../engine/index.ts'; import { NATIONS, firstNames, lastNames } from './drivers.js'; import { womanName } from './equipacion.js'; import { cleanLook } from './aspecto.js';
 const hash = (a, b) => { let t = Math.imul(a | 0, 0x9E3779B1) ^ Math.imul((b | 0) + 0x6D2B79F5, 0x85EBCA77); t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 2 ** 32; };
 export const CUPS = 80, HALL = 8;
 /** C.club.leg = { cars: [{ m, c: color, l: aspecto, y: temporada, k: tuyo o clasico, v: nota de la restauración, w: victorias con él }], cups: [{ t: título, y, p: puesto, c: categoría, k: gp, copa, sube }], hall: [{ f, l, n, a: edad al dejarlo, y0, y1, r: carreras, w: victorias, pod: podios, c: mejor categoría, g: equipación, how }], gen: generación, jefe: si llevas a un piloto contratado } */
@@ -7,15 +7,13 @@ export const newLeg = () => ({ cars: [], cups: [], hall: [], gen: 1, jefe: false
 /** Un trofeo para la vitrina. Con la vitrina llena se quita el de menos valor. */
 export function trophy(C, q) { const L = C.club.leg.cups; L.push({ t: q.t.slice(0, 70), y: C.season, p: q.p, c: C.cat, k: q.k, g: C.club.leg.gen }); if (L.length > CUPS) L.splice(L.map((e, i) => [value(e), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0][1], 1); }
 export const value = e => ({ gp: 10, copa: 4, sube: 14 }[e.k] || 1) * { 1: 3, 2: 1.6, 3: 1 }[e.p] * { P: 1, T: 2, X: 4 }[e.c];
-/** Lo que impresiona tu museo, de 0 a 100. */
+/** Lo que impresiona lo que guardas en la sede, de 0 a 100. */
 export const prestige = C => { const L = C.club.leg; return Math.min(100, Math.round(L.cups.reduce((n, e) => n + value(e), 0) / 12 + L.cars.reduce((n, q) => n + 2.2 + (q.v || 0) / 40, 0) + L.hall.length * 6)); };
-/** Entradas del museo: cobra algo cada mes desde que hay cuartel general. Nunca llega a pagar el mantenimiento de la sede. */
-export const tickets = C => C.club.sede.lv < 3 ? 0 : Math.round(prestige(C) * (C.club.sede.lv > 3 ? 7 : 3) * (.6 + C.fame / 160) / 5) * 5;
 // ---------- los coches ----------
-export const room = C => SEDE.perk(C, 'plazas') - C.club.leg.cars.length;
-export const giveBlocked = (C, id) => !C.owned[id] ? 'No es tuyo' : C0.garage(C).length < 2 ? 'Es el único que tienes' : room(C) < 1 ? 'No cabe: amplía la sede' : '';
-/** Un coche tuyo pasa al museo, tal como está. Ya no se corre con él, pero no se vende. */
-export function give(C, id) { if (giveBlocked(C, id)) return false; const q = { m: id, c: C.colors[id], y: C.season, k: 'tuyo', ...(C.looks[id] ? { l: structuredClone(C.looks[id]) } : {}) }; if (!C0.sellCar(C, id, { price: 0 })) return false; C.club.leg.cars.push(q); FAMA.gain(C, .5); M.report(C.world, C0.absOf(C), 'tu', `El ${CARS[id].name} de ${C.pilot.last}, al museo`, 'Con el barro de la última carrera todavía puesto. Así lo ha pedido.', 'tu'); return true; }
+export const room = C => SEDE.PLAZAS - C.club.leg.cars.length;
+export const giveBlocked = (C, id) => !C.owned[id] ? 'No es tuyo' : C0.garage(C).length < 2 ? 'Es el único que tienes' : room(C) < 1 ? 'No cabe ninguno más' : '';
+/** Un coche tuyo pasa a la sede, tal como está. Ya no se corre con él, pero no se vende. */
+export function give(C, id) { if (giveBlocked(C, id)) return false; const q = { m: id, c: C.colors[id], y: C.season, k: 'tuyo', ...(C.looks[id] ? { l: structuredClone(C.looks[id]) } : {}) }; if (!C0.sellCar(C, id, { price: 0 })) return false; C.club.leg.cars.push(q); FAMA.gain(C, .5); M.report(C.world, C0.absOf(C), 'tu', `El ${CARS[id].name} de ${C.pilot.last}, a la sede`, 'Con el barro de la última carrera todavía puesto. Así lo ha pedido.', 'tu'); return true; }
 /** Lo sacas otra vez a la pista: vuelve de serie, porque las piezas de carreras se quitaron al exponerlo. */
 export const takeBlocked = (C, i) => { const q = C.club.leg.cars[i]; return !q ? 'No está' : C.owned[q.m] ? 'Ya tienes uno igual en el garaje' : C.money < service(q.m) ? 'No te llega para ponerlo a punto' : ''; };
 export const service = id => Math.round(C0.carPrice(id) * .06 / 10) * 10;
@@ -37,14 +35,14 @@ export const kept = (C, how) => { const t = C.esc && C0.ESC.mia(C); return t ? [
 export function retire(C, how, q) {
   if (retireBlocked(C) || !['jefe', 'familia'].includes(how)) return false; const was = C.pilot, K = C.club, L = K.leg, abs = C0.absOf(C), fame = C.fame, np = C0.cleanPilot({ first: q.first, last: q.last, nat: q.nat, age: q.age, num: was.num, from: 'karting', garb: { ...(was.garb || {}), sex: q.sex } }); if (!np) return false;
   L.hall.push({ f: was.first, l: was.last, n: was.nat, a: was.age, y0: lastStart(C), y1: C.season, r: C.races, w: C.wins, pod: C.stat.p, c: best(C), how, ...(was.garb ? { g: was.garb } : {}) }); if (L.hall.length > HALL) L.hall.splice(1, 1); L.gen++; L.jefe = how === 'jefe'; K.sueldo = how === 'jefe' ? q.pay : 0; C0.ESC.releva(C, was.first);
-  C.pilot = np; C.races = C.wins = 0; C.stat = NUM.newStat(); C.form = VAL.newForm(); C.best = 0; C.pts = []; C.end = null; C.prep.aim = null; C.talk.q = null; C.phone.q = null; C.phone.oath = null; C.phone.due = []; K.rueda.q = null; K.fit = FIS.newFit(np.age); C.numAt = C.season; C.fame = Math.round((how === 'jefe' ? q.fame + fame * .35 : fame * .45) * 10) / 10; C.foe = null; C.rub = {}; for (const i in K.vs) { const e = K.vs[i]; e.r = Math.round(30 + (e.r - 30) * .4); e.me = e.he = 0; e.h *= .5; e.at = abs; e.n = 1; e.y = C.season; }
+  C.pilot = np; C.races = C.wins = 0; C.stat = NUM.newStat(); C.form = VAL.newForm(); C.best = 0; C.pts = []; C.end = null; C.prep.aim = null; C.talk.q = null; C.phone.q = null; C.phone.oath = null; C.phone.due = []; K.rueda.q = null; C.numAt = C.season; C.fame = Math.round((how === 'jefe' ? q.fame + fame * .35 : fame * .45) * 10) / 10; C.foe = null; C.rub = {}; for (const i in K.vs) { const e = K.vs[i]; e.r = Math.round(30 + (e.r - 30) * .4); e.me = e.he = 0; e.h *= .5; e.at = abs; e.n = 1; e.y = C.season; }
   if (how === 'familia' && C.cat !== 'P') { C.cat = 'P'; M.sitio(C.world, 'P', abs); C.tours.P = Math.max(C.tours.P, 0); } for (const d of C.deals) d.sat = Math.max(35, d.sat - 12); C.world.mine = np.num;
   M.report(C.world, abs, 'tu', how === 'jefe' ? `${was.first} ${was.last} se baja del coche y se queda de jefe` : `${was.first} ${was.last} deja el volante en casa`, how === 'jefe' ? `Correrá ${np.first} ${np.last}, ${np.age} años. «Ahora me toca sufrir desde el muro».` : `${np.first} ${np.last}, ${np.age} años, toma el relevo desde abajo. «El apellido pesa, pero frena igual que los demás».`, 'tu');
-  C0.MAIL.post(C, { k: 'equipo', from: `${was.first} ${was.last}`, t: 'Ahora te toca a ti', x: 'Te dejo el volante, el garaje y todas mis manías. Mira siempre la curva siguiente. Y no me despeines a los mecánicos.', go: 'c-museo' }); return true;
+  C0.MAIL.post(C, { k: 'equipo', from: `${was.first} ${was.last}`, t: 'Ahora te toca a ti', x: 'Te dejo el volante, el garaje y todas mis manías. Mira siempre la curva siguiente. Y no me despeines a los mecánicos.', go: 'c-sede' }); return true;
 }
 const best = C => C.world?.h?.g?.length && C.cat || C.cat;
-/** Una semana más: cada mes se cobra la entrada del museo y se paga al piloto contratado. Devuelve {in, out}. */
-export function week(C) { const K = C.club, r = { in: 0, out: 0 }; if (C0.dateOf(C0.absOf(C)).i !== 0) return r; r.in = tickets(C); C.money += r.in; if (K.leg.jefe && K.sueldo) { r.out = Math.min(C.money, K.sueldo); C.money -= r.out; } return r; }
+/** Una semana más: cada mes se paga al piloto contratado. Devuelve {out}. */
+export function week(C) { const K = C.club, r = { out: 0 }; if (C0.dateOf(C0.absOf(C)).i !== 0) return r; if (K.leg.jefe && K.sueldo) { r.out = Math.min(C.money, K.sueldo); C.money -= r.out; } return r; }
 export function clean(raw) {
   const L = newLeg(), n = (v, m, d = 0) => Number.isFinite(v) && v >= 0 ? Math.min(m, Math.round(v)) : d, txt = (v, m) => typeof v === 'string' ? v.replace(/[<>&"]/g, '').slice(0, m) : ''; if (!raw || typeof raw !== 'object') return L; L.gen = n(raw.gen, 99, 1) || 1; L.jefe = raw.jefe === true;
   for (const q of (Array.isArray(raw.cars) ? raw.cars : []).slice(0, 24)) if (q && CARS[q.m]) { const l = cleanLook(q.l); L.cars.push({ m: q.m, c: /^#[0-9a-f]{6}$/i.test(q.c) ? q.c : '#d9dde0', y: n(q.y, 999, 1), k: q.k === 'clasico' ? 'clasico' : 'tuyo', ...(q.v ? { v: n(q.v, 100) } : {}), ...(l ? { l } : {}) }); }

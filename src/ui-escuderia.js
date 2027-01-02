@@ -2,7 +2,7 @@
 import * as CR from './carrera.js';
 import { flag } from './drivers.js';
 import { icon } from './iconos.js';
-import { ask, lay } from './ui-avisos.js';
+import { ask, gasta, lay } from './ui-avisos.js';
 import { logo } from './ui-patro.js'; import { metasLista, pideTorneo } from './ui-objetivos.js';
 const $ = s => document.querySelector(s), E = CR.ESC, W = CR.WORLD, eur = v => `${v < 0 ? '−' : ''}${String(Math.abs(Math.round(v))).replace(/\B(?=(\d{3})+$)/g, '.')} €`, many = (n, a, b) => `${n} ${n === 1 ? a : b}`, pts = n => many(n, 'punto', 'puntos'), low = s => s[0].toLowerCase() + s.slice(1), cat = k => CR.catOf(k).name, K = CR.CLASSES.map(c => c.id);
 const bar = (v, col) => `<i class="barra" style="--v:${Math.max(.02, Math.min(1, v)).toFixed(3)};--k:${col}"></i>`, tono = t => `--k:${E.colores(t.l).fondo};--k2:${E.colores(t.l).detalle}`;
@@ -63,7 +63,7 @@ export function teamPages(ui) {
   }
   if (on === 'c-plantel') {
     const q = E.teamOf(C.world, ui.team) || t || E.teams(C.world, C.cat)[0], no = E.bloqueo(C, q), of = E.mira(C, q.i), p = E.puesto(C, q), GR = new Map(CR.standing(C, q.k).map(e => [e.p.i, e])); P[on] = { title: q.co, back: ui.teamFrom || 'c-escuderias', pared: true, wall: () => `<div class="patro">${ficha(ui, q)}</div>`, rows: [...(ui.news ? [{ kind: 'html', html: () => `<p class="aviso" aria-live="polite">${ui.news}</p>` }] : []),
-      ...(of ? [{ kind: 'link', tarea: true, text: 'Negociar el contrato', sub: `${eur(of.m.pay)} al mes de salida`, act: () => mesa(ui, of) }] : q === t ? [{ kind: 'link', tarea: true, text: 'Tu contrato', sub: 'Sueldo, objetivos y relación con el jefe', act: () => ui.open('c-escuderia') }] : [{ kind: 'link', tarea: true, text: 'Pedir plaza', sub: no || 'Gasta 1 acción. Pueden decirte que no', off: !!no, act: () => { if (no) return o.ping(null); const r = o.career.esc(e => e.pide(C, q.i)); if (!r) return o.ping(null); o.ping(r.ok ? true : null); ui.news = r.text; ui.row = r.ok ? 1 : 0; ui.draw(); } }]),
+      ...(of ? [{ kind: 'link', tarea: true, text: 'Negociar el contrato', sub: `${eur(of.m.pay)} al mes de salida`, act: () => mesa(ui, of) }] : q === t ? [{ kind: 'link', tarea: true, text: 'Tu contrato', sub: 'Sueldo, objetivos y relación con el jefe', act: () => ui.open('c-escuderia') }] : [{ kind: 'link', tarea: true, text: 'Pedir plaza', sub: no || 'Gasta 1 acción. Pueden decirte que no', off: !!no, act: () => no ? o.ping(null) : gasta(ui, 1, `Vas a ver a ${q.j}, de ${q.co}. Pueden decirte que no.`, () => { const r = o.career.esc(e => e.pide(C, q.i)); if (!r) return o.ping(null); o.ping(r.ok ? true : null); ui.news = r.text; ui.row = r.ok ? 1 : 0; ui.draw(); }) }]),
       ...p.L.map(e => ({ kind: 'link', tarea: true, text: e.i ? W.nameOf(quien(C, e.i) || { f: 'Piloto', l: 'retirado' }) : `${C.pilot.first} ${C.pilot.last}`, sub: (i => `${pts(e.pts)}${i ? `, ${i.pos}.º` : ''}. ${eur(e.i ? e.m[3] : E.sueldo(C))} al mes hasta la T${e.m[2]}`)(GR.get(e.i)), off: e.i && !quien(C, e.i), act: () => ver(ui, e.i) })), { kind: 'go', text: 'Volver', act: () => ui.open(ui.teamFrom || 'c-escuderias') }] };
   }
   if (on === 'c-libres') {

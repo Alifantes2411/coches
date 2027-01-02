@@ -55,9 +55,7 @@ const STORIES = [
   ['rival', 2.6, q => q.libro && q.C.season - q.libro.y > 0, q => [`${q.T} contra ${q.foe.l}: ${many(q.C.season - q.libro.y + 1, 'temporada', 'temporadas')} de guerra`, `${q.libro.me} a ${q.libro.he}, y sigue abierto. ${q.libro.n > 1 ? 'Lo dieron por muerto más de una vez.' : 'Nadie recuerda ya cómo empezó.'}`, ...car(q.foe)]],
   ['rival', 2.4, q => q.libro && q.libro.r >= 65, q => [`${q.foe.l} defiende a ${q.T} en la sala de prensa`, '«Le he visto dejarme sitio cuando podía haberme echado. Eso lo hace poca gente». Quién lo iba a decir hace un año.', ...car(q.foe)]],
   ['rival', 2, q => q.libro && q.libro.r < 15, q => [`${q.foe.l} no quiere compartir ni ascensor con ${q.T}`, 'En el hotel del circuito los han puesto en plantas distintas. Por si acaso.', ...car(q.foe)]],
-  ['opinion', 1.8, q => q.C.club.fit.v < 28 && q.C.races > 6, q => [`¿Le falta fondo a ${q.T}?`, 'Las cámaras le pillaron resoplando al bajarse del coche. En las carreras largas se pierden décimas por ahí.', 'tu']],
-  ['opinion', 1.6, q => q.C.club.fit.v > 78, q => [`El secreto de ${q.T} está en el gimnasio`, 'Entrena cuello, corre por las mañanas y llega al final con la misma cara con la que salió.', 'tu']],
-  ['aficion', 1.6, q => q.C.club.sede.lv > 2, q => [`Excursión escolar a la sede de ${q.T}`, 'Cuarenta y dos niños, dos profesores y un volante que ha tardado una hora en aparecer.', 'tu']],
+  ['aficion', 1.6, q => q.C.club.leg.cars.length > 3, q => [`Excursión escolar a la sede de ${q.T}`, 'Cuarenta y dos niños, dos profesores y un volante que ha tardado una hora en aparecer.', 'tu']],
   ['aficion', 1.6, q => q.C.club.leg.cars.length > 1, q => [`Los coches que ${q.T} no quiso vender`, `Ya son ${q.C.club.leg.cars.length} en su museo, y cada uno arranca los domingos.`, 'tu']],
 ];
 const pick = (L, r) => L[Math.floor(r * L.length)], pos = (q, p) => q.R.find(e => e.p.i === p.i).pos;

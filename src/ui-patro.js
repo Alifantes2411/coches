@@ -1,7 +1,7 @@
 // El despacho de los patrocinadores: contratos con su objetivo y lo contentos que están, marcas que te recibirían y la mesa de negociación. Las reglas están en patrocinio.js.
 import * as CR from './carrera.js';
 import { icon } from './iconos.js';
-import { ask, lay } from './ui-avisos.js';
+import { ask, gasta, lay } from './ui-avisos.js';
 import { stageDoor } from './ui-actos.js';
 import { fotoAnuncio, svgLogo } from './anuncios-patro.js';
 import { marco } from './ui-hub.js';
@@ -44,7 +44,7 @@ const card = (C, n) => { const no = shut(C, n), f = S.fit(C, n); return `<li cla
 const offered = (C, o) => { const t = S.terms(C, o.name, o.m, o.k), b = B[o.name], f = S.fit(C, o.name); return `<section class="contrato oferta" style="--k:${b.color}"><header>${logo(o.name)}<span>${o.old ? 'Quieren seguir contigo' : 'Primera oferta'}</span></header>${poster(o.name)}<p class="quien"><b>${b.who}</b>. ${b.note}</p><div class="paga"><p><small>Cada semana</small><b>${eur(t.pay)}</b></p>${t.win ? `<p><small>Por ganar una carrera</small><b>${eur(t.win)}</b>${tercio(t)}</p>` : ''}<p><small>Si cumples</small><b>${eur(t.bonus)}</b></p><p><small>Duración</small><b>${t.weeks} semanas</b></p></div><div class="meta-p"><h4>Objetivo</h4><p><b>${S.GOALS[t.goal.k].text(t.goal.n)}</b></p></div><ul class="porque">${(f.L.length ? f.L : [{ text: 'Aún no saben mucho de ti' }]).map(q => `<li class="${q.good ? 'mas' : q.good === false ? 'menos' : 'nada'}">${q.text}</li>`).join('')}</ul></section>`; };
 /** La página «Patrocinadores». */
 export function sponsorPages(ui) {
-  const o = ui.o, C = o.cfg.career; if (!C.pilot || !C.world) return {}; const T = CR.TASKS, find = CR.taskBlocked(C, 'patro'), show = CR.taskBlocked(C, 'marca'), full = C.deals.length >= S.capOf(C), group = ui.sponCat ||= C.cat, from = ['c-tareas', 'c-objetivos'].includes(ui.sponFrom) ? ui.sponFrom : 'c-hub', act = k => { if (T[k].play === 'acto') return stageDoor(ui, k, text => { if (text) { ui.news = text; ui.seat['c-patro'] = 0; } ui.draw(); }); const r = o.career.act(k); if (r) { ui.news = r; ui.seat['c-patro'] = 0; } ui.draw(); };
+  const o = ui.o, C = o.cfg.career; if (!C.pilot || !C.world) return {}; const T = CR.TASKS, find = CR.taskBlocked(C, 'patro'), show = CR.taskBlocked(C, 'marca'), full = C.deals.length >= S.capOf(C), group = ui.sponCat ||= C.cat, from = ['c-tareas', 'c-objetivos'].includes(ui.sponFrom) ? ui.sponFrom : 'c-hub', act = k => { if (T[k].play === 'acto') return stageDoor(ui, k, text => { if (text) { ui.news = text; ui.seat['c-patro'] = 0; } ui.draw(); }); gasta(ui, 1, 'Sales a llamar a las puertas de las marcas.', () => { const r = o.career.act(k); if (r) { ui.news = r; ui.seat['c-patro'] = 0; } ui.draw(); }); };
   const rows = [{ kind: 'html', html: () => `<p class="aviso" aria-live="polite">${ui.news || (C.offers.length ? 'Contesta antes de pasar de semana: si no, las ofertas se pierden.' : C.deals.length ? 'Cumple su objetivo antes de que acabe el contrato y te pagan el premio.' : 'Un patrocinador paga cada semana. A cambio, pide resultados.')}</p>` },
     ...C.offers.map((q, i) => ({ kind: 'link', text: `Negociar con ${q.name}`, sub: `${eur(S.terms(C, q.name, q.m, q.k).pay)} cada semana de salida. No gasta acciones`, tarea: true, oferta: i, act: () => table(ui, i) })),
     ...(!full ? [{ kind: 'link', text: 'Buscar patrocinador', sub: find || `Gasta 1 acción. ${C.offers.length ? 'Cambia las ofertas de ahora por otras' : 'Te recibirán hasta tres marcas'}`, tarea: true, off: !!find, act: () => find ? o.ping(null) : act('patro') }] : []),

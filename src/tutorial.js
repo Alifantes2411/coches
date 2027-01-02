@@ -42,17 +42,17 @@ export const TOPICS = {
   'c-dorsal': ['Tu número', 'El dorsal es tuyo toda la temporada y sale en el coche, en la clasificación y en los resultados.', [
     ['casco', 'Los ocupados', 'Del 1 al 999, el que quieras. Dos pilotos no pueden llevar el mismo: los que ya tienen dueño salen marcados.'],
     ['estrella', 'Cambiarlo', 'Al empezar cada temporada puedes elegir otro. Se pinta gratis en todos tus coches y no se toca hasta la siguiente.']], ''],
-  'c-tareas': ['Qué hacer esta semana', 'Aquí se gastan las acciones. Arriba están las carreras; abajo, lo que se hace fuera de la pista.', [
-    ['estrella', 'Lo que cuesta', 'Cada tarjeta dice cuántas acciones gasta. Las que ponen «Gratis» no gastan ninguna.'],
+  'c-tareas': ['Qué hacer esta semana', 'Aquí se gastan las acciones. Hay cuatro apartados: trabajo, reparaciones, fama y carreras.', [
+    ['estrella', 'Lo que cuesta', 'Cada tarjeta dice cuántas acciones gasta. Las que ponen «Gratis» no gastan ninguna. Antes de gastar, siempre se te pregunta.'],
     ['llave', 'Trabajar en el taller', 'Hay once oficios, de cambiar ruedas a sacar bollos, y cada vez eliges entre tres encargos. Lo haces tú: cuanto mejor, más cobras.'],
     ['sonido', 'Rachas y prisas', 'En el taller, los aciertos seguidos hacen racha y un fallo la corta. Cuando quedan unos 8 segundos, el borde se pone rojo y late. Solo es emoción: cobras por lo bien que quede. El ruido y el temblor se ajustan en Opciones, Tacto al volante.'],
     ['casco', 'Actos con aficionados', 'Firmas, exhibiciones o trompos. Dan fama, y con más fama llegan mejores patrocinadores. Muchos seguidos rinden menos. En Amateur la fama llega hasta 62 y en Turismos hasta 84.'],
-    ['meta', 'Estudiar, clases y entrenar', 'Preparan el próximo torneo: a quién vigilar, un reto con premio y tu forma física.'],
+    ['meta', 'Estudiar y dar clases', 'Están con las carreras, porque preparan el próximo torneo: a quién vigilar y un reto con premio.'],
     ['moneda', 'Otros trabajos', 'Desguace, radio, karts, pasear a clientes o probar frenos. Cada semana salen dos, y los karts siempre si empezaste allí.']], 'Si algo sale apagado, la propia tarjeta dice por qué no se puede.'],
   'c-calendario': ['El calendario', 'El año tiene 52 semanas y aquí se ve mes a mes.', [
     ['copa', 'Torneos oficiales', 'Hay 24 en el año, más o menos uno cada dos semanas. La última semana es la del ascenso y el descenso.'],
     ['seguir', 'Pasar de semana', 'Las acciones que no gastes se pierden. Al pasar llegan ofertas, noticias, cobros y pagos.'],
-    ['moneda', 'Una vez al mes', 'Se pagan los sueldos de tu gente y la sede.'],
+    ['moneda', 'Una vez al mes', 'Se pagan los sueldos de tu gente.'],
     ['sobre', 'Semanas especiales', 'Feria, frío, calor, puente, fútbol o huelga de grúas cambian lo que ganas esa semana en el taller, en los actos o con tus marcas.']], 'Mirando dos o tres semanas por delante sabes cuándo toca ahorrar y cuándo preparar el coche.'],
   'c-temporada': ['Los 24 torneos', 'La temporada entera, con sus fechas, sus circuitos y tus resultados.', [
     ['copa', 'Los puntos caducan', 'Cada resultado cuenta 52 semanas. Al volver al mismo torneo un año después, el nuevo sustituye al viejo.'],
@@ -68,7 +68,7 @@ export const TOPICS = {
     ['copa', 'Torneos y copas', 'Dos o tres carreras con premio en cada una y otro en la general. Gastan dos acciones.'],
     ['estrella', 'Coche de premio', 'Cada tres semanas hay una carrera en la que el ganador se lleva un coche, de serie o tuneado. Si ya lo tienes, cobras.'],
     ['volante', 'Qué coches entran', 'Cada tarjeta lo dice: caballos, tracción, año, carrocería o tipo de motor.'],
-    ['bajar', 'Ganar siempre abajo', 'Desde la séptima victoria del año por debajo de tu categoría, esas pruebas pagan un 6 % menos cada vez, hasta la mitad.']], 'Un segundo coche barato que cumpla otra limitación te abre muchas carreras.'],
+    ['bajar', 'Ganar siempre abajo', 'Desde la séptima victoria del año por debajo de tu categoría, esas pruebas pagan un 6 % menos cada vez, hasta la mitad. En Élite, también los torneos.']], 'Un segundo coche barato que cumpla otra limitación te abre muchas carreras.'],
   'c-copa': ['Antes de apuntarte', 'Los datos de la carrera: circuito, tiempo, coches que entran y lo que gasta.', [
     ['volante', 'Tu coche', 'En el siguiente paso eliges con cuál corres. Si ninguno cumple, te enseña los que se pueden comprar.'],
     ['ajustes', 'Dificultad', 'Con rivales más duros, los premios suben. Su coche da lo mismo que el tuyo con las mismas piezas. Si la dejaste fija al empezar, aquí no se cambia.'],
@@ -201,7 +201,7 @@ export const TOPICS = {
   'c-correo': ['El correo', 'Aquí llega todo: patrocinadores, contratos, compras y cosas que pasan.', [
     ['sobre', 'Las que piden respuesta', 'Lo que contestes tiene consecuencias en el dinero, la fama o el ánimo.'],
     ['reloj', 'Tres semanas', 'Es lo que hay para contestar. Después, la carta se cierra sola.'],
-    ['lupa', 'La bandeja', 'Con L1 y R1, o con Q y E, ves todo, lo que no has leído o lo que espera respuesta.']], 'Échale un ojo antes de pasar de semana.'],
+    ['lupa', 'La bandeja', 'Las cartas sin leer salen en negrita y con la etiqueta «Nuevo». Con L1 y R1, o con Q y E, ves todo, lo que no has leído o lo que espera respuesta.']], 'Échale un ojo antes de pasar de semana.'],
   'c-escuderia': ['Tu escudería', 'Aquí se firma, se cobra y se responde ante el jefe.', [
     ['moneda', 'Dos pagos', 'El sueldo llega cada mes. El reparto, al acabar la temporada, si la escudería ha ganado dinero.'],
     ['meta', 'Tres objetivos', 'Cada temporada te piden tres cosas. Cada una que cumplas paga un tercio de la prima. Si no cumples ninguna, el jefe pierde la confianza.'],
@@ -228,7 +228,7 @@ export const TOPICS = {
   'c-libres': ['Mercado de pilotos', 'Quién está sin escudería y quién ha cambiado de sitio este año.', [
     ['gente', 'Los libres', 'Siguen corriendo por su cuenta. Las escuderías con un hueco llaman a los mejores de esta lista.'],
     ['reloj', 'Fin de año', 'Al acabar la temporada se renueva, se despide y se ficha. Los rivales también saben decir que no.'],
-    ['moneda', 'El tope de Élite', 'En Élite hay tope de gasto: quien paga a una figura tiene menos para los demás. Por eso las mejores cambian a menudo de equipo.']], 'Si corres por libre, tú también sales aquí.'],
+    ['estrella', 'Las grandes, con los mejores', 'Las escuderías con más nombre eligen antes y se llevan a los mejores pilotos. Las pequeñas se quedan con promesas. En Élite las figuras cambian a menudo de equipo.']], 'Si corres por libre, tú también sales aquí.'],
   'c-patro': ['Patrocinadores', 'Marcas que te pagan cada semana por llevar su pegatina en el coche.', [
     ['moneda', 'Negociar', 'Cambias el dinero, las semanas y los objetivos. Tienes cuatro argumentos, uno de cada, y el reloj corre. Pedir mucho puede acabar en nada.'],
     ['meta', 'Objetivos y actos', 'Si los cumples pagan un extra. Si fallas, o te saltas un torneo oficial, se enfadan y pueden marcharse.'],
@@ -262,15 +262,14 @@ export const TOPICS = {
     ['meta', 'La vuelta para ganar', 'Compárala con la tuya en las pruebas libres para saber si hay que apretar.'],
     ['casco', 'Los rivales', 'Quién es la referencia, quién sale mejor y cuánto te saca su coche en cada circuito.']], ''],
   club: ['El club', 'Lo que construyes alrededor de las carreras, temporada a temporada.', [
-    ['sede', 'La sede', 'De un garaje alquilado a una fábrica. Abarata el taller y ayuda a entrenar.'],
+    ['sede', 'La sede', 'El almacén de tus trofeos y de los coches que guardas. Se puede recorrer por dentro.'],
     ['coche', 'Segunda mano y clásicos', 'Coches baratos con historia, y viejas glorias que se arreglan pieza a pieza.'],
-    ['pesa', 'Forma física', 'En las carreras largas, quien no entrena pierde agarre. A los rivales les pasa lo mismo.'],
     ['volante', 'Piques y fichajes', 'Los rivales con los que tienes historia, y la gente que puedes traerte de otros equipos.'],
-    ['copa', 'Museo y relevo', 'Tus coches y trofeos, y quién seguirá cuando dejes el volante.']], 'Nada de esto es obligatorio. Lo primero sigue siendo tener un coche que corra.'],
-  'c-sede': ['La sede', 'El sitio donde trabaja tu equipo.', [
-    ['moneda', 'Lo que cuesta', 'La mudanza se paga una vez y el mantenimiento, cada mes. Si faltan dos pagos seguidos, toca mudarse.'],
-    ['llave', 'Lo que da', 'Reparaciones y restauraciones más baratas, mejores entrenamientos y gente más contenta.'],
-    ['estrella', 'La fama', 'Cada paso pide más: nadie alquila una fábrica a un desconocido.'],
+    ['salir', 'Retirada y relevo', 'Quién seguirá cuando dejes el volante.']], 'Nada de esto es obligatorio. Lo primero sigue siendo tener un coche que corra.'],
+  'c-sede': ['La sede', 'El almacén de tus trofeos y de los coches que guardas. No cuesta nada y no da ventajas.', [
+    ['copa', 'Los trofeos', 'Los tres primeros de cada torneo se guardan solos, cada uno en la vitrina de su categoría.'],
+    ['coche', 'Los coches', 'Guarda uno de los tuyos o lleva un clásico restaurado. Caben 24 y se pueden volver a sacar.'],
+    ['estrella', 'Tu prestigio', 'Sube con cada trofeo y cada coche guardado.'],
     ['volante', 'Andar por dentro', 'Te mueves con el stick izquierdo o con WASD y miras con el derecho, las flechas o el ratón. Cada sitio abre lo suyo.']], ''],
   'c-segunda': ['Segunda mano', 'Coches usados que cambian cada semana. Algunos traen averías que nadie te cuenta.', [
     ['lupa', 'Mirarlo antes', 'Un vistazo por debajo cuesta poco. Un mecánico contratado ve más y no cobra aparte.'],
@@ -280,11 +279,7 @@ export const TOPICS = {
     ['almacen', 'Las piezas', 'Originales, de ahora o lo que haya. Cambian el precio y la nota final.'],
     ['ajustes', 'El orden', 'El chasis va primero y la pintura, al final.'],
     ['reloj', 'El tiempo', 'Cada parte gasta una acción. Un mecánico experto adelanta trabajo él solo.'],
-    ['copa', 'Al acabar', 'Te lo quedas, lo expones en el museo o se lo vendes a un coleccionista.']], ''],
-  'c-fisico': ['Forma física', 'En las carreras largas, un piloto cansado lleva el coche con menos precisión.', [
-    ['pesa', 'Entrenar', 'Hay tres planes y cada uno gasta una acción. El fuerte sube más, pero deja cansancio para el fin de semana.'],
-    ['reloj', 'Descansar', 'El cansancio baja solo cada semana, y antes si te cuidas.'],
-    ['casco', 'Los rivales', 'También se cansan, con la misma cuenta que tú.']], 'Llega descansado a los torneos importantes.'],
+    ['copa', 'Al acabar', 'Te lo quedas, lo guardas en la sede o se lo vendes a un coleccionista.']], ''],
   'c-rivales': ['Piques y respeto', 'Los pilotos con los que tienes historia. La cuenta no se borra, aunque pasen temporadas.', [
     ['volante', 'En la pista', 'Pelear cerca y sin tocarse da respeto. Los golpes lo quitan.'],
     ['sonido', 'Fuera de la pista', 'Puedes felicitar a un rival, picarle en la prensa o entrenar con él si te respeta.'],
@@ -292,10 +287,6 @@ export const TOPICS = {
   'c-fichajes': ['Mercado de fichajes', 'La gente buena no está siempre en paro.', [
     ['gente', 'Traerte a alguien', 'Pagas su cláusula y el otro equipo se queda sin él. También puede decirte que no.'],
     ['sobre', 'Cuando te lo quitan', 'Te avisan por correo. Puedes igualar, dar una prima, cobrar la cláusula o recordarle el contrato.']], 'A quien le quitas un mecánico no se le olvida en unas cuantas carreras.'],
-  'c-museo': ['El museo', 'Los coches con los que corriste y lo que ganaste con ellos.', [
-    ['coche', 'Los coches', 'Dona uno de los tuyos o lleva un clásico restaurado. Se pueden volver a sacar.'],
-    ['copa', 'La vitrina', 'Los tres primeros de cada torneo se guardan solos.'],
-    ['moneda', 'Las visitas', 'Con un cuartel general se cobra entrada.']], ''],
   'c-legado': ['Retirada y relevo', 'Un día dejarás el volante, y el equipo seguirá.', [
     ['gente', 'Quedarte de jefe', 'Fichas a un piloto joven y sigues en tu categoría. Cobra cada mes.'],
     ['casco', 'La familia', 'Alguien con tu apellido empieza desde abajo, con tu garaje.']], 'Se puede a los 33 años, o con seis temporadas corridas. No tiene vuelta atrás.'],
@@ -316,7 +307,7 @@ export const GROUPS = [
   ['rivales', 'Los demás', ['liga', 'c-ranking', 'c-rival', 'c-rivales', 'mundo', 'c-noticias', 'mapa', 'c-records', 'c-datos']],
   ['equipo', 'Tu equipo', ['equipo', 'c-equipo', 'c-puesto', 'c-auto', 'c-consejos', 'c-fichajes', 'c-patro', 'c-pegas']],
   ['escuderia', 'La escudería', ['escuderia', 'c-elegir', 'c-escuderia', 'c-objetivos', 'c-escuderias', 'c-libres']],
-  ['club', 'El club', ['club', 'c-sede', 'c-fisico', 'c-museo', 'c-legado']],
+  ['club', 'El club', ['club', 'c-sede', 'c-legado']],
 ];
 /** Lo que se explica al salir a la pista: el primero que falte por ver y venga a cuento. `agua`: hoy puede llover; `larga`: hay que parar a repostar; `sola`: sin rivales o de eliminación, donde no hay ni normas ni boxes. */
 export const trackTopic = (C, { agua, larga, sola, amigos } = {}) => ['pista', agua && 'lluvia', ...(sola ? [] : [larga && 'boxes', 'normas', amigos && 'companeros', 'boxes'])].find(k => k && unseen(C, k)) || '';
@@ -325,7 +316,7 @@ const SAME = { 'c-usado': 'c-segunda', 'c-pique': 'c-rivales', 'c-plantel': 'c-e
 /** Pasos sueltos que ya se explican en el paso anterior o antes de crear el piloto. */
 export const PLAIN = ['c-deuda', 'c-piloto', 'c-duracion', 'c-reinicios', 'c-dificultad', 'c-candado', 'c-tutorial', 'c-gp-coche', 'c-gp-ajustes', 'c-gp-fin', 'c-copa-coche', 'c-copa-ajustes', 'c-copa-fin', 'c-crono-coche', 'c-crono-fin'];
 /** Adónde lleva cada tarjeta de la oficina que no se llama igual que su página. */
-export const TILES = { news: 'c-noticias', rank: 'c-ranking', work: 'c-tareas', spon: 'c-patro', metas: 'c-objetivos', cal: 'c-calendario', up: 'c-ascenso', car: 'c-garaje', races: 'c-carreras', team: 'c-consejos', crew: 'c-equipo', tips: 'c-consejos', jobs: 'c-auto', hire: 'c-puesto', pay: 'c-equipo', mail: 'c-correo', care: 'c-cuidado', box: 'c-almacen', parts: 'c-taller', tune: 'c-tuning', kit: 'c-vestir', buy: 'c-marcas', sell: 'c-vender', advice: 'c-asesor', crono: 'c-crono', rec: 'c-records', stat: 'c-datos', yo: 'c-rival', foe: 'c-rival', map: 'mapa', sede: 'c-sede', usados: 'c-segunda', fisico: 'c-fisico', clasico: 'c-clasico', piques: 'c-rivales', museo: 'c-museo', fichar: 'c-fichajes', legado: 'c-legado', esc: 'c-escuderia', esct: 'c-escuderias', escc: 'c-escuderia', escm: 'c-libres', escp: 'c-pegas', escr: 'c-ranking' };
+export const TILES = { news: 'c-noticias', rank: 'c-ranking', work: 'c-tareas', spon: 'c-patro', metas: 'c-objetivos', cal: 'c-calendario', up: 'c-ascenso', car: 'c-garaje', races: 'c-carreras', team: 'c-consejos', crew: 'c-equipo', tips: 'c-consejos', jobs: 'c-auto', hire: 'c-puesto', pay: 'c-equipo', mail: 'c-correo', care: 'c-cuidado', box: 'c-almacen', parts: 'c-taller', tune: 'c-tuning', kit: 'c-vestir', buy: 'c-marcas', sell: 'c-vender', advice: 'c-asesor', crono: 'c-crono', rec: 'c-records', stat: 'c-datos', yo: 'c-rival', foe: 'c-rival', map: 'mapa', sede: 'c-sede', usados: 'c-segunda', clasico: 'c-clasico', piques: 'c-rivales', fichar: 'c-fichajes', legado: 'c-legado', esc: 'c-escuderia', esct: 'c-escuderias', escc: 'c-escuderia', escm: 'c-libres', escp: 'c-pegas', escr: 'c-ranking' };
 /** El tema de una página; en la oficina, el del apartado abierto. */
 export const topicOf = (page, tab) => page === 'c-hub' ? TOPICS[tab] ? tab : 'resumen' : TOPICS[SAME[page] || page] ? SAME[page] || page : '';
 export const newTuto = (on = false) => ({ on: !!on, seen: [] });
