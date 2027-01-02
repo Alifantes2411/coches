@@ -40,6 +40,10 @@ dice('pista', 'R2 acelera, L2 frena, Cuadrado es el freno de mano y Triángulo c
 // ---------- cada novedad, contada ----------
 /** Dónde se cuenta cada frase de NOVEDADES.md desde la 1.21.0: [cómo empieza, tema, trozo del tutorial que la cuenta] o, si no hay nada que explicar, [cómo empieza, '', por qué]. Al publicar algo nuevo se pone en el tutorial y se apunta aquí. */
 const CONTADO = [
+  ['Pegatinas y vinilo, con el coche de verdad', 'c-pegas', 'El coche se gira hacia el sitio que eliges'],
+  ['Clasificación de pilotos: el coche', 'c-ranking', 'salen a la derecha su coche y el logotipo de su escudería'],
+  ['La clasificación va más suelta', '', 'va sola: no hay nada que aprender'],
+  ['Fotos de coches nítidas', '', 'se ven mejor: no hay nada que aprender'],
   ['Los once trabajos del taller suenan', '', 'Se oye solo'], ['Cada golpe se nota', 'c-tareas', 'El ruido y el temblor se ajustan'], ['Rachas', 'c-tareas', 'los aciertos seguidos hacen racha y un fallo la corta'], ['Los últimos 8 segundos', 'c-tareas', 'el borde se pone rojo y late'], ['Lo que cobras y lo difícil', 'c-tareas', 'cobras por lo bien que quede'], ['Dos ajustes nuevos en Tacto al volante', 'c-tareas', 'Opciones, Tacto al volante'],
   ['Menos parones en carrera', 'pista', 'si va a tirones, menos calidad'], ['Lo que no ves no se dibuja', '', 'Se nota corriendo, no hay nada que hacer'], ['Las luces, los carteles y los bordes', '', 'Solo cambia el dibujo'], ['Los reflejos de los focos', '', 'Solo cambia el dibujo'],
   ['Pintura de los coches con más resolución', '', 'Solo cambia el dibujo'], ['Asfalto, hierba y grava más nítidos', '', 'Solo cambia el dibujo'],

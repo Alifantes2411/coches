@@ -237,12 +237,14 @@ export const TOPICS = {
   'c-pegas': ['Pegatinas y vinilo', 'Cómo se ven tus patrocinadores en el coche.', [
     ['imagen', 'La pegatina es obligatoria', 'La lleva puesta mientras dura el contrato. El logotipo es suyo; tú decides en cuál de los diez sitios va.'],
     ['otra', 'Cambiar de sitio', 'Si en ese sitio ya hay otra, se cambian entre ellas.'],
+    ['mando', 'Míralo por todos lados', 'El coche se gira hacia el sitio que eliges. Tú también puedes girarlo y acercarlo: con la palanca derecha, o arrastrando con el ratón y con la rueda. Si aún no tienes coche, las ves en uno de muestra.'],
     ['escudo', 'Las de tu escudería', 'Si tienes contrato, sus dos marcas van también en tu coche y se colocan igual.'],
     ['coche', 'Vestir el coche entero', 'Con los colores de una marca, esa marca te paga un 15 % más. Con los de tu escudería, el sueldo sube un 10 %.']], ''],
   'c-noticias': ['Las noticias', 'Lo último de tu categoría y de las demás.', [
     ['lupa', 'De quién hablan', 'Pulsa una noticia sobre un piloto para abrir su ficha.'],
     ['volante', 'Sirven para correr', 'Si un rival tiene el coche roto o viene en racha, sale aquí.']], ''],
   'c-ranking': ['La clasificación', 'Todos los pilotos de cada categoría, por puntos.', [
+    ['coche', 'El coche de cada uno', 'Al señalar a un piloto salen a la derecha su coche y el logotipo de su escudería. Gíralo y acércalo con la palanca derecha, o arrastrando con el ratón y con la rueda.'],
     ['copa', 'La raya', 'Los que están por encima van a la fase de ascenso. Por debajo de la otra, a la de descenso.'],
     ['moneda', 'El premio del año', 'Al acabar cobran los diez primeros. El campeón, 1.000 € en Amateur, 5.000 € en Turismos y 30.000 € en Élite. Con la dificultad sube o baja.'],
     ['casco', 'Las fichas', 'Pulsa un piloto para ver su carácter, su coche y su historia.'],

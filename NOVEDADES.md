@@ -10,6 +10,12 @@
 - Lo que cobras y lo difícil que es cada trabajo no cambian.
 - **Dos ajustes nuevos en Tacto al volante:** «Herramientas del taller», en Sonido, y «Temblor en los trabajos del taller», en Cámara. A cero, se quitan.
 
+**Los coches en los menús**
+- **Pegatinas y vinilo, con el coche de verdad:** ya no es una foto que tarda en salir. Cada cambio se ve al momento, el coche se gira hacia el sitio que eliges, y puedes girarlo y acercarlo con la palanca derecha o con el ratón. Si aún no tienes coche, ves las pegatinas en uno de muestra.
+- **Clasificación de pilotos:** el coche del piloto señalado se ve entero, al lado de la tabla y no debajo, con el logotipo grande de su escudería.
+- **La clasificación va más suelta:** los coches de las filas siguientes se preparan solos mientras miras.
+- **Fotos de coches nítidas:** se hacen con los píxeles de tu pantalla, sin bordes de sierra ni manchas a puntos, y con más luz. También las del concesionario.
+
 ## 1.22.5
 
 Una versión dedicada al rendimiento: menos parones en carrera, luces y carteles que ya no tiemblan, y pantallas de carga nuevas. La conducción no cambia, ni para ti ni para los rivales.

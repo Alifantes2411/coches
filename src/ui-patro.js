@@ -4,8 +4,7 @@ import { icon } from './iconos.js';
 import { ask, lay } from './ui-avisos.js';
 import { stageDoor } from './ui-actos.js';
 import { fotoAnuncio, svgLogo } from './anuncios-patro.js';
-import { stockLook } from './aspecto.js';
-import { develop } from './ui-hub.js';
+import { marco } from './ui-hub.js';
 import { filaUniforme } from './ui-vestir.js';
 const $ = s => document.querySelector(s), S = CR.SPON, B = S.BRANDS, eur = v => String(v).replace(/\B(?=(\d{3})+$)/g, '.') + ' €', many = (n, a, b) => `${n} ${n === 1 ? a : b}`, low = s => s[0].toLowerCase() + s.slice(1);
 /** Lo que paga una marca por ganar una carrera que no puntúa, si no es lo mismo. */
@@ -61,15 +60,17 @@ export function sponsorPages(ui) {
   };
   return { 'c-patro': { title: 'Patrocinadores', back: from, pared: true, rows, wall }, 'c-pegas': stickerPage(ui, C) };
 }
-/** La página «Pegatinas y vinilo»: el logotipo lo pone la marca; tú, el sitio. */
+/** Desde dónde se mira cada sitio: `a`, vuelta alrededor del coche; `d`, distancia; `x`, hacia qué eje. */
+const MIRA = { capo: { a: .38, d: 4.7, h: 2.1, y: .72, x: .7 }, morro: { a: .3, d: 4.4, h: 1.8, y: .62, x: .95 }, puertas: { a: 1.45, d: 4.6, h: 1.05, y: .58, x: .05 }, costado: { a: 1.62, d: 4.5, h: 1.1, y: .66, x: -.45 }, bajot: { a: 1.62, d: 4.3, h: .95, y: .5, x: -.45 }, aletat: { a: 1.8, d: 4.3, h: 1.2, y: .72, x: -.95 }, aletad: { a: 1.25, d: 4.2, h: 1.05, y: .6, x: .65 }, bajod: { a: 1.25, d: 4.1, h: .9, y: .48, x: .65 }, techo: { a: .95, d: 5.2, h: 3.0, y: .95, x: -.1 }, zaga: { a: 2.7, d: 4.5, h: 1.2, y: .68, x: -.8 } }, ENTERO = { a: .95, d: 5.2, h: 1.55, y: .62, x: 0, all: true };
+/** La página «Pegatinas y vinilo»: el logotipo lo pone la marca; tú, el sitio. El coche es el de verdad, no una foto: cambia al momento y se gira. */
 function stickerPage(ui, C) {
-  const o = ui.o, X = CR.ESC, back = ui.pegaFrom || 'c-patro', team = X.mia(C), own = X.pegas(C), all = [...C.deals, ...own], V = C.livery || (X.mio(C)?.v ? X.VINILO : ''), W = ['', ...(team ? [X.VINILO] : []), ...C.deals.map(d => d.name)], turned = ok => o.ping(ok ? false : null), car = C.model && { ...stockLook(), ...C.looks[C.model] };
+  const o = ui.o, X = CR.ESC, back = ui.pegaFrom || 'c-patro', team = X.mia(C), own = X.pegas(C), all = [...C.deals, ...own], V = C.livery || (X.mio(C)?.v ? X.VINILO : ''), W = ['', ...(team ? [X.VINILO] : []), ...C.deals.map(d => d.name)], turned = ok => o.ping(ok ? false : null), m = o.view().model;
   const rows = [{ kind: 'pick', label: 'Vinilo del coche', eye: 'wrap', text: () => V === X.VINILO ? team.co : V || 'El tuyo', move: d => { const n = W[(W.indexOf(V) + d + W.length) % W.length]; turned(o.career.wear(n)); }, extra: () => `<p class="note">${V === X.VINILO ? 'Los colores son los de tu escudería. Te paga un 10 % más de sueldo mientras los lleves.' : C.livery ? 'El dibujo y los colores son suyos. Te paga un 15 % más mientras lo lleves.' : `El que hayas elegido en el taller. Si llevas el de una marca, esa te paga un 15 % más.${team ? ' Los colores de tu escudería suben el sueldo un 10 %.' : ''}`}</p>` },
     ...(team ? [filaUniforme(C, () => turned(o.career.uniforme()))] : []),
     ...all.map(d => ({ kind: 'pick', slim: true, label: d.esc ? `${d.name}<br><em style="margin:0">De ${team.co}</em>` : d.name, eye: S.ZONES[d.zone].eye, zone: d.zone, text: () => S.ZONES[d.zone].name, move: v => turned(o.career.sticker(d.name, v)) })), { kind: 'go', text: 'Volver', eye: 'cartel', act: () => ui.open(back) }];
-  const at = () => ui.def?.rows?.[ui.row] || rows[0], wall = () => `<div class="patro pegas">${car ? '<div class="foto-pega"><canvas></canvas></div>' : '<p>Cuando tengas coche, aquí verás cómo quedan.</p>'}<ul class="sitios">${S.SPOTS.map(z => { const d = all.find(e => e.zone === z); return `<li class="${at().zone === z ? 'on' : ''}${d ? '' : ' vacio'}"><small>${S.ZONES[z].name}</small>${d ? logo(d.name) : '<b>Libre</b>'}</li>`; }).join('')}</ul></div>`;
-  const ready = () => { const e = document.querySelector('#lienzo .foto-pega'), c = e?.querySelector('canvas'); if (ui.pegaFoto && c) e.prepend(ui.pegaFoto); /* la foto de antes se queda debajo hasta que sale la nueva */ ui.pegaFoto = c; if (c) develop(ui, [[{ querySelector: () => c }, { shot: { model: C.model, car: S.dress(C, car), color: C.colors[C.model], slot: at().eye || 'side', big: true } }]]); };
-  return { title: 'Pegatinas y vinilo', back, pared: true, fotos: true, rows, wall, ready };
+  const at = () => ui.def?.rows?.[ui.row] || rows[0], wall = () => `<div class="patro pegas"><p class="huecos">${C.model ? '' : `Aún no tienes coche: este ${o.MODELS[m].name} es de muestra. `}${ui.pd ? '<kbd>R</kbd>Gira el coche y acércalo' : '<kbd>Ratón</kbd>Arrastra para girarlo. Con la rueda, lo acercas'}</p><ul class="sitios">${S.SPOTS.map(z => { const d = all.find(e => e.zone === z); return `<li class="${at().zone === z ? 'on' : ''}${d ? '' : ' vacio'}"><small>${S.ZONES[z].name}</small>${d ? logo(d.name) : '<b>Libre</b>'}</li>`; }).join('')}</ul></div>`;
+  const ready = () => { const r = at(), b = $('#lienzo .sitios').getBoundingClientRect(), d = $('#dinero').getBoundingClientRect(); marco(ui, b.left, d.bottom || innerHeight * .1, b.right, b.top - 8); if (o.career.aim({ k: `pega:${r.zone || ''}`, ...(MIRA[r.zone] || ENTERO) })) o.focus(m); };
+  return { title: 'Pegatinas y vinilo', back, pared: true, vivo: true, rows, wall, ready };
 }
 
 // ---------- la mesa ----------

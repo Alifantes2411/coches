@@ -113,8 +113,8 @@ export function createCar(id, color) {
       { const g = glass.userData.u, t = L?.tint || 'serie', dyed = SHADE[t] > .2 && t !== 'serie', w = L?.wind || 'serie', film = dyed ? 1 : 0, band = w === 'franja' ? spec.height - (spec.big ? .20 : .17) : 9; shadeOf = SHADE[t] ?? .46; g.uCol.value.set(L ? L.ct : '#000'); gloss = t === 'espejo' ? 4.2 : GLOSS; inTint = dyed ? Math.min(.30, shadeOf * .26) : .04; outWin = [w === 'igual' ? shadeOf : t === 'claras' ? .10 : .46, w === 'igual' ? film : 0, band, film]; inWin = [.04, 0, band, film]; this.setCockpit(!!this.inside); }
     },
     /** Viste el coche con otro aspecto y otro color solo mientras dura `draw`: para las fotos pequeñas de la tienda. */
-    glimpse(L, color, draw) {
-      const t = u.tWrap.value, on = u.uWrap.value, k = this.wrapKey, was = '#' + paint.color.getHexString(), W = worn, same = W[0] && L && WRAPS.every(q => W[0][q] === L[q]); this.peek = true; this.setColor(color); this.setLook(L, same ? W[1] : 512); draw();
+    glimpse(L, color, draw, n = 512) {
+      const t = u.tWrap.value, on = u.uWrap.value, k = this.wrapKey, was = '#' + paint.color.getHexString(), W = worn, same = W[0] && L && WRAPS.every(q => W[0][q] === L[q]); this.peek = true; this.setColor(color); this.setLook(L, same ? Math.max(n, W[1]) : n); draw();
       if (u.tWrap.value !== t) u.tWrap.value?.dispose(); u.tWrap.value = t; u.uWrap.value = on; this.wrapKey = k; this.setLook(...W); this.setColor(was); this.peek = false;
     },
     // giro de una rueda: ángulo acumulado (rad) y velocidad (rad/s). La pantalla solo enseña un giro si los radios avanzan menos de medio hueco por imagen:
