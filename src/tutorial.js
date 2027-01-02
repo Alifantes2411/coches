@@ -45,6 +45,7 @@ export const TOPICS = {
   'c-tareas': ['Qué hacer esta semana', 'Aquí se gastan las acciones. Arriba están las carreras; abajo, lo que se hace fuera de la pista.', [
     ['estrella', 'Lo que cuesta', 'Cada tarjeta dice cuántas acciones gasta. Las que ponen «Gratis» no gastan ninguna.'],
     ['llave', 'Trabajar en el taller', 'Hay once oficios, de cambiar ruedas a sacar bollos, y cada vez eliges entre tres encargos. Lo haces tú: cuanto mejor, más cobras.'],
+    ['sonido', 'Rachas y prisas', 'En el taller, los aciertos seguidos hacen racha y un fallo la corta. Cuando quedan unos 8 segundos, el borde se pone rojo y late. Solo es emoción: cobras por lo bien que quede. El ruido y el temblor se ajustan en Opciones, Tacto al volante.'],
     ['casco', 'Actos con aficionados', 'Firmas, exhibiciones o trompos. Dan fama, y con más fama llegan mejores patrocinadores. Muchos seguidos rinden menos. En Amateur la fama llega hasta 62 y en Turismos hasta 84.'],
     ['meta', 'Estudiar, clases y entrenar', 'Preparan el próximo torneo: a quién vigilar, un reto con premio y tu forma física.'],
     ['moneda', 'Otros trabajos', 'Desguace, radio, karts, pasear a clientes o probar frenos. Cada semana salen dos, y los karts siempre si empezaste allí.']], 'Si algo sale apagado, la propia tarjeta dice por qué no se puede.'],

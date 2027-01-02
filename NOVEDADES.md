@@ -1,5 +1,15 @@
 # Novedades
 
+## 1.22.6
+
+**Trabajos del taller**
+- **Los once trabajos del taller suenan de verdad:** pistola de impacto, soldadura, martillo, grúa, chispazos, el motor que petardea mientras lo pones a punto y un claxon si mandas un coche a la puerta que no es.
+- **Cada golpe se nota:** tiembla la cámara, saltan chispas y vibra el mando, más fuerte cuanto más gorda es la pifia.
+- **Rachas:** los aciertos seguidos suben el tono y encienden el contador. Un fallo lo deja a cero. Al acabar te dice tu mejor racha.
+- **Los últimos 8 segundos aprietan:** el borde se pone rojo y late cada vez más deprisa.
+- Lo que cobras y lo difícil que es cada trabajo no cambian.
+- **Dos ajustes nuevos en Tacto al volante:** «Herramientas del taller», en Sonido, y «Temblor en los trabajos del taller», en Cámara. A cero, se quitan.
+
 ## 1.22.5
 
 Una versión dedicada al rendimiento: menos parones en carrera, luces y carteles que ya no tiemblan, y pantallas de carga nuevas. La conducción no cambia, ni para ti ni para los rivales.

@@ -62,6 +62,7 @@ Se cambian en Opciones o en Pausa, en «Sensaciones», y se notan al momento. Se
 | `shakeEngine` | Vibración del motor | 0–200 % | 50 % | 100 % | 140 % |
 | `shakeRoad` | Sacudidas de pianos, baches y tierra | 0–200 % | 70 % | 100 % | 150 % |
 | `shakeLimit` | Temblor al límite de agarre | 0–200 % | 70 % | 100 % | 130 % |
+| `shakeShop` | Temblor en los trabajos del taller | 0–200 % | 50 % | 100 % | 150 % |
 
 **Sonido**
 
@@ -77,6 +78,7 @@ Se cambian en Opciones o en Pausa, en «Sensaciones», y se notan al momento. Se
 | `volTyres` | Neumáticos | 0–200 % | 90 % | 100 % | 120 % |
 | `volImpact` | Gravilla y golpes de suspensión | 0–200 % | 90 % | 100 % | 120 % |
 | `volWind` | Viento y rodadura | 0–200 % | 100 % | 100 % | 130 % |
+| `volShop` | Herramientas del taller | 0–150 % | 80 % | 100 % | 120 % |
 
 **Efectos visuales**
 

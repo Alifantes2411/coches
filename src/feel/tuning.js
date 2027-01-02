@@ -28,6 +28,7 @@ export const PARAMS = {
   shakeEngine: param('camara', 'Vibración del motor', 0, 2, .1, .5, 1, 1.4),
   shakeRoad: param('camara', 'Sacudidas de pianos, baches y tierra', 0, 2, .1, .7, 1, 1.5),
   shakeLimit: param('camara', 'Temblor al límite de agarre', 0, 2, .1, .7, 1, 1.3),
+  shakeShop: param('camara', 'Temblor en los trabajos del taller', 0, 2, .1, .5, 1, 1.5), // brio.js
   // sonido
   volEngine: param('sonido', 'Motor', 0, 1.5, .1, 1, 1, 1.1),
   volPops: param('sonido', 'Petardeo del escape', 0, 2, .1, .6, 1, 1.6),
@@ -35,6 +36,7 @@ export const PARAMS = {
   volTyres: param('sonido', 'Neumáticos', 0, 2, .1, .9, 1, 1.2),
   volImpact: param('sonido', 'Gravilla y golpes de suspensión', 0, 2, .1, .9, 1, 1.2),
   volWind: param('sonido', 'Viento y rodadura', 0, 2, .1, 1, 1, 1.3),
+  volShop: param('sonido', 'Herramientas del taller', 0, 1.5, .1, .8, 1, 1.2), // los trabajos de taller del modo carrera: sonido-taller.js
   // efectos
   smoke: param('efectos', 'Humo de los neumáticos', 0, 2.5, .1, .7, 1, 1.7),
   dust: param('efectos', 'Polvo y tierra', 0, 2.5, .1, .8, 1, 1.5),
