@@ -2,6 +2,8 @@
 
 ## 1.22.6
 
+Imagen más limpia, menús que responden y un modo carrera más claro, con arreglos en la pista, en los túneles y en las delanteras de tuning. Tus partidas de antes se abren igual.
+
 **Trabajos del taller**
 - **Los once trabajos del taller suenan de verdad:** pistola de impacto, soldadura, martillo, grúa, chispazos, el motor que petardea mientras lo pones a punto y un claxon si mandas un coche a la puerta que no es.
 - **Cada golpe se nota:** tiembla la cámara, saltan chispas y vibra el mando, más fuerte cuanto más gorda es la pifia.
