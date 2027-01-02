@@ -39,6 +39,11 @@
 - **Se sabe quién eres:** tu fila lleva «TÚ» y sobresale, en el mapa tu flecha es más grande y lleva el nombre encima, y al salir hay un cartel sobre tu coche.
 - **Sanciones a tu gusto:** en Opciones, Juego, eliges sin sanciones, permisivas o estándar. Vale también en el modo carrera y es igual para los rivales.
 
+**Tuning**
+- **Las delanteras se ven enteras:** labios, splitters, hojas y aletines van ahora por delante de todo lo que sobresale del paragolpes. Antes, en casi todos los coches, buena parte quedaba metida detrás del borde de serie.
+- **La matrícula queda a la vista:** en los clásicos con la matrícula baja, los labios bajan un poco y los tirantes ya no cruzan por delante. Así les caben ocho delanteras más entre seis coches.
+- **Negro que se distingue:** los accesorios sin pintar son ahora de un negro más claro, con cantos y aletas más gruesos, y se les ven las bocas y las lamas.
+
 **Arreglos**
 - **El retrovisor ya no se queda volando:** al doblarse de un golpe sigue unido a la puerta, en los 136 coches.
 - **Túneles y galerías mejor metidos en el monte:** fuera los picos negros de encima de las bocas, las rocas negras de las laderas y los huecos por los que se veía el cielo. Las galerías tienen ahora un muro que sujeta la ladera.
