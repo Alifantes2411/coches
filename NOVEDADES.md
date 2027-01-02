@@ -25,7 +25,7 @@ Imagen más limpia, menús que responden y un modo carrera más claro, con arreg
 - **La sede es ahora un almacén de trofeos y coches.** Ya no se amplía, no cuesta dinero cada mes y no da descuentos. Hay una vitrina para cada categoría y sitio para 24 coches, y se recorre por dentro.
 - **Si habías pagado por ampliar la sede**, al abrir tu partida se te devuelve todo el dinero. Te llega un correo con la cantidad.
 - **Se acabó la forma física.** Nadie se cansa en las carreras largas, ni tú ni los rivales, y ya no hay que entrenar.
-- **Los premios son iguales en las tres categorías** y ya no bajan nunca, ganes lo que ganes ni en el nivel en que corras. Solo cambia la cantidad: Turismos paga un 80 % más que Amateur, y Élite, dos veces y media. Para los rivales es igual.
+- **Los premios siguen las mismas reglas en las tres categorías** y ya no bajan nunca: da igual cuánto ganes y en qué nivel corras. Solo cambia la cantidad: Turismos paga un 80 % más que Amateur, y Élite, dos veces y media lo de Amateur. Para los rivales es igual.
 - **En Élite se reparte menos que antes:** los torneos oficiales pagan un 45 % menos y el premio de la general pasa de 30.000 a 20.000 €. Sin las obras de la sede, sobraba el dinero.
 - **Las mejores escuderías tienen a los mejores pilotos**, en las tres categorías. En una partida empezada se reparten una sola vez al abrirla, y tu escudería no cambia.
 
