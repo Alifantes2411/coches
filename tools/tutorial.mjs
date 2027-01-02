@@ -54,7 +54,7 @@ const CONTADO = [
   ['El retrovisor ya no se queda volando:', '', 'es un arreglo de dibujo'],
   ['Túneles mejor metidos en el monte:', '', 'es un arreglo de dibujo'],
   ['Los once trabajos del taller suenan', '', 'Se oye solo'], ['Cada golpe se nota', 'c-tareas', 'El ruido y el temblor se ajustan'], ['Rachas', 'c-tareas', 'los aciertos seguidos hacen racha y un fallo la corta'], ['Los últimos 8 segundos', 'c-tareas', 'el borde se pone rojo y late'], ['Lo que cobras y lo difícil', 'c-tareas', 'cobras por lo bien que quede'], ['Dos ajustes nuevos en Tacto al volante', 'c-tareas', 'Opciones, Tacto al volante'],
-  ['En Élite, quien gana siempre cobra menos', 'c-carreras', 'En Élite, también los torneos'],
+  ['Los torneos de Élite reparten menos', 'c-ranking', '20.000 € en Élite'],
   ['Antes de gastar una acción', 'c-tareas', 'Antes de gastar, siempre se te pregunta'], ['El panel de acciones va por apartados', 'c-tareas', 'trabajo, reparaciones, fama y carreras'], ['Los correos sin leer', 'c-correo', 'salen en negrita'], ['La sede es ahora', 'c-sede', 'El almacén de tus trofeos'], ['Si habías pagado', '', 'Aviso para una sola vez'], ['Se acabó la forma física', '', 'Ya no está en ningún sitio'], ['Las mejores escuderías', 'c-libres', 'se llevan a los mejores pilotos'],
   ['Menos parones en carrera', 'pista', 'si va a tirones, menos calidad'], ['Lo que no ves no se dibuja', '', 'Se nota corriendo, no hay nada que hacer'], ['Las luces, los carteles y los bordes', '', 'Solo cambia el dibujo'], ['Los reflejos de los focos', '', 'Solo cambia el dibujo'],
   ['Pintura de los coches con más resolución', '', 'Solo cambia el dibujo'], ['Asfalto, hierba y grava más nítidos', '', 'Solo cambia el dibujo'],

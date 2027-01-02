@@ -23,7 +23,7 @@
 - **La sede es ahora un almacén de trofeos y coches.** Ya no se amplía, no cuesta dinero cada mes y no da descuentos. Hay una vitrina para cada categoría y sitio para 24 coches, y se recorre por dentro.
 - **Si habías pagado por ampliar la sede**, al abrir tu partida se te devuelve todo el dinero. Te llega un correo con la cantidad.
 - **Se acabó la forma física.** Nadie se cansa en las carreras largas, ni tú ni los rivales, y ya no hay que entrenar.
-- **En Élite, quien gana siempre cobra menos.** Desde el séptimo torneo ganado en un año, los premios y los contratos nuevos bajan un 10 % por cada uno, hasta la mitad. A los rivales también. Sin las obras de la sede, sobraba el dinero.
+- **Los torneos de Élite reparten menos, pero siempre lo mismo**, ganes uno o los ganes todos. También a los rivales. El premio de la general pasa de 30.000 a 20.000 €. Sin las obras de la sede, sobraba el dinero.
 - **Las mejores escuderías tienen a los mejores pilotos**, en las tres categorías. En una partida empezada se reparten una sola vez al abrirla, y tu escudería no cambia.
 
 **Imagen y cargas**

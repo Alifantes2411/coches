@@ -68,7 +68,7 @@ export const TOPICS = {
     ['copa', 'Torneos y copas', 'Dos o tres carreras con premio en cada una y otro en la general. Gastan dos acciones.'],
     ['estrella', 'Coche de premio', 'Cada tres semanas hay una carrera en la que el ganador se lleva un coche, de serie o tuneado. Si ya lo tienes, cobras.'],
     ['volante', 'Qué coches entran', 'Cada tarjeta lo dice: caballos, tracción, año, carrocería o tipo de motor.'],
-    ['bajar', 'Ganar siempre abajo', 'Desde la séptima victoria del año por debajo de tu categoría, esas pruebas pagan un 6 % menos cada vez, hasta la mitad. En Élite, también los torneos.']], 'Un segundo coche barato que cumpla otra limitación te abre muchas carreras.'],
+    ['bajar', 'Ganar siempre abajo', 'Desde la séptima victoria del año por debajo de tu categoría, esas pruebas pagan un 6 % menos cada vez, hasta la mitad.']], 'Un segundo coche barato que cumpla otra limitación te abre muchas carreras.'],
   'c-copa': ['Antes de apuntarte', 'Los datos de la carrera: circuito, tiempo, coches que entran y lo que gasta.', [
     ['volante', 'Tu coche', 'En el siguiente paso eliges con cuál corres. Si ninguno cumple, te enseña los que se pueden comprar.'],
     ['ajustes', 'Dificultad', 'Con rivales más duros, los premios suben. Su coche da lo mismo que el tuyo con las mismas piezas. Si la dejaste fija al empezar, aquí no se cambia.'],
@@ -246,7 +246,7 @@ export const TOPICS = {
   'c-ranking': ['La clasificación', 'Todos los pilotos de cada categoría, por puntos.', [
     ['coche', 'El coche de cada uno', 'Al señalar a un piloto salen a la derecha su coche y el logotipo de su escudería. Gíralo y acércalo con la palanca derecha, o arrastrando con el ratón y con la rueda.'],
     ['copa', 'La raya', 'Los que están por encima van a la fase de ascenso. Por debajo de la otra, a la de descenso.'],
-    ['moneda', 'El premio del año', 'Al acabar cobran los diez primeros. El campeón, 1.000 € en Amateur, 5.000 € en Turismos y 30.000 € en Élite. Con la dificultad sube o baja.'],
+    ['moneda', 'El premio del año', 'Al acabar cobran los diez primeros. El campeón, 1.000 € en Amateur, 5.000 € en Turismos y 20.000 € en Élite. Con la dificultad sube o baja.'],
     ['casco', 'Las fichas', 'Pulsa un piloto para ver su carácter, su coche y su historia.'],
     ['gente', 'Los más jóvenes', 'Hay otra tabla con los Sub-21 y los Sub-25 de todas las categorías. Es solo para mirar.']], ''],
   'c-rival': ['La ficha de un piloto', 'Cómo es, qué coche lleva y qué ha ganado.', [
