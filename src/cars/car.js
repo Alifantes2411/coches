@@ -9,6 +9,7 @@ import { drawCluster, clusterOf } from './interior.js';
 import { damageUniforms, damageable, PART } from './damage.js';
 import { bucketMaterial, cutDepth, flakeOf, glassMaterial, lively, packMaterial, paintMaterial, paintUniforms, slice } from './paint.js';
 import { calliper, rimMaterial, rimPaint } from './wheel.js';
+import { barroU, pon as ponBarro, sucia } from './rueda-sucia.js';
 import { neonLight } from './neon.js';
 import { stockLook } from '../aspecto.js';
 import { buildKit, neonPath, ownPaint, tipsOf } from './tuning.js';
@@ -79,11 +80,11 @@ export function createCar(id, color) {
   let steer = null, idx = []; T.inter.group.traverse(o => idx.push(o)); let i = 0; inter.traverse(o => { if (idx[i] === T.inter.steer) steer = o; i++; });
   const mir = { C: inter.getObjectByName('mirrorC') }, mirPos = { C: [spec.eye[0] - .1, spec.eye[1] + .06, 0] };
   for (const q of T.mirrors) { mir[q.side] = mesh(q.geo, mirrorMat()); mirPos[q.side] = q.pos; }
-  const wheels = [];
+  const wheels = [], lodo = barroU(spec.wheelR), sucias = new Map(), mancha = (m, goma) => { if (!sucias.has(m)) sucias.set(m, sucia(m, lodo, 'z', goma)); return sucias.get(m); };
   for (const [sx, sz] of [[1, -1], [1, 1], [-1, -1], [-1, 1]]) {
     const pivot = new THREE.Group(), spin = new THREE.Group(), w = T.wheel.group.clone(); if (sz < 0) w.rotation.y = PI; spin.add(w); pivot.add(spin);
     const bl = w.getObjectByName('giro'); bl.material = bl.material.clone(); mats.push(bl.material); const cal = mesh(calliper(), rimMaterial(), pivot); if (sz < 0) cal.rotation.y = PI; if (sx > 0) cal.scale.x = -1;
-    pivot.position.set(sx * spec.axle, spec.wheelR, sz * spec.track); root.add(pivot); wheels.push({ x: sx * spec.axle, z: sz * spec.track, pivot, spin, wheel: w, face: w.getObjectByName('cara'), inner: w.children[1], blur: bl, cal, front: sx > 0, side: sz, heat: glowRing(T.wheel.disc, w, mats) });
+    pivot.position.set(sx * spec.axle, spec.wheelR, sz * spec.track); root.add(pivot); wheels.push({ x: sx * spec.axle, z: sz * spec.track, pivot, spin, wheel: w, face: w.getObjectByName('cara'), inner: w.children[1], blur: bl, cal, front: sx > 0, side: sz, heat: glowRing(T.wheel.disc, w, mats) }); w.children[0].material = mancha(w.children[0].material, true); { const c = w.getObjectByName('cara'); c.material = mancha(c.material, false); }
   }
   // tapa del buje con el emblema de la marca, como en los coches de verdad
   const caps = BRANDS[spec.brand] ? wheels.map(w => { const m = mesh(capGeo(), crestMat(spec.brand), w.wheel); m.renderOrder = 1; return m; }) : [], recap = () => { if (caps.length) { const z = capZ(rimOn.near); for (const m of caps) m.position.z = z; } };
@@ -107,7 +108,7 @@ export function createCar(id, color) {
     setLook(L, n = 2048) {
       if (!this.peek) worn = [L, n];       const key = L ? JSON.stringify(L) + n : ''; if (key === look) return; look = key; const f = FINISH[L?.finish] || FINISH.brillo, skin = [SKIN[L?.hoodSkin] || 0, SKIN[L?.roofSkin] || 0], [h0, h1, h2, hy] = T.P.hood; u.uFin.value.set(f[0], f[1], f[2], spec.height - .16); u.uPearl.value = f[3]; paint.clearcoatRoughness = kitM.clearcoatRoughness = kitC.clearcoatRoughness = f[4]; split?.forEach(g => { if (g.userData.shell) g.userData.shell.clearcoatRoughness = f[4]; }); u.uSkin.value.set(...skin, T.P.hoodX[0], T.P.hoodX[1]); u.uHd.value.set(h0, h1, h2, hy); if (L) { u.uTonoC.value.set(L.ch); u.uTonoT.value.set(L.cr); }
       const w = JSON.stringify(L && [...WRAPS.map(k => L[k]), n]); if (w !== this.wrapKey) { this.wrapKey = w; if (!this.peek) u.tWrap.value?.dispose(); u.tWrap.value = L ? wrapTexture(L, n) : null; u.uWrap.value = u.tWrap.value ? 1 : 0; }
-      extra = L ? buildKit(T, L) : null; u.uAla.value = L && L.spoiler !== 'serie' ? 1 : 0; mount(); show(!!this.loose); const wide = { anchas: .022, rally: .042, acaja: .022, acapas: .022, aremaches: .026, apersiana: .022, abranquias: .020, aalerin: .020 }[L?.arches] || 0, rimC = L?.rims === 'propio' ? [L.cw, .30, .25] : RIM[L?.rims], rm = rimC ? rimPaint(...rimC) : rimMaterial(); rimOn = L && fitRim(T, L.design) || RIMS0; recap(); for (const q of wheels) { q.face.material = rm; q.face.geometry = rimOn[car.far ? 'far' : 'near']; q.inner.geometry = rimOn.inner; q.blur.geometry = rimOn.veil; q.blur.material.map = rimOn.map; q.blur.material.color.set(rimC?.[0] || (rimOn !== RIMS0 && GILT[L.design]) || '#ffffff'); q.z = Math.sign(q.z) * (spec.track + wide); q.pivot.position.z = q.z; }
+      extra = L ? buildKit(T, L) : null; u.uAla.value = L && L.spoiler !== 'serie' ? 1 : 0; mount(); show(!!this.loose); const wide = { anchas: .022, rally: .042, acaja: .022, acapas: .022, aremaches: .026, apersiana: .022, abranquias: .020, aalerin: .020 }[L?.arches] || 0, rimC = L?.rims === 'propio' ? [L.cw, .30, .25] : RIM[L?.rims], rm = rimC ? rimPaint(...rimC) : rimMaterial(); rimOn = L && fitRim(T, L.design) || RIMS0; recap(); for (const q of wheels) { q.face.material = mancha(rm, false); q.face.geometry = rimOn[car.far ? 'far' : 'near']; q.inner.geometry = rimOn.inner; q.blur.geometry = rimOn.veil; q.blur.material.map = rimOn.map; q.blur.material.color.set(rimC?.[0] || (rimOn !== RIMS0 && GILT[L.design]) || '#ffffff'); q.z = Math.sign(q.z) * (spec.track + wide); q.pivot.position.z = q.z; }
       { const g = L && tipsOf(T, L.tips); tipOn = !!g; tail.geometry = g || T.tail; flame.position.z = L?.tips === 'central' ? 0 : spec.exhaust[2]; this.shakeExhaust(0, 0, 0); const cc = L?.calipers === 'propio' ? [L.cc, .30, .05] : CAL[L?.calipers], cal = cc ? rimPaint(...cc) : rimMaterial(); for (const q of wheels) q.cal.material = cal; const c = L && L.neon !== 'serie'; if (c && !neon) neon = neonLight(spec, root, chassis, wheels, q => neonPath(T, q)); neon?.set(c ? L : null); neon?.hurt(crushed); }
       { const b = { blanco: '#cfe2ff', amarillo: '#ffc63a', propio: L?.cb }[L?.beam] || '#fff0d8'; bulbM.emissive.set(b); lensM.emissive.set(b); bowlM.emissive.set(L && L.beam !== 'serie' ? b : '#ffe9c8'); lampGlass.userData.u.uCol.value.set(L?.beam === 'amarillo' ? '#7a5200' : '#000'); this.beam = L && L.beam !== 'serie' ? b : null; }
       { const g = glass.userData.u, t = L?.tint || 'serie', dyed = SHADE[t] > .2 && t !== 'serie', w = L?.wind || 'serie', film = dyed ? 1 : 0, band = w === 'franja' ? spec.height - (spec.big ? .20 : .17) : 9; shadeOf = SHADE[t] ?? .46; g.uCol.value.set(L ? L.ct : '#000'); gloss = t === 'espejo' ? 4.2 : GLOSS; inTint = dyed ? Math.min(.30, shadeOf * .26) : .04; outWin = [w === 'igual' ? shadeOf : t === 'claras' ? .10 : .46, w === 'igual' ? film : 0, band, film]; inWin = [.04, 0, band, film]; this.setCockpit(!!this.inside); }
@@ -163,14 +164,14 @@ export function createCar(id, color) {
     setLights(v) { u.uPos.value = v; const L = U.uGl.value, ok = 1 - Math.min(1, Math.max(0, (Math.min(L[0], L[2]) - .4) * 3)); bulbM.emissiveIntensity = .3 + v * 16 * ok; bowlM.emissiveIntensity = v * .55 * ok; lensM.emissiveIntensity = .12 + v * 7 * ok; redM.emissiveIntensity = .5 + v * 3.5; },
     /** Mueve la luz del neón. `t`: segundos; `rev`: vueltas del motor, de 0 a 1. */
     glowNeon(t, rev = 0, over = false) { if (neon) { NQ.setFromQuaternion(wheels[0].pivot.quaternion, 'YXZ'); neon.move(t, rev, NQ.y, over); } },
-    setDirt(v) { this.dirt = v; u.uDirt.value = v; },
+    setDirt(v) { this.dirt = v; u.uDirt.value = v; }, /** Lo que lleva pegado cada rueda (src/barro.js). */ setBarro(b) { ponBarro(lodo, b, root); },
     /** 1: el coche está a la intemperie y, si llueve, lleva gotas en la chapa. */
     setWet(v) { u.uMojado.value = v; },
     /** Equipación del piloto que va dentro, por país. */
     setKit(nat) { if (nat === garb) return; garb = nat; if (driver) { driver.T = dressSeat(T.driver, nat); driver.inside = !!this.inside; } },
     setDriver(v) { if (v && !driver) this.driver = driver = new Driver(dressSeat(T.driver, garb), keep(lively(packMaterial(NOPAINT), mine)), seatOf()); if (driver) driver.visible = v; },
     setCockpit(v) { this.inside = v; body.customDepthMaterial.userData.clear.value = v ? 1 : 0; if (driver) driver.inside = v; for (const o of inShadow) o.castShadow = v; { const g = glass.userData.u; g.uTint.value = v ? inTint : shadeOf; g.uSpec.value = v ? .10 : gloss; if (outWin) g.uWi.value.set(...(v ? inWin : outWin)); } u.uInside.value = v ? 1 : .35; },
-    dispose() { neon?.dispose(); u.tWrap.value?.dispose(); mats.forEach(m => m.dispose()); own.forEach(m => m.dispose()); },
+    dispose() { neon?.dispose(); u.tWrap.value?.dispose(); mats.forEach(m => m.dispose()); sucias.forEach(m => m.dispose()); own.forEach(m => m.dispose()); },
   }; car.setColor(color); return car;
 }
 // ---------- lo que se enciende ----------

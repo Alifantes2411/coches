@@ -33,6 +33,15 @@
 - **Los coches lejanos se ven nítidos:** la imagen sigue a los doce de la parrilla, y no solo a los ocho más cercanos.
 - **Al pulsar Carrera sale al momento una pantalla de carga**, y también al abrir o crear una partida. Antes el juego parecía bloqueado.
 
+**En la pista**
+- **Las ruedas se manchan:** si pisas tierra, hierba o grava se quedan sucias y van dejando la tierra en el asfalto. La lluvia las lava antes. Les pasa igual a los rivales, y solo se ve: el coche agarra lo mismo.
+- **Se sabe quién eres:** tu fila lleva «TÚ» y sobresale, en el mapa tu flecha es más grande y lleva el nombre encima, y al salir hay un cartel sobre tu coche.
+- **Sanciones a tu gusto:** en Opciones, Juego, eliges sin sanciones, permisivas o estándar. Vale también en el modo carrera y es igual para los rivales.
+
+**Arreglos**
+- **El retrovisor ya no se queda volando:** al doblarse de un golpe sigue unido a la puerta, en los 136 coches.
+- **Túneles mejor metidos en el monte:** fuera los picos negros de encima de las bocas, las rocas negras de las laderas y los huecos por los que se veía el cielo.
+
 ## 1.22.5
 
 Una versión dedicada al rendimiento: menos parones en carrera, luces y carteles que ya no tiemblan, y pantallas de carga nuevas. La conducción no cambia, ni para ti ni para los rivales.

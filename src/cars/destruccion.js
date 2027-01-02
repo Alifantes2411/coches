@@ -96,8 +96,10 @@ export class Destruccion {
   pliega(p, mudo) {
     if (this.sueltas.has(p) || this.torcida[p]) return; const b = this.caja[p], s = p.endsWith('L') ? 1 : -1, ang = .65 + .5 * AZAR[(this.golpes.length * 31 + 9) & 4095], an = [s > 0 ? b[0] : b[3], b[1] + .04, (b[2] + b[5]) / 2]; this.rotas[p] = 1; this.o.alRomper?.('espejo', p);
     if (this.ligero) { this.torcida[p] = { meta: ang }; this.mueve(p, an, EJE(0, s, 0, ang).multiply(EJE(0, 0, -s, ang * .5))); return; }
-    if (!this.coche.pivotes[p]) return; const c = { p, a: 0, v: 5, meta: ang, k: 60, c: 5, ancla: an, eje: [0, s, 0], eje2: [0, 0, -s], ya: mudo }; this.torcida[p] = c; this.colgando.push(c); if (mudo) this.mece(0);
+    const o = this.coche.pivotes[p]; if (!o) return; const c = { p, a: 0, v: 5, meta: ang, k: 60, c: 5, ancla: this.enPadre(o, an), eje: [0, s, 0], eje2: [0, 0, -s], ya: mudo }; this.torcida[p] = c; this.colgando.push(c); if (mudo) this.mece(0);
   }
+  /** El mismo punto del coche, visto desde la pieza de la que cuelga `o`: el retrovisor va en la puerta, no en el chasis. */
+  enPadre(o, [x, y, z]) { for (let p = o.parent; p && p !== this.coche.raiz; p = p.parent) { const r = p.userData.reposo?.p ?? p.position; x -= r.x; y -= r.y; z -= r.z; } return [x, y, z]; }
   mueve(p, c, q, T = [0, 0, 0]) { this.op('mueve', p, [...c], T, q.toArray()); }
   /** Consecuencias del golpe en cada pieza: cierres que saltan, paragolpes que cuelgan, ruedas torcidas, cristales. */
   piezas(C) {
@@ -134,7 +136,7 @@ export class Destruccion {
   cuelga(p, lado, s, ang, mudo) {
     if (this.sueltas.has(p)) return; if (this.torcida[p]) { const c = this.torcida[p]; c.meta = max(c.meta, ang); c.quieta = false; c.ya = mudo; if (mudo && !this.ligero) this.mece(0); return; } const m = this.m, b = this.caja[p], an = [-lado * m.W * .80, (b[1] + b[4]) / 2 + .08, s > 0 ? m.F - .45 : m.B + .45];
     if (this.ligero) { this.torcida[p] = { meta: ang }; this.mueve(p, an, EJE(0, 0, 1, -lado * ang).multiply(EJE(0, 1, 0, lado * s * ang * .5))); return; }
-    const o = this.coche.pivotes[p]; if (!o) return; const c = { p, a: 0, v: 1.5, meta: ang, k: 70, c: 4, ancla: an, eje: [0, 0, -lado], eje2: [0, lado * s, 0], ya: mudo }; this.torcida[p] = c; this.colgando.push(c); if (mudo) this.mece(0);
+    const o = this.coche.pivotes[p]; if (!o) return; const c = { p, a: 0, v: 1.5, meta: ang, k: 70, c: 4, ancla: this.enPadre(o, an), eje: [0, 0, -lado], eje2: [0, lado * s, 0], ya: mudo }; this.torcida[p] = c; this.colgando.push(c); if (mudo) this.mece(0);
   }
   /** Arranca una pieza: sale despedida y rueda por el suelo. Los cristales y el retrovisor de una puerta se van con ella. */
   suelta(p, C = { n: [0, 0, 0], dv: 3 }) {

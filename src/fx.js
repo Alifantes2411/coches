@@ -39,7 +39,7 @@ export class FX {
   /** Luz del circuito: irradiancia del sol y color de la bruma. */
   light(dir, sunE, haze) { this.u.uDir.value.copy(dir); this.u.uSunC.value.setRGB(...sunE.map(v => v / Math.PI), THREE.LinearSRGBColorSpace); this.u.uAmb.value.setRGB(...haze.map(v => .18 + v * .35), THREE.LinearSRGBColorSpace); }
   /** Color de la tierra del circuito (albedo lineal): tiñe el polvo y las rodadas. */
-  soil(c = [.27, .20, .13]) { for (let i = 0; i < 3; i++) { CLOUD[PUFF.dirt].c[i] = (c[i] * .7 + (c[0] + c[1] + c[2]) * .10) * 1.2 + .05; TINT[MARK.dirt][i] = c[i] * .38; } }
+  soil(c = [.27, .20, .13]) { this.tierra = c; for (let i = 0; i < 3; i++) { CLOUD[PUFF.dirt].c[i] = (c[i] * .7 + (c[0] + c[1] + c[2]) * .10) * 1.2 + .05; TINT[MARK.dirt][i] = c[i] * .38; } }
   /** Nube de un tipo de `PUFF`; `k`: opacidad; `size`: tamaño relativo. */
   puff(x, y, z, vx, vz, kind, k, size = 1) { const p = this.p[this.i = (this.i + 1) % this.n], C = CLOUD[kind]; p.x = x; p.y = y; p.z = z; p.vx = vx + (Math.random() - .5); p.vz = vz + (Math.random() - .5); p.vy = C.up[0] + Math.random() * C.up[1]; p.T = p.l = C.life[0] + Math.random() * C.life[1]; p.s = C.size[0] * size; p.g = C.size[1] * size; p.k = k; p.r = C.c[0]; p.gr = C.c[1]; p.b = C.c[2]; }
   /** `n` chispas desde un punto; `gy`: altura del suelo; `low`: rozando el asfalto en vez de saltando de un golpe. */

@@ -466,4 +466,4 @@ if (PART === 'boxes') { // boxes en una carrera larga, solo con el mando: panel,
     await E(() => { for (let n = 0; n < 130 && !__game.S.me.done; n++) __game.sim(6, (R, me) => R.drive(me, 1 / 240)); __game.frame(5); }); await E(() => __game.frame(90)); ok('y si has cumplido', /pedía .*(cumplido|no has llegado)/.test(await txt('#r-rec')), await txt('#r-rec')); ok('el resultado también, y el tuyo', await E(() => document.querySelectorAll('#rtab .insignia svg').length > 3 && !!document.querySelector('#rtab .me .insignia svg')), await E(() => document.querySelectorAll('#rtab .insignia svg').length)); await shot('resultado');
   }
 }
-ok('ninguna textura se ha perdido por el camino', !p.perdidas, p.perdidas || ''); console.log(bad ? bad + ' FALLOS' : 'TODO OK'); await b.close(); process.exitCode = bad ? 1 : 0;
+ok('ninguna textura se ha perdido por el camino', !p.perdidas, p.perdidas || ''); ok('todos los materiales se han podido dibujar', !p.rotos, p.rotos || ''); console.log(bad ? bad + ' FALLOS' : 'TODO OK'); await b.close(); process.exitCode = bad ? 1 : 0;

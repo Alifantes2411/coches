@@ -138,8 +138,8 @@ export class Averias {
   tramo(z, m) { const K = this.cierres; if (z.cierre) { const q = z.cierre, L = z.L.filter(o => { const g = K.rel(q.s0, o.at); return g > 0 && g < q.largo; }); if (L.includes(m)) return L; } return z.L.filter(o => { const g = K.rel(m.at, o.at); return o === m || g >= 0 && g < CIERRE.tramo; }); }
   /** Echan la arena mancha a mancha en el tramo cerrado: una cada segundo, más o menos. */
   empolva(z, T) { let n = .25 * Math.max(1, z.L.length / 26); for (const m of T) if (m.polvo < 1 && n > 0) { const d = Math.min(1 - m.polvo, n); m.polvo += d; n -= d; if (m.polvo > .999) m.polvo = 1; } const L = z.L.filter(m => m.polvo !== undefined); z.polvo = L.reduce((a, m) => a + m.polvo, 0) / L.length; this.v++; if (z.polvo >= .999) { z.polvo = 1; z.tajo = null; this.acaba(z); } }
-  /** Atropella a alguien que trabaja en la pista: descalificado. */
-  atropella(c) { if (!c.dq && !c.done && !c.out && !this.cierres.empujado(c)) { this.log.push({ k: 'atropello', c }); this.cierres.descalifica(c, 'atropello'); } }
+  /** Atropella a alguien que trabaja en la pista: descalificado, o lo que digan las normas elegidas. */
+  atropella(c) { if (!c.dq && !c.done && !c.out && !this.cierres.empujado(c)) { this.log.push({ k: 'atropello', c }); this.cierres.castiga(c, 'atropello'); } }
 
   acaba(z) { z.limpia = true; this.log.push({ k: 'limpia', z }); }
 

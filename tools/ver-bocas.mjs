@@ -1,0 +1,4 @@
+// Fotos de las bocas de los túneles desde la pista, por los dos lados y de cerca (TIPO=galeria,madera,piedra,acero… para las demás obras): node tools/ver-bocas.mjs <carpeta> [circuito…]
+import { spawnSync } from 'node:child_process'; import { makeTrack, TRACK_IDS } from '../src/trackdata.js';
+const [out, ...want] = process.argv.slice(2), J = []; for (const id of want.length ? want : TRACK_IDS.filter(q => !/-/.test(q))) { const T = makeTrack(id), m = 1 / T.len, V = []; for (const [a, b, t] of [...T.data.tunnels || [], ...T.data.bridges || []]) if ((process.env.TIPO || 'monte').includes(t)) V.push(`${(a - 55 * m).toFixed(4)}/0/2.4`, `${(a - 20 * m).toFixed(4)}/4/2/-38`, `${(b + 55 * m).toFixed(4)}/0/2.4/180`, `${(b + 20 * m).toFixed(4)}/-4/2/142`); if (V.length) J.push(`${id}:${V.join()}`); }
+process.exit(spawnSync(process.execPath, ['tools/mirar-circuito.mjs', out, ...J], { stdio: 'inherit', env: { W: '960', H: '540', TIER: 'alto', ...process.env } }).status);

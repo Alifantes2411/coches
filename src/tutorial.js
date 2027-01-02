@@ -86,12 +86,12 @@ export const TOPICS = {
     ['rueda', 'Tus neumáticos', 'Son los cuatro cuadros junto al cuentavueltas: azul, fríos; verde, en su punto; rojo, pasados. Fríos agarran poco.'],
     ['volante', 'El peso se nota', 'Frena en línea recta y suelta antes de girar. Si levantas el pie de golpe en plena curva, la trasera se va.'],
     ['sonido', 'La radio y la música', 'Tu ingeniero te canta distancias y gomas. La canción sale abajo, en el centro. En Opciones eliges la lista.'],
-    ['escudo', 'Las ayudas', 'Frenos, tracción, estabilidad y volante. Se cambian en la pausa, cuando quieras, y a los rivales no les afecta.']], 'Pegado a la trasera de otro coche vas a rebufo y corres más en recta. En la pausa hay un modo foto y, al acabar, puedes ver tus mejores jugadas.'],
+    ['escudo', 'Las ayudas', 'Frenos, tracción, estabilidad y volante. Se cambian en la pausa, cuando quieras, y a los rivales no les afecta.']], 'En la lista y el mapa llevas un «TÚ». La tierra de las ruedas mancha el asfalto, pero no quita agarre. A rebufo de otro coche corres más. En la pausa hay modo foto y, al acabar, tus mejores jugadas.'],
   normas: ['Las normas de la carrera', 'Son las mismas para ti y para los rivales.', [
     ['bandera', 'Bandera amarilla', 'Hay un accidente cerca y en esa zona no se adelanta. Si pasas a alguien, tienes 12 segundos para devolverle el puesto. Si no, 5 segundos de sanción.'],
     ['coche', 'Coche de seguridad', 'Sale si la pista queda cortada. Todos van en fila detrás, sin adelantar, y tu coche frena solo para no pasarle. Se vuelve a correr en la línea de meta.'],
     ['lupa', 'Los comisarios', 'Miran cada golpe fuerte. Si la culpa es tuya, son 5 segundos, o 10 si es serio. Los toques más leves son avisos: perdonan dos.'],
-    ['meta', 'Zonas con conos', 'Mientras retiran un coche se cierra medio carril. Quien se mete dentro queda descalificado, salvo que le empujen.']], 'En el mapa, el triángulo amarillo es el peligro y el cuadrado amarillo, el coche de seguridad. Los segundos de sanción se suman al acabar.'],
+    ['meta', 'Zonas con conos', 'Mientras retiran un coche se cierra medio carril. Quien se mete dentro queda descalificado, salvo que le empujen.']], 'En el mapa, el triángulo amarillo es el peligro y el cuadrado amarillo, el coche de seguridad. Los segundos de sanción se suman al acabar. Estas son las sanciones estándar: en Opciones, Juego, las pones permisivas, que castigan solo lo serio y no descalifican, o corres sin sanciones, ni para ti ni para ellos.'],
   companeros: ['Tus compañeros en carrera', 'Hoy corres con gente de tu escudería. En la pista os ayudáis.', [
     ['gente', 'Se respetan', 'No se te tiran por dentro. Os seguís a rebufo, y el de atrás cubre al de delante si llega otro.'],
     ['mando', 'Hablar con uno', 'Con Círculo, o con Retroceso en el teclado. Si lo tienes delante, le pides paso. Si lo tienes detrás, que te cubra.'],

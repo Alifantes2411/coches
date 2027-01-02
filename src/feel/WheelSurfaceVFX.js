@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { MARK, PUFF } from '../fx.js';
 import { clamp, smooth } from './motion.js';
+import { Barro } from '../barro.js';
 
 const _p = new THREE.Vector3(), _v = new THREE.Vector3(), FAR = 85 * 85; // m²: más allá, los rivales no levantan nubes
 
@@ -10,6 +11,7 @@ export class WheelSurfaceVFX {
   constructor(fx, t) { this.fx = fx; this.t = t; this.cloud = new Float32Array(64); this.stone = new Float32Array(64); }
   /** Se apunta a los topes de suspensión de un coche: `c` = { hub, car } y `n`, su número. */
   attach(c, n) {
+    (c.barro ??= new Barro()).limpia(); c.barro.tierra(this.fx.tierra); c.car.setBarro?.(c.barro);
     c.hub.on('bottom', (k, w) => this.scrape(c, k, w)).on('land', k => this.scrape(c, k, 0));
     for (let i = n * 4; i < n * 4 + 4; i++) this.cloud[i] = this.stone[i] = 0;
   }
@@ -22,6 +24,8 @@ export class WheelSurfaceVFX {
     if (v.hit > (c.hit1 || 0) + .015 && h.speed > 5) { k.root.updateMatrixWorld(true); const P = k.root.localToWorld(_p.set(.6, .38, (Math.sign(v.hitSide) || 1) * .84)); fx.spark(P.x, P.y, P.z, root.y, V.x, V.z, Math.round(4 + v.hit * 22)); } c.hit1 = v.hit;
     // la carrocería se ensucia
     const out = h.grass + h.gravel + h.dirt * (.35 + .65 * h.wet); if (out > .01) k.setDirt(Math.min(.85, k.dirt + dt * h.speed * .006)); else if (k.dirt < .3) k.setDirt(k.dirt + dt * h.speed * .00003);
+    // y las ruedas se llevan la tierra: la van soltando por el asfalto (src/huellas.js)
+    c.barro.paso(dt, h.surface, h.weight, h.spin4, h.speed, h.wet, h.weather?.spec.snow || 0); k.setBarro?.(c.barro);
     if (root.distanceToSquared(eye) > FAR && !c.player) { for (let i = 0; i < 4; i++) fx.last[(n * 4 + i) * 8 + 7] = 0; return; }
     // vapor del radiador y, si está muy mal, humo del motor
     const sick = (1 - s.damage.power) / .42; if (sick > .10 && Math.random() < dt * (6 + 22 * sick)) { const r = (Math.random() - .5) * .7; fx.puff(B.position.x + B.fwd.x * .62 + B.right.x * r, B.position.y + .42, B.position.z + B.fwd.z * .62 + B.right.z * r, V.x * .72, V.z * .72, sick > .7 ? PUFF.engine : PUFF.steam, .16 + .30 * sick); }
